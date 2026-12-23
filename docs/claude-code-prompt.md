@@ -16,13 +16,16 @@ Work autonomously and keep implementing until the acceptance criteria are met. D
 
 ## 1. Development environment
 
-- Engine: Godot 4.x, the version installed on this Mac. Find it first (`godot --version`, or the app in `/Applications`). If no Godot is installed, stop and say so rather than installing one.
-- Platform: Apple Silicon M1 MacBook Pro. Read the real hardware with `system_profiler SPHardwareDataType SPDisplaysDataType`.
+You are working in a Linux cloud container, not on my computer. I will open, play and judge the game on my Apple Silicon M1 MacBook Pro, and later on an iPhone.
+
+- Engine: Godot 4, the latest stable 4.x release. Download the official Linux x86_64 build (the standard one, not .NET) from the Godot project's GitHub releases page into a tools folder outside the repository, and verify it against the release's published SHA512 checksum before running it. Write the exact version at the top of `README.md` so I install the same one on my Mac. Don't commit the engine.
 - Language: typed GDScript throughout (static types on variables, parameters and returns).
 - Secondary target: iPhone, later.
 - Genre: single-player, first-person, open exploration. No combat, enemies, missions, scores or survival mechanics.
 
-Choose the renderer from what you find. Forward+ on the Metal driver is the expected desktop choice if this Godot version supports Metal; otherwise Vulkan through MoltenVK. Keep the Mobile renderer working as the iPhone path, and note in `docs/PROGRESS.md` any effect that differs between them.
+Check what the container offers before planning visual checks: CPU, memory, whether a GPU exists, and whether you can render with a virtual display (for example Xvfb with Mesa's software Vulkan or OpenGL). Install only well-known system packages from the distribution's official repositories for this, and note in `docs/PROGRESS.md` what you installed and why.
+
+Renderer: set the project up for Forward+ on desktop, which on my Mac runs on Metal or Vulkan through MoltenVK. Keep the Mobile renderer working as the iPhone path. In the container you may need the Compatibility renderer or software rendering to take screenshots; treat those as layout and composition checks, not as the final look, and never commit a renderer change made only to suit the container.
 
 ## 2. Creative direction
 
@@ -114,11 +117,12 @@ Desktop controls: WASD move, mouse look, Shift run, Space jump or swim up, Ctrl 
 A subtle, spatial soundscape: wind in the pines, evening crickets and birds, waterfall, pool lapping, hot tub bubbles, slide water, footsteps that change on stone, wood, grass and tile, splashes and muffled underwater audio. Use AudioStreamPlayer3D, audio buses and an underwater low-pass effect. No intrusive music.
 
 ## 8. Performance
-Target a smooth 60 FPS on the Balanced preset on this M1, with a steady 30 FPS option for High Quality if needed. Measure it rather than assuming it.
+Target a smooth 60 FPS on the Balanced preset on my M1 MacBook Pro, with a steady 30 FPS option for High Quality if needed. You can't measure the M1 from the container, so build the tools for me to measure it, and keep the budgets conservative until I report numbers.
 - Three presets: Performance, Balanced and High Quality, covering shadows, GI, SSR, fog, render scale and vegetation density.
 - Use LOD, MultiMesh vegetation, visibility ranges, occlusion culling, sensible texture sizes, baked light where it helps, and efficient shadows.
 - Add a debug overlay (F3) showing FPS, frame time and draw calls.
-- Record measured numbers for each preset at three spots (path, inside the cottage, at the pool) in `docs/PROGRESS.md`.
+- Add a benchmark mode (a `--benchmark` command-line flag) that flies a fixed camera route past the path, the cottage interior and the pool for each preset and writes average FPS, 1% low FPS and frame times to `user://benchmark.txt`. Explain in `README.md` how I run it on my Mac.
+- Record CPU-side numbers you can measure in the container (draw calls, object counts, script time) in `docs/PROGRESS.md`, clearly labelled as container numbers, not M1 numbers.
 
 Don't lower visual quality before measuring.
 
@@ -141,17 +145,19 @@ Get a rough, playable version early, then raise the quality in passes.
 5. Make the pool, swimming, diving, climbing out, the hot tub and the slide ride fully work.
 6. Replace the blockout with detailed architecture, furniture and realistic materials.
 7. Add lighting, sky, moon, mist and the full soundscape.
-8. Add settings, presets and performance work, with measured numbers.
+8. Add settings, presets, the benchmark mode and performance work.
 9. Test, debug and polish the whole experience.
 10. Write `README.md` sections on how to run, edit and later export to iOS.
 
 After every milestone:
 - Run `godot --headless --path . --quit` and a short headless run of the main scene to catch parse errors, missing resources and runtime errors, and fix them all.
 - Add GDScript tests for the controller states and swim and slide transitions (a small custom test runner is fine, or GUT if you add it), and run them headless.
-- Run the game windowed, capture screenshots from fixed camera points (spawn, front door, attic, each annex level, pool, mid-slide, underwater) into `docs/screenshots/`, look at them, and compare against the reference image. Fix anything that looks wrong.
+- Where the container can render, run the game under a virtual display, capture screenshots from fixed camera points (spawn, front door, attic, each annex level, pool, mid-slide, underwater) into `docs/screenshots/`, look at them, and compare against the reference image. Fix anything that looks wrong.
 - Commit and push.
 
-Never report a feature as complete unless it is implemented. Mark each feature in `docs/PROGRESS.md` as tested automatically, checked visually, or still needing a manual playtest.
+Push each milestone so I can pull it and play it on my Mac between milestones.
+
+Never report a feature as complete unless it is implemented. Mark each feature in `docs/PROGRESS.md` as tested automatically, checked visually in the container, or still needing a manual playtest on my Mac. Keep a short list there of what I should try when I play each milestone.
 
 ## 13. Acceptance criteria
 I can:
