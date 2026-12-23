@@ -26,7 +26,7 @@ func _run() -> void:
 	env.environment.ambient_light_energy = 0.10
 	env.environment.fog_enabled = false
 	root.add_child(env)
-	var hearth: Node3D = (load("res://scenes/world/hearth.tscn") as PackedScene).instantiate()
+	var hearth: Node3D = (load("res://scenes/world/%s.tscn" % opt.get("scene", "hearth")) as PackedScene).instantiate()
 	root.add_child(hearth)
 	var slab: MeshInstance3D = MeshInstance3D.new()
 	var plane: PlaneMesh = PlaneMesh.new()
@@ -37,7 +37,7 @@ func _run() -> void:
 	var camera: Camera3D = Camera3D.new()
 	camera.near = 0.04
 	root.add_child(camera)
-	var views: Dictionary = {"front": [Vector3(-2.6, 1.15, 0.3), Vector3(0.5, 0.85, 0), 48.0], "close": [Vector3(-0.75, 0.95, 0.35), Vector3(0.45, 0.42, 0.0), 50.0], "side": [Vector3(-1.4, 1.3, 1.5), Vector3(0.5, 0.7, 0), 50.0]}
+	var views: Dictionary = {"pit": [Vector3(-2.3, 1.45, 0.9), Vector3(0, 0.95, 0), 52.0], "pit_close": [Vector3(-1.0, 1.15, 0.45), Vector3(0, 0.5, 0), 50.0], "front": [Vector3(-2.6, 1.15, 0.3), Vector3(0.5, 0.85, 0), 48.0], "close": [Vector3(-0.75, 0.95, 0.35), Vector3(0.45, 0.42, 0.0), 50.0], "side": [Vector3(-1.4, 1.3, 1.5), Vector3(0.5, 0.7, 0), 50.0]}
 	var v: Array = views[opt["view"]]
 	camera.fov = v[2]
 	camera.position = v[0]

@@ -25,6 +25,12 @@ FIRE_LOGS = [((.80, .33, -.65), .125), ((.84, .35, .64), .115), ((.75, .555, -.5
              ((.36, .30, -.60), .10), ((.33, .30, .58), .095), ((.575, .32, -.40), .08), ((.59, .29, .42), .09),
              ((.27, .455, -.27), .07), ((.78, .735, -.02), .062), ((.29, .44, .37), .062), ((.75, .72, .10), .072),
              ((.50, .50, -.44), .055), ((.53, .515, .22), .06)]
+# The outdoor fire pit: a leaning stack over two base logs. Space of its own: y = 0 is the terrace.
+PIT_RIM = .445
+import math
+_s = [(math.radians(a), r, h) for a, r, h in ((12, .057, .93), (86, .050, .88), (160, .060, .97), (232, .048, .90), (300, .054, .94))]
+PIT_LOGS = [q for a, r, h in _s for q in (((.335 * math.cos(a), .335, .335 * math.sin(a)), r), ((-.055 * math.cos(a + .5), h, -.055 * math.sin(a + .5)), r * .72))]
+PIT_LOGS += [((-.30, .345, -.17), .062), ((.27, .355, -.09), .056), ((-.25, .35, .19), .058), ((.30, .345, .16), .064), ((-.13, .455, -.24), .044), ((.06, .46, .25), .042)]
 SIDE_DOOR_Z = -5.9            # cottage to library
 
 # Annex
@@ -44,6 +50,7 @@ STEAM = dict(
     steam_fall=dict(half_size=(1.1, .45, 1.1), radius=.42, stretch=1.5, density=1.8, lamp_color=(.55, .66, .72), rise=.26, scale=.75, fade_height=.75, glow=.45),
     steam_slide=dict(half_size=(1.1, .45, 1.1), radius=.55, density=1.6, lamp_color=(.55, .66, .72), rise=.26, scale=.75, fade_height=.75, glow=.40))
 STEAM['smoke_chimney'] = dict(half_size=(1.3, 1.7, 1.3), radius=.30, density=.55, lamp_color=(.36, .38, .44), rise=.55, scale=.55, fade_height=3.2, glow=.0)
+STEAM['smoke_pit'] = dict(half_size=(1.7, 1.9, 1.7), radius=.36, density=.60, lamp_color=(.62, .40, .26), rise=.75, scale=.50, fade_height=3.6, glow=.0, soft_base=.75)
 SPILL_W = .44                 # half width of the spillway
 def pool_depth(x, z):
     x, z = np.asarray(x, float), np.asarray(z, float)

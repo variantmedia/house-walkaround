@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, blend_premul_alpha, shadows_disabled, fog_disabled, depth_draw_never;
 // One spark or flake: hot colour from the particle, soft round edge.
-uniform float energy = 6.0;
+uniform float energy = 3.6;
 uniform float ash = 0.0;
 uniform vec3 ash_color : source_color = vec3(0.30, 0.27, 0.25);
 

@@ -14,6 +14,10 @@ uniform float floor_y = 0.05;
 uniform float manual = 0.0;             // 1: only what the script throws
 uniform vec3 eye_way = vec3(1.0, 0.0, 0.0);  // roughly towards the viewer
 uniform mat3 flow_dir = mat3(1.0);
+uniform vec4 pit = vec4(0.0);           // outdoor pit: centre x, z, radius, ground outside it
+uniform vec2 wind = vec2(0.0);
+uniform float heft = 1.0;               // share of gravity it feels: light embers float
+uniform float survive = 0.16;           // share that gets clear of the wood
 
 float rnd(inout uint s) { s = s * 747796405u + 2891336453u; uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return float((w >> 22u) ^ w) / 4294967295.0; }
 
@@ -41,12 +45,21 @@ void process() {
 	vec3 uvw = fire_at(TRANSFORM[3].xyz);
 	bool inside = all(greaterThan(uvw, vec3(0.01))) && all(lessThan(uvw, vec3(0.99))) && fire_live > 0.5;
 	vec3 air = inside ? flow_dir * textureLod(flow_tex, uvw, 0.0).xyz : vec3(0.0, 0.05, 0.0);
+	if (!inside && pit.z > 0.0) {
+		// Above the simulated part the column of hot air widens, slows and bends with the wind
+		vec3 q = TRANSFORM[3].xyz - vec3(pit.x, pit.w, pit.y);
+		float up = max(q.y - 0.6, 0.0), wide = 0.32 + 0.16 * up;
+		vec2 off = q.xz - wind * 0.45 * up;
+		float core = exp(-dot(off, off) / (wide * wide)) * smoothstep(0.2, 0.8, q.y);
+		air = vec3(wind.x, 0.0, wind.y) + vec3(0.0, 2.3 / (1.0 + 0.30 * up), 0.0) * core;
+	}
 	float gas = inside ? textureLod(fire_tex, uvw, 0.0).r : 0.0;
 	float own_weight = weight * (0.5 + 1.2 * CUSTOM.z);
 	vec3 flutter = textureLod(noise_tex, TRANSFORM[3].xyz * 1.7 + vec3(CUSTOM.z * 7.0, TIME * 0.4, 0.0), 0.0).rgb - 0.5;
 	VELOCITY += (air + flutter * (0.6 + 1.6 * ash) - VELOCITY) * (1.0 - exp(-own_weight * DELTA));
-	VELOCITY.y -= 9.81 * DELTA * mix(1.0, 0.05, ash);
+	VELOCITY.y -= 9.81 * DELTA * mix(heft * (0.4 + 1.2 * CUSTOM.z), 0.05, ash);
 	float ground = floor_y;
+	if (pit.z > 0.0 && distance(TRANSFORM[3].xz, pit.xy) > pit.z) ground = pit.w;
 	if (TRANSFORM[3].y < ground && VELOCITY.y < 0.0) { VELOCITY *= vec3(0.55, -0.35, 0.55); TRANSFORM[3].y = ground; }
 	CUSTOM.x += (gas * 1.1 - CUSTOM.x) * (gas > CUSTOM.x ? 7.0 : cooling * (0.6 + CUSTOM.z)) * DELTA;
 	float speed = length(VELOCITY), left = 1.0 - smoothstep(0.75, 1.0, CUSTOM.y / LIFETIME);
@@ -65,5 +78,5 @@ void process() {
 	COLOR = vec4(incandescent(CUSTOM.x) * smoothstep(0.22, 0.45, CUSTOM.x), left);
 	if (ash < 0.5 && CUSTOM.x < 0.20) ACTIVE = false;
 	// Most would-be sparks never leave the wood
-	if (ash < 0.5 && weight > 5.0 && CUSTOM.y <= DELTA * 1.5 && fract(CUSTOM.z * 91.7) > 0.16) ACTIVE = false;
+	if (ash < 0.5 && weight > 5.0 && CUSTOM.y <= DELTA * 1.5 && fract(CUSTOM.z * 91.7) > survive) ACTIVE = false;
 }

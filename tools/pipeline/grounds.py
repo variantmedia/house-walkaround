@@ -53,9 +53,7 @@ def fire_terrace(k):
     for i in range(3): course(.60, .24, i * .13, (i + 1) * .13, 0, 2 * np.pi, .30)
     
     for i in range(10): t = 2 * np.pi * (np.linspace(i, i + 1, 5) + .5) / 10 + np.linspace(.012, -.012, 5); slab(k, Polygon([(cx + .455 * math.cos(q), cz + .455 * math.sin(q)) for q in t] + [(cx + .765 * math.cos(q), cz + .765 * math.sin(q)) for q in t[::-1]]), .39, .445, 'flagstone', k.tint(.10, (.92, .86, .76)))
-    k.lathe('mortar', [(.66, 0), (.66, .40)], (cx, 0, cz), 40); k.lathe('soot', [(.56, .02), (.50, .40)][::-1], (cx, 0, cz), 32); k.lathe('soot', [(.52, .235), (0, .25)], (cx, 0, cz), 32)
-    for i in range(70): a, q = r.uniform(0, 6.28), .44 * math.sqrt(r.random()); s = r.uniform(.022, .05); A = np.linalg.qr(r.normal(size=(3, 3)))[0]; k.obox('ember_bed' if r.random() < .6 else 'soot', (cx + q * math.cos(a), .255 + (.44 - q) * .10, cz + q * math.sin(a)), A, [s, s * .8, s * .9], .008)
-    for a, y in ((.3, .33), (1.45, .37), (2.5, .41), (3.6, .35)): d = v3(math.cos(a), .16, math.sin(a)); k.tube('bark', [v3(cx, y, cz) - d * .30, v3(cx, y + .02, cz) + d * .32], [.052, .046], 9, (.30, .24, .22))
+    k.lathe('mortar', [(.66, 0), (.66, .40)], (cx, 0, cz), 40);
     for a in range(8): q = a * math.pi / 4; k.colbox('stone', (cx + .6 * math.cos(q), .22, cz + .6 * math.sin(q)), [[math.cos(q), 0, math.sin(q)], Y, [-math.sin(q), 0, math.cos(q)]], [.14, .225, .27])
     k.colbox('stone', (cx, .3, cz), np.eye(3), (.42, .5, .42))
     # Curved seat wall along the edge of the drop

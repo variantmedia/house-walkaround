@@ -19,6 +19,7 @@ const VIEWS: Dictionary = {
 	"slide_garden": [Vector3(14.9, 1.65, -8.4), Vector3(12.0, 1.0, -3.0), 78.0],
 	"setts": [Vector3(2.2, 1.5, 13.4), Vector3(1.4, 0.2, 10.2), 60.0],
 	"paving_close": [Vector3(17.6, 1.6, 6.0), Vector3(18.6, 0.0, 3.0), 60.0],
+	"fire_pit_low": [Vector3(20.4, 1.05, 3.5), Vector3(22.3, 0.95, 2.5), 62.0],
 	"fire_near": [Vector3(20.9, 1.35, 3.6), Vector3(22.3, 0.6, 2.5), 60.0],
 	"slide_walk": [Vector3(16.2, 1.65, -7.2), Vector3(19.5, 0.8, 1.5), 74.0],
 	"aerial": [Vector3(3.0, 24.0, 27.0), Vector3(4.0, 0.0, 2.0), 62.0],
@@ -73,6 +74,7 @@ func _ready() -> void:
 	var only: PackedStringArray = PackedStringArray()
 	var preset: int = Settings.Preset.HIGH
 	var settle: int = 24
+	var stir: int = -1
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
 			out = a.trim_prefix("out=")
@@ -80,6 +82,9 @@ func _ready() -> void:
 			only = a.trim_prefix("only=").split(",")
 		elif a.begins_with("preset="):
 			preset = int(a.trim_prefix("preset="))
+		elif a.begins_with("stir="):
+			# Poke the fires this many frames before the picture
+			stir = int(a.trim_prefix("stir="))
 		elif a.begins_with("settle="):
 			settle = int(a.trim_prefix("settle="))
 	DirAccess.make_dir_recursive_absolute(out)
@@ -105,6 +110,9 @@ func _ready() -> void:
 		camera.look_at(v[1])
 		var began: int = Time.get_ticks_msec()
 		for i: int in settle:
+			if i == settle - stir:
+				for fire: Node in get_parent().find_children("*", "Fireplace", true, false):
+					(fire as Fireplace).stir()
 			await get_tree().process_frame
 			if OS.get_cmdline_user_args().has("--timing"):
 				print("  frame %d at %.1f s" % [i, (Time.get_ticks_msec() - began) / 1000.0])

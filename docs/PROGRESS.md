@@ -15,7 +15,7 @@ Everything here was built and checked in a cloud container with no graphics card
 3. Stand by the hot tub and watch the steam, the jets and the overflow into the pool for a minute.
 4. Stand at the fireplace in the living room for a minute with the sound on, then press E to stir it. Open and close the front door and watch the fire catch the draught.
 5. Look around the redesigned rooms: sit on the daybed by the fire, walk through the panelled passage to the library, and climb to the sleeping loft.
-6. Go outside: sit by the fire pit over the valley, then follow the stepping stones from the front path through the kitchen garden and all the way round the house. Is anything too dark to find your way?
+6. Go outside: sit by the fire pit over the valley for a minute with the sound on, press E at the pit to stir it, then follow the stepping stones from the front path through the kitchen garden and all the way round the house. Is anything too dark to find your way?
 7. Ride the slide from the game room. Is the camera comfortable? Does the splash feel right?
 8. Swim: watch your wake reach the walls and bounce back, then dive and look up.
 9. Sit in the hot tub (E), then get out.
@@ -38,6 +38,7 @@ Everything here was built and checked in a cloud container with no graphics card
 | Waterfall, slide water, spray | partly: spray lands in the pool | yes | speed, motion |
 | Hot tub jets and steam | partly: getting in and out | yes | speed, motion |
 | Fireplace: flames, smoke, embers, light | partly: size, crackling, stirring, collision | yes | speed, motion |
+| Fire pit: flames in the wind, embers, smoke, sparks | partly: breeze, crackling, stirring, logs inside the pit | yes, also on the Mobile renderer | speed, motion, sound |
 | Fireplace: pops, crackles and roar | they play when they should | | listen to them |
 | Pause menu, settings, key remapping | yes | yes | |
 | Touch controls | yes | yes | on an iPhone |
@@ -94,13 +95,24 @@ The aim is the same as indoors: a clear way in, a few places worth walking to, a
 
 - **Paving**: random-coursed cut stone for the terraces, with a border of setts. The rustic path keeps its crazy paving but now has a stone edge.
 - **Arrival**: a rose arbor with a lantern over the path, behind the reference camera. Two boulders that sat on the path were moved off it.
-- **Fire terrace** (east): a round terrace over the valley with a stone fire pit, a curved seat wall and three Adirondack chairs. The flames are ray-marched in a small box (`shaders/fire/campfire.gdshader`), much cheaper than the living room fire; `scripts/world/campfire.gd` makes them lean and surge and moves the light with them.
+- **Fire terrace** (east): a round terrace over the valley with a stone fire pit, a curved seat wall and three Adirondack chairs. It runs the same fire simulation as the fireplace; see the next section.
 - **Kitchen garden** (west): a picket fence, a rose arch, gravel, four raised beds and a potting bench. A garden swing and a birdbath stand on the lawn nearby.
 - **Garden loop**: lit stepping stones from the front path, through the kitchen garden, behind the house and round the slide to the fire terrace. The firs that touched the back wall were moved back.
 - **Planting**: borders along the walls, the pool and the fire terrace, with low plants in front, flowers behind and ferns on the shady side.
 - **Lighting**: wall washers, two uplit oaks and lanterns. All of them fade out with distance to save work.
 
 Positions are in the grounds section of `tools/pipeline/layout.py`; the stonework is built by `tools/pipeline/grounds.py`, the planting by `place.py`, and the furniture and lights by `grounds()` in `assemble.py`.
+
+## The outdoor fire pit
+
+The pit uses the fireplace's simulation, opened to the sky. Everything in the fireplace section above applies: gas driven out of hot wood, flames only where there is heat and oxygen, smoke where there isn't, embers that glow with the airflow, air spiralling into the seams between logs, and pressure that builds under the bark until it pops. What is different:
+
+- **Open air**: fresh air comes over the rim from every side (`RIM` in `combustion.glsl`), and there is no flue pulling the smoke away.
+- **Wind**: a breeze swings about, gusts and drops. It leans and tears the flames, feeds the embers, and carries the smoke and sparks off. See `scripts/world/campfire.gd`, which extends `fireplace.gd`.
+- **Rising embers**: above the simulated part, sparks ride a modelled column of hot air that widens, slows and bends with the wind.
+- **Distance**: the simulation only runs within 13 m. Beyond that a cheap flame (`campfire.gdshader`) takes its place, and the living room fire slows down when nobody is near, so the two are never both working hard.
+
+The flames in both fires were also made less pale, and they now take short steps through fire and long ones through clear air.
 
 ## Key features taken from the reference
 
@@ -110,7 +122,10 @@ Steep stone cottage gable with a small hooded porch and rose climbers; three-lev
 
 | Balanced preset | Draw calls | Triangles |
 | --- | --- | --- |
-| Reference view | about 2,050 | 3.3 million |
+| Reference view | about 2,150 | 3.8 million |
+| Pool | about 1,950 | 3.0 million |
+| Rose arbor on the path | about 2,300 | 3.8 million |
+| Fire terrace | about 460 | 0.8 million |
 | Living room from the front door | about 2,100 | 3.7 million |
 | Hot tub | about 1,700 | 3.0 million |
 | Fireplace | about 1,800 | 3.0 million |

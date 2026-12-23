@@ -12,6 +12,7 @@ uniform float density = 1.0;
 uniform float rise = 0.22;
 uniform float scale = 0.34;
 uniform float fade_height = 1.6;
+uniform float soft_base = 0.07;         // how gradually it appears above its source
 uniform vec2 drift = vec2(0.10, 0.05);
 uniform vec3 glow_color : source_color = vec3(0.45, 0.95, 0.85);
 uniform float glow = 0.5;
@@ -29,7 +30,7 @@ float steam(vec3 p) {
 	vec2 c = p.xz - drift * h * h;
 	c.y /= stretch;
 	float r = length(c) / radius;
-	float shape = smoothstep(1.12, 0.35, r + up * 0.30) * (1.0 - up) * smoothstep(0.0, 0.07, h);
+	float shape = smoothstep(1.12, 0.35, r + up * 0.30) * (1.0 - up) * smoothstep(0.0, soft_base, h);
 	if (shape <= 0.001) return 0.0;
 	float a = up * 1.3 + TIME * 0.05;
 	mat2 turn = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));

@@ -19,14 +19,15 @@ measure = "#define MEASURE";
 //   wood = surface heat, gas left to give off, ember glow, 1 where there is wood
 // Hot wood gives off gas. Gas burns only where it is hot AND has oxygen; anything
 // else drifts off as smoke until a flame catches it. Oxygen only gets in through
-// the front opening, pulled by the gas that climbs the flue.
+// the front opening, pulled by the gas that climbs the flue. An outdoor pit is the
+// same fire inside a round wall: open air above the rim on every side, and wind.
 #ifdef MEASURE
 layout(local_size_x = 64) in;
 #else
 layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
 #endif
 layout(push_constant, std430) uniform Params { vec4 origin; ivec4 size; vec4 a; vec4 b; } p;
-// origin.w = cell size, size.w = event count, a = time, dt, draft, heartiness, b = log count, flash, 0, 0
+// origin.w = cell size, size.w = event count, a = time, dt, draft, heartiness, b = log count, height of a fire pit's rim (0 = fireplace), wind x, wind z
 #define DX p.origin.w
 #define TIME p.a.x
 #define DT p.a.y
@@ -39,12 +40,20 @@ float noise(vec3 q) {
 		mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
 bool outside(ivec3 c) { return any(lessThan(c, ivec3(0))) || any(greaterThanEqual(c, p.size.xyz)); }
+#define RIM p.b.y
+bool open_air(ivec3 c);
 vec3 place(ivec3 c) { return p.origin.xyz + (vec3(c) + 0.5) * DX; }
 
+// Beyond the front and the top of a fireplace, and beyond every side of a pit above its rim, there is only air.
+bool open_air(ivec3 c) {
+	if (RIM > 0.0) return outside(c) && c.y >= 0 && place(c).y > RIM;
+	return c.x < 0 || c.y >= p.size.y;
+}
 #ifndef VOXELIZE
 layout(set = 0, binding = 0) uniform sampler3D mask;    // 0 air, 0.25 masonry, 0.5 coals, 1 wood | patchiness | seam between logs
 // Past the front and the top is open air; every other side is masonry.
 float kind(ivec3 c) {
+	if (RIM > 0.0) return open_air(c) ? 0.0 : outside(c) ? 0.25 : texelFetch(mask, c, 0).r;
 	if (c.x < 0) return texelFetch(mask, ivec3(0, clamp(c.yz, ivec2(0), p.size.yz - 1)), 0).r;
 	if (c.y >= p.size.y) return 0.0;
 	return outside(c) ? 0.25 : texelFetch(mask, c, 0).r;
@@ -63,11 +72,17 @@ void main() {
 	ivec3 c = ivec3(gl_GlobalInvocationID); if (outside(c)) return;
 	vec3 q = place(c);
 	float k = 0.0;
+	if (RIM > 0.0) {
+		float ring = length(q.xz);
+		if (q.y < 0.255 + 0.085 * smoothstep(1.0, 0.15, ring / 0.44) + 0.025 * noise(q * 14.0)) k = 0.5;
+		if (q.y < RIM && ring > 0.47) k = 0.25;
+	} else {
 	// The smoke chamber narrows over the opening
 	if (q.y > 1.34 && q.x < 0.34) k = 0.25;
 	if (q.x > 1.18 - max(q.y - 0.9, 0.0) * 0.55) k = 0.25;
 	vec2 m = (q.xz - vec2(0.55, 0.0)) / vec2(0.50, 0.76);
 	if (q.y < 0.06 + 0.13 * smoothstep(1.05, 0.25, length(m)) + 0.03 * noise(q * 14.0)) k = 0.5;
+	}
 	float first = 9.0, second = 9.0;
 	for (int i = 0; i < int(p.b.x); i++) {
 		vec3 a = logs.list[i].a.xyz, d = logs.list[i].b.xyz - a;
@@ -97,7 +112,10 @@ void main() {
 	vec3 mid = at - 0.5 * k * texelFetch(velocity, c, 0).xyz;
 	vec3 from = at - k * textureLod(velocity, mid / size, 0.0).xyz;
 	vec4 g = textureLod(gas, from / size, 0.0);
-	if (from.x < 0.5) g = mix(vec4(0.0, 0.0, 1.0, 0.0), g, clamp(from.x + 0.5, 0.0, 1.0));   // fresh air from the room
+	if (RIM > 0.0) {
+		vec3 e = min(from, size - from); float side = min(min(e.x, e.z), size.y - from.y);
+		if (side < 0.5) g = mix(vec4(0.0, 0.0, 1.0, 0.0), g, clamp(side + 0.5, 0.0, 1.0));
+	} else if (from.x < 0.5) g = mix(vec4(0.0, 0.0, 1.0, 0.0), g, clamp(from.x + 0.5, 0.0, 1.0));   // fresh air from the room
 	imageStore(velocity_out, c, vec4(textureLod(velocity, from / size, 0.0).xyz, 0.0));
 	imageStore(gas_out, c, g);
 }
@@ -186,7 +204,10 @@ void main() {
 	v += cross(grad / (length(grad) + 0.01), w.xyz) * DX * DT * 9.0;
 	vec3 n = q * 9.0 - vec3(0.0, TIME * 2.2, 0.0);
 	v += (vec3(noise(n), noise(n + 31.7), noise(n + 63.1)) - 0.5) * vec3(1.0, 0.5, 1.0) * DT * (2.0 + 16.0 * min(g.g, 0.8));
-	if (c.y > p.size.y - 4) v.y = max(v.y, 0.9 * p.a.z);
+	if (RIM > 0.0) {
+		// Wind blows in from the edges and leans on everything above the wall
+		if (q.y > RIM) { ivec2 e = min(c.xz, p.size.xz - 1 - c.xz); v.xz = mix(v.xz, p.b.zw, min(e.x, e.y) < 2 ? 0.20 : DT * 0.9); }
+	} else if (c.y > p.size.y - 4) v.y = max(v.y, 0.9 * p.a.z);
 	v *= 1.0 - DT * 0.5;
 	imageStore(velocity_out, c, vec4(clamp(v, vec3(-7.0), vec3(7.0)), burn / DT));
 	imageStore(gas_out, c, g);
@@ -237,7 +258,7 @@ layout(set = 0, binding = 2, r32f) uniform restrict writeonly image3D result;
 // Flow out of this cell through one side
 float leaves(ivec3 c, ivec3 way, vec3 own) {
 	ivec3 o = c + way;
-	if (o.x < 0 || o.y >= p.size.y) return dot(own, vec3(way));
+	if (open_air(o)) return dot(own, vec3(way));
 	return solid(o) ? 0.0 : dot(texelFetch(velocity, o, 0).xyz, vec3(way));
 }
 void main() {
@@ -261,7 +282,7 @@ void main() {
 	if (solid(c)) { imageStore(result, c, vec4(0.0)); return; }
 	for (int i = 0; i < 6; i++) {
 		ivec3 o = c + SIDE[i];
-		if (o.x < 0 || o.y >= p.size.y) continue;     // open air: pressure 0
+		if (open_air(o)) continue;     // open air: pressure 0
 		sum += solid(o) ? own : texelFetch(pressure, o, 0).r;
 	}
 	imageStore(result, c, vec4((sum - texelFetch(divergence, c, 0).r) / 6.0));
@@ -272,7 +293,7 @@ void main() {
 layout(set = 0, binding = 1) uniform sampler3D pressure;
 layout(set = 0, binding = 2) uniform sampler3D velocity;
 layout(set = 0, binding = 3, rgba16f) uniform restrict writeonly image3D result;
-float f(ivec3 c, float own) { if (c.x < 0 || c.y >= p.size.y) return 0.0; return solid(c) ? own : texelFetch(pressure, c, 0).r; }
+float f(ivec3 c, float own) { if (open_air(c)) return 0.0; return solid(c) ? own : texelFetch(pressure, c, 0).r; }
 void main() {
 	ivec3 c = ivec3(gl_GlobalInvocationID); if (outside(c)) return;
 	if (solid(c)) { imageStore(result, c, vec4(0.0)); return; }

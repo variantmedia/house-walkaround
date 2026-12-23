@@ -42,29 +42,29 @@ def grain(P, seed):
     r = np.random.default_rng(seed); K = r.normal(size=(14, 3)); K *= (r.uniform(.6, 1.7, 14) / np.linalg.norm(K, axis=1))[:, None]
     return np.sin(P @ K.T + r.uniform(0, 6.28, 14)).sum(-1) / 5.3
 
-def logs(k):
+def logs(k, LOGS=FIRE_LOGS, mat='fire_log', bow=.010, tip=1.):
     k.node = 'Logs'; TILE = .32
-    for i in range(0, len(FIRE_LOGS), 2):
-        (a, ra), (b, rb) = FIRE_LOGS[i], FIRE_LOGS[i + 1]; a, b = v3(*a), v3(*b); L = np.linalg.norm(b - a); d = (b - a) / L
+    for i in range(0, len(LOGS), 2):
+        (a, ra), (b, rb) = LOGS[i], LOGS[i + 1]; a, b = v3(*a), v3(*b); L = np.linalg.norm(b - a); d = (b - a) / L
         r0 = norm(np.cross(d, Y)); q0 = np.cross(d, r0); n, s = int(L / .018), 56; t = np.linspace(0, 1, n); an = np.linspace(0, 2 * np.pi, s + 1)
-        ax = a + (b - a) * t[:, None] + .010 * (np.sin(t * 5 + i) * np.sin(t * np.pi))[:, None] * q0     # a slight natural bow
+        ax = a + (b - a) * t[:, None] + bow * (np.sin(t * 5 + i) * np.sin(t * np.pi))[:, None] * q0     # a slight natural bow
         ring = np.cos(an)[:, None] * r0 + np.sin(an)[:, None] * q0; R = (ra + (rb - ra) * t)[:, None] * np.ones(s + 1)
         P = ax[:, None] + ring[None] * R[..., None]; R = R * (1 + .055 * grain(P * [9, 9, 4], i) + .035 * grain(P * [38, 38, 12], i + 50))
         # Deep splits that open where the wood has dried
-        for j in range(3): R -= .016 * np.exp(-((((an - (j * 2.1 + i) - .35 * np.sin(t * 4 + j)[:, None]) + np.pi) % (2 * np.pi) - np.pi) / .055) ** 2) * np.clip(np.sin(t * np.pi * 1.0 + j) + .25, 0, 1)[:, None]
+        for j in range(3): R -= .125 * ra * np.exp(-((((an - (j * 2.1 + i) - .35 * np.sin(t * 4 + j)[:, None]) + np.pi) % (2 * np.pi) - np.pi) / .055) ** 2) * np.clip(np.sin(t * np.pi * 1.0 + j) + .25, 0, 1)[:, None]
         R[:, -1] = R[:, 0]; P = ax[:, None] + ring[None] * R[..., None]
         reps = max(1, round(2 * np.pi * ra / TILE)); uv = np.stack(np.broadcast_arrays(an[None] / (2 * np.pi) * reps, (t * L / TILE)[:, None]), -1)
         N = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)); N[:, 0] = N[:, -1] = N[:, 0] + N[:, -1]; N = norm(N); N *= np.sign((N * ring[None]).sum(-1).mean())
-        ends = np.clip(1 - np.minimum(t, 1 - t) * L / .17, 0, 1)      # 1 at the ends, where bark survives
+        ends = np.clip(1 - np.minimum(t, 1 - t) * L / .17, 0, 1) * np.where((t > .5) & (i < 10), tip, 1.)      # 1 at the ends, where bark survives
         C = np.stack(np.broadcast_arrays(0., (i * .137 + .2) % 1, ends[:, None], np.zeros_like(R)), -1)[..., :3] * 1.6
         I = np.arange(n * (s + 1)).reshape(n, s + 1); F = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)])
         V = P.reshape(-1, 3); fn = np.cross(V[F[0, 1]] - V[F[0, 0]], V[F[0, 2]] - V[F[0, 0]]); F = F if fn @ N.reshape(-1, 3)[F[0, 0]] > 0 else F[:, ::-1]
-        k.add('fire_log', V, F, N.reshape(-1, 3), uv.reshape(-1, 2), C.reshape(-1, 3))
+        k.add(mat, V, F, N.reshape(-1, 3), uv.reshape(-1, 2), C.reshape(-1, 3))
         for e, sg in ((0, -1), (n - 1, 1)):
             rim = P[e, :-1]; c = ax[e] + d * sg * .004; m = len(rim); V = np.vstack([rim, c + (rim - c) * .55 + d * sg * .005, c[None]])
             F = [[j, (j + 1) % m, m + (j + 1) % m] for j in range(m)] + [[j, m + (j + 1) % m, m + j] for j in range(m)] + [[m + j, m + (j + 1) % m, 2 * m] for j in range(m)]; F = np.array(F)
             if np.cross(V[F[0, 1]] - V[F[0, 0]], V[F[0, 2]] - V[F[0, 0]]) @ d * sg < 0: F = F[:, ::-1]
-            k.add('fire_log', V, F, np.broadcast_to(d * sg, V.shape), np.c_[(V - ax[e]) @ r0, (V - ax[e]) @ q0], (1.6, ((i * .137 + .2) % 1) * 1.6, 1.6))
+            k.add(mat, V, F, np.broadcast_to(d * sg, V.shape), np.c_[(V - ax[e]) @ r0, (V - ax[e]) @ q0], (1.6, ((i * .137 + .2) % 1) * 1.6, 1.6 * (tip if e and i < 10 else 1.)))
 
 def coals(k):
     k.node = 'Coals'; r = k.rng
@@ -81,6 +81,16 @@ def coals(k):
 
 def trimesh_ball():
     import trimesh; b = trimesh.creation.icosphere(1); return np.array(b.vertices), np.array(b.faces)
+
+def pit(k):
+    """Fire, coals and sooty lining for the outdoor pit; its stone wall belongs to the terrace."""
+    logs(k, PIT_LOGS, 'pit_log', .006, .12); k.node = 'Coals'; r = k.rng; h = lambda x, z: .262 + .085 * np.clip(1 - np.hypot(x, z) / .44, 0, 1) ** .8
+    a, q = np.meshgrid(np.linspace(0, 2 * np.pi, 73), np.linspace(.001, .475, 26)); x, z = q * np.cos(a), q * np.sin(a); P = np.stack([x, h(x, z) - .010 + .007 * grain(np.stack([x, 0 * x, z], -1) * 40, 3), z], -1); k.sheet('pit_coal', P, tint=(0, .3 * 1.6, .9 * 1.6), uv=np.stack([x, z], -1) / .3, flip=True)
+    ball = trimesh_ball()
+    for i in range(430):
+        a, m = r.uniform(0, 2 * np.pi), np.sqrt(r.random()); x, z = .45 * m * np.cos(a), .45 * m * np.sin(a); size = r.uniform(.011, .031) * (1.0 if m < .8 else .75); V = ball[0] * (1 + .22 * grain(ball[0] * 2.4, 900 + i)[:, None]) * [1, .72, 1.25] * size; V = np.round(V / size * 2.6) / 2.6 * size * .55 + V * .45
+        A = np.linalg.qr(r.normal(size=(3, 3)))[0]; A = A * np.sign(np.linalg.det(A)); k.add('pit_coal', V @ A + [x, h(x, z) + size * .25, z], ball[1], None, V[:, [0, 2]] / .16 + r.uniform(0, 5, 2), (0, r.random() * 1.6, np.clip(m, 0, 1) * 1.6))
+    k.node = 'Lining'; a = np.linspace(0, 2 * np.pi, 49); y = np.linspace(.22, PIT_RIM - .055, 5); A, H = np.meshgrid(a, y); k.sheet('pit_brick', np.stack([.482 * np.cos(A), H, .482 * np.sin(A)], -1), tint=(.62, .48, .40), uv=np.stack([A * .482, H], -1), flip=True)
 
 def iron(k):
     k.node = 'Iron'
@@ -116,4 +126,4 @@ def char_textures():
     cv2.imwrite('../../textures/fire/char_nor.png', ((N * .5 + .5) * 255).astype(np.uint8)[..., ::-1])
 
 if __name__ == '__main__':
-    k = Kit(17); masonry(k); logs(k); coals(k); iron(k); k.write('../../models/hearth.glb'); char_textures()
+    k = Kit(17); masonry(k); logs(k); coals(k); iron(k); k.write('../../models/hearth.glb'); k = Kit(23); pit(k); k.write('../../models/firepit.glb'); char_textures()

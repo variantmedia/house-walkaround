@@ -8,6 +8,7 @@ uniform sampler2D bark_diff : source_color, filter_linear_mipmap_anisotropic, re
 uniform sampler2D bark_nor : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float coal = 0.0;
 uniform float ember_energy = 3.4;
+uniform float firelit = 0.45;           // how much of the flames' own light it catches
 varying vec3 world;
 varying vec3 world_normal;
 
@@ -57,5 +58,5 @@ void fragment() {
 	float front = abs(fract(n.r * 3.0 + c.a * 0.5 - TIME * 0.045) - 0.5);
 	glow = max(glow, (1.0 - smoothstep(0.0, 0.022, front)) * smoothstep(0.34, 0.55, heat) * (0.45 + 0.55 * fed) * (1.0 - raw));
 	EMISSION = incandescent(glow) * smoothstep(0.24, 0.50, glow) * ember_energy;
-	EMISSION += ALBEDO * vec3(1.0, 0.36, 0.10) * min(f.a, 2.0) * 0.45;
+	EMISSION += ALBEDO * vec3(1.0, 0.36, 0.10) * min(f.a, 2.0) * firelit * mix(0.4, 1.6, c.b);
 }

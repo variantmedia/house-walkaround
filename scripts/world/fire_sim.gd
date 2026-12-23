@@ -19,6 +19,8 @@ const PASSES: PackedStringArray = ["voxelize", "advect", "curl", "react", "wood"
 @export var logs: PackedVector4Array = PackedVector4Array()
 @export var materials: Array[ShaderMaterial] = []
 @export var prewarm_steps: int = 260
+## Height of the wall round an outdoor fire pit; 0 means a fireplace with a flue.
+@export var rim: float = 0.0
 
 var fire_texture: Texture3DRD = Texture3DRD.new()
 var wood_texture: Texture3DRD = Texture3DRD.new()
@@ -34,6 +36,10 @@ var sites: PackedVector4Array = PackedVector4Array():
 		if _rd != null:
 			RenderingServer.call_on_render_thread(_send_sites)
 var running: bool = true
+## Moves only every few frames when nobody is close.
+var lazy: bool = false
+## Wind in m/s along x and z, for a pit.
+var wind: Vector2 = Vector2.ZERO
 var steps_run: int = 0
 
 var _rd: RenderingDevice
@@ -63,6 +69,10 @@ func _ready() -> void:
 		return
 	Settings.changed.connect(_match_settings)
 	_match_settings()
+
+## True once the fire has built up and is worth looking at.
+func is_ready() -> bool:
+	return _rd != null and _warm <= 0 and steps_run > 0
 
 func is_running() -> bool:
 	return _rd != null and running
@@ -98,6 +108,9 @@ func _event(at: Vector3, radius: float, way: Vector3, type: float, x: float, y: 
 
 func _process(delta: float) -> void:
 	if not running:
+		_events.clear()
+		return
+	if lazy and Engine.get_process_frames() % 4 != 0:
 		_events.clear()
 		return
 	_owed = minf(_owed + delta, STEP * 3.0)
@@ -225,7 +238,7 @@ func _send_sites() -> void:
 func _constants(time: float, events: int, pull: float, hearty: float) -> PackedByteArray:
 	var c: PackedByteArray = PackedFloat32Array([origin.x, origin.y, origin.z, _cell]).to_byte_array()
 	c.append_array(PackedInt32Array([_cells.x, _cells.y, _cells.z, events]).to_byte_array())
-	c.append_array(PackedFloat32Array([fmod(time, 600.0), STEP, pull, hearty, logs.size() / 2.0, 0.0, 0.0, 0.0]).to_byte_array())
+	c.append_array(PackedFloat32Array([fmod(time, 600.0), STEP, pull, hearty, logs.size() / 2.0, rim, wind.x, wind.y]).to_byte_array())
 	return c
 
 func _dispatch(pass_name: String, which: int, constants: PackedByteArray) -> void:

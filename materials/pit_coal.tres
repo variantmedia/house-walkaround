@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" load_steps=7 format=3]
+
+[ext_resource type="Shader" path="res://shaders/fire/fire_log.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://textures/fire/char_mask.png" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/fire/char_nor.png" id="t1"]
+[ext_resource type="Texture2D" path="res://textures/pbr/bark_brown_02_diff.jpg" id="t2"]
+[ext_resource type="Texture2D" path="res://textures/pbr/bark_brown_02_nor.jpg" id="t3"]
+[ext_resource type="Texture3D" path="res://textures/water/noise3d.png" id="t4"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/char_mask = ExtResource("t0")
+shader_parameter/char_nor = ExtResource("t1")
+shader_parameter/bark_diff = ExtResource("t2")
+shader_parameter/bark_nor = ExtResource("t3")
+shader_parameter/noise_tex = ExtResource("t4")
+shader_parameter/coal = 1.0
+shader_parameter/ember_energy = 1.7

@@ -1,37 +1,40 @@
 class_name Campfire
-extends Node3D
-## The outdoor fire pit: wind makes the flames lean and surge, and the light follows them.
+extends Fireplace
+## A fire pit in the open: the same simulated fire, but the wind reaches it from
+## every side. From across the garden a much cheaper flame stands in for it.
 
-@export var flames: MeshInstance3D
-@export var light: OmniLight3D
-@export var crackle: AudioStreamPlayer3D
-@export var crackle_sounds: Array[AudioStream] = []
+const NEAR: float = 13.0
 
-var _noise: FastNoiseLite = FastNoiseLite.new()
-var _time: float = 0.0
-var _base_energy: float = 0.0
-var _base_position: Vector3 = Vector3.ZERO
-var _next_crackle: float = 0.5
-var _material: ShaderMaterial
+@export var far_flames: MeshInstance3D
+@export var plume: MeshInstance3D
+
+## Wind at the fire in m/s, for tests and tuning.
+var breeze: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
-	_noise.frequency = 0.35
-	_base_energy = light.light_energy
-	_base_position = light.position
-	_material = flames.get_active_material(0) as ShaderMaterial
+	super()
+	var centre: Vector3 = global_position
+	for p: GPUParticles3D in [sparks, burst_sparks, ash]:
+		(p.process_material as ShaderMaterial).set_shader_parameter(&"pit", Vector4(centre.x, centre.z, 0.47, centre.y + 0.015))
 
-func _process(delta: float) -> void:
-	_time += delta
-	var gust: float = _noise.get_noise_1d(_time * 1.3)
-	var lean: Vector2 = Vector2(_noise.get_noise_1d(_time * 0.9 + 400.0), _noise.get_noise_1d(_time * 0.9 + 900.0)) * 0.55
-	var surge: float = 1.0 + gust * 0.45
-	_material.set_shader_parameter(&"surge", surge)
-	_material.set_shader_parameter(&"lean", lean)
-	light.light_energy = _base_energy * (surge + 0.22 * _noise.get_noise_1d(_time * 14.0))
-	light.position = _base_position + Vector3(lean.x, gust * 0.25, lean.y) * 0.22
-	_next_crackle -= delta
-	if _next_crackle <= 0.0 and not crackle_sounds.is_empty():
-		_next_crackle = randf_range(0.12, 1.1)
-		crackle.stream = crackle_sounds.pick_random()
-		crackle.pitch_scale = randf_range(0.85, 1.2)
-		crackle.play()
+func _watch(away: float) -> void:
+	sim.running = away < 4.0 or (away < NEAR and view_check.is_on_screen())
+	var close: bool = away < NEAR and sim.is_ready()
+	flames.visible = close
+	far_flames.visible = not close
+	plume.visible = away < 45.0
+
+func _weather(delta: float, gust: float) -> void:
+	# The breeze comes up the valley, swings about, and sometimes drops to nothing
+	var strength: float = clampf(0.42 + 0.75 * gust + 0.7 * _gust, 0.02, 1.35)
+	var bearing: float = 2.6 + 1.5 * _noise.get_noise_1d(_time * 0.11 + 500.0)
+	breeze = breeze.lerp(Vector2.from_angle(bearing) * strength, 1.0 - exp(-delta * 1.6))
+	sim.wind = breeze
+	for p: GPUParticles3D in [sparks, burst_sparks, ash]:
+		(p.process_material as ShaderMaterial).set_shader_parameter(&"wind", breeze)
+	var smoke: ShaderMaterial = plume.get_active_material(0) as ShaderMaterial
+	smoke.set_shader_parameter(&"drift", breeze * 0.16)
+	if far_flames.visible:
+		var m: ShaderMaterial = far_flames.get_active_material(0) as ShaderMaterial
+		m.set_shader_parameter(&"lean", breeze * 0.35)
+		m.set_shader_parameter(&"surge", 0.75 + 0.35 * blaze)

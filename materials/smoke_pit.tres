@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/water/steam.gdshader" id="s"]
+[ext_resource type="Texture3D" path="res://textures/water/noise3d.png" id="t0"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/noise_tex = ExtResource("t0")
+shader_parameter/half_size = Vector3(1.7, 1.9, 1.7)
+shader_parameter/radius = 0.36
+shader_parameter/density = 0.6
+shader_parameter/lamp_color = Color(0.8095, 0.6652, 0.5469, 1.0)
+shader_parameter/rise = 0.75
+shader_parameter/scale = 0.5
+shader_parameter/fade_height = 3.6
+shader_parameter/glow = 0.0
+shader_parameter/soft_base = 0.75
+render_priority = 3

@@ -21,6 +21,15 @@ const WHIRLS: int = 6
 @export var view_check: VisibleOnScreenNotifier3D
 @export var pop_sounds: Array[AudioStream] = []
 @export var crackle_sounds: Array[AudioStream] = []
+@export_group("Shape")
+## Which way most visible vents in the bark face.
+@export var vent_lean: Vector3 = Vector3(-0.55, 0.65, 0.0)
+@export var spark_floor: float = 0.055
+@export var inlet: Vector3 = Vector3(-0.10, 0.08, 0.0)
+@export var inlet_across: Vector3 = Vector3(0.0, 0.0, 0.7)
+@export var light_home: Vector3 = Vector3(-0.10, 0.0, 0.0)
+@export var light_heights: Vector2 = Vector2(0.45, 1.1)
+@export var middle: Vector3 = Vector3(0.4, 0.8, 0.0)
 
 ## Counted for tests and tuning.
 var pops_heard: int = 0
@@ -86,9 +95,9 @@ func _wire_sparks() -> void:
 		var m: ShaderMaterial = p.process_material as ShaderMaterial
 		m.set_shader_parameter(&"lines", ends)
 		m.set_shader_parameter(&"line_count", ends.size())
-		m.set_shader_parameter(&"floor_y", (global_transform * Vector3(0, 0.055, 0)).y)
-		m.set_shader_parameter(&"inlet", global_transform * Vector3(-0.10, 0.08, 0))
-		m.set_shader_parameter(&"inlet_across", global_transform.basis * Vector3(0, 0, 0.7))
+		m.set_shader_parameter(&"floor_y", (global_transform * Vector3(0, spark_floor, 0)).y)
+		m.set_shader_parameter(&"inlet", global_transform * inlet)
+		m.set_shader_parameter(&"inlet_across", global_transform.basis * inlet_across)
 		m.set_shader_parameter(&"flow_dir", global_transform.basis)
 
 func _log_count() -> int:
@@ -120,7 +129,7 @@ func _choose_sites() -> void:
 		var b: Vector3 = _end(n * 2 + 1)
 		var way: Vector3 = (b - a).normalized()
 		# Most vents we can see: upwards and towards the room
-		var out: Vector3 = Vector3(-0.55, 0.65, 0.0) + Vector3(_rng.randfn(), _rng.randfn(), _rng.randfn()) * 0.6
+		var out: Vector3 = vent_lean + Vector3(_rng.randfn(), _rng.randfn(), _rng.randfn()) * 0.6
 		out = (out - way * out.dot(way)).normalized()
 		var r: float = lerpf(sim.logs[n * 2].w, sim.logs[n * 2 + 1].w, t)
 		var at: Vector3 = a.lerp(b, t)
@@ -152,13 +161,13 @@ func _process(delta: float) -> void:
 	_time += delta
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	var away: float = camera.global_position.distance_to(global_position) if camera != null else 0.0
-	sim.running = away < 4.0 or (away < 26.0 and view_check.is_on_screen())
+	_watch(away)
 	var near: bool = away < 9.0
 	light.shadow_enabled = near and Settings.graphics["lamp_shadows"] > 0
 	for p: GPUParticles3D in [sparks, ash, burst_sparks]:
 		p.visible = away < 14.0
 	if camera != null and near:
-		var eye: Vector3 = (camera.global_position - to_global(Vector3(0.4, 0.8, 0))).normalized()
+		var eye: Vector3 = (camera.global_position - to_global(middle)).normalized()
 		for p: GPUParticles3D in [sparks, burst_sparks]:
 			(p.process_material as ShaderMaterial).set_shader_parameter(&"eye_way", eye)
 
@@ -169,10 +178,20 @@ func _process(delta: float) -> void:
 	sim.draft = clampf(1.0 + 0.75 * wind + 0.9 * _gust, 0.35, 2.4)
 	sim.heartiness = clampf(1.0 + 0.85 * _noise.get_noise_1d(_time * 0.31 + 300.0) + 0.7 * _stirred, 0.45, 2.2)
 
+	_weather(delta, wind)
 	_spin_air(delta)
 	_build_pressure(delta)
 	_run_jets(delta)
 	_glow(delta)
+
+## How hard to work, given how far away the player is.
+func _watch(away: float) -> void:
+	sim.running = away < 4.0 or (away < 26.0 and view_check.is_on_screen())
+	sim.lazy = away > 13.0
+
+## For fires that stand in the wind.
+func _weather(_delta: float, _wind: float) -> void:
+	pass
 
 func _spin_air(delta: float) -> void:
 	while _whirls.size() < WHIRLS and not _seams.is_empty():
@@ -261,6 +280,6 @@ func _glow(delta: float) -> void:
 	light.light_energy = _base * (0.42 + 0.58 * blaze + flutter + _flash)
 	low_light.light_energy = _low_base * (0.62 + 0.38 * sim.draft * blaze - flutter + _flash)
 	# The light sits where the flames are, so shadows in the room move with them
-	light.position = Vector3(-0.10 + 0.05 * _noise.get_noise_1d(_time * 3.1 + 11.0), clampf(_height, 0.45, 1.1) + 0.10 * _noise.get_noise_1d(_time * 4.3), clampf(_across * 1.4, -0.35, 0.35) + 0.12 * _noise.get_noise_1d(_time * 3.7 + 99.0))
+	light.position = light_home + Vector3(0.05 * _noise.get_noise_1d(_time * 3.1 + 11.0), clampf(_height, light_heights.x, light_heights.y) + 0.10 * _noise.get_noise_1d(_time * 4.3), clampf(_across * 1.4, -0.35, 0.35) + 0.12 * _noise.get_noise_1d(_time * 3.7 + 99.0))
 	roar.volume_db = linear_to_db(clampf(0.45 + 0.42 * blaze + 0.25 * (sim.draft - 1.0), 0.2, 1.6)) + 1.0
 	roar.pitch_scale = clampf(0.92 + 0.10 * sim.draft, 0.85, 1.15)

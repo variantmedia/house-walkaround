@@ -325,3 +325,27 @@ func test_player_cannot_walk_into_the_fire() -> void:
 	InputRouter.clear_simulation()
 	check(p.global_position.x > 1.9, "reached the hearth (%.2f)" % p.global_position.x)
 	check(p.global_position.x < 2.75, "stopped before the flames (%.2f)" % p.global_position.x)
+
+func test_fire_pit_burns_in_the_wind() -> void:
+	var fire: Campfire = world.get_node(^"Garden/FirePit") as Campfire
+	check(fire != null, "no fire pit")
+	if fire == null:
+		return
+	p.teleport(Vector3(20.6, 0.1, 0.4), 0.0)
+	var calm: float = 9.0
+	var windy: float = 0.0
+	var crackled: int = fire.crackles_heard + fire.pops_heard
+	for i: int in 40:
+		await frames(15)
+		calm = minf(calm, fire.breeze.length())
+		windy = maxf(windy, fire.breeze.length())
+	check(windy > calm + 0.15 and windy < 1.6, "breeze ran from %.2f to %.2f m/s" % [calm, windy])
+	check(fire.crackles_heard + fire.pops_heard > crackled, "no crackling in ten seconds")
+	check(fire.can_stir(), "cannot be stirred")
+	var popped: int = fire.pops_heard
+	fire.stir()
+	check(fire.pops_heard > popped, "stirring made no pops")
+	# Without a graphics card, or from far away, the simple flames take over.
+	check(fire.far_flames.visible != fire.flames.visible, "both or neither kind of flame shown")
+	for l: Vector4 in fire.sim.logs:
+		check(Vector2(l.x, l.z).length() + l.w * 0.5 < 0.47 and l.y > 0.25, "a log sticks out of the pit at %s" % l)

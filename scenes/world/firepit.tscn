@@ -1,0 +1,258 @@
+[gd_scene load_steps=36 format=3]
+
+[ext_resource type="Material" path="res://materials/pit_log.tres" id="1"]
+[ext_resource type="Material" path="res://materials/pit_coal.tres" id="2"]
+[ext_resource type="Material" path="res://materials/pit_brick.tres" id="3"]
+[ext_resource type="Material" path="res://materials/pit_flames.tres" id="4"]
+[ext_resource type="PackedScene" path="res://models/firepit.glb" id="5"]
+[ext_resource type="Shader" path="res://shaders/fire/sparks.gdshader" id="6"]
+[ext_resource type="Texture2D" path="res://textures/water/noise3d.png" id="7"]
+[ext_resource type="Material" path="res://materials/ember.tres" id="8"]
+[ext_resource type="Material" path="res://materials/ash_flake.tres" id="9"]
+[ext_resource type="Script" path="res://scripts/world/fire_sim.gd" id="10"]
+[ext_resource type="AudioStream" path="res://audio/fire.wav" id="11"]
+[ext_resource type="AudioStream" path="res://audio/pop_0.wav" id="12"]
+[ext_resource type="AudioStream" path="res://audio/crackle_0.wav" id="13"]
+[ext_resource type="AudioStream" path="res://audio/hiss.wav" id="14"]
+[ext_resource type="Script" path="res://scripts/world/poker.gd" id="15"]
+[ext_resource type="Script" path="res://scripts/world/campfire.gd" id="16"]
+[ext_resource type="AudioStream" path="res://audio/pop_1.wav" id="17"]
+[ext_resource type="AudioStream" path="res://audio/pop_2.wav" id="18"]
+[ext_resource type="AudioStream" path="res://audio/pop_3.wav" id="19"]
+[ext_resource type="AudioStream" path="res://audio/crackle_1.wav" id="20"]
+[ext_resource type="AudioStream" path="res://audio/crackle_2.wav" id="21"]
+[ext_resource type="AudioStream" path="res://audio/crackle_3.wav" id="22"]
+[ext_resource type="AudioStream" path="res://audio/crackle_4.wav" id="23"]
+[ext_resource type="AudioStream" path="res://audio/crackle_5.wav" id="24"]
+[ext_resource type="Material" path="res://materials/campfire.tres" id="25"]
+[ext_resource type="Material" path="res://materials/smoke_pit.tres" id="26"]
+
+[sub_resource type="ShaderMaterial" id="r0"]
+shader = ExtResource("6")
+shader_parameter/noise_tex = ExtResource("7")
+shader_parameter/size = 0.0036
+shader_parameter/weight = 6
+shader_parameter/cooling = 0.34
+shader_parameter/heft = 0.1
+shader_parameter/survive = 0.6
+
+[sub_resource type="QuadMesh" id="r1"]
+size = Vector2(2, 2)
+material = ExtResource("8")
+
+[sub_resource type="ShaderMaterial" id="r2"]
+shader = ExtResource("6")
+shader_parameter/noise_tex = ExtResource("7")
+shader_parameter/size = 0.0036
+shader_parameter/weight = 1.7
+shader_parameter/cooling = 0.42
+shader_parameter/manual = 1
+shader_parameter/heft = 0.55
+
+[sub_resource type="ShaderMaterial" id="r3"]
+shader = ExtResource("6")
+shader_parameter/noise_tex = ExtResource("7")
+shader_parameter/size = 0.0042
+shader_parameter/weight = 9
+shader_parameter/cooling = 1.5
+shader_parameter/ash = 1
+
+[sub_resource type="QuadMesh" id="r4"]
+size = Vector2(2, 2)
+material = ExtResource("9")
+
+[sub_resource type="BoxMesh" id="r5"]
+size = Vector3(1.4, 1.7, 1.4)
+material = ExtResource("4")
+
+[sub_resource type="BoxShape3D" id="r6"]
+size = Vector3(1.75, 1, 1.75)
+
+[sub_resource type="BoxMesh" id="r7"]
+size = Vector3(1.24, 1.5, 1.24)
+material = ExtResource("25")
+
+[sub_resource type="BoxMesh" id="r8"]
+size = Vector3(3.4, 3.8, 3.4)
+material = ExtResource("26")
+
+[node name="FirePit" type="Node3D" node_paths=PackedStringArray("sim", "flames", "sparks", "burst_sparks", "ash", "light", "low_light", "roar", "pops", "crackles", "hiss", "view_check", "far_flames", "plume")]
+script = ExtResource("16")
+vent_lean = Vector3(0, 0.55, 0)
+spark_floor = 0.27
+inlet = Vector3(0, 0.36, 0)
+inlet_across = Vector3(0.4, 0, 0)
+light_home = Vector3(0, 0, 0)
+light_heights = Vector2(0.75, 1.35)
+middle = Vector3(0, 0.7, 0)
+sim = NodePath("Sim")
+flames = NodePath("Flames")
+sparks = NodePath("Sparks")
+burst_sparks = NodePath("BurstSparks")
+ash = NodePath("Ash")
+light = NodePath("Light")
+low_light = NodePath("LowLight")
+roar = NodePath("Roar")
+pops = NodePath("Pops")
+crackles = NodePath("Crackles")
+hiss = NodePath("Hiss")
+view_check = NodePath("ViewCheck")
+pop_sounds = Array[AudioStream]([ExtResource("12"), ExtResource("17"), ExtResource("18"), ExtResource("19")])
+crackle_sounds = Array[AudioStream]([ExtResource("13"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("24")])
+far_flames = NodePath("FarFlames")
+plume = NodePath("Plume")
+
+[node name="Structure" parent="." instance=ExtResource("5")]
+
+[node name="Sparks" type="GPUParticles3D" parent="."]
+amount = 260
+lifetime = 4.2
+randomness = 1
+local_coords = false
+interpolate = true
+fixed_fps = 60
+visibility_aabb = AABB(-3.5, -0.2, -3.5, 7, 7, 7)
+process_material = SubResource("r0")
+draw_pass_1 = SubResource("r1")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BurstSparks" type="GPUParticles3D" parent="."]
+amount = 360
+lifetime = 3.4
+randomness = 1
+local_coords = false
+interpolate = true
+fixed_fps = 60
+visibility_aabb = AABB(-3.5, -0.2, -3.5, 7, 7, 7)
+process_material = SubResource("r2")
+draw_pass_1 = SubResource("r1")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Ash" type="GPUParticles3D" parent="."]
+amount = 90
+lifetime = 6
+randomness = 1
+local_coords = false
+interpolate = true
+fixed_fps = 60
+visibility_aabb = AABB(-3.5, -0.2, -3.5, 7, 7, 7)
+process_material = SubResource("r3")
+draw_pass_1 = SubResource("r4")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Sim" type="Node3D" parent="."]
+script = ExtResource("10")
+origin = Vector3(-0.7, 0.22, -0.7)
+extent = Vector3(1.4, 1.7, 1.4)
+rim = 0.445
+logs = PackedVector4Array(0.327679, 0.335, 0.0696504, 0.057, -0.04173, 0.93, -0.0358275, 0.04104, 0.0233684, 0.335, 0.334184, 0.05, 0.0229372, 0.88, -0.0499888, 0.036, -0.314797, 0.335, 0.114577, 0.06, 0.0543747, 0.97, 0.00826989, 0.0432, -0.206247, 0.335, -0.263984, 0.048, 0.00893757, 0.9, 0.054269, 0.03456, 0.1675, 0.335, -0.290119, 0.054, -0.0469692, 0.94, 0.0286163, 0.03888, -0.3, 0.345, -0.17, 0.062, 0.27, 0.355, -0.09, 0.056, -0.25, 0.35, 0.19, 0.058, 0.3, 0.345, 0.16, 0.064, -0.13, 0.455, -0.24, 0.044, 0.06, 0.46, 0.25, 0.042)
+materials = Array[ShaderMaterial]([ExtResource("1"), ExtResource("2"), ExtResource("3"), ExtResource("4"), SubResource("r0"), SubResource("r2"), SubResource("r3")])
+
+[node name="Flames" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("r5")
+cast_shadow = 0
+gi_mode = 0
+visibility_range_end = 26
+
+[node name="Light" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.9, 0)
+light_color = Color(1, 0.6, 0.28, 1)
+light_energy = 2.5
+light_specular = 0.4
+light_size = 0
+omni_range = 8.5
+omni_attenuation = 1.1
+light_cull_mask = 1048559
+shadow_bias = 0.06
+shadow_blur = 2.2
+
+[node name="LowLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.55, 0)
+light_color = Color(1, 0.5, 0.2, 1)
+light_energy = 0.5
+light_specular = 0.4
+light_size = 0
+omni_range = 3
+omni_attenuation = 1
+light_cull_mask = 1048559
+
+[node name="Roar" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.5, 0)
+stream = ExtResource("11")
+volume_db = -7
+unit_size = 2.4
+max_distance = 20
+bus = &"Ambience"
+autoplay = true
+
+[node name="Pops" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.4, 0)
+stream = ExtResource("12")
+volume_db = 9
+unit_size = 2.6
+max_distance = 20
+bus = &"Effects"
+autoplay = false
+attenuation_filter_cutoff_hz = 20500
+
+[node name="Crackles" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.4, 0)
+stream = ExtResource("13")
+volume_db = 6
+unit_size = 2.6
+max_distance = 20
+bus = &"Effects"
+autoplay = false
+attenuation_filter_cutoff_hz = 20500
+
+[node name="Hiss" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.4, 0)
+stream = ExtResource("14")
+volume_db = 0
+unit_size = 2.6
+max_distance = 20
+bus = &"Effects"
+autoplay = false
+attenuation_filter_cutoff_hz = 20500
+
+[node name="ViewCheck" type="VisibleOnScreenNotifier3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 1.07, 0)
+aabb = AABB(-0.8, -0.9, -0.9, 1.6, 1.8, 1.8)
+
+[node name="Poker" type="Area3D" node_paths=PackedStringArray("fireplace") parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.55, 0)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("15")
+fireplace = NodePath("..")
+
+[node name="Shape" type="CollisionShape3D" parent="Poker"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("r6")
+
+[node name="Logs" parent="Structure"]
+cast_shadow = 0
+layers = 16
+
+[node name="Coals" parent="Structure"]
+cast_shadow = 0
+layers = 16
+
+[node name="FarFlames" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("r7")
+cast_shadow = 0
+gi_mode = 0
+visibility_range_end = 70
+
+[node name="Plume" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 2.95, 0)
+mesh = SubResource("r8")
+cast_shadow = 0
+gi_mode = 0
+sorting_offset = -1

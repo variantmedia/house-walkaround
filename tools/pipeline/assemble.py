@@ -157,25 +157,34 @@ def cottage():
     cottage_occluders(s)
     s.write('scenes/world/cottage.tscn')
 
-def hearth():
-    """The great fireplace as a scene of its own, so other houses can have one."""
-    s = Set('Hearth'); refs = ('sim', 'flames', 'sparks', 'burst_sparks', 'ash', 'light', 'low_light', 'roar', 'pops', 'crackles', 'hiss', 'view_check')
-    snd = lambda *n: Raw('Array[AudioStream]([%s])' % ', '.join(str(s.res(f'audio/{q}.wav')) for q in n)); mats = Raw('Array[ShaderMaterial]([%s])' % ', '.join(str(s.res(f'materials/{q}.tres')) for q in ('fire_log', 'fire_coal', 'firebrick', 'flames')) )
-    b = s.inst('Structure', 'models/hearth.glb')
+HEARTH_FIRE = dict(name='Hearth', model='hearth', script='fireplace', pre='', brick='firebrick', log='fire_log', coal='fire_coal', logs=FIRE_LOGS, origin=(-.02, .06, -.8), size=(1.2, 1.7, 1.6), amounts=(220, 360, 130), weights=(7., 1.7), lives=(2.6, 2.2, 5.0), cooling=(.75, .85), heft=(1., 1., .16), sizes=(.0019, .0024, .0042), aabb='AABB(-2, -0.2, -1.8, 3.4, 2.6, 3.6)',
+    light=((-.10, .8, 0), 1.7, 7.5), low=((-.34, .30, 0), .35), mask=INSIDE, roar=-5, reach=14, poker=((-.05, .75, 0), (.5, 1.3, 1.6)), more={})
+PIT_FIRE = dict(name='FirePit', model='firepit', script='campfire', pre='pit_', brick='pit_brick', log='pit_log', coal='pit_coal', logs=PIT_LOGS, origin=(-.7, .22, -.7), size=(1.4, 1.7, 1.4), amounts=(260, 360, 90), weights=(6., 1.7), lives=(4.2, 3.4, 6.0), cooling=(.34, .42), heft=(.10, .55, .60), sizes=(.0036, .0036, .0042), aabb='AABB(-3.5, -0.2, -3.5, 7, 7, 7)',
+    light=((0, .9, 0), 2.5, 8.5), low=((0, .55, 0), .5), mask=OUTSIDE - 16, roar=-7, reach=20, poker=((0, .55, 0), (1.75, 1.0, 1.75)), more=dict(vent_lean=V3(0, .55, 0), spark_floor=.27, inlet=V3(0, .36, 0), inlet_across=V3(.4, 0, 0), light_home=V3(0, 0, 0), light_heights=Raw('Vector2(0.75, 1.35)'), middle=V3(0, .7, 0)))
+def fire_scene(c):
+    """A simulated fire as a scene of its own, so other houses can have one."""
+    s = Set(c['name']); mid = tuple(o + q / 2 for o, q in zip(c['origin'], c['size'])); refs = ('sim', 'flames', 'sparks', 'burst_sparks', 'ash', 'light', 'low_light', 'roar', 'pops', 'crackles', 'hiss', 'view_check')
+    snd = lambda *n: Raw('Array[AudioStream]([%s])' % ', '.join(str(s.res(f'audio/{q}.wav')) for q in n)); mats = Raw('Array[ShaderMaterial]([%s])' % ', '.join(str(s.res(f'materials/{q}.tres')) for q in (c['log'], c['coal'], c['brick'], c['pre'] + 'flames')) )
+    b = s.inst('Structure', f"models/{c['model']}.glb")
     parts = {}
-    for n, amount, life, size, extra, mat in (('Sparks', 220, 2.6, .0019, dict(weight=7., cooling=.75), 'ember'), ('BurstSparks', 360, 2.2, .0024, dict(weight=1.7, cooling=.85, manual=1.), 'ember'), ('Ash', 130, 5.0, .0042, dict(weight=9., cooling=1.5, ash=1.), 'ash_flake')):
+    for n, amount, life, size, extra, mat in (('Sparks', c['amounts'][0], c['lives'][0], c['sizes'][0], dict(weight=c['weights'][0], cooling=c['cooling'][0], heft=c['heft'][0], survive=c['heft'][2]), 'ember'), ('BurstSparks', c['amounts'][1], c['lives'][1], c['sizes'][1], dict(weight=c['weights'][1], cooling=c['cooling'][1], manual=1., heft=c['heft'][1]), 'ember'), ('Ash', c['amounts'][2], c['lives'][2], c['sizes'][2], dict(weight=9., cooling=1.5, ash=1.), 'ash_flake')):
         parts[n] = s.make('ShaderMaterial', shader=s.res('shaders/fire/sparks.gdshader'), **{'shader_parameter/noise_tex': s.res('textures/water/noise3d.png'), 'shader_parameter/size': size, **{f'shader_parameter/{k}': v for k, v in extra.items()}})
-        s.node(n, 'GPUParticles3D', amount=amount, lifetime=life, randomness=1.0, local_coords=False, interpolate=True, fixed_fps=60, visibility_aabb=Raw('AABB(-2, -0.2, -1.8, 3.4, 2.6, 3.6)'), process_material=parts[n], draw_pass_1=s.make('QuadMesh', size=Raw('Vector2(2, 2)'), material=s.res(f'materials/{mat}.tres')), cast_shadow=0, gi_mode=0)
-    s.node('Sim', 'Node3D', script=s.res('scripts/world/fire_sim.gd'), logs=Raw('PackedVector4Array(%s)' % ', '.join('%g' % v for p, r in FIRE_LOGS for v in (*p, r))), materials=Raw(str(mats)[:-2] + ', %s])' % ', '.join(str(m) for m in parts.values())))
-    s.node('Flames', 'MeshInstance3D', transform=xf((.58, .91, 0)), mesh=s.make('BoxMesh', size=V3(1.2, 1.7, 1.6), material=s.res('materials/flames.tres')), cast_shadow=0, gi_mode=0, visibility_range_end=26.0)
-    s.omni('Light', (-.10, .8, 0), 1.7, 7.5, col(1, .60, .28), mask=INSIDE, atten=1.1); s.nodes[-1][1].update(shadow_bias=.06, shadow_blur=2.2); s.omni('LowLight', (-.34, .30, 0), 0.35, 3.0, col(1, .50, .20), mask=INSIDE)
-    s.sound('Roar', 'audio/fire.wav', (.2, .5, 0), -5, 14, 'Ambience', unit=2.4)
-    for n, f, db in (('Pops', 'pop_0', 9), ('Crackles', 'crackle_0', 6), ('Hiss', 'hiss', 0)): s.sound(n, f'audio/{f}.wav', (.3, .4, 0), db, 14, unit=2.6, loop=False); s.nodes[-1][1]['attenuation_filter_cutoff_hz'] = 20500.0
-    s.node('ViewCheck', 'VisibleOnScreenNotifier3D', transform=xf((.58, .91, 0)), aabb=Raw('AABB(-0.7, -0.9, -0.9, 1.4, 1.8, 1.8)'))
-    s.area('Poker', (-.05, .75, 0), (.5, 1.3, 1.6), 'scripts/world/poker.gd', fireplace=path('..')); s.nodes[-2] = (s.nodes[-2][0].replace(' parent=', ' node_paths=PackedStringArray("fireplace") parent='), s.nodes[-2][1])
-    s.nodes[0][1].update(script=s.res('scripts/world/fireplace.gd'), sim=path('Sim'), flames=path('Flames'), sparks=path('Sparks'), burst_sparks=path('BurstSparks'), ash=path('Ash'), light=path('Light'), low_light=path('LowLight'), roar=path('Roar'), pops=path('Pops'), crackles=path('Crackles'), hiss=path('Hiss'), view_check=path('ViewCheck'), pop_sounds=snd('pop_0', 'pop_1', 'pop_2', 'pop_3'), crackle_sounds=snd(*[f'crackle_{i}' for i in range(6)]))
+        s.node(n, 'GPUParticles3D', amount=amount, lifetime=life, randomness=1.0, local_coords=False, interpolate=True, fixed_fps=60, visibility_aabb=Raw(c['aabb']), process_material=parts[n], draw_pass_1=s.make('QuadMesh', size=Raw('Vector2(2, 2)'), material=s.res(f'materials/{mat}.tres')), cast_shadow=0, gi_mode=0)
+    s.node('Sim', 'Node3D', script=s.res('scripts/world/fire_sim.gd'), origin=V3(*c['origin']), extent=V3(*c['size']), rim=PIT_RIM if c is PIT_FIRE else 0.0, logs=Raw('PackedVector4Array(%s)' % ', '.join('%g' % v for p, r in c['logs'] for v in (*p, r))), materials=Raw(str(mats)[:-2] + ', %s])' % ', '.join(str(m) for m in parts.values())))
+    s.node('Flames', 'MeshInstance3D', transform=xf(mid), mesh=s.make('BoxMesh', size=V3(*c['size']), material=s.res(f"materials/{c['pre']}flames.tres")), cast_shadow=0, gi_mode=0, visibility_range_end=26.0)
+    s.omni('Light', *c['light'], col(1, .60, .28), mask=c['mask'], atten=1.1); s.nodes[-1][1].update(shadow_bias=.06, shadow_blur=2.2); s.omni('LowLight', *c['low'], 3.0, col(1, .50, .20), mask=c['mask'])
+    s.sound('Roar', 'audio/fire.wav', (0, .5, 0) if c is PIT_FIRE else (.2, .5, 0), c['roar'], c['reach'], 'Ambience', unit=2.4)
+    for n, f, db in (('Pops', 'pop_0', 9), ('Crackles', 'crackle_0', 6), ('Hiss', 'hiss', 0)): s.sound(n, f'audio/{f}.wav', (0, .4, 0) if c is PIT_FIRE else (.3, .4, 0), db, c['reach'], unit=2.6, loop=False); s.nodes[-1][1]['attenuation_filter_cutoff_hz'] = 20500.0
+    s.node('ViewCheck', 'VisibleOnScreenNotifier3D', transform=xf(mid), aabb=Raw('AABB(-0.8, -0.9, -0.9, 1.6, 1.8, 1.8)'))
+    s.area('Poker', *c['poker'], 'scripts/world/poker.gd', fireplace=path('..')); s.nodes[-2] = (s.nodes[-2][0].replace(' parent=', ' node_paths=PackedStringArray("fireplace") parent='), s.nodes[-2][1])
+    s.nodes[0][1].update(script=s.res(f"scripts/world/{c['script']}.gd"), **c['more'], sim=path('Sim'), flames=path('Flames'), sparks=path('Sparks'), burst_sparks=path('BurstSparks'), ash=path('Ash'), light=path('Light'), low_light=path('LowLight'), roar=path('Roar'), pops=path('Pops'), crackles=path('Crackles'), hiss=path('Hiss'), view_check=path('ViewCheck'), pop_sounds=snd('pop_0', 'pop_1', 'pop_2', 'pop_3'), crackle_sounds=snd(*[f'crackle_{i}' for i in range(6)]))
     s.nodes[0] = (s.nodes[0][0][:-1] + ' node_paths=PackedStringArray(%s)]' % ', '.join(f'"{r}"' for r in refs), s.nodes[0][1])
-    s.write('scenes/world/hearth.tscn')
+    if c is PIT_FIRE:
+        s.tweak('Logs', b, cast_shadow=0, layers=16); s.tweak('Coals', b, cast_shadow=0, layers=16)   # lit by the simulation, not by the lamp in their midst
+        s.node('FarFlames', 'MeshInstance3D', transform=xf((0, 1.0, 0)), mesh=s.make('BoxMesh', size=V3(1.24, 1.5, 1.24), material=s.res('materials/campfire.tres')), cast_shadow=0, gi_mode=0, visibility_range_end=70.0)
+        q = STEAM['smoke_pit']['half_size']; s.node('Plume', 'MeshInstance3D', transform=xf((0, 1.05 + q[1], 0)), mesh=s.make('BoxMesh', size=V3(*[2 * a for a in q]), material=s.res('materials/smoke_pit.tres')), cast_shadow=0, gi_mode=0, sorting_offset=-1.0)
+        s.nodes[0][1].update(far_flames=path('FarFlames'), plume=path('Plume')); s.nodes[0] = (s.nodes[0][0].replace('"view_check"', '"view_check", "far_flames", "plume"'), s.nodes[0][1])
+    s.write(f"scenes/world/{c['model']}.tscn")
 
 def annex():
     s = Set('Annex'); s.nodes[0][1]['script'] = s.res('scripts/world/furnished.gd'); b = s.inst('Structure', 'models/annex.glb'); s.tweak('Stones', b, layers=2, cast_shadow=0); s.tweak('Railings', b, cast_shadow=0)
@@ -252,17 +261,13 @@ def grounds(s):
     from place import arbors
     s.inst('Grounds', 'models/grounds.glb'); g = lambda x, z: float(height(x, z)); (fx, fz) = FIREPIT
     # Fire terrace, looking out over the valley
-    f = s.node('FirePit', 'Node3D', refs=('flames', 'light', 'crackle'), transform=xf((fx, .24, fz)), script=s.res('scripts/world/campfire.gd'), flames=path('Flames'), light=path('Light'), crackle=path('Crackle'), crackle_sounds=Raw('Array[AudioStream]([%s])' % ', '.join(str(s.res(f'audio/crackle_{i}.wav')) for i in range(6))))
-    s.node('Flames', 'MeshInstance3D', f, transform=xf((0, .75, 0)), mesh=s.make('BoxMesh', size=V3(1.24, 1.5, 1.24), material=s.res('materials/campfire.tres')), cast_shadow=0, gi_mode=0, visibility_range_end=70.0)
-    s.omni('Light', (0, .75, 0), 1.9, 7.5, col(1, .62, .32), parent=f, atten=1.2, fade=50); s.sound('Roar', 'audio/fire.wav', (0, .3, 0), -15, 18, 'Ambience', parent=f, unit=2.); s.sound('Crackle', 'audio/crackle_0.wav', (0, .3, 0), -3, 18, parent=f, unit=2.2, loop=False)
+    s.inst('FirePit', 'scenes/world/firepit.tscn', transform=xf((fx, 0, fz)))
     for a in (140, 180, 220):
         q = math.radians(a); x, z = fx + 1.95 * math.cos(q), fz + 1.95 * math.sin(q); y = math.degrees(math.atan2(fx - x, fz - z)); s.put('adirondack', (x, .012, z), y); s.seat((x, 1.08, z), y, (.8, 1.0, .8), (0, -.5, 0), 'Sit by the fire')
     for a in (-50, 0, 50): q = math.radians(a); x, z = fx + (FIRE_R - .22) * math.cos(q), fz + (FIRE_R - .22) * math.sin(q); s.seat((x, 1.16, z), math.degrees(math.atan2(fx - x, fz - z)), (.8, .9, .8), (0, -.6, 0), 'Sit by the fire')
     for a in (-72, 72, 26): q = math.radians(a); p = (fx + (FIRE_R - .22) * math.cos(q), .425, fz + (FIRE_R - .22) * math.sin(q)); s.put('floor_lantern', p, a, .8, solid=False); s.omni('WallLantern', (p[0], .8, p[2]), .5, 2.6, AMBER, fade=30)
     for a, c in ((-38, 'pillow_rust'), (12, 'pillow_sage')): q = math.radians(a); s.put(c, (fx + (FIRE_R - .24) * math.cos(q), .45, fz + (FIRE_R - .24) * math.sin(q)), 200 - a, .85, pitch=-86)
     q = math.radians(205); s.put('blanket', (fx + (FIRE_R - .22) * math.cos(math.radians(-22)), .425, fz + (FIRE_R - .22) * math.sin(math.radians(-22))), 100, .9); s.put('drum_table', (fx + 2.1 * math.cos(q) - .15, .012, fz + 2.1 * math.sin(q) - .15), 0, .62); s.put('tea_set_01', (fx + 2.1 * math.cos(q) - .15, .275, fz + 2.1 * math.sin(q) - .15), 40, .5)
-    pm = s.make('ParticleProcessMaterial', emission_shape=3, emission_box_extents=V3(.22, .03, .22), direction=V3(0, 1, 0), spread=22.0, initial_velocity_min=.4, initial_velocity_max=1.2, gravity=V3(.10, .55, .04), scale_min=.5, scale_max=1.3, lifetime_randomness=.5, turbulence_enabled=True, turbulence_noise_strength=1.2, turbulence_noise_scale=2.2, turbulence_influence_min=.04, turbulence_influence_max=.12)
-    s.node('PitSparks', 'GPUParticles3D', transform=xf((fx, .60, fz)), amount=26, lifetime=2.4, preprocess=2.4, randomness=1.0, visibility_aabb=Raw('AABB(-2, -1, -2, 4, 5, 4)'), process_material=pm, draw_pass_1=s.make('QuadMesh', size=Raw('Vector2(0.013, 0.013)'), material=s.res('materials/pit_spark.tres')), cast_shadow=0, visibility_range_end=30.0)
     x, z = fx - .75, fz + 2.75; s.put('floor_lantern', (x, .012, z), 35); s.omni('TerraceLantern', (x, .55, z), .9, 4.2, AMBER, fade=30)
     s.omni('TerraceFill', (fx - 1.9, 2.4, fz - .4), .55, 5.5, AMBER, spec=.1, fade=36)
     # Arbors
@@ -329,4 +334,4 @@ def wav_imports():
     for f in glob.glob('../../audio/*.wav'):
         n = os.path.basename(f); loop = not any(n.startswith(x) for x in ('step_', 'owl', 'bird', 'splash', 'stroke', 'door', 'click', 'pop', 'crackle', 'hiss'))
         if not os.path.exists(f + '.import'): open(f + '.import', 'w').write(f'[remap]\n\nimporter="wav"\ntype="AudioStreamWAV"\n\n[deps]\n\nsource_file="res://audio/{n}"\n\n[params]\n\nforce/8_bit=false\nforce/mono=false\nforce/max_rate=false\nforce/max_rate_hz=44100\nedit/trim=false\nedit/normalize=false\nedit/loop_mode={2 if loop else 1}\nedit/loop_begin=0\nedit/loop_end=-1\ncompress/mode=2\n')
-if __name__ == '__main__': wav_imports(); hearth(); cottage(); annex(); pool(); garden(); world()
+if __name__ == '__main__': wav_imports(); fire_scene(HEARTH_FIRE); fire_scene(PIT_FIRE); cottage(); annex(); pool(); garden(); world()
