@@ -1,0 +1,62 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/player/states/walking.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/player/states/running.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/player/states/falling.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/player/states/surface_swimming.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/player/states/underwater.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/player/states/slide_riding.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/player/states/seated.gd" id="8"]
+
+[sub_resource type="CylinderShape3D" id="cap"]
+radius = 0.26
+height = 1.72
+
+[node name="Player" type="CharacterBody3D"]
+collision_layer = 4
+floor_max_angle = 0.872665
+floor_snap_length = 0.36
+script = ExtResource("1")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, 0)
+shape = SubResource("cap")
+
+[node name="Head" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0)
+physics_interpolation_mode = 2
+
+[node name="Camera" type="Camera3D" parent="Head"]
+current = true
+fov = 62.0
+near = 0.04
+far = 4000.0
+
+[node name="InteractRay" type="RayCast3D" parent="Head"]
+target_position = Vector3(0, 0, -2.3)
+collision_mask = 3
+collide_with_areas = true
+
+[node name="States" type="Node" parent="."]
+
+[node name="Walking" type="Node" parent="States"]
+script = ExtResource("2")
+
+[node name="Running" type="Node" parent="States"]
+script = ExtResource("3")
+
+[node name="Falling" type="Node" parent="States"]
+script = ExtResource("4")
+
+[node name="SurfaceSwimming" type="Node" parent="States"]
+script = ExtResource("5")
+
+[node name="Underwater" type="Node" parent="States"]
+script = ExtResource("6")
+
+[node name="SlideRiding" type="Node" parent="States"]
+script = ExtResource("7")
+
+[node name="Seated" type="Node" parent="States"]
+script = ExtResource("8")

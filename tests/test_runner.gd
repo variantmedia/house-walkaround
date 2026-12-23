@@ -1,0 +1,38 @@
+extends Node
+## Headless test runner. All suites, or only those named after "--":
+##   godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- controller
+
+const SUITES: PackedStringArray = ["controller", "world"]
+
+func _ready() -> void:
+	Settings.persist = false
+	InputRouter.simulated = true
+	var wanted: PackedStringArray = OS.get_cmdline_user_args()
+	var failed: int = 0
+	var total: int = 0
+	for suite: String in SUITES:
+		if not wanted.is_empty() and not wanted.has(suite):
+			continue
+		var path: String = "res://tests/test_%s.gd" % suite
+		if not ResourceLoader.exists(path):
+			continue
+		var case: TestCase = (load(path) as GDScript).new()
+		add_child(case)
+		for m: Dictionary in case.get_method_list():
+			var test: String = m["name"]
+			if not test.begins_with("test_"):
+				continue
+			case.failures.clear()
+			await case.before_each()
+			await case.call(test)
+			total += 1
+			if case.failures.is_empty():
+				print("  ok   %s.%s" % [suite, test])
+			else:
+				failed += 1
+				for f: String in case.failures:
+					print("  FAIL %s.%s: %s" % [suite, test, f])
+		case.queue_free()
+		await get_tree().process_frame
+	print("%d tests, %d failed" % [total, failed])
+	get_tree().quit(1 if failed > 0 else 0)

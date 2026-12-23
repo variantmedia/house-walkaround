@@ -27,3 +27,6 @@ mono_crash.*.json
 Thumbs.db
 .vscode/
 *.swp
+
+__pycache__/
+builds/
