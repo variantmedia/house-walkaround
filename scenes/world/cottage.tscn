@@ -29,29 +29,29 @@
 [ext_resource type="PackedScene" path="res://models/props/coffee_table.glb" id="27"]
 [ext_resource type="PackedScene" path="res://models/ph/brass_candleholders.glb" id="28"]
 [ext_resource type="PackedScene" path="res://models/ph/armchair_01.glb" id="29"]
-[ext_resource type="PackedScene" path="res://models/ph/rockingchair_01.glb" id="30"]
-[ext_resource type="PackedScene" path="res://models/props/tall_shelf.glb" id="31"]
-[ext_resource type="PackedScene" path="res://models/ph/side_table_01.glb" id="32"]
-[ext_resource type="PackedScene" path="res://models/props/table_lamp.glb" id="33"]
-[ext_resource type="PackedScene" path="res://models/props/lamp_shade.glb" id="34"]
-[ext_resource type="Script" path="res://scripts/world/lamp.gd" id="35"]
-[ext_resource type="AudioStream" path="res://audio/click.wav" id="36"]
-[ext_resource type="PackedScene" path="res://models/ph/side_table_tall_01.glb" id="37"]
-[ext_resource type="PackedScene" path="res://models/ph/vintage_grandfather_clock_01.glb" id="38"]
-[ext_resource type="PackedScene" path="res://models/ph/potted_plant_01.glb" id="39"]
-[ext_resource type="PackedScene" path="res://models/ph/potted_plant_02.glb" id="40"]
-[ext_resource type="PackedScene" path="res://models/ph/fancy_picture_frame_02.glb" id="41"]
-[ext_resource type="PackedScene" path="res://models/ph/mantel_clock_01.glb" id="42"]
-[ext_resource type="PackedScene" path="res://models/ph/fancy_picture_frame_01.glb" id="43"]
-[ext_resource type="Script" path="res://scripts/world/flicker.gd" id="44"]
-[ext_resource type="AudioStream" path="res://audio/fire.wav" id="45"]
-[ext_resource type="PackedScene" path="res://models/props/throw.glb" id="46"]
-[ext_resource type="PackedScene" path="res://models/props/attic_shelves.glb" id="47"]
-[ext_resource type="PackedScene" path="res://models/props/rug_small.glb" id="48"]
-[ext_resource type="PackedScene" path="res://models/props/beanbag.glb" id="49"]
-[ext_resource type="PackedScene" path="res://models/ph/potted_plant_04.glb" id="50"]
-[ext_resource type="PackedScene" path="res://models/props/floor_lamp.glb" id="51"]
-[ext_resource type="PackedScene" path="res://models/props/hanging_lantern.glb" id="52"]
+[ext_resource type="PackedScene" path="res://models/props/tall_shelf.glb" id="30"]
+[ext_resource type="PackedScene" path="res://models/ph/side_table_01.glb" id="31"]
+[ext_resource type="PackedScene" path="res://models/props/table_lamp.glb" id="32"]
+[ext_resource type="PackedScene" path="res://models/props/lamp_shade.glb" id="33"]
+[ext_resource type="Script" path="res://scripts/world/lamp.gd" id="34"]
+[ext_resource type="AudioStream" path="res://audio/click.wav" id="35"]
+[ext_resource type="PackedScene" path="res://models/ph/side_table_tall_01.glb" id="36"]
+[ext_resource type="PackedScene" path="res://models/ph/vintage_grandfather_clock_01.glb" id="37"]
+[ext_resource type="PackedScene" path="res://models/ph/potted_plant_01.glb" id="38"]
+[ext_resource type="PackedScene" path="res://models/ph/potted_plant_02.glb" id="39"]
+[ext_resource type="PackedScene" path="res://models/ph/fancy_picture_frame_02.glb" id="40"]
+[ext_resource type="PackedScene" path="res://models/ph/mantel_clock_01.glb" id="41"]
+[ext_resource type="PackedScene" path="res://models/ph/fancy_picture_frame_01.glb" id="42"]
+[ext_resource type="Script" path="res://scripts/world/flicker.gd" id="43"]
+[ext_resource type="AudioStream" path="res://audio/fire.wav" id="44"]
+[ext_resource type="PackedScene" path="res://models/props/throw.glb" id="45"]
+[ext_resource type="PackedScene" path="res://models/props/attic_shelves.glb" id="46"]
+[ext_resource type="PackedScene" path="res://models/props/rug_small.glb" id="47"]
+[ext_resource type="PackedScene" path="res://models/props/beanbag.glb" id="48"]
+[ext_resource type="PackedScene" path="res://models/ph/potted_plant_04.glb" id="49"]
+[ext_resource type="PackedScene" path="res://models/props/floor_lamp.glb" id="50"]
+[ext_resource type="PackedScene" path="res://models/props/hanging_lantern.glb" id="51"]
+[ext_resource type="PackedScene" path="res://models/ph/rockingchair_01.glb" id="52"]
 
 [sub_resource type="BoxShape3D" id="r0"]
 size = Vector3(1.08, 2.08, 0.06)
@@ -84,58 +84,52 @@ size = Vector3(0.75, 1.1, 0.75)
 size = Vector3(0.78056, 0.45, 0.7045)
 
 [sub_resource type="BoxShape3D" id="r10"]
-size = Vector3(0.65191, 0.45, 0.76703)
-
-[sub_resource type="BoxShape3D" id="r11"]
-size = Vector3(0.7, 1.1, 0.7)
-
-[sub_resource type="BoxShape3D" id="r12"]
 size = Vector3(0.506, 0.55066, 0.414)
 
-[sub_resource type="BoxShape3D" id="r13"]
+[sub_resource type="BoxShape3D" id="r11"]
 size = Vector3(0.42, 0.7, 0.42)
 
-[sub_resource type="BoxShape3D" id="r14"]
+[sub_resource type="BoxShape3D" id="r12"]
 size = Vector3(0.35326, 0.76115, 0.35326)
 
-[sub_resource type="BoxShape3D" id="r15"]
+[sub_resource type="BoxShape3D" id="r13"]
 size = Vector3(0.57557, 2.19059, 0.39249)
 
-[sub_resource type="BoxShape3D" id="r16"]
+[sub_resource type="BoxShape3D" id="r14"]
 size = Vector3(0.43083, 1.08012, 0.46404)
 
-[sub_resource type="BoxShape3D" id="r17"]
+[sub_resource type="BoxShape3D" id="r15"]
 size = Vector3(0.51581, 0.67355, 0.48308)
 
-[sub_resource type="BoxShape3D" id="r18"]
+[sub_resource type="BoxShape3D" id="r16"]
 size = Vector3(0.57746, 0.73213, 0.07758)
 
-[sub_resource type="BoxShape3D" id="r19"]
+[sub_resource type="BoxShape3D" id="r17"]
 size = Vector3(0.55479, 0.46413, 0.01839)
 
-[sub_resource type="Gradient" id="r20"]
+[sub_resource type="Gradient" id="r18"]
 offsets = PackedFloat32Array(0, 0.25, 1)
 colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0)
 
-[sub_resource type="GradientTexture1D" id="r21"]
-gradient = SubResource("r20")
+[sub_resource type="GradientTexture1D" id="r19"]
+gradient = SubResource("r18")
 
-[sub_resource type="Gradient" id="r22"]
+[sub_resource type="Gradient" id="r20"]
 offsets = PackedFloat32Array(0, 0.45, 1)
 colors = PackedColorArray(1, 1, 1, 0.9, 1, 1, 1, 0.315, 1, 1, 1, 0)
 
-[sub_resource type="GradientTexture2D" id="r23"]
-gradient = SubResource("r22")
+[sub_resource type="GradientTexture2D" id="r21"]
+gradient = SubResource("r20")
 width = 64
 height = 64
 fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(0.5, 0)
 
-[sub_resource type="StandardMaterial3D" id="r24"]
+[sub_resource type="StandardMaterial3D" id="r22"]
 transparency = 1
 vertex_color_use_as_albedo = true
-albedo_texture = SubResource("r23")
+albedo_texture = SubResource("r21")
 billboard_mode = 3
 billboard_keep_scale = true
 particles_anim_h_frames = 1
@@ -146,7 +140,7 @@ metallic_specular = 0
 shading_mode = 0
 blend_mode = 1
 
-[sub_resource type="ParticleProcessMaterial" id="r25"]
+[sub_resource type="ParticleProcessMaterial" id="r23"]
 emission_shape = 3
 emission_box_extents = Vector3(0.09, 0.02, 0.26)
 direction = Vector3(0, 1, 0)
@@ -161,19 +155,25 @@ scale_max = 0.26
 angle_min = -180
 angle_max = 180
 color = Color(1, 0.4, 0.08, 0.9)
-color_ramp = SubResource("r21")
+color_ramp = SubResource("r19")
 
-[sub_resource type="QuadMesh" id="r26"]
-material = SubResource("r24")
+[sub_resource type="QuadMesh" id="r24"]
+material = SubResource("r22")
 
-[sub_resource type="BoxShape3D" id="r27"]
+[sub_resource type="BoxShape3D" id="r25"]
 size = Vector3(0.4807, 0.52313, 0.3933)
 
-[sub_resource type="BoxShape3D" id="r28"]
+[sub_resource type="BoxShape3D" id="r26"]
 size = Vector3(0.8, 0.9, 0.8)
 
-[sub_resource type="BoxShape3D" id="r29"]
+[sub_resource type="BoxShape3D" id="r27"]
 size = Vector3(0.35462, 0.46307, 0.33212)
+
+[sub_resource type="BoxShape3D" id="r28"]
+size = Vector3(0.65191, 0.45, 0.76703)
+
+[sub_resource type="BoxShape3D" id="r29"]
+size = Vector3(0.7, 1.1, 0.7)
 
 [sub_resource type="BoxOccluder3D" id="r30"]
 size = Vector3(4.6, 3.4, 0.1)
@@ -371,10 +371,10 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -2.5, 2.42, -1.65)
 [node name="DiningLight" type="OmniLight3D" parent="." groups=["shadow_lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -2.5, 2.58, -1.65)
 light_color = Color(1, 0.8, 0.56, 1)
-light_energy = 2.8
+light_energy = 4.2
 light_specular = 0.4
 light_size = 0
-omni_range = 4.6
+omni_range = 5
 omni_attenuation = 1
 light_cull_mask = 1
 shadow_bias = 0.06
@@ -452,36 +452,13 @@ look_limit = 2.2
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
 shape = SubResource("r8")
 
-[node name="Rockingchair01" parent="." instance=ExtResource("30")]
-transform = Transform3D(0.76604, -0, -0.64279, 0, 1, -0, 0.64279, 0, 0.76604, 2.35, 0.6, -5.95)
-
-[node name="rockingchair_01Body" type="StaticBody3D" parent="."]
-transform = Transform3D(0.76604, -0, -0.64279, 0, 1, -0, 0.64279, 0, 0.76604, 2.35, 0.825, -5.95)
-metadata/surface = &"wood"
-
-[node name="Shape" type="CollisionShape3D" parent="rockingchair_01Body"]
-shape = SubResource("r10")
-
-[node name="Seat6" type="Area3D" parent="."]
-transform = Transform3D(-0.76604, 0, 0.64279, 0, 1, -0, -0.64279, 0, -0.76604, 2.35, 1.72, -5.95)
-collision_layer = 2
-collision_mask = 0
-monitoring = false
-script = ExtResource("21")
-label = "Sit"
-look_limit = 2.2
-
-[node name="Shape" type="CollisionShape3D" parent="Seat6"]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
-shape = SubResource("r11")
-
-[node name="TallShelf" parent="." instance=ExtResource("31")]
+[node name="TallShelf" parent="." instance=ExtResource("30")]
 transform = Transform3D(0, -0, -1, 0, 1, -0, 1, 0, 0, 3.9, 0.6, -2.75)
 
-[node name="TallShelf2" parent="." instance=ExtResource("31")]
+[node name="TallShelf2" parent="." instance=ExtResource("30")]
 transform = Transform3D(0, -0, -1, 0, 1, -0, 1, 0, 0, 3.9, 0.6, -1.57)
 
-[node name="SideTable01" parent="." instance=ExtResource("32")]
+[node name="SideTable01" parent="." instance=ExtResource("31")]
 transform = Transform3D(-1, 0, 0, 0, 1, -0, -0, 0, -1, 3.35, 0.6, -0.72)
 
 [node name="side_table_01Body" type="StaticBody3D" parent="."]
@@ -489,14 +466,14 @@ transform = Transform3D(-1, 0, 0, 0, 1, -0, -0, 0, -1, 3.35, 0.87533, -0.72)
 metadata/surface = &"wood"
 
 [node name="Shape" type="CollisionShape3D" parent="side_table_01Body"]
-shape = SubResource("r12")
+shape = SubResource("r10")
 
 [node name="Lamp" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 3.35, 1.15, -0.72)
 
-[node name="Base" parent="Lamp" instance=ExtResource("33")]
+[node name="Base" parent="Lamp" instance=ExtResource("32")]
 
-[node name="Shade" parent="Lamp" instance=ExtResource("34")]
+[node name="Shade" parent="Lamp" instance=ExtResource("33")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
 
 [node name="Light" type="OmniLight3D" parent="Lamp" groups=["shadow_lamp"]]
@@ -517,25 +494,25 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.3, 0)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
-script = ExtResource("35")
+script = ExtResource("34")
 light_path = NodePath("../Light")
 shade_path = NodePath("../Shade/Mesh")
 lit = true
 
 [node name="Shape" type="CollisionShape3D" parent="Lamp/Switch"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
-shape = SubResource("r13")
+shape = SubResource("r11")
 
 [node name="Sound" type="AudioStreamPlayer3D" parent="Lamp/Switch"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
-stream = ExtResource("36")
+stream = ExtResource("35")
 volume_db = -8
 unit_size = 3
 max_distance = 6
 bus = &"Effects"
 autoplay = false
 
-[node name="SideTableTall01" parent="." instance=ExtResource("37")]
+[node name="SideTableTall01" parent="." instance=ExtResource("36")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -3.55, 0.6, -0.66)
 
 [node name="side_table_tall_01Body" type="StaticBody3D" parent="."]
@@ -543,14 +520,14 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -3.55, 0.98058, -0.66)
 metadata/surface = &"wood"
 
 [node name="Shape" type="CollisionShape3D" parent="side_table_tall_01Body"]
-shape = SubResource("r14")
+shape = SubResource("r12")
 
 [node name="Lamp2" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -3.55, 1.36, -0.66)
 
-[node name="Base" parent="Lamp2" instance=ExtResource("33")]
+[node name="Base" parent="Lamp2" instance=ExtResource("32")]
 
-[node name="Shade" parent="Lamp2" instance=ExtResource("34")]
+[node name="Shade" parent="Lamp2" instance=ExtResource("33")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
 
 [node name="Light" type="OmniLight3D" parent="Lamp2"]
@@ -568,25 +545,25 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.3, 0)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
-script = ExtResource("35")
+script = ExtResource("34")
 light_path = NodePath("../Light")
 shade_path = NodePath("../Shade/Mesh")
 lit = true
 
 [node name="Shape" type="CollisionShape3D" parent="Lamp2/Switch"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
-shape = SubResource("r13")
+shape = SubResource("r11")
 
 [node name="Sound" type="AudioStreamPlayer3D" parent="Lamp2/Switch"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
-stream = ExtResource("36")
+stream = ExtResource("35")
 volume_db = -8
 unit_size = 3
 max_distance = 6
 bus = &"Effects"
 autoplay = false
 
-[node name="VintageGrandfatherClock01" parent="." instance=ExtResource("38")]
+[node name="VintageGrandfatherClock01" parent="." instance=ExtResource("37")]
 transform = Transform3D(-1, 0, 0, 0, 1, -0, -0, 0, -1, 1.18, 0.6, -0.6)
 
 [node name="vintage_grandfather_clock_01Body" type="StaticBody3D" parent="."]
@@ -594,9 +571,9 @@ transform = Transform3D(-1, 0, 0, 0, 1, -0, -0, 0, -1, 1.18, 1.6953, -0.6)
 metadata/surface = &"wood"
 
 [node name="Shape" type="CollisionShape3D" parent="vintage_grandfather_clock_01Body"]
-shape = SubResource("r15")
+shape = SubResource("r13")
 
-[node name="PottedPlant01" parent="." instance=ExtResource("39")]
+[node name="PottedPlant01" parent="." instance=ExtResource("38")]
 transform = Transform3D(0.61284, 0, 0.51423, 0, 0.8, -0, -0.51423, 0, 0.61284, -1.05, 0.6, -0.72)
 
 [node name="potted_plant_01Body" type="StaticBody3D" parent="."]
@@ -604,9 +581,9 @@ transform = Transform3D(0.76604, 0, 0.64279, 0, 1, -0, -0.64279, 0, 0.76604, -1.
 metadata/surface = &"wood"
 
 [node name="Shape" type="CollisionShape3D" parent="potted_plant_01Body"]
-shape = SubResource("r16")
+shape = SubResource("r14")
 
-[node name="PottedPlant02" parent="." instance=ExtResource("40")]
+[node name="PottedPlant02" parent="." instance=ExtResource("39")]
 transform = Transform3D(0.8, 0, 0, 0, 0.8, -0, 0, 0, 0.8, 1.6, 0.6, -6.05)
 
 [node name="potted_plant_02Body" type="StaticBody3D" parent="."]
@@ -614,9 +591,9 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 1.6, 0.93678, -6.05)
 metadata/surface = &"wood"
 
 [node name="Shape" type="CollisionShape3D" parent="potted_plant_02Body"]
-shape = SubResource("r17")
+shape = SubResource("r15")
 
-[node name="FancyPictureFrame02" parent="." instance=ExtResource("41")]
+[node name="FancyPictureFrame02" parent="." instance=ExtResource("40")]
 transform = Transform3D(0, -0, -0.95, 0, 0.95, -0, 0.95, 0, 0, 3.06, 2.28, -4.3)
 
 [node name="fancy_picture_frame_02Body" type="StaticBody3D" parent="."]
@@ -624,9 +601,9 @@ transform = Transform3D(0, -0, -1, 0, 1, -0, 1, 0, 0, 3.06, 2.64606, -4.3)
 metadata/surface = &"wood"
 
 [node name="Shape" type="CollisionShape3D" parent="fancy_picture_frame_02Body"]
-shape = SubResource("r18")
+shape = SubResource("r16")
 
-[node name="MantelClock01" parent="." instance=ExtResource("42")]
+[node name="MantelClock01" parent="." instance=ExtResource("41")]
 transform = Transform3D(0, -0, -1, 0, 1, -0, 1, 0, 0, 2.92, 2.11, -4.3)
 
 [node name="BrassCandleholders2" parent="." instance=ExtResource("28")]
@@ -635,7 +612,7 @@ transform = Transform3D(0, -0, -0.42, 0, 0.42, -0, 0.42, 0, 0, 2.93, 2.11, -4.82
 [node name="CeramicVase012" parent="." instance=ExtResource("15")]
 transform = Transform3D(0.6, 0, 0, 0, 0.6, -0, 0, 0, 0.6, 2.93, 2.11, -3.78)
 
-[node name="FancyPictureFrame01" parent="." instance=ExtResource("43")]
+[node name="FancyPictureFrame01" parent="." instance=ExtResource("42")]
 transform = Transform3D(-1, 0, 0, 0, 1, -0, -0, 0, -1, -1.35, 1.75, -0.36)
 
 [node name="fancy_picture_frame_01Body" type="StaticBody3D" parent="."]
@@ -643,7 +620,7 @@ transform = Transform3D(-1, 0, 0, 0, 1, -0, -0, 0, -1, -1.35, 1.98206, -0.36)
 metadata/surface = &"wood"
 
 [node name="Shape" type="CollisionShape3D" parent="fancy_picture_frame_01Body"]
-shape = SubResource("r19")
+shape = SubResource("r17")
 
 [node name="WickerBasket012" parent="." instance=ExtResource("14")]
 transform = Transform3D(1.12583, 0, 0.65, 0, 1.3, -0, -0.65, 0, 1.12583, 2.55, 0.6, -3.35)
@@ -657,14 +634,14 @@ light_size = 0
 omni_range = 5.5
 omni_attenuation = 1
 light_cull_mask = 1
-script = ExtResource("44")
+script = ExtResource("43")
 shadow_bias = 0.06
 shadow_blur = 1.6
 metadata/rank = 3
 
 [node name="FireSound" type="AudioStreamPlayer3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 3.2, 0.9, -4.3)
-stream = ExtResource("45")
+stream = ExtResource("44")
 volume_db = -9
 unit_size = 1.6
 max_distance = 9
@@ -680,17 +657,17 @@ emitting = true
 explosiveness = 0
 preprocess = 0.75
 visibility_aabb = AABB(-1.2, -1.2, -1.2, 2.4, 2.4, 2.4)
-process_material = SubResource("r25")
-draw_pass_1 = SubResource("r26")
+process_material = SubResource("r23")
+draw_pass_1 = SubResource("r24")
 cast_shadow = 0
 
 [node name="LivingLight" type="OmniLight3D" parent="." groups=["shadow_lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 1.1, 2.8, -3.3)
 light_color = Color(1, 0.8, 0.56, 1)
-light_energy = 2.4
+light_energy = 3.8
 light_specular = 0.4
 light_size = 0
-omni_range = 5.6
+omni_range = 6
 omni_attenuation = 1
 light_cull_mask = 1
 shadow_bias = 0.06
@@ -700,10 +677,10 @@ metadata/rank = 0
 [node name="KitchenLight" type="OmniLight3D" parent="." groups=["shadow_lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -0.6, 2.75, -5.6)
 light_color = Color(1, 0.8, 0.56, 1)
-light_energy = 2.4
+light_energy = 3.6
 light_specular = 0.4
 light_size = 0
-omni_range = 4.8
+omni_range = 5.2
 omni_attenuation = 1
 light_cull_mask = 1
 shadow_bias = 0.06
@@ -717,20 +694,20 @@ transform = Transform3D(0.70711, 0, 0.70711, 0, 1, -0, -0.70711, 0, 0.70711, 1.1
 transform = Transform3D(0.84572, 0, 0.30782, 0, 0.9, -0, -0.30782, 0, 0.84572, -0.6, 2.5, -5.6)
 
 [node name="Armchair012" parent="." instance=ExtResource("29")]
-transform = Transform3D(0.88295, -0, -0.46947, 0, 1, -0, 0.46947, 0, 0.88295, 0.42, 3.5, -1.35)
+transform = Transform3D(0.88295, -0, -0.46947, 0, 1, -0, 0.46947, 0, 0.88295, 0.42, 3.84, -1.25)
 
 [node name="armchair_01Body2" type="StaticBody3D" parent="."]
-transform = Transform3D(0.88295, -0, -0.46947, 0, 1, -0, 0.46947, 0, 0.88295, 0.42, 3.725, -1.35)
+transform = Transform3D(0.88295, -0, -0.46947, 0, 1, -0, 0.46947, 0, 0.88295, 0.42, 4.065, -1.25)
 metadata/surface = &"wood"
 
 [node name="Shape" type="CollisionShape3D" parent="armchair_01Body2"]
 shape = SubResource("r9")
 
-[node name="Throw" parent="." instance=ExtResource("46")]
-transform = Transform3D(0.88295, -0, -0.46947, 0, 1, -0, 0.46947, 0, 0.88295, 0.72, 4.16, -1.1)
+[node name="Throw" parent="." instance=ExtResource("45")]
+transform = Transform3D(0.88295, -0, -0.46947, 0, 1, -0, 0.46947, 0, 0.88295, 0.73, 4.5, -1.02)
 
-[node name="Seat7" type="Area3D" parent="."]
-transform = Transform3D(-0.9703, 0, 0.24192, 0, 1, -0, -0.24192, 0, -0.9703, 0.42, 4.62, -1.33)
+[node name="Seat6" type="Area3D" parent="."]
+transform = Transform3D(-0.9703, 0, 0.24192, 0, 1, -0, -0.24192, 0, -0.9703, 0.42, 4.96, -1.23)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
@@ -738,26 +715,26 @@ script = ExtResource("21")
 label = "Sit"
 look_limit = 2.2
 
-[node name="Shape" type="CollisionShape3D" parent="Seat7"]
+[node name="Shape" type="CollisionShape3D" parent="Seat6"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
 shape = SubResource("r8")
 
-[node name="SideTable012" parent="." instance=ExtResource("32")]
-transform = Transform3D(0.95, 0, 0, 0, 0.95, -0, 0, 0, 0.95, -0.42, 3.5, -1.75)
+[node name="SideTable012" parent="." instance=ExtResource("31")]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, -0, 0, 0, 0.95, -0.42, 3.84, -1.45)
 
 [node name="side_table_01Body2" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -0.42, 3.76156, -1.75)
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -0.42, 4.10156, -1.45)
 metadata/surface = &"wood"
 
 [node name="Shape" type="CollisionShape3D" parent="side_table_01Body2"]
-shape = SubResource("r27")
+shape = SubResource("r25")
 
 [node name="Lamp3" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -0.42, 4.03, -1.75)
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -0.42, 4.37, -1.45)
 
-[node name="Base" parent="Lamp3" instance=ExtResource("33")]
+[node name="Base" parent="Lamp3" instance=ExtResource("32")]
 
-[node name="Shade" parent="Lamp3" instance=ExtResource("34")]
+[node name="Shade" parent="Lamp3" instance=ExtResource("33")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
 
 [node name="Light" type="OmniLight3D" parent="Lamp3" groups=["shadow_lamp"]]
@@ -778,38 +755,38 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.3, 0)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
-script = ExtResource("35")
+script = ExtResource("34")
 light_path = NodePath("../Light")
 shade_path = NodePath("../Shade/Mesh")
 lit = true
 
 [node name="Shape" type="CollisionShape3D" parent="Lamp3/Switch"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
-shape = SubResource("r13")
+shape = SubResource("r11")
 
 [node name="Sound" type="AudioStreamPlayer3D" parent="Lamp3/Switch"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
-stream = ExtResource("36")
+stream = ExtResource("35")
 volume_db = -8
 unit_size = 3
 max_distance = 6
 bus = &"Effects"
 autoplay = false
 
-[node name="AtticShelves" parent="." instance=ExtResource("47")]
+[node name="AtticShelves" parent="." instance=ExtResource("46")]
 transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, -1.75, 3.5, -1.3)
 
-[node name="AtticShelves2" parent="." instance=ExtResource("47")]
+[node name="AtticShelves2" parent="." instance=ExtResource("46")]
 transform = Transform3D(0, -0, -1, 0, 1, -0, 1, 0, 0, 1.75, 3.5, -2.45)
 
-[node name="RugSmall" parent="." instance=ExtResource("48")]
-transform = Transform3D(1.15, 0, 0, 0, 1.15, -0, 0, 0, 1.15, 0.1, 3.504, -1.45)
+[node name="RugSmall" parent="." instance=ExtResource("47")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0.05, 3.844, -1.25)
 
-[node name="Beanbag" parent="." instance=ExtResource("49")]
-transform = Transform3D(0.93969, -0, -0.34202, 0, 1, -0, 0.34202, 0, 0.93969, 1, 3.5, -3.1)
+[node name="Beanbag" parent="." instance=ExtResource("48")]
+transform = Transform3D(0.93969, -0, -0.34202, 0, 1, -0, 0.34202, 0, 0.93969, 1.05, 3.5, -3.5)
 
-[node name="Seat8" type="Area3D" parent="."]
-transform = Transform3D(-0.93969, 0, 0.34202, 0, 1, -0, -0.34202, 0, -0.93969, 1, 4.45, -3.1)
+[node name="Seat7" type="Area3D" parent="."]
+transform = Transform3D(-0.93969, 0, 0.34202, 0, 1, -0, -0.34202, 0, -0.93969, 1.05, 4.45, -3.5)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
@@ -817,17 +794,17 @@ script = ExtResource("21")
 label = "Sit"
 look_limit = 2.2
 
-[node name="Shape" type="CollisionShape3D" parent="Seat8"]
+[node name="Shape" type="CollisionShape3D" parent="Seat7"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.45, 0)
-shape = SubResource("r28")
+shape = SubResource("r26")
 
 [node name="CoffeeTable2" parent="." instance=ExtResource("27")]
-transform = Transform3D(0.7, 0, 0, 0, 0.7, -0, 0, 0, 0.7, 0.1, 3.5, -2.55)
+transform = Transform3D(0.7, 0, 0, 0, 0.7, -0, 0, 0, 0.7, 0, 3.5, -3.15)
 
 [node name="TeaSet012" parent="." instance=ExtResource("22")]
-transform = Transform3D(0.4, 0, 0, 0, 0.4, -0, 0, 0, 0.4, 0.22, 3.795, -2.5)
+transform = Transform3D(0.4, 0, 0, 0, 0.4, -0, 0, 0, 0.4, 0.05, 3.795, -3.12)
 
-[node name="SideTableTall012" parent="." instance=ExtResource("37")]
+[node name="SideTableTall012" parent="." instance=ExtResource("36")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -1.1, 3.5, -4.9)
 
 [node name="side_table_tall_01Body2" type="StaticBody3D" parent="."]
@@ -835,15 +812,15 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -1.1, 3.88058, -4.9)
 metadata/surface = &"wood"
 
 [node name="Shape" type="CollisionShape3D" parent="side_table_tall_01Body2"]
-shape = SubResource("r14")
+shape = SubResource("r12")
 
 [node name="CoffeeMaker2" parent="." instance=ExtResource("16")]
 transform = Transform3D(0.88633, 0, 0.15628, 0, 0.9, -0, -0.15628, 0, 0.88633, -1.1, 4.26, -4.9)
 
-[node name="PottedPlant04" parent="." instance=ExtResource("50")]
+[node name="PottedPlant04" parent="." instance=ExtResource("49")]
 transform = Transform3D(1.6, 0, 0, 0, 1.6, -0, 0, 0, 1.6, -1.22, 3.5, -0.72)
 
-[node name="PottedPlant022" parent="." instance=ExtResource("40")]
+[node name="PottedPlant022" parent="." instance=ExtResource("39")]
 transform = Transform3D(0.47631, 0, 0.275, 0, 0.55, -0, -0.275, 0, 0.47631, 1.15, 3.5, -0.75)
 
 [node name="potted_plant_02Body2" type="StaticBody3D" parent="."]
@@ -851,9 +828,9 @@ transform = Transform3D(0.86603, 0, 0.5, 0, 1, -0, -0.5, 0, 0.86603, 1.15, 3.731
 metadata/surface = &"wood"
 
 [node name="Shape" type="CollisionShape3D" parent="potted_plant_02Body2"]
-shape = SubResource("r29")
+shape = SubResource("r27")
 
-[node name="FancyPictureFrame012" parent="." instance=ExtResource("43")]
+[node name="FancyPictureFrame012" parent="." instance=ExtResource("42")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 4.85, -6.6)
 
 [node name="fancy_picture_frame_01Body2" type="StaticBody3D" parent="."]
@@ -861,14 +838,14 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 5.08206, -6.6)
 metadata/surface = &"wood"
 
 [node name="Shape" type="CollisionShape3D" parent="fancy_picture_frame_01Body2"]
-shape = SubResource("r19")
+shape = SubResource("r17")
 
 [node name="Lamp4" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 1.3, 3.5, -4.7)
 
-[node name="Base" parent="Lamp4" instance=ExtResource("51")]
+[node name="Base" parent="Lamp4" instance=ExtResource("50")]
 
-[node name="Shade" parent="Lamp4" instance=ExtResource("34")]
+[node name="Shade" parent="Lamp4" instance=ExtResource("33")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.96, 0)
 
 [node name="Light" type="OmniLight3D" parent="Lamp4"]
@@ -886,18 +863,18 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 1.26, 0)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
-script = ExtResource("35")
+script = ExtResource("34")
 light_path = NodePath("../Light")
 shade_path = NodePath("../Shade/Mesh")
 lit = true
 
 [node name="Shape" type="CollisionShape3D" parent="Lamp4/Switch"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
-shape = SubResource("r13")
+shape = SubResource("r11")
 
 [node name="Sound" type="AudioStreamPlayer3D" parent="Lamp4/Switch"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
-stream = ExtResource("36")
+stream = ExtResource("35")
 volume_db = -8
 unit_size = 3
 max_distance = 6
@@ -914,7 +891,7 @@ omni_range = 4.8
 omni_attenuation = 1
 light_cull_mask = 1
 
-[node name="HangingLantern" parent="." instance=ExtResource("52")]
+[node name="HangingLantern" parent="." instance=ExtResource("51")]
 transform = Transform3D(0.8, 0, 0, 0, 0.8, -0, 0, 0, 0.8, 0, 6.35, -1)
 
 [node name="StairLight" type="OmniLight3D" parent="."]
@@ -926,6 +903,29 @@ light_size = 0
 omni_range = 3.6
 omni_attenuation = 1
 light_cull_mask = 1
+
+[node name="Rockingchair01" parent="." instance=ExtResource("52")]
+transform = Transform3D(0.99027, 0, 0.13917, 0, 1, -0, -0.13917, 0, 0.99027, 0.35, 3.5, -5.75)
+
+[node name="rockingchair_01Body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.99027, 0, 0.13917, 0, 1, -0, -0.13917, 0, 0.99027, 0.35, 3.725, -5.75)
+metadata/surface = &"wood"
+
+[node name="Shape" type="CollisionShape3D" parent="rockingchair_01Body"]
+shape = SubResource("r28")
+
+[node name="Seat8" type="Area3D" parent="."]
+transform = Transform3D(-0.99027, 0, -0.13917, 0, 1, -0, 0.13917, -0, -0.99027, 0.35, 4.62, -5.75)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("21")
+label = "Sit"
+look_limit = 2.2
+
+[node name="Shape" type="CollisionShape3D" parent="Seat8"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
+shape = SubResource("r29")
 
 [node name="GroundProbe" type="ReflectionProbe" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 1.95, -3.5)
@@ -955,7 +955,7 @@ mesh_lod_threshold = 4
 cull_mask = 1048575
 blend_distance = 0.35
 
-[node name="HangingLantern2" parent="." instance=ExtResource("52")]
+[node name="HangingLantern2" parent="." instance=ExtResource("51")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 3.1, 0.75)
 
 [node name="PorchLight" type="OmniLight3D" parent="." groups=["shadow_lamp"]]

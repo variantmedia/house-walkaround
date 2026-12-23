@@ -47,6 +47,10 @@ def undergrowth():
         for x, z in scatter(n, wood, md, f): put(sp, x, G(x, z) - .03, z, rng.uniform(*s))
     for sp, n, s in (('rock_moss_set_01_a', 5, (.3, .7)), ('rock_moss_set_01_d', 7, (.25, .6)), ('rock_moss_set_01_e', 5, (.3, .6)), ('rock_moss_set_02_d', 7, (.3, .8)), ('rock_moss_set_02_e', 6, (.3, .8)), ('tree_stump_01', 3, (.8, 1.1))):
         for x, z in scatter(n, wood.difference(path_line.buffer(1.7)), 3., f): put(sp, x, G(x, z) - .12, z, rng.uniform(*s))
+def pathside():
+    """Low planting along the woodland path so the walk in feels tended."""
+    strip = path_line.buffer(5.5).difference(path_line.buffer(PATH_W + .25)).intersection(sbox(-4, 15.5, 14, 44))
+    for x, z in scatter(330, strip, .42): d = float(path_distance(np.array(x), np.array(z))); sp = ['fern_02_a', 'fern_02_b', 'fern_02_c', 'tall_grass', 'tall_grass', 'wildflower', 'periwinkle_plant_a', 'bush_low'][rng.integers(8)]; put(sp, x, G(x, z) - .03, z, rng.uniform(.65, 1.15) * (1 if d > 1.7 else .8))
 def garden():
     rose_beds = []
     for x, z in scatter(210, BEDS.buffer(-.12), .30):
@@ -89,6 +93,6 @@ def climbers(k):
         for i in range(int(n * 1.7)): v = rng.random(); put('sprig_a', cx + rng.uniform(-w, w), TERR + 1.08 - v * 1.0 + rng.uniform(-.05, .15), cz + rng.uniform(-.05, .15), rng.uniform(.7, 1.1), roll=rng.uniform(-2.8, 2.8), nrm=(rng.normal(0, .4), rng.uniform(-.3, .6), 1))
         for i in range(n): v = rng.random() ** 1.3; put(['rose_a', 'rose_b'][i % 2], cx + rng.uniform(-w, w), TERR + 1.18 - v * .95, cz + rng.uniform(.10, .26), rng.uniform(.9, 1.35), nrm=(rng.normal(0, .4), .5, 1))
 if __name__ == '__main__':
-    k = Kit(3); climbers(k); k.write('../../models/climbers.glb'); forest(); undergrowth(); garden(); lawn()
+    k = Kit(3); climbers(k); k.write('../../models/climbers.glb'); forest(); undergrowth(); pathside(); garden(); lawn()
     for v in PL.values(): rng.shuffle(v)
     json.dump(dict(plants={s: np.round(v, 4).tolist() for s, v in PL.items()}, trunks=np.round(SOLID, 3).tolist()), open('build_plants.json', 'w')); print({s: len(v) for s, v in PL.items()})

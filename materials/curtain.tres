@@ -17,5 +17,5 @@ cull_mode = 2
 backlight_enabled = true
 backlight = Color(0.7014, 0.6343, 0.5271, 1.0)
 emission_enabled = true
-emission = Color(1.0000, 0.7977, 0.5657, 1.0)
-emission_energy_multiplier = 0.16
+emission = Color(1.0000, 0.7484, 0.4845, 1.0)
+emission_energy_multiplier = 0.42

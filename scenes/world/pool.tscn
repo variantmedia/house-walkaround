@@ -332,7 +332,7 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.45, 0.1)
 shape = SubResource("r1")
 
 [node name="PoolLight" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.09243, -0.52, 7.08688)
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.09243, -0.36, 7.08688)
 light_color = Color(0.86, 1, 0.9, 1)
 light_energy = 1.5
 light_specular = 0.4
@@ -344,7 +344,7 @@ distance_fade_begin = 45
 distance_fade_length = 8
 
 [node name="PoolLight2" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 8.10277, -0.52, 6.86499)
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 8.10277, -0.36, 6.86499)
 light_color = Color(0.86, 1, 0.9, 1)
 light_energy = 1.5
 light_specular = 0.4
@@ -601,11 +601,10 @@ max_distance = 20
 bus = &"Water"
 autoplay = true
 
-[node name="WaterFx" type="Node3D" parent="." node_paths=PackedStringArray("pool", "surface", "splash", "splash_sound", "stroke_sound", "director")]
+[node name="WaterFx" type="Node3D" parent="." node_paths=PackedStringArray("pool", "surface", "splash", "splash_sound", "stroke_sound")]
 script = ExtResource("13")
 pool = NodePath("../PoolWater")
 surface = NodePath("../Surfaces/PoolSurface")
 splash = NodePath("../Splash")
 splash_sound = NodePath("../SplashSound")
 stroke_sound = NodePath("../StrokeSound")
-director = NodePath("../../Director")

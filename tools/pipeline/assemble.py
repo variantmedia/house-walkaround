@@ -79,7 +79,7 @@ def lights_mesh():
                 k.lathe('iron', [(0, .0), (.014, 0), (.014, -.045)][::-1], q, 6); k.lathe(mat, [(0, -.115), (.02, -.108), (.031, -.085), (.026, -.06), (.012, -.045)], q, 8); group.append(q)
         at.append(np.array(group))
     zf = .30
-    run([(-4.45, 3.62, .42), (-3.3, 3.58, .42), (-2.55, 3.72, zf), (-1.55, 4.02, zf), (0, 4.06, zf), (1.55, 4.02, zf), (2.55, 3.72, zf), (3.3, 3.58, .42), (4.45, 3.62, .42)])
+    run([(-4.5, 2.96, .74), (-3.75, 2.96, .74), (-3.0, 2.96, .74)]); run([(-1.95, 4.05, zf), (0, 4.10, zf), (1.95, 4.05, zf)]); run([(3.0, 2.96, .74), (3.75, 2.96, .74), (4.5, 2.96, .74)])
     p = [(4.75, 8.55, -2.75), (10.75, 8.55, -2.75), (10.75, 8.55, -8.3), (4.75, 8.55, -8.3)]; run([*p, p[0]], .5, .045); run([p[0], p[2]], .5, .05); run([p[1], p[3]], .5, .05)
     k.node = 'Poles'
     for q in p: k.tube('iron', [(q[0], 6.0, q[2]), (q[0], 8.6, q[2])], .022, 8); k.lathe('iron', [(.07, 0), (.07, .02), (.02, .03)], (q[0], 6.0, q[2]), 12)
@@ -99,11 +99,11 @@ def cottage():
     # Dining nook
     s.put('round_wooden_table_01', (-2.5, f, -1.65), 0, .76); [s.put('dining_chair_02', (-2.5 + .78 * math.sin(math.radians(a)), f, -1.65 + .78 * math.cos(math.radians(a))), a + 180, solid=.46) for a in (95, 215, 335)]
     for a in (95, 215): s.seat((-2.5 + .74 * math.sin(math.radians(a)), f + 1.18, -1.65 + .74 * math.cos(math.radians(a))), a + 180, (.6, 1.1, .6), (0, -.55, 0))
-    s.put('tea_set_01', (-2.5, f + .765, -1.65), 30, .85); s.put('lantern_chandelier_01', (-2.5, CEIL - .88, -1.65), 0, 1.0, solid=False); s.omni('DiningLight', (-2.5, CEIL - .72, -1.65), 2.8, 4.6, WARM, shadow=5, mask=INSIDE)
+    s.put('tea_set_01', (-2.5, f + .765, -1.65), 30, .85); s.put('lantern_chandelier_01', (-2.5, CEIL - .88, -1.65), 0, 1.0, solid=False); s.omni('DiningLight', (-2.5, CEIL - .72, -1.65), 4.2, 5.0, WARM, shadow=5, mask=INSIDE)
     # Living room
     s.put('rug_large', (1.0, f + .004, -4.2), 90, 1.12); s.put('sofa_03', (-.35, f, -4.15), 90, .8, solid=.4); [s.seat((-.28, f + 1.14, z), 90, (.75, 1.1, .75), (0, -.55, 0)) for z in (-4.6, -3.7)]
     s.put('throw_pillows_01', (-.36, f + .42, -3.5), 95, .7, pitch=0); s.put('coffee_table', (1.15, f, -4.2), 90); s.put('brass_candleholders', (1.15, f + .42, -4.0), 80, .33)
-    s.put('armchair_01', (1.75, f, -2.5), 205, solid=.45); s.seat((1.73, f + 1.12, -2.55), 205, (.75, 1.1, .75), (0, -.55, 0)); s.put('rockingchair_01', (2.35, f, -5.95), -40, solid=.45); s.seat((2.35, f + 1.12, -5.95), -40, (.7, 1.1, .7), (0, -.55, 0))
+    s.put('armchair_01', (1.75, f, -2.5), 205, solid=.45); s.seat((1.73, f + 1.12, -2.55), 205, (.75, 1.1, .75), (0, -.55, 0));
     for z in (-2.75, -1.57): s.put('tall_shelf', (3.9, f, z), -90)
     s.put('side_table_01', (3.35, f, -.72), 180); s.lamp((3.35, f + .55, -.72), shadow=7, energy=1.6, reach=4.5, mask=INSIDE); s.put('side_table_tall_01', (-3.55, f, -.66)); s.lamp((-3.55, f + .76, -.66), energy=1.5, reach=4.0, mask=INSIDE)
     s.put('vintage_grandfather_clock_01', (1.18, f, -.60), 180); s.put('potted_plant_01', (-1.05, f, -.72), 40, .8); s.put('potted_plant_02', (1.6, f, -6.05), 0, .8)
@@ -111,14 +111,15 @@ def cottage():
     s.put('fancy_picture_frame_01', (-1.35, 1.75, -.36), 180, 1); s.put('wicker_basket_01', (2.55, f, -3.35), 30, 1.3)
     s.omni('Fire', (2.95, f + .35, -4.3), 2.6, 5.5, FIRE, shadow=3, mask=INSIDE, script='scripts/world/flicker.gd'); s.sound('FireSound', 'audio/fire.wav', (3.2, f + .3, -4.3), -9, 9, 'Ambience', unit=1.6)
     s.particles('Embers', (3.32, f + .16, -4.3), 26, .75, (.09, .02, .26), ((0, 1, 0), .35, .8), (0, .5, 0), (.12, .26), (1, .40, .08, .9), None, dict(shading_mode=0, blend_mode=1), aabb=1.2, alpha=.9)
-    s.omni('LivingLight', (1.1, CEIL - .5, -3.3), 2.4, 5.6, WARM, shadow=0, mask=INSIDE); s.omni('KitchenLight', (-.6, CEIL - .55, -5.6), 2.4, 4.8, WARM, shadow=8, mask=INSIDE)
+    s.omni('LivingLight', (1.1, CEIL - .5, -3.3), 3.8, 6.0, WARM, shadow=0, mask=INSIDE); s.omni('KitchenLight', (-.6, CEIL - .55, -5.6), 3.6, 5.2, WARM, shadow=8, mask=INSIDE)
     s.put('lantern_chandelier_01', (1.1, CEIL - .88, -3.3), 45, 1, solid=False); s.put('lantern_chandelier_01', (-.6, CEIL - .8, -5.6), 20, .9, solid=False)
     # Attic reading nook, seen from outside through the gable window
-    a = ATTIC; s.put('armchair_01', (.42, a, -1.35), -28, solid=.45); s.put('throw', (.72, a + .66, -1.10), -28); s.seat((.42, a + 1.12, -1.33), -14, (.75, 1.1, .75), (0, -.55, 0))
-    s.put('side_table_01', (-.42, a, -1.75), 0, .95); s.lamp((-.42, a + .53, -1.75), shadow=1, energy=3.2, reach=5.6, mask=INSIDE); s.put('attic_shelves', (-1.75, a, -1.3), 90); s.put('attic_shelves', (1.75, a, -2.45), -90); s.put('rug_small', (.1, a + .004, -1.45), 0, 1.15)
-    s.put('beanbag', (1.0, a, -3.1), -20); s.seat((1.0, a + .95, -3.1), -20, (.8, .9, .8), (0, -.45, 0)); s.put('coffee_table', (.1, a, -2.55), 0, .7); s.put('tea_set_01', (.22, a + .295, -2.5), 0, .4)
+    a = ATTIC; q = a + .34; s.put('armchair_01', (.42, q, -1.25), -28, solid=.45); s.put('throw', (.73, q + .66, -1.02), -28); s.seat((.42, q + 1.12, -1.23), -14, (.75, 1.1, .75), (0, -.55, 0))
+    s.put('side_table_01', (-.42, q, -1.45), 0, .95); s.lamp((-.42, q + .53, -1.45), shadow=1, energy=3.2, reach=5.6, mask=INSIDE); s.put('attic_shelves', (-1.75, a, -1.3), 90); s.put('attic_shelves', (1.75, a, -2.45), -90); s.put('rug_small', (.05, q + .004, -1.25), 0, 1.0)
+    s.put('beanbag', (1.05, a, -3.5), -20); s.seat((1.05, a + .95, -3.5), -20, (.8, .9, .8), (0, -.45, 0)); s.put('coffee_table', (.0, a, -3.15), 0, .7); s.put('tea_set_01', (.05, a + .295, -3.12), 0, .4)
     s.put('side_table_tall_01', (-1.1, a, -4.9), 0, 1); s.put('coffee_maker', (-1.1, a + .76, -4.9), 10, .9); s.put('potted_plant_04', (-1.22, a, -.72), 0, 1.6); s.put('potted_plant_02', (1.15, a, -.75), 30, .55); s.put('fancy_picture_frame_01', (.0, a + 1.35, -6.6), 0, 1)
     s.lamp((1.3, a, -4.7), 'floor_lamp', energy=1.2, reach=4.4, mask=INSIDE); s.omni('AtticLantern', (0, a + 2.35, -1.0), 2.4, 4.8, WARM, mask=INSIDE); s.put('hanging_lantern', (0, a + 2.85, -1.0), 0, .8); s.omni('StairLight', (-3.4, a + 1.6, -3.4), .7, 3.6, WARM, mask=INSIDE)
+    s.put('rockingchair_01', (.35, a, -5.75), 8, solid=.45); s.seat((.35, a + 1.12, -5.75), 8, (.7, 1.1, .7), (0, -.55, 0))
     s.probe('GroundProbe', (0, 1.95, -3.5), (8.0, 2.75, 6.5)); s.probe('AtticProbe', (0, 5.3, -3.5), (7.6, 3.7, 6.6))
     # Porch
     s.put('hanging_lantern', (0, 3.10, .75)); s.omni('PorchLight', (0, 2.72, .75), 1.9, 5.5, AMBER, shadow=2)
@@ -145,7 +146,7 @@ def annex():
     for x in (8.05, 9.15):
         for z, y in ((-3.98, 180), (-5.62, 0)): s.put('slat_chair', (x, t, z), y); s.seat((x, t + 1.18, z), y, (.55, 1.1, .55), (0, -.55, 0))
     s.put('table_lantern', (8.05, t + .75, -4.8)); s.put('table_lantern', (9.15, t + .75, -4.85)); s.put('wine_bottles_01', (8.75, t + .75, -4.62), 20, .5); s.put('wooden_bowl_01', (8.4, t + .75, -4.95)); s.omni('TerraceTable', (8.6, t + 1.15, -4.8), 1.0, 3.8, AMBER)
-    for x, z, y in ((5.6, -2.95, 0), (9.9, -2.95, 0), (10.72, -7.2, 90)): s.put('planter_box_02', (x, t, z), y)
+    for x, z, y in ((5.6, -2.95, 0), (10.72, -7.2, 90)): s.put('planter_box_02', (x, t, z), y)
     for x in (5.55, 10.62): s.put('planter_box_02', (x, t + .58, -2.16), 0, .85, solid=False)
     for x, z in ((4.62, -2.36), (10.9, -2.36), (10.9, -5.6)): s.put('post_lantern', (x, t + 1.12, z)); s.omni('RailLight', (x, t + 1.42, z), .75, 3.2, AMBER, fade=34)
     for x, z in ((6.3, -2.75), (10.3, -3.4)): s.put('floor_lantern', (x, t, z)); s.omni('DeckLight', (x, t + .3, z), .5, 2.4, AMBER, fade=26)
@@ -177,14 +178,14 @@ def pool():
     s.sound('SplashSound', 'audio/splash.wav', (10, 0, 3), 0, 45, 'Water', unit=6, loop=False); s.sound('StrokeSound', 'audio/stroke.wav', (10, 0, 3), -12, 20, 'Water', loop=False)
     s.sound('WaterfallSound', 'audio/waterfall.wav', (fx, 0, fz), -9, 34, 'Water', unit=2.6); s.sound('TubSound', 'audio/tub.wav', (TUB[0], .5, TUB[1]), -12, 16, 'Water', unit=1.8); s.sound('SlideSound', 'audio/slide_flow.wav', (12.6, .8, -.8), -13, 26, 'Water', unit=2.4)
     for x, z in ((8, 6.6), (15.5, 3.2)): s.sound('LapSound', 'audio/pool_lap.wav', (x, 0, z), -15, 20, 'Water', unit=2.6)
-    s.node('WaterFx', 'Node3D', refs=('pool', 'surface', 'splash', 'splash_sound', 'stroke_sound', 'director'), script=s.res('scripts/world/water_fx.gd'), pool=path('../PoolWater'), surface=path('../Surfaces/PoolSurface'), splash=path('../Splash'), splash_sound=path('../SplashSound'), stroke_sound=path('../StrokeSound'), director=path('../../Director'))
+    s.node('WaterFx', 'Node3D', refs=('pool', 'surface', 'splash', 'splash_sound', 'stroke_sound'), script=s.res('scripts/world/water_fx.gd'), pool=path('../PoolWater'), surface=path('../Surfaces/PoolSurface'), splash=path('../Splash'), splash_sound=path('../SplashSound'), stroke_sound=path('../StrokeSound'))
     s.write('scenes/world/pool.tscn')
 
 def side_of_path(z, off):
     i = int(np.argmin(np.abs(PATH[:, 1] - z))); a, b = PATH[max(i - 1, 0)], PATH[min(i + 1, len(PATH) - 1)]; d = (b - a) / np.linalg.norm(b - a); n = np.array([-d[1], d[0]]); p = PATH[i] + n * off; return float(p[0]), float(p[1])
 def garden():
     s = Set('Garden'); runs = lights_mesh(); s.inst('StringLights', 'models/string_lights.glb')
-    for q in runs[0][::7]: s.omni('EaveGlow', (q[0], q[1] - .1, q[2] + .28), .42, 2.7, AMBER, fade=34)
+    for q in [r[len(r) // 2] for r in runs[0:3:2]] + [runs[1][1], runs[1][-2]]: s.omni('EaveGlow', (q[0], q[1] - .1, q[2] + .28), .42, 2.7, AMBER, fade=34)
     left, right = 1.22, -1.22
     for i, (z, o) in enumerate(((2.45, left), (2.45, right), (5.3, left), (7.0, right), (8.4, left), (10.4, right), (12.3, left), (15.2, right), (18.2, left), (21.4, right), (24.6, left), (27.8, right), (31.0, left))):
         x, zz = side_of_path(z, o); y = float(height(x, zz)); s.put('path_lantern', (x, y, zz), i * 23); s.omni('PathLight', (x, y + .74, zz), 1.15, 4.2, AMBER, shadow=9 if i == 6 else None, fade=38)
@@ -200,11 +201,11 @@ def world():
     s = Set('Main'); s.nodes[0][1]['script'] = s.res('scripts/core/main.gd')
     common = dict(tonemap_mode=4, tonemap_exposure=1.15, tonemap_white=6.0, ssao_radius=.7, ssao_intensity=1.6, ssao_power=1.4, ssr_max_steps=48, ssr_fade_in=.12, ssr_fade_out=1.6, ssr_depth_tolerance=.25, glow_enabled=True, glow_intensity=.55, glow_strength=.95, glow_bloom=.02, glow_blend_mode=1, glow_hdr_threshold=1.1, glow_hdr_scale=1.4)
     sky = s.make('Sky', sky_material=s.res('materials/sky.tres'), radiance_size=3)
-    env = s.make('Environment', background_mode=2, sky=sky, background_energy_multiplier=1.0, ambient_light_source=3, ambient_light_sky_contribution=1.0, ambient_light_energy=.95, reflected_light_source=2, sdfgi_enabled=False, sdfgi_cascades=4, sdfgi_min_cell_size=.2, sdfgi_use_occlusion=True, sdfgi_energy=.7, fog_enabled=True, fog_light_color=col(.20, .26, .40), fog_light_energy=.35, fog_density=.0016, fog_sky_affect=0.0, fog_aerial_perspective=.25, volumetric_fog_density=.006, volumetric_fog_albedo=col(.75, .82, 1), volumetric_fog_length=48.0, volumetric_fog_anisotropy=.35, volumetric_fog_ambient_inject=.15, volumetric_fog_sky_affect=0.0, adjustment_enabled=True, adjustment_contrast=1.06, adjustment_saturation=1.12, **common)
+    env = s.make('Environment', background_mode=2, sky=sky, background_energy_multiplier=1.0, ambient_light_source=3, ambient_light_sky_contribution=1.0, ambient_light_energy=1.15, reflected_light_source=2, sdfgi_enabled=False, sdfgi_cascades=4, sdfgi_min_cell_size=.2, sdfgi_use_occlusion=True, sdfgi_energy=.7, fog_enabled=True, fog_light_color=col(.20, .26, .40), fog_light_energy=.35, fog_density=.0016, fog_sky_affect=0.0, fog_aerial_perspective=.25, volumetric_fog_density=.006, volumetric_fog_albedo=col(.75, .82, 1), volumetric_fog_length=48.0, volumetric_fog_anisotropy=.35, volumetric_fog_ambient_inject=.15, volumetric_fog_sky_affect=0.0, adjustment_enabled=True, adjustment_contrast=1.06, adjustment_saturation=1.12, **common)
     under = s.make('Environment', background_mode=1, background_color=col(.01, .10, .13), ambient_light_source=2, ambient_light_color=col(.16, .62, .66), ambient_light_energy=.45, fog_enabled=True, fog_light_color=col(.03, .34, .40), fog_light_energy=.8, fog_density=.085, fog_sky_affect=1.0, adjustment_enabled=True, adjustment_saturation=1.1, **common)
     s.node('Environment', 'WorldEnvironment', environment=env)
     m = np.array([.41, .33, -.85]); m /= np.linalg.norm(m); yaw = math.degrees(math.atan2(m[0], m[2])); pitch = -math.degrees(math.asin(m[1]))
-    s.node('Moon', 'DirectionalLight3D', transform=xf((0, 30, 0), yaw, pitch), light_color=col(.62, .74, 1), light_energy=.32, light_angular_distance=.6, shadow_enabled=True, shadow_bias=.06, shadow_blur=1.5, directional_shadow_mode=2, directional_shadow_blend_splits=True, directional_shadow_max_distance=90.0, sky_mode=1)
+    s.node('Moon', 'DirectionalLight3D', transform=xf((0, 30, 0), yaw, pitch), light_color=col(.62, .74, 1), light_energy=.32, light_angular_distance=.6, shadow_enabled=True, shadow_bias=.06, shadow_blur=1.5, directional_shadow_mode=2, directional_shadow_max_distance=90.0, sky_mode=1)
     s.node('Director', 'Node', refs=('world_environment', 'moon'), script=s.res('scripts/world/graphics_director.gd'), world_environment=path('../Environment'), moon=path('../Moon'), underwater_environment=under)
     t = s.node('Terrain', 'Node3D', script=s.res('scripts/world/terrain.gd'), mask=s.res('textures/terrain/mask.png')); s.inst('Ground', 'models/terrain.glb', t); s.inst('Mountains', 'models/mountains.glb')
     s.inst('Vegetation', 'scenes/world/vegetation.scn')

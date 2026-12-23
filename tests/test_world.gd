@@ -1,0 +1,230 @@
+extends TestCase
+## Walks the finished world: path, cottage, attic, annex levels, slide, pool and tub.
+
+var world: Node3D
+var p: Player
+
+func before_each() -> void:
+	InputRouter.clear_simulation()
+	if world == null:
+		world = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+		get_tree().root.add_child.call_deferred(world)
+		await frames(2)
+		p = world.get_node(^"Player") as Player
+	p.reset_to_spawn()
+	await frames(25)
+
+## Steers through the points like a player would; returns false when stuck.
+func _walk(points: Array, run: bool = true, reach: float = 0.35) -> bool:
+	for target: Vector3 in points:
+		var best: float = 1.0e9
+		var stalled: int = 0
+		while true:
+			var to: Vector3 = target - p.global_position
+			var flat: float = Vector2(to.x, to.z).length()
+			if flat < reach:
+				break
+			p.rotation.y = atan2(-to.x, -to.z)
+			InputRouter.sim_move = Vector2(0, 1)
+			InputRouter.sim_run = run and flat > 1.2
+			await get_tree().physics_frame
+			if flat < best - 0.02:
+				best = flat
+				stalled = 0
+			else:
+				stalled += 1
+			if stalled > 90:
+				InputRouter.clear_simulation()
+				check(false, "stuck at %s on the way to %s (%s)" % [p.global_position.snappedf(0.01), target, p.state_name()])
+				return false
+	InputRouter.clear_simulation()
+	await frames(8)
+	return true
+
+func _near(value: float, wanted: float, tolerance: float, what: String) -> void:
+	check(absf(value - wanted) < tolerance, "%s is %.2f, wanted %.2f" % [what, value, wanted])
+
+func _door(node: String, open: bool) -> void:
+	var d: Door = world.get_node(node) as Door
+	if d.is_open != open:
+		d.interact(p)
+		await frames(65)
+
+func test_spawn_is_on_the_path() -> void:
+	check(p.is_grounded_state(), "state is %s" % p.state_name())
+	check(p.surface_below() == &"stone", "path surface is %s" % p.surface_below())
+
+func test_path_to_front_door_and_inside() -> void:
+	await _door("Cottage/FrontDoor", false)
+	if not await _walk([Vector3(5.2, 0, 28), Vector3(4.4, 0, 23), Vector3(3.2, 0, 18), Vector3(2.8, 0, 13), Vector3(2.0, 0, 9), Vector3(0.4, 0, 5), Vector3(0, 0, 2.6), Vector3(0, 0, 0.75)]):
+		return
+	_near(p.global_position.y, 0.6, 0.08, "porch height")
+	InputRouter.sim_move = Vector2(0, 1)
+	p.rotation.y = 0.0
+	await frames(60)
+	check(p.global_position.z > 0.0, "walked through the closed door to z %.2f" % p.global_position.z)
+	InputRouter.clear_simulation()
+	p.pitch = -0.1
+	await frames(4)
+	await _walk([Vector3(0, 0, 0.75)])
+	p.rotation.y = 0.0
+	await frames(10)
+	InputRouter.press_interact()
+	await frames(65)
+	check((world.get_node("Cottage/FrontDoor") as Door).is_open, "E did not open the front door")
+	await _walk([Vector3(0.1, 0, -1.7)])
+	_near(p.global_position.y, 0.6, 0.05, "living room floor")
+	check(p.surface_below() == &"wood", "floor sounds like %s" % p.surface_below())
+
+func test_living_room_kitchen_dining_loop() -> void:
+	p.teleport(Vector3(0.1, 0.65, -1.7), 0.0)
+	await _walk([Vector3(2.7, 0, -1.9), Vector3(2.75, 0, -3.2), Vector3(2.1, 0, -4.9), Vector3(0.6, 0, -5.4), Vector3(-1.4, 0, -5.4), Vector3(-1.5, 0, -3.4), Vector3(-0.9, 0, -2.0)], false)
+
+func test_attic_by_the_stairs() -> void:
+	p.teleport(Vector3(-1.5, 0.65, -5.6), 0.0)
+	if not await _walk([Vector3(-2.4, 0, -5.85), Vector3(-3.45, 0, -5.85), Vector3(-3.45, 0, -2.2)], false):
+		return
+	_near(p.global_position.y, 3.5, 0.08, "attic floor")
+	await _walk([Vector3(-2.4, 0, -2.0), Vector3(-2.3, 0, -2.8), Vector3(-0.85, 0, -2.75), Vector3(-0.85, 0, -0.9)], false)
+	_near(p.global_position.y, 3.84, 0.08, "attic by the window")
+	await _walk([Vector3(-0.85, 0, -2.75), Vector3(-2.3, 0, -2.8), Vector3(-2.4, 0, -2.0), Vector3(-3.45, 0, -2.0), Vector3(-3.4, 0, -6.2)], false)
+	_near(p.global_position.y, 0.6, 0.08, "back downstairs")
+
+func test_cottage_to_library() -> void:
+	await _door("Cottage/SideDoor", true)
+	p.teleport(Vector3(2.0, 0.65, -5.2), 0.0)
+	if await _walk([Vector3(3.2, 0, -5.9), Vector3(4.6, 0, -5.9), Vector3(6.0, 0, -6.6)], false):
+		_near(p.global_position.y, 0.0, 0.08, "library floor")
+
+func test_annex_levels_on_foot() -> void:
+	p.teleport(Vector3(8.2, 0.05, -2.0), 0.0)
+	if not await _walk([Vector3(5.8, 0, -3.4), Vector3(5.4, 0, -6.6), Vector3(4.85, 0, -8.3), Vector3(4.85, 0, -9.4), Vector3(9.9, 0, -9.4)]):
+		return
+	_near(p.global_position.y, 3.0, 0.08, "game room floor")
+	if not await _walk([Vector3(10.1, 0, -8.3), Vector3(10.2, 0, -5.9), Vector3(9.9, 0, -3.2), Vector3(6.4, 0, -3.2), Vector3(6.35, 0, -6.2), Vector3(5.1, 0, -7.6), Vector3(4.85, 0, -8.3), Vector3(4.85, 0, -9.4), Vector3(9.9, 0, -9.4)]):
+		return
+	_near(p.global_position.y, 6.0, 0.08, "terrace floor")
+	await _walk([Vector3(9.95, 0, -6.6), Vector3(6.6, 0, -6.4), Vector3(6.9, 0, -3.2), Vector3(10.2, 0, -2.95)])
+	_near(p.global_position.y, 6.0, 0.08, "terrace")
+
+func test_railings_hold() -> void:
+	for start: Array in [[Vector3(8, 6.05, -3.2), PI], [Vector3(10.4, 6.05, -4), -PI / 2.0], [Vector3(8, 3.05, -3.0), PI], [Vector3(10.4, 3.05, -3.2), -PI / 2.0], [Vector3(8, 6.05, -8.4), 0.0]]:
+		p.teleport(start[0], start[1])
+		InputRouter.sim_move = Vector2(0, 1)
+		InputRouter.sim_run = true
+		await frames(90)
+		InputRouter.clear_simulation()
+		check(p.global_position.y > (start[0] as Vector3).y - 0.3, "fell from %s to %s" % [start[0], p.global_position.snappedf(0.01)])
+
+func test_slide_into_pool() -> void:
+	p.teleport(Vector3(9.9, 3.05, -4.6), -PI / 2.0)
+	await frames(10)
+	InputRouter.sim_move = Vector2(0, 1)
+	check(await until(func() -> bool: return p.state_name() == &"SlideRiding", 150), "never entered the slide, at %s" % p.global_position.snappedf(0.01))
+	InputRouter.clear_simulation()
+	check(await until(func() -> bool: return p.state_name() != &"SlideRiding", 900), "ride never ended")
+	check(await until(func() -> bool: return p.state_name() in [&"SurfaceSwimming", &"Underwater"], 200), "did not land in the pool: %s at %s" % [p.state_name(), p.global_position.snappedf(0.01)])
+	check(await until(func() -> bool: return p.state_name() == &"SurfaceSwimming", 400), "did not float back up")
+
+func test_pool_dive_and_walk_out() -> void:
+	p.teleport(Vector3(12.5, -1.4, 2.5), 0.0)
+	check(await until(func() -> bool: return p.state_name() == &"SurfaceSwimming", 400), "no surface swim: %s" % p.state_name())
+	InputRouter.sim_descend = true
+	await frames(120)
+	check(p.state_name() == &"Underwater", "dive state is %s" % p.state_name())
+	check(p.global_position.y + Player.EYE_HEIGHT > -2.6, "sank through the pool floor, eyes at %.2f" % (p.global_position.y + Player.EYE_HEIGHT))
+	InputRouter.clear_simulation()
+	await until(func() -> bool: return p.state_name() == &"SurfaceSwimming", 500)
+	p.rotation.y = PI * 0.75
+	if await _walk([Vector3(9.4, 0, 4.2), Vector3(7.4, 0, 5.9), Vector3(6.4, 0, 8.6)], false):
+		check(p.is_grounded_state() and p.global_position.y > -0.1, "not standing on the deck: %s %s" % [p.state_name(), p.global_position.snappedf(0.01)])
+
+func test_pool_edge_climb() -> void:
+	p.teleport(Vector3(16.6, -1.3, 2.6), -PI / 2.0)
+	await until(func() -> bool: return p.state_name() == &"SurfaceSwimming", 300)
+	InputRouter.sim_move = Vector2(0, 1)
+	await frames(90)
+	InputRouter.press_interact()
+	await frames(60)
+	InputRouter.clear_simulation()
+	await frames(30)
+	check(p.is_grounded_state(), "still %s at %s" % [p.state_name(), p.global_position.snappedf(0.01)])
+
+func test_every_seat() -> void:
+	var seats: Array[Node] = []
+	for scene: String in ["Cottage", "Annex", "Pool", "Garden"]:
+		for n: Node in world.get_node(scene).get_children():
+			if n is Seat:
+				seats.append(n)
+	check(seats.size() >= 20, "only %d seats" % seats.size())
+	for n: Node in seats:
+		var seat: Seat = n as Seat
+		var stand: Vector3 = _standing_spot(seat)
+		if stand == Vector3.INF:
+			check(false, "%s/%s has no free floor around it" % [seat.get_parent().name, seat.name])
+			continue
+		p.teleport(stand, 0.0)
+		await frames(6)
+		stand = p.global_position
+		p.sit(seat)
+		await frames(20)
+		check(p.state_name() == &"Seated", "%s did not seat the player" % seat.name)
+		p.call(&"_on_interact")
+		await frames(20)
+		check(p.is_grounded_state() and absf(p.global_position.y - (0.0 if seat.exit_offset != Vector3.ZERO else stand.y)) < 0.3, "%s/%s left the player %s at %s" % [seat.get_parent().name, seat.name, p.state_name(), p.global_position.snappedf(0.01)])
+
+func _standing_spot(seat: Seat) -> Vector3:
+	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
+	var shape: CylinderShape3D = CylinderShape3D.new()
+	shape.radius = 0.28
+	shape.height = 1.6
+	for reach: float in [0.8, 1.1, 1.4, 1.9, 2.3]:
+		for i: int in 16:
+			var at: Vector3 = seat.global_position + Vector3(sin(i * TAU / 16.0), 0, cos(i * TAU / 16.0)) * reach
+			var down: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.2, at + Vector3.DOWN * 2.2, 1)
+			var hit: Dictionary = space.intersect_ray(down)
+			if hit.is_empty() or (hit["position"] as Vector3).y > seat.global_position.y - 0.85:
+				continue
+			var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+			q.shape = shape
+			q.collision_mask = 1
+			q.transform = Transform3D(Basis.IDENTITY, (hit["position"] as Vector3) + Vector3.UP * 0.9)
+			if space.intersect_shape(q, 1).is_empty():
+				return hit["position"] + Vector3.UP * 0.03
+	return Vector3.INF
+
+func test_lamps_switch() -> void:
+	var lamps: Array[Node] = world.find_children("Switch", "Area3D", true, false)
+	check(lamps.size() >= 6, "only %d lamps" % lamps.size())
+	for n: Node in lamps:
+		var lamp: Lamp = n as Lamp
+		var light: Light3D = lamp.get_node(lamp.light_path) as Light3D
+		var before: bool = light.visible
+		lamp.interact(p)
+		check(light.visible != before, "%s did not switch" % lamp.get_path())
+		lamp.interact(p)
+
+func test_no_holes_in_the_ground() -> void:
+	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
+	var missing: PackedStringArray = PackedStringArray()
+	for ix: int in range(-34, 41, 2):
+		for iz: int in range(-28, 47, 2):
+			if Vector2(ix - 3, iz - 9).length() > 37.0:
+				continue
+			var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(ix + 0.13, 30, iz + 0.17), Vector3(ix + 0.13, -40, iz + 0.17), 1)
+			if space.intersect_ray(q).is_empty():
+				missing.append("(%d,%d)" % [ix, iz])
+	check(missing.is_empty(), "no ground at " + ", ".join(missing))
+
+func test_boundary_holds() -> void:
+	for i: int in 6:
+		var a: float = i * TAU / 6.0 + 0.3
+		var at: Vector3 = Vector3(3 + sin(a) * 34.0, 30, 9 + cos(a) * 34.0)
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 70.0, 1)
+		var hit: Dictionary = p.get_world_3d().direct_space_state.intersect_ray(q)
+		p.teleport(hit["position"] + Vector3.UP * 0.1, a + PI)
+		InputRouter.sim_move = Vector2(0, 1)
+		InputRouter.sim_run = true
+		await frames(200)
+		InputRouter.clear_simulation()
+		check(Vector2(p.global_position.x - 3.0, p.global_position.z - 9.0).length() < 39.5, "left the hill at %s" % p.global_position.snappedf(0.1))

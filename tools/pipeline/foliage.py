@@ -88,7 +88,7 @@ if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     fir('fir_a', 15, 1, 2.6); fir('fir_b', 11, 2, 2.1, .38); fir('fir_c', 7, 3, 1.6, .33, 7, .04); fir_far()
     # The old tree that frames the left of the view leans in and spreads over the path
-    tree('oak_old', 5, [(0, -.5, 0), (-.06, 1.2, 0), (.10, 2.8, .1), (.55, 4.3, .1), (1.35, 5.7, -.1)], .30, 1.0, 5200, size=.40, cells=((0, .25), (.25, .5)), up=.30, bias=(.25, .15, -.1), crown=4.1)
+    tree('oak_old', 5, [(0, -.5, 0), (-.06, 1.2, 0), (.10, 2.8, .1), (.55, 4.3, .1), (1.35, 5.7, -.1)], .30, 1.0, 5200, size=.40, cells=((0, .25), (.25, .5)), up=.30, bias=(.25, .15, -.1), crown=5.0)
     tree('oak_b', 8, [(0, -.5, 0), (.05, 1.6, .05), (-.15, 3.2, 0), (.1, 5.4, .1)], .24, .95, 4600, size=.40, cells=((0, .25), (.25, .5)), up=.4, crown=3.4)
     tree('birchlike', 12, [(0, -.3, 0), (.05, 1.2, .1), (.0, 2.4, -.05), (.1, 3.6, 0)], .11, .8, 2200, size=.34, cells=((0, .25), (.25, .5)), up=.5, crown=2.3)
     for n, m, s_ in (('sprig_a', 4, .34), ('sprig_b', 3, .28)):   # climbing and window-box greenery, growing towards +Z

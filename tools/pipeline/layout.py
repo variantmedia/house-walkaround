@@ -17,7 +17,7 @@ def gable_roof(x): return GPEAK - GPITCH * abs(x)
 WIN_X, WIN_W, WIN_Y0, WIN_Y1 = 2.5, 1.6, 1.45, 2.85
 DOOR_W, DOOR_H = 1.1, 2.1
 STAIR = dict(x0=-3.9, x1=-3.0, z0=-5.6, rise=2.9, n=15, run=0.21)   # climbs towards +z
-ATTIC_HOLE = (-3.9, -4.9, -3.0, -2.45)   # x0, z0, x1, z1
+ATTIC_HOLE = (-3.9, -5.25, -3.0, -2.45)   # x0, z0, x1, z1
 CHIM = (3.1, -4.8, 4.05, -3.8)
 SIDE_DOOR_Z = -5.9            # cottage to library
 
@@ -34,7 +34,7 @@ POOL = Polygon(catmull([(7.2, .9), (9, .1), (12, -.2), (15, .1), (17, 1.4), (17.
 TUB, TUB_R, TUB_H = (5.0, 1.9), 1.45, 0.62      # centre, outer radius, rim height
 def pool_depth(x, z):
     x, z = np.asarray(x, float), np.asarray(z, float)
-    steps = np.clip(np.floor((7.75 - z) / .5), 0, 5) * .24 + .28
+    steps = np.clip(np.floor((7.75 - z) / .5), 0, 5) * .24 + .12
     # A sun shelf, then broad steps in the near lobe; a slope to the deep end.
     main = 1.45 + 1.15 * np.clip((x - 7.5) / 5, 0, 1) ** 1.3
     return np.where((x < 9.6) & (z > 5.0), np.minimum(steps, main), main)

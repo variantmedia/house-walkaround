@@ -179,14 +179,19 @@ func move_with_steps(delta: float) -> void:
 	if test_move(start, up):
 		return
 	var raised: Transform3D = start.translated(up)
-	var forward: Vector3 = flat.normalized() * maxf(motion.length(), 0.06)
-	if test_move(raised, forward):
-		return
-	var over: Transform3D = raised.translated(forward)
 	var hit: KinematicCollision3D = KinematicCollision3D.new()
-	if not test_move(over, -up * 1.05, hit):
-		return
-	if hit.get_normal().y < 0.7:
+	var over: Transform3D = raised
+	var found: bool = false
+	# The longer reach is for bevelled risers such as the pool steps.
+	for reach: float in [maxf(motion.length(), 0.06), 0.16]:
+		var forward: Vector3 = flat.normalized() * reach
+		if test_move(raised, forward):
+			return
+		over = raised.translated(forward)
+		if test_move(over, -up * 1.05, hit) and hit.get_normal().y >= 0.7:
+			found = true
+			break
+	if not found:
 		return
 	result.origin = over.origin + hit.get_travel()
 	var rise: float = result.origin.y - before.y

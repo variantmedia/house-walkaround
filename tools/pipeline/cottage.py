@@ -197,6 +197,8 @@ def door_leaf(path, w, glazed=True, tint=(.78, .55, .38)):
     k.write(path)
 
 def interior(k):
+    # Low reading platform, so the nook shows through the gable window
+    k.node = 'Interior'; k.box('floorboards', (-1.18, ATTIC, -2.25), (1.22, ATTIC + .34, -WALL), .012, (1, .9, .8), 'wood'); k.box('floorboards', (-1.0, ATTIC, -2.52), (1.04, ATTIC + .17, -2.24), .012, (1, .9, .8), 'wood')
     k.node = 'Interior'; xi, zf, zb = CX - WALL, -WALL, -CZ + WALL
     k.box('floorboards', (-xi, FLOOR - .1, zb), (xi, FLOOR, zf), 0, col='wood')
     # Attic floor slab with a stair opening; painted boards below, floorboards above
@@ -244,7 +246,7 @@ def interior(k):
     zt = -4.55
     k.beam('timber', (S['x1'], hr(S['z0']), S['z0'] - .02), (S['x1'], hr(zt), zt), .06, .055, .015, T_INT)
     for z in np.arange(S['z0'] + .1, zt, .105): k.box('timber', (S['x1'] - .014, hr(z) - .95 + .12, z - .014), (S['x1'] + .014, hr(z), z + .014), .004, T_INT)
-    railing(k, [(ATTIC_HOLE[2] + .03, ATTIC, -2.45), (ATTIC_HOLE[2] + .03, ATTIC, -4.93), (-xi, ATTIC, -4.93)], 'timber', T_INT, .95, simple=True)
+    railing(k, [(ATTIC_HOLE[2] + .03, ATTIC, -2.45), (ATTIC_HOLE[2] + .03, ATTIC, ATTIC_HOLE[1] - .03), (-xi, ATTIC, ATTIC_HOLE[1] - .03)], 'timber', T_INT, .95, simple=True)
     # Fireplace on the chimney breast
     x0, z0, x1, z1 = CHIM; fx = 2.75
     k.box('mortar', (fx, FLOOR, -5.05), (x1, 1.95, -4.75), 0, col='stone'); k.box('mortar', (fx, FLOOR, -3.85), (x1, 1.95, -3.55), 0, col='stone')

@@ -7,11 +7,11 @@ extends Node3D
 @export var splash: GPUParticles3D
 @export var splash_sound: AudioStreamPlayer3D
 @export var stroke_sound: AudioStreamPlayer3D
-@export var director: GraphicsDirector
 
 var _ripples: PackedVector4Array = PackedVector4Array()
 var _next: int = 0
 var _player: Player
+var _director: GraphicsDirector
 var _travel: float = 0.0
 var _last: Vector3 = Vector3.ZERO
 
@@ -37,7 +37,11 @@ func _physics_process(_delta: float) -> void:
 			stroke_sound.play()
 
 func add_ripple(at: Vector3, strength: float) -> void:
-	_ripples[_next] = Vector4(at.x, at.z, director.game_time(), strength)
+	if _director == null:
+		_director = get_tree().get_first_node_in_group(&"graphics_director") as GraphicsDirector
+		if _director == null:
+			return
+	_ripples[_next] = Vector4(at.x, at.z, _director.game_time(), strength)
 	_next = (_next + 1) % _ripples.size()
 	(surface.get_active_material(0) as ShaderMaterial).set_shader_parameter(&"ripples", _ripples)
 

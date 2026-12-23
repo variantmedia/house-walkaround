@@ -29,7 +29,7 @@ sky = SubResource("r0")
 background_energy_multiplier = 1
 ambient_light_source = 3
 ambient_light_sky_contribution = 1
-ambient_light_energy = 0.95
+ambient_light_energy = 1.15
 reflected_light_source = 2
 sdfgi_enabled = false
 sdfgi_cascades = 4
@@ -138,7 +138,6 @@ shadow_enabled = true
 shadow_bias = 0.06
 shadow_blur = 1.5
 directional_shadow_mode = 2
-directional_shadow_blend_splits = true
 directional_shadow_max_distance = 90
 sky_mode = 1
 

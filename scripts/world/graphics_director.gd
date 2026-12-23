@@ -13,6 +13,7 @@ var _under: bool = false
 var _time: float = 0.0
 
 func _ready() -> void:
+	add_to_group(&"graphics_director")
 	_surface_environment = world_environment.environment
 	Settings.changed.connect(apply)
 	apply()
@@ -46,6 +47,7 @@ func apply() -> void:
 		env.glow_enabled = g["glow"]
 	_surface_environment.sdfgi_enabled = g["sdfgi"] and forward
 	_surface_environment.volumetric_fog_enabled = g["volumetric_fog"] and forward
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if g["shadow_size"] >= 4096 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	moon.directional_shadow_max_distance = g["shadow_distance"]
 	RenderingServer.global_shader_parameter_set(&"caustics_on", 1.0 if g["caustics"] else 0.0)
 	var budget: int = g["lamp_shadows"]
