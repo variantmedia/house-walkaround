@@ -64,7 +64,7 @@ class Set(Scene):
         soft = s.make('GradientTexture2D', gradient=s.make('Gradient', offsets=Raw('PackedFloat32Array(0, 0.45, 1)'), colors=Raw('PackedColorArray(1, 1, 1, %s, 1, 1, 1, %s, 1, 1, 1, 0)' % (alpha, round(alpha * .35, 3)))), width=64, height=64, fill=1, fill_from=Raw('Vector2(0.5, 0.5)'), fill_to=Raw('Vector2(0.5, 0)'))
         m = s.make('StandardMaterial3D', transparency=1, vertex_color_use_as_albedo=True, albedo_texture=soft, billboard_mode=3, billboard_keep_scale=True, particles_anim_h_frames=1, particles_anim_v_frames=1, particles_anim_loop=False, roughness=1.0, metallic_specular=0.0, **(mat_extra or {}))
         return s.node(n, 'GPUParticles3D', parent, transform=xf(pos), amount=amount, lifetime=float(life), one_shot=oneshot, emitting=not oneshot, explosiveness=.92 if oneshot else 0.0, preprocess=0.0 if oneshot else float(life), visibility_aabb=Raw(f'AABB({-aabb}, {-aabb}, {-aabb}, {2 * aabb}, {2 * aabb}, {2 * aabb})'), process_material=s.make('ParticleProcessMaterial', **pm), draw_pass_1=s.make('QuadMesh', material=m), cast_shadow=0)
-INSIDE = 1            # interior lights only touch layer 1; exterior stone sits on layer 2
+INSIDE = 5            # interior lights touch layers 1 and 3 (furniture); exterior stone sits on layer 2
 OUTSIDE = 1048575
 
 def lights_mesh():
@@ -85,8 +85,25 @@ def lights_mesh():
     for q in p: k.tube('iron', [(q[0], 6.0, q[2]), (q[0], 8.6, q[2])], .022, 8); k.lathe('iron', [(.07, 0), (.07, .02), (.02, .03)], (q[0], 6.0, q[2]), 12)
     k.write('../../models/string_lights.glb'); return at
 
+def cottage_occluders(s):
+    """One occluder mesh for the shell, with the real window and door openings cut out."""
+    from kit import Frame, earcut
+    F = Frame((0, 0, 0), X, Y); B = Frame((CX, 0, -CZ), -X, Y); R = Frame((CX, 0, 0), -Z, Y); L = Frame((-CX, 0, -CZ), Z, Y); xb = (GPEAK - .12 - EAVE) / GPITCH; V, I = [], []
+    def add(f, poly, d):
+        for g in getattr(poly, 'geoms', [poly]):
+            rings = [np.array(r.coords)[:-1] for r in [g.exterior, *g.interiors]]; P = np.concatenate(rings); T = earcut.triangulate_float64(P, np.cumsum([len(r) for r in rings]).astype(np.uint32)); I.extend((T + len(V)).tolist()); V.extend(f.p(P[:, 0], P[:, 1], d).tolist())
+    m = .04; w = lambda x: sbox(x - WIN_W / 2 - m, WIN_Y0 - m, x + WIN_W / 2 + m, WIN_Y1 + m); gable = Polygon([(-.99, 4.28), (.99, 4.28), (.99, 5.54), (0, 6.84), (-.99, 5.54)])
+    front = Polygon([(-CX, 0), (CX, 0), (CX, EAVE - .1), (xb, EAVE - .1), (0, GPEAK - .3), (-xb, EAVE - .1), (-CX, EAVE - .1)]).difference(unary_union([w(-WIN_X), w(WIN_X), sbox(-DOOR_W / 2 - .12, .5, DOOR_W / 2 + .12, FLOOR + DOOR_H + .12), gable]))
+    side = Polygon([(0, 0), (CZ, 0), (CZ, EAVE - .2), (3.5, RIDGE - .3), (0, EAVE - .2)]); a = -SIDE_DOOR_Z
+    add(F, front, -.17); add(B, sbox(0, 0, 2 * CX, EAVE - .2).difference(sbox(CX + .46, 1.6, CX + 1.84, 2.8)), -.17); add(R, side.difference(sbox(a - .54, .5, a + .54, FLOOR + 2.1)), -.17); add(L, side.difference(unary_union([sbox(4.96, 1.4, 6.24, 2.8), sbox(2.96, 4.55, 4.04, 5.85)])), -.17)
+    q = lambda *p: (I.extend([len(V) + i for i in (0, 1, 2, 0, 2, 3)]), V.extend(p))
+    yr = RIDGE - .3; q((-CX, EAVE - .3, -7), (CX, EAVE - .3, -7), (CX, yr, -3.5), (-CX, yr, -3.5)); q((-CX, EAVE - .3, 0), (-xb, EAVE - .3, 0), (-xb, yr, -3.5), (-CX, yr, -3.5)); q((xb, EAVE - .3, 0), (CX, EAVE - .3, 0), (CX, yr, -3.5), (xb, yr, -3.5)); q((-2.9, 3.4, -6.7), (3.9, 3.4, -6.7), (3.9, 3.4, -.3), (-2.9, 3.4, -.3))
+    k = Kit(1); k.node = 'Shell'; k.add('mortar', V, I); k.add('mortar', V, np.array(I).reshape(-1, 3)[:, ::-1]); k.write('../../models/cottage_shadow.glb')
+    c = s.inst('ShadowShell', 'models/cottage_shadow.glb'); s.tweak('Shell', c, cast_shadow=3)
+    s.node('Occluder', 'OccluderInstance3D', occluder=s.make('ArrayOccluder3D', vertices=Raw('PackedVector3Array(%s)' % ', '.join('%.3f, %.3f, %.3f' % tuple(v) for v in V)), indices=Raw('PackedInt32Array(%s)' % ', '.join(map(str, I)))))
+
 def cottage():
-    s = Set('Cottage'); b = s.inst('Structure', 'models/cottage.glb'); s.tweak('Stones', b, layers=2); s.inst('Climbers', 'models/climbers.glb')
+    s = Set('Cottage'); s.nodes[0][1]['script'] = s.res('scripts/world/furnished.gd'); b = s.inst('Structure', 'models/cottage.glb'); s.tweak('Stones', b, layers=2, cast_shadow=0); [s.tweak(n, b, cast_shadow=0) for n in ('Walls', 'Roof')]; s.inst('Climbers', 'models/climbers.glb')
     for n, g, pos, w, ang, yaw in (('FrontDoor', 'door_front', (-.55, FLOOR, -.17), 1.1, 1.75, 0), ('SideDoor', 'door_side', (4.10, FLOOR, -5.48), .84, 1.6, 90)):
         d = s.node(n, 'AnimatableBody3D', transform=xf(pos, yaw), script=s.res('scripts/world/door.gd'), open_angle=ang); s.nodes[-1][1]['metadata/surface'] = Raw('&"wood"'); s.nodes[-1][1]['is_open'] = n == 'SideDoor'
         s.inst('Leaf', f'models/{g}.glb', d); s.node('Shape', 'CollisionShape3D', d, transform=xf((w / 2, 1.04, 0)), shape=s.make('BoxShape3D', size=V3(w - .02, 2.08, .06))); s.sound('Sound', 'audio/door.wav', (w / 2, 1, 0), -4, 14, parent=d, loop=False)
@@ -123,11 +140,11 @@ def cottage():
     s.probe('GroundProbe', (0, 1.95, -3.5), (8.0, 2.75, 6.5)); s.probe('AtticProbe', (0, 5.3, -3.5), (7.6, 3.7, 6.6))
     # Porch
     s.put('hanging_lantern', (0, 3.10, .75)); s.omni('PorchLight', (0, 2.72, .75), 1.9, 5.5, AMBER, shadow=2)
-    for n, c, z in (('OccludeBack', (0, 3.2, -6.85), (4.6, 3.4, .1)), ('OccludeFloor', (.7, 3.4, -3.5), (6.2, .1, 6.2)), ('OccludeFrontL', (-3.65, 2.4, -.2), (.5, 2.4, .1))): s.occluder(n, c, z)
+    cottage_occluders(s)
     s.write('scenes/world/cottage.tscn')
 
 def annex():
-    s = Set('Annex'); b = s.inst('Structure', 'models/annex.glb'); s.tweak('Stones', b, layers=2)
+    s = Set('Annex'); s.nodes[0][1]['script'] = s.res('scripts/world/furnished.gd'); b = s.inst('Structure', 'models/annex.glb'); s.tweak('Stones', b, layers=2, cast_shadow=0); s.tweak('Railings', b, cast_shadow=0)
     # Library patio
     s.put('library_shelves', (5.5, 0, -8.8)); s.put('rug_large', (8.15, .012, -5.0), 0, 1.35); s.put('beanbag', (6.95, 0, -5.0), 40, 1.12); s.put('beanbag', (9.4, 0, -4.95), -38, 1.12); s.seat((6.95, 1.0, -5.0), 40, (.95, .95, .95), (0, -.5, 0)); s.seat((9.4, 1.0, -4.95), -38, (.95, .95, .95), (0, -.5, 0))
     s.put('drum_table', (8.15, 0, -4.6)); s.put('table_lantern', (8.05, .43, -4.65)); s.omni('DrumLight', (8.05, .75, -4.62), .55, 2.6, AMBER, fade=26)
@@ -153,7 +170,7 @@ def annex():
     for x, z in ((6.4, -3.6), (9.9, -6.2)): s.omni('StringGlow', (x, t + 2.35, z), .8, 5.5, AMBER, fade=40)
     s.omni('StairLightLow', (7.3, 2.1, -9.4), .7, 3.6, WARM); s.omni('StairLightHigh', (7.3, g + 2.1, -9.4), .7, 3.6, WARM)
     s.probe('LibraryProbe', (7.75, 1.4, -5.9), (6.2, 2.7, 6.0), False, energy=.10); s.probe('GameProbe', (7.75, g + 1.4, -5.9), (6.2, 2.7, 6.0), False, energy=.10)
-    s.occluder('OccludeGame', (7.6, 2.86, -5.8), (6.2, .1, 5.6)); s.occluder('OccludeTerrace', (7.6, 5.86, -5.8), (6.2, .1, 5.6))
+    s.occluder('OccludeBackWall', (7.6, 2.0, -9.95), (6.4, 3.6, .08)); s.occluder('OccludeGame', (7.6, 2.86, -5.8), (6.2, .1, 5.6)); s.occluder('OccludeTerrace', (7.6, 5.86, -5.8), (6.2, .1, 5.6))
     s.write('scenes/world/annex.tscn')
 
 def pool():
@@ -199,13 +216,13 @@ def garden():
 
 def world():
     s = Set('Main'); s.nodes[0][1]['script'] = s.res('scripts/core/main.gd')
-    common = dict(tonemap_mode=4, tonemap_exposure=1.15, tonemap_white=6.0, ssao_radius=.7, ssao_intensity=1.6, ssao_power=1.4, ssr_max_steps=48, ssr_fade_in=.12, ssr_fade_out=1.6, ssr_depth_tolerance=.25, glow_enabled=True, glow_intensity=.55, glow_strength=.95, glow_bloom=.02, glow_blend_mode=1, glow_hdr_threshold=1.1, glow_hdr_scale=1.4)
+    common = dict(tonemap_mode=4, tonemap_exposure=1.4, tonemap_white=6.0, ssao_radius=.7, ssao_intensity=1.6, ssao_power=1.4, ssr_max_steps=48, ssr_fade_in=.12, ssr_fade_out=1.6, ssr_depth_tolerance=.25, glow_enabled=True, glow_intensity=.55, glow_strength=.95, glow_bloom=.02, glow_blend_mode=1, glow_hdr_threshold=1.1, glow_hdr_scale=1.4)
     sky = s.make('Sky', sky_material=s.res('materials/sky.tres'), radiance_size=3)
-    env = s.make('Environment', background_mode=2, sky=sky, background_energy_multiplier=1.0, ambient_light_source=3, ambient_light_sky_contribution=1.0, ambient_light_energy=1.15, reflected_light_source=2, sdfgi_enabled=False, sdfgi_cascades=4, sdfgi_min_cell_size=.2, sdfgi_use_occlusion=True, sdfgi_energy=.7, fog_enabled=True, fog_light_color=col(.20, .26, .40), fog_light_energy=.35, fog_density=.0016, fog_sky_affect=0.0, fog_aerial_perspective=.25, volumetric_fog_density=.006, volumetric_fog_albedo=col(.75, .82, 1), volumetric_fog_length=48.0, volumetric_fog_anisotropy=.35, volumetric_fog_ambient_inject=.15, volumetric_fog_sky_affect=0.0, adjustment_enabled=True, adjustment_contrast=1.06, adjustment_saturation=1.12, **common)
+    env = s.make('Environment', background_mode=2, sky=sky, background_energy_multiplier=1.0, ambient_light_source=3, ambient_light_sky_contribution=1.0, ambient_light_energy=1.15, reflected_light_source=2, sdfgi_enabled=False, sdfgi_cascades=4, sdfgi_min_cell_size=.2, sdfgi_use_occlusion=True, sdfgi_energy=1.1, fog_enabled=True, fog_light_color=col(.20, .26, .40), fog_light_energy=.35, fog_density=.0016, fog_sky_affect=0.0, fog_aerial_perspective=.25, volumetric_fog_density=.006, volumetric_fog_albedo=col(.75, .82, 1), volumetric_fog_length=48.0, volumetric_fog_anisotropy=.35, volumetric_fog_ambient_inject=.15, volumetric_fog_sky_affect=0.0, adjustment_enabled=True, adjustment_contrast=1.06, adjustment_saturation=1.12, **common)
     under = s.make('Environment', background_mode=1, background_color=col(.01, .10, .13), ambient_light_source=2, ambient_light_color=col(.16, .62, .66), ambient_light_energy=.45, fog_enabled=True, fog_light_color=col(.03, .34, .40), fog_light_energy=.8, fog_density=.085, fog_sky_affect=1.0, adjustment_enabled=True, adjustment_saturation=1.1, **common)
     s.node('Environment', 'WorldEnvironment', environment=env)
     m = np.array([.41, .33, -.85]); m /= np.linalg.norm(m); yaw = math.degrees(math.atan2(m[0], m[2])); pitch = -math.degrees(math.asin(m[1]))
-    s.node('Moon', 'DirectionalLight3D', transform=xf((0, 30, 0), yaw, pitch), light_color=col(.62, .74, 1), light_energy=.32, light_angular_distance=.6, shadow_enabled=True, shadow_bias=.06, shadow_blur=1.5, directional_shadow_mode=2, directional_shadow_max_distance=90.0, sky_mode=1)
+    s.node('Moon', 'DirectionalLight3D', transform=xf((0, 30, 0), yaw, pitch), light_color=col(.62, .74, 1), light_energy=.32, light_angular_distance=.6, shadow_caster_mask=3, shadow_enabled=True, shadow_bias=.06, shadow_blur=1.5, directional_shadow_mode=2, directional_shadow_max_distance=90.0, sky_mode=1)
     s.node('Director', 'Node', refs=('world_environment', 'moon'), script=s.res('scripts/world/graphics_director.gd'), world_environment=path('../Environment'), moon=path('../Moon'), underwater_environment=under)
     t = s.node('Terrain', 'Node3D', script=s.res('scripts/world/terrain.gd'), mask=s.res('textures/terrain/mask.png')); s.inst('Ground', 'models/terrain.glb', t); s.inst('Mountains', 'models/mountains.glb')
     s.inst('Vegetation', 'scenes/world/vegetation.scn')

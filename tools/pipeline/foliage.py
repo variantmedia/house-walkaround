@@ -33,9 +33,9 @@ def tree(name, seed, trunk, r0, spread=1.0, sprays=900, leaf='leaf_warm', cells=
     """trunk: control points. Limbs branch recursively; sprays grow on the outer two levels."""
     k = Kit(seed); k.node = 'Mesh'; r = k.rng; tips = []
     def limb(P, R0, R1, lvl):
-        P = catmull(P, 6); n = len(P); t = np.linspace(0, 1, n); rad = R0 + (R1 - R0) * t ** .8
+        P = catmull(P, 6 if lvl < 2 else 3 if lvl < 3 else 2); n = len(P); t = np.linspace(0, 1, n); rad = R0 + (R1 - R0) * t ** .8
         if lvl == 0: rad = rad * (1 + .75 * np.exp(-t * 11))
-        k.tube('bark_oak', P, rad, [14, 9, 6, 4][min(lvl, 3)], (1, 1, 1), uvs=([2, 1, 1, 1][min(lvl, 3)], .8), cap=False)
+        k.tube('bark_oak', P, rad, [14, 9, 5, 3][min(lvl, 3)], (1, 1, 1), uvs=([2, 1, 1, 1][min(lvl, 3)], .8), cap=False)
         L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum()
         if lvl >= depth - 1:
             for q in np.linspace(.3, 1, 4): tips.append((P[int(q * (n - 1))], norm(P[min(int(q * (n - 1)) + 1, n - 1)] - P[int(q * (n - 1)) - 1])))
@@ -47,7 +47,7 @@ def tree(name, seed, trunk, r0, spread=1.0, sprays=900, leaf='leaf_warm', cells=
             limb([b, b + d * l * .35 + w[0] * .5, b + d * l * .7 + w[1] - Y * .03 * l, b + d * l - Y * .1 * l * spread + w[0]], rr, rr * .35, lvl + 1)
     limb(trunk, r0, r0 * .45, 0); T = tips; c = np.mean([p for p, _ in T], 0); idx = r.choice(len(T), sprays, replace=len(T) < sprays); hs = np.array([p[1] for p, _ in T]); rmax = np.percentile([np.linalg.norm(p - c) for p, _ in T], 90)
     for i in idx:
-        p, d = T[i]; dd = norm(d * .6 + r.normal(0, .6, 3) + Y * (.05 if p[1] > crown + .5 else .6)); p = p + r.normal(0, .16, 3); ce = cells[r.integers(len(cells))]; s_ = size * r.uniform(.6, 1.15); ao = np.clip(.35 + .65 * np.linalg.norm(p - c) / rmax, .3, 1); card(k, leaf, p - dd * .05, dd, norm(Y + r.normal(0, .5, 3)), s_, s_ * .52, (ce[0] + .003, ce[1] - .003), .8, ao, .22, 2, .22, c - Y * 1.0, r.random())
+        p, d = T[i]; dd = norm(d * .6 + r.normal(0, .6, 3) + Y * (.05 if p[1] > crown + .5 else .6)); p = p + r.normal(0, .16, 3); ce = cells[r.integers(len(cells))]; s_ = size * r.uniform(.6, 1.15); ao = np.clip(.35 + .65 * np.linalg.norm(p - c) / rmax, .3, 1); card(k, leaf, p - dd * .05, dd, norm(Y + r.normal(0, .5, 3)), s_, s_ * .52, (ce[0] + .003, ce[1] - .003), .8, ao, .10, 1, .30, c - Y * 1.0, r.random())
     k.write(OUT + name + '.glb'); return tips
 
 def rose_mesh(k, mat, c, R, axis, tint, petals=21, open_=1.0):

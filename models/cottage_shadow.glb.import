@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b371oivyk0463"
-path="res://.godot/imported/brass_pot_01.glb-ab8493f74b658c8c3415e4ecf00ecb88.scn"
+uid="uid://b7hvw6r2nbfut"
+path="res://.godot/imported/cottage_shadow.glb-a0f1b86421140b47ddd62df9c0bd5ea5.scn"
 
 [deps]
 
-source_file="res://models/ph/brass_pot_01.glb"
-dest_files=["res://.godot/imported/brass_pot_01.glb-ab8493f74b658c8c3415e4ecf00ecb88.scn"]
+source_file="res://models/cottage_shadow.glb"
+dest_files=["res://.godot/imported/cottage_shadow.glb-a0f1b86421140b47ddd62df9c0bd5ea5.scn"]
 
 [params]
 
