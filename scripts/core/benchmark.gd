@@ -13,6 +13,7 @@ const SECTIONS: Dictionary = {
 
 var _camera: Camera3D
 var _report: PackedStringArray = PackedStringArray()
+var _printed: int = 0
 
 func _ready() -> void:
 	Settings.persist = false
@@ -40,13 +41,18 @@ func _run() -> void:
 			var times: PackedFloat32Array = await _fly(SECTIONS[section])
 			everything.append_array(times)
 			_report.append(_line(section, times))
+			_save()
 		_report.append(_line("overall", everything))
-	var f: FileAccess = FileAccess.open("user://benchmark.txt", FileAccess.WRITE)
-	f.store_string("\n".join(_report) + "\n")
-	f.close()
-	print("\n".join(_report))
+		_save()
 	print("Saved to ", ProjectSettings.globalize_path("user://benchmark.txt"))
 	get_tree().quit()
+
+## Prints and saves what is new, so stopping early keeps the finished sections.
+func _save() -> void:
+	print("\n".join(_report.slice(_printed)))
+	_printed = _report.size()
+	var f: FileAccess = FileAccess.open("user://benchmark.txt", FileAccess.WRITE)
+	f.store_string("\n".join(_report) + "\n")
 
 func _fly(route: Array) -> PackedFloat32Array:
 	var times: PackedFloat32Array = PackedFloat32Array()

@@ -293,7 +293,7 @@ transform = Transform3D(1.25, 0, 0, 0, 1.25, -0, 0, 0, 1.25, 8.15, 1.72, -5.5)
 [node name="LibraryLight" type="OmniLight3D" parent="." groups=["shadow_lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 8.15, 2.1, -5.5)
 light_color = Color(1, 0.8, 0.56, 1)
-light_energy = 2
+light_energy = 2.8
 light_specular = 0.4
 light_size = 0
 omni_range = 6
@@ -527,10 +527,10 @@ transform = Transform3D(1.05, 0, 0, 0, 1.05, -0, 0, 0, 1.05, 8, 4.86, -4.45)
 [node name="TableLight" type="OmniLight3D" parent="." groups=["shadow_lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 8, 5.15, -4.45)
 light_color = Color(1, 0.8, 0.56, 1)
-light_energy = 1.9
+light_energy = 3.4
 light_specular = 0.4
 light_size = 0
-omni_range = 5
+omni_range = 5.4
 omni_attenuation = 1
 shadow_bias = 0.06
 shadow_blur = 1.6
@@ -539,10 +539,10 @@ metadata/rank = 6
 [node name="LoungeLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 7.4, 5.35, -7.2)
 light_color = Color(1, 0.8, 0.56, 1)
-light_energy = 1.1
+light_energy = 2.2
 light_specular = 0.4
 light_size = 0
-omni_range = 4.4
+omni_range = 5
 omni_attenuation = 1
 
 [node name="BarLight" type="OmniLight3D" parent="."]

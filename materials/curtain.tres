@@ -8,7 +8,7 @@
 albedo_texture = ExtResource("t0")
 normal_texture = ExtResource("t1")
 orm_texture = ExtResource("t2")
-albedo_color = Color(1.2282, 1.1900, 1.1264, 1.0)
+albedo_color = Color(1.2011, 0.9528, 0.6652, 1.0)
 normal_enabled = true
 normal_scale = 0.8
 uv1_scale = Vector3(1.6667, 1.6667, 1)
@@ -17,5 +17,5 @@ cull_mode = 2
 backlight_enabled = true
 backlight = Color(0.7014, 0.6343, 0.5271, 1.0)
 emission_enabled = true
-emission = Color(1.0000, 0.7484, 0.4845, 1.0)
-emission_energy_multiplier = 0.42
+emission = Color(1.0000, 0.6944, 0.3811, 1.0)
+emission_energy_multiplier = 0.75

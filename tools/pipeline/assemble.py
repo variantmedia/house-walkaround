@@ -76,7 +76,7 @@ def lights_mesh():
             a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b - a); n = max(2, int(L / step)); t = np.linspace(0, 1, n * 3 + 1)
             P = a + (b - a) * t[:, None]; P[:, 1] -= 4 * sag * L * t * (1 - t); k.tube('iron', P, .006, 5)
             for q in P[1::3]:
-                k.lathe('iron', [(0, .0), (.014, 0), (.014, -.045)][::-1], q, 6); k.lathe(mat, [(0, -.115), (.02, -.108), (.031, -.085), (.026, -.06), (.012, -.045)], q, 8); group.append(q)
+                k.lathe('iron', [(0, .0), (.014, 0), (.014, -.045)][::-1], q, 6); k.lathe(mat, [(0, -.135), (.026, -.127), (.041, -.098), (.034, -.066), (.013, -.045)], q, 8); group.append(q)
         at.append(np.array(group))
     zf = .30
     run([(-4.5, 2.96, .74), (-3.75, 2.96, .74), (-3.0, 2.96, .74)]); run([(-1.95, 4.05, zf), (0, 4.10, zf), (1.95, 4.05, zf)]); run([(3.0, 2.96, .74), (3.75, 2.96, .74), (4.5, 2.96, .74)])
@@ -149,13 +149,13 @@ def annex():
     s.put('library_shelves', (5.5, 0, -8.8)); s.put('rug_large', (8.15, .012, -5.0), 0, 1.35); s.put('beanbag', (6.95, 0, -5.0), 40, 1.12); s.put('beanbag', (9.4, 0, -4.95), -38, 1.12); s.seat((6.95, 1.0, -5.0), 40, (.95, .95, .95), (0, -.5, 0)); s.seat((9.4, 1.0, -4.95), -38, (.95, .95, .95), (0, -.5, 0))
     s.put('drum_table', (8.15, 0, -4.6)); s.put('table_lantern', (8.05, .43, -4.65)); s.omni('DrumLight', (8.05, .75, -4.62), .55, 2.6, AMBER, fade=26)
     s.put('armchair_01', (10.0, 0, -7.3), -30, solid=.45); s.seat((10.0, 1.12, -7.3), -30, (.75, 1.1, .75), (0, -.55, 0)); s.put('side_table_01', (9.25, 0, -8.05), 0, .9); s.lamp((9.25, .5, -8.05), energy=1.1, reach=3.4)
-    s.lamp((8.15, .60, -8.62), energy=.8, reach=2.6); s.put('fancy_picture_frame_01', (8.45, 1.45, -8.76)); s.put('lantern_chandelier_01', (8.15, 1.72, -5.5), 0, 1.25, solid=False); s.omni('LibraryLight', (8.15, 2.1, -5.5), 2.0, 6.0, WARM, shadow=4); s.omni('ShelfLight', (6.9, 2.2, -8.0), .9, 3.4, WARM)
+    s.lamp((8.15, .60, -8.62), energy=.8, reach=2.6); s.put('fancy_picture_frame_01', (8.45, 1.45, -8.76)); s.put('lantern_chandelier_01', (8.15, 1.72, -5.5), 0, 1.25, solid=False); s.omni('LibraryLight', (8.15, 2.1, -5.5), 2.8, 6.0, WARM, shadow=4); s.omni('ShelfLight', (6.9, 2.2, -8.0), .9, 3.4, WARM)
     s.put('potted_plant_01', (5.0, 0, -3.5), 0, .85); s.put('potted_plant_02', (10.35, 0, -8.3), 30, 1); [s.put('floor_lantern', (x, 0, -2.15)) for x in (4.75, 10.55)]; [s.omni('PlinthLight', (x, .28, -1.95), .8, 2.8, AMBER, fade=30) for x in (4.75, 10.55)]
     # Game room
     g = GAME; s.put('pool_table', (8.0, g, -4.45)); s.put('tv_shelves', (7.46, g, -8.8)); s.put('television', (7.46, g + .62, -8.55)); s.omni('ScreenGlow', (7.46, g + 1.1, -7.9), .35, 2.6, col(.55, .62, 1), fade=20)
     s.put('sofa_02', (7.46, g, -6.75), 180, solid=.4); [s.seat((x, g + 1.12, -6.8), 180, (.8, 1.1, .8), (0, -.55, 0)) for x in (7.0, 7.9)]; s.put('armchair_01', (9.35, g, -6.95), 200, solid=.45); s.seat((9.35, g + 1.12, -7.0), 200, (.75, 1.1, .75), (0, -.55, 0)); s.put('coffee_table', (7.46, g, -7.65), 0, .85); s.put('chess_set', (7.46, g + .36, -7.65), 15, .75)
     s.put('bar', (5.15, g, -5.0), 90); s.put('bar_shelf', (4.30, g, -5.0), 90); s.put('wine_bottles_01', (4.41, g + 1.225, -5.25), 90); s.put('wine_bottles_01', (4.41, g + 1.225, -4.55), 90); [s.put('bar_chair_round_01', (5.95, g, z), 0) for z in (-5.7, -5.0, -4.3)]; s.seat((5.95, g + 1.45, -5.0), -90, (.5, 1.4, .5), (0, -.75, 0)); s.put('wooden_bowl_01', (5.15, g + 1.082, -5.6)); s.put('table_lantern', (5.12, g + 1.082, -4.2))
-    s.put('dartboard', (4.33, g + 1.5, -3.2), 90); s.put('cue_rack', (10.76, g, -7.45), -90); s.put('lantern_chandelier_01', (8.0, g + 1.86, -4.45), 0, 1.05, solid=False); s.omni('TableLight', (8.0, g + 2.15, -4.45), 1.9, 5.0, WARM, shadow=6); s.omni('LoungeLight', (7.4, g + 2.35, -7.2), 1.1, 4.4, WARM); s.omni('BarLight', (4.95, g + 2.2, -5.0), .8, 3.0, AMBER); s.lamp((9.15, g + 1.18, -8.62), energy=.6, reach=2.4)
+    s.put('dartboard', (4.33, g + 1.5, -3.2), 90); s.put('cue_rack', (10.76, g, -7.45), -90); s.put('lantern_chandelier_01', (8.0, g + 1.86, -4.45), 0, 1.05, solid=False); s.omni('TableLight', (8.0, g + 2.15, -4.45), 3.4, 5.4, WARM, shadow=6); s.omni('LoungeLight', (7.4, g + 2.35, -7.2), 2.2, 5.0, WARM); s.omni('BarLight', (4.95, g + 2.2, -5.0), .8, 3.0, AMBER); s.lamp((9.15, g + 1.18, -8.62), energy=.6, reach=2.4)
     s.put('potted_plant_02', (10.4, g, -8.2), 0, .9)
     e = s.node('SlideEntry', 'Area3D', transform=xf((11.3, g + .85, -4.6)), collision_layer=2, collision_mask=4, script=s.res('scripts/world/slide_entry.gd'), slide_path=path('../../Pool/Waterslide')); s.node('Shape', 'CollisionShape3D', e, shape=s.make('BoxShape3D', size=V3(.55, 1.7, 1.2)))
     # Terrace
@@ -182,7 +182,7 @@ def pool():
     s.node('TubWater', 'Node3D', transform=xf((0, ty, 0)), script=s.res('scripts/world/water_volume.gd'), outline=Raw(f'PackedVector2Array({ring})'), depth=.98)
     for a, lab in ((180, 'Sit in the hot tub'), (128, 'Sit in the hot tub'), (232, 'Sit in the hot tub')):
         c, d = math.cos(math.radians(a)), math.sin(math.radians(a)); s.seat((TUB[0] + .86 * c, .94, TUB[1] + .86 * d), math.degrees(math.atan2(-c, -d)), (.95, .7, .9), (0, -.45, .1), lab, 3.2, (0, -.90, 1.22))
-    for i, p in enumerate(W['pool_lights']): s.omni('PoolLight', (p[0], p[1], p[2]), 1.5, 5.2, col(.86, 1, .90), atten=1.1, fade=45)
+    for i, p in enumerate(W['pool_lights']): s.omni('PoolLight', (p[0], p[1], p[2]), 1.15, 5.2, col(.86, 1, .90), atten=1.1, fade=45)
     for x, z in ((9.0, 3.0), (13.2, 2.4)): s.omni('PoolGlow', (x, -.75, z), .9, 6.0, col(.35, .95, .92), atten=.8, fade=55)
     s.omni('TubLight', (TUB[0], .1, TUB[1]), 1.6, 2.6, col(.75, 1, .88)); s.omni('SlideGlow', (13.6, .6, -2.4), .7, 4.5, AMBER, fade=35)
     white = (.80, .88, .92); fx, fy, fz = W['fall']
@@ -202,11 +202,13 @@ def side_of_path(z, off):
     i = int(np.argmin(np.abs(PATH[:, 1] - z))); a, b = PATH[max(i - 1, 0)], PATH[min(i + 1, len(PATH) - 1)]; d = (b - a) / np.linalg.norm(b - a); n = np.array([-d[1], d[0]]); p = PATH[i] + n * off; return float(p[0]), float(p[1])
 def garden():
     s = Set('Garden'); runs = lights_mesh(); s.inst('StringLights', 'models/string_lights.glb')
-    for q in [r[len(r) // 2] for r in runs[0:3:2]] + [runs[1][1], runs[1][-2]]: s.omni('EaveGlow', (q[0], q[1] - .1, q[2] + .28), .42, 2.7, AMBER, fade=34)
+    for q in [r[len(r) // 2] for r in runs[0:3:2]] + [runs[1][1], runs[1][-2]]: s.omni('EaveGlow', (q[0], q[1] - .1, q[2] + .28), .95, 3.0, AMBER, fade=34)
     left, right = 1.22, -1.22
     for i, (z, o) in enumerate(((2.45, left), (2.45, right), (5.3, left), (7.0, right), (8.4, left), (10.4, right), (12.3, left), (15.2, right), (18.2, left), (21.4, right), (24.6, left), (27.8, right), (31.0, left))):
         x, zz = side_of_path(z, o); y = float(height(x, zz)); s.put('path_lantern', (x, y, zz), i * 23); s.omni('PathLight', (x, y + .74, zz), 1.15, 4.2, AMBER, shadow=9 if i == 6 else None, fade=38)
     for x, z, y in ((2.45, 5.35, 58), (3.35, 4.45, 58)): s.put('lounger', (x, 0, z), y); s.put('pillow', (x - .50, .47, z - .32), y, pitch=-24); s.seat((x + .12, 1.02, z + .08), y, (.8, .8, 1.5), (0, -.45, -.2), 'Lie back')
+    # Lantern light caught in the old tree over the path
+    s.omni('TreeGlow', (1.5, 3.7, 11.0), .55, 5.0, AMBER, spec=.1, fade=45); s.omni('TreeGlowHigh', (3.6, 4.3, 11.2), .9, 5.0, AMBER, spec=.1, fade=45)
     s.put('side_table', (3.35, 0, 5.62)); s.put('table_lantern', (3.35, .46, 5.62)); s.omni('LoungeLight', (3.35, .85, 5.62), .8, 3.4, AMBER); s.put('folded_towels', (3.0, 0, 3.55), 30)
     for x, z in ((14.9, 6.35), (17.9, 5.0), (3.75, 7.9), (7.4, 9.05)): y = max(float(height(x, z)), 0.0); s.put('floor_lantern', (x, y, z), x * 40); s.omni('LawnLight', (x, y + .42, z), .75, 3.2, AMBER, fade=34)
     # The night around the player
@@ -218,10 +220,10 @@ def world():
     s = Set('Main'); s.nodes[0][1]['script'] = s.res('scripts/core/main.gd')
     common = dict(tonemap_mode=4, tonemap_exposure=1.4, tonemap_white=6.0, ssao_radius=.7, ssao_intensity=1.6, ssao_power=1.4, ssr_max_steps=48, ssr_fade_in=.12, ssr_fade_out=1.6, ssr_depth_tolerance=.25, glow_enabled=True, glow_intensity=.55, glow_strength=.95, glow_bloom=.02, glow_blend_mode=1, glow_hdr_threshold=1.1, glow_hdr_scale=1.4)
     sky = s.make('Sky', sky_material=s.res('materials/sky.tres'), radiance_size=3)
-    env = s.make('Environment', background_mode=2, sky=sky, background_energy_multiplier=1.0, ambient_light_source=3, ambient_light_sky_contribution=1.0, ambient_light_energy=1.15, reflected_light_source=2, sdfgi_enabled=False, sdfgi_cascades=4, sdfgi_min_cell_size=.2, sdfgi_use_occlusion=True, sdfgi_energy=1.1, fog_enabled=True, fog_light_color=col(.20, .26, .40), fog_light_energy=.35, fog_density=.0016, fog_sky_affect=0.0, fog_aerial_perspective=.25, volumetric_fog_density=.006, volumetric_fog_albedo=col(.75, .82, 1), volumetric_fog_length=48.0, volumetric_fog_anisotropy=.35, volumetric_fog_ambient_inject=.15, volumetric_fog_sky_affect=0.0, adjustment_enabled=True, adjustment_contrast=1.06, adjustment_saturation=1.12, **common)
+    env = s.make('Environment', background_mode=2, sky=sky, background_energy_multiplier=.70, ambient_light_source=3, ambient_light_sky_contribution=1.0, ambient_light_energy=1.45, reflected_light_source=2, sdfgi_enabled=False, sdfgi_cascades=4, sdfgi_min_cell_size=.2, sdfgi_use_occlusion=True, sdfgi_energy=1.1, fog_enabled=True, fog_light_color=col(.20, .26, .40), fog_light_energy=.35, fog_density=.0016, fog_sky_affect=0.0, fog_aerial_perspective=.25, volumetric_fog_density=.006, volumetric_fog_albedo=col(.75, .82, 1), volumetric_fog_length=48.0, volumetric_fog_anisotropy=.35, volumetric_fog_ambient_inject=.15, volumetric_fog_sky_affect=0.0, adjustment_enabled=True, adjustment_contrast=1.06, adjustment_saturation=1.12, **common)
     under = s.make('Environment', background_mode=1, background_color=col(.01, .10, .13), ambient_light_source=2, ambient_light_color=col(.16, .62, .66), ambient_light_energy=.45, fog_enabled=True, fog_light_color=col(.03, .34, .40), fog_light_energy=.8, fog_density=.085, fog_sky_affect=1.0, adjustment_enabled=True, adjustment_saturation=1.1, **common)
     s.node('Environment', 'WorldEnvironment', environment=env)
-    m = np.array([.41, .33, -.85]); m /= np.linalg.norm(m); yaw = math.degrees(math.atan2(m[0], m[2])); pitch = -math.degrees(math.asin(m[1]))
+    m = np.array([.468, .345, -.82]); m /= np.linalg.norm(m); yaw = math.degrees(math.atan2(m[0], m[2])); pitch = -math.degrees(math.asin(m[1]))
     s.node('Moon', 'DirectionalLight3D', transform=xf((0, 30, 0), yaw, pitch), light_color=col(.62, .74, 1), light_energy=.32, light_angular_distance=.6, shadow_caster_mask=3, shadow_enabled=True, shadow_bias=.06, shadow_blur=1.5, directional_shadow_mode=2, directional_shadow_max_distance=90.0, sky_mode=1)
     s.node('Director', 'Node', refs=('world_environment', 'moon'), script=s.res('scripts/world/graphics_director.gd'), world_environment=path('../Environment'), moon=path('../Moon'), underwater_environment=under)
     t = s.node('Terrain', 'Node3D', script=s.res('scripts/world/terrain.gd'), mask=s.res('textures/terrain/mask.png')); s.inst('Ground', 'models/terrain.glb', t); s.inst('Mountains', 'models/mountains.glb')

@@ -2,7 +2,7 @@ shader_type sky;
 // Dusk panorama (square-root encoded) with a sharp moon disc on top.
 uniform sampler2D panorama : filter_linear, repeat_enable;
 uniform sampler2D moon_tex : source_color, filter_linear_mipmap, repeat_disable;
-uniform vec3 moon_dir = vec3(0.41, 0.33, -0.85);
+uniform vec3 moon_dir = vec3(0.468, 0.345, -0.82);
 uniform float moon_size = 0.0155;
 uniform float energy = 1.0;
 uniform float moon_energy = 5.0;

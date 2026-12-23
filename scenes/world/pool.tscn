@@ -334,7 +334,7 @@ shape = SubResource("r1")
 [node name="PoolLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.09243, -0.36, 7.08688)
 light_color = Color(0.86, 1, 0.9, 1)
-light_energy = 1.5
+light_energy = 1.15
 light_specular = 0.4
 light_size = 0
 omni_range = 5.2
@@ -346,7 +346,7 @@ distance_fade_length = 8
 [node name="PoolLight2" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 8.10277, -0.36, 6.86499)
 light_color = Color(0.86, 1, 0.9, 1)
-light_energy = 1.5
+light_energy = 1.15
 light_specular = 0.4
 light_size = 0
 omni_range = 5.2
@@ -358,7 +358,7 @@ distance_fade_length = 8
 [node name="PoolLight3" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 12.4762, -0.67, 4.62549)
 light_color = Color(0.86, 1, 0.9, 1)
-light_energy = 1.5
+light_energy = 1.15
 light_specular = 0.4
 light_size = 0
 omni_range = 5.2
@@ -370,7 +370,7 @@ distance_fade_length = 8
 [node name="PoolLight4" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 15.7687, -0.67, 4.30977)
 light_color = Color(0.86, 1, 0.9, 1)
-light_energy = 1.5
+light_energy = 1.15
 light_specular = 0.4
 light_size = 0
 omni_range = 5.2
@@ -382,7 +382,7 @@ distance_fade_length = 8
 [node name="PoolLight5" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 16.60019, -0.67, 1.47225)
 light_color = Color(0.86, 1, 0.9, 1)
-light_energy = 1.5
+light_energy = 1.15
 light_specular = 0.4
 light_size = 0
 omni_range = 5.2
@@ -394,7 +394,7 @@ distance_fade_length = 8
 [node name="PoolLight6" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 13.58002, -0.67, 0.20341)
 light_color = Color(0.86, 1, 0.9, 1)
-light_energy = 1.5
+light_energy = 1.15
 light_specular = 0.4
 light_size = 0
 omni_range = 5.2
@@ -406,7 +406,7 @@ distance_fade_length = 8
 [node name="PoolLight7" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 9.62325, -0.67, 0.33787)
 light_color = Color(0.86, 1, 0.9, 1)
-light_energy = 1.5
+light_energy = 1.15
 light_specular = 0.4
 light_size = 0
 omni_range = 5.2
