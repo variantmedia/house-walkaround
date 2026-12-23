@@ -104,6 +104,7 @@ func _graphics_page() -> void:
 		Settings.field_of_view = v
 		Settings.commit())
 	_choice("Lamp shadows", ["None", "2 lamps", "6 lamps"], [0, 2, 6].find(int(Settings.graphics["lamp_shadows"])), func(i: int) -> void: Settings.set_graphic("lamp_shadows", [0, 2, 6][i]))
+	_choice("Water detail", ["Phone", "Low", "Medium", "High"], int(Settings.graphics["water"]), func(i: int) -> void: Settings.set_graphic("water", i))
 	for key: String in TOGGLES:
 		_check(TOGGLES[key], Settings.graphics[key], func(on: bool) -> void: Settings.set_graphic(key, on))
 

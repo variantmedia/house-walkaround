@@ -64,6 +64,11 @@ class Set(Scene):
         soft = s.make('GradientTexture2D', gradient=s.make('Gradient', offsets=Raw('PackedFloat32Array(0, 0.45, 1)'), colors=Raw('PackedColorArray(1, 1, 1, %s, 1, 1, 1, %s, 1, 1, 1, 0)' % (alpha, round(alpha * .35, 3)))), width=64, height=64, fill=1, fill_from=Raw('Vector2(0.5, 0.5)'), fill_to=Raw('Vector2(0.5, 0)'))
         m = s.make('StandardMaterial3D', transparency=1, vertex_color_use_as_albedo=True, albedo_texture=soft, billboard_mode=3, billboard_keep_scale=True, particles_anim_h_frames=1, particles_anim_v_frames=1, particles_anim_loop=False, roughness=1.0, metallic_specular=0.0, **(mat_extra or {}))
         return s.node(n, 'GPUParticles3D', parent, transform=xf(pos), amount=amount, lifetime=float(life), one_shot=oneshot, emitting=not oneshot, explosiveness=.92 if oneshot else 0.0, preprocess=0.0 if oneshot else float(life), visibility_aabb=Raw(f'AABB({-aabb}, {-aabb}, {-aabb}, {2 * aabb}, {2 * aabb}, {2 * aabb})'), process_material=s.make('ParticleProcessMaterial', **pm), draw_pass_1=s.make('QuadMesh', material=m), cast_shadow=0)
+    def drops(s, n, pos, amount, life, box, vel, size, spread, oneshot=False, reach=1.6, parent='.'):
+        """Water drops, drawn as short streaks along their own path."""
+        fade = s.make('GradientTexture1D', gradient=s.make('Gradient', offsets=Raw('PackedFloat32Array(0, 0.8, 1)'), colors=Raw('PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.9, 1, 1, 1, 0)')))
+        pm = dict(emission_shape=3, emission_box_extents=V3(*box), direction=V3(*vel[0]), spread=float(spread), initial_velocity_min=float(vel[1]), initial_velocity_max=float(vel[2]), gravity=V3(0, -9.81, 0), damping_min=.1, damping_max=.5, scale_min=float(size[0]), scale_max=float(size[1]), color=col(.86, .95, .96), color_ramp=fade, lifetime_randomness=.35)
+        return s.node(n, 'GPUParticles3D', parent, groups=('above_water',), transform=xf(pos), amount=amount, lifetime=float(life), one_shot=oneshot, emitting=not oneshot, explosiveness=.93 if oneshot else 0.0, randomness=.6, preprocess=0.0 if oneshot else float(life), transform_align=3, visibility_aabb=Raw(f'AABB({-reach}, {-reach}, {-reach}, {2 * reach}, {2 * reach}, {2 * reach})'), process_material=s.make('ParticleProcessMaterial', **pm), draw_pass_1=s.make('QuadMesh', size=Raw('Vector2(1, 1.9)'), material=s.res('materials/droplet.tres')), cast_shadow=0)
 INSIDE = 5            # interior lights touch layers 1 and 3 (furniture); exterior stone sits on layer 2
 OUTSIDE = 1048575
 
@@ -174,6 +179,7 @@ def annex():
     s.write('scenes/world/annex.tscn')
 
 def pool():
+    DX = json.load(open('build_waterfields.json'))['dx']
     s = Set('Pool'); s.inst('Structure', 'models/pool.glb'); s.inst('Slide', 'models/slide.glb'); s.inst('Surfaces', 'models/water_surfaces.glb')
     P = W['slide']['points']; pts = ', '.join('0, 0, 0, 0, 0, 0, %g, %g, %g' % tuple(p) for p in P)
     curve = s.make('Curve3D', _data=Raw('{\n"points": PackedVector3Array(%s),\n"tilts": PackedFloat32Array(%s)\n}' % (pts, ', '.join('0' for _ in P))), point_count=len(P)); s.node('Waterslide', 'Path3D', curve=curve, script=s.res('scripts/world/waterslide.gd'), banking=Raw('PackedFloat32Array(%s)' % ', '.join('%g' % b for b in W['slide']['banking'])))
@@ -185,17 +191,25 @@ def pool():
     for i, p in enumerate(W['pool_lights']): s.omni('PoolLight', (p[0], p[1], p[2]), 1.15, 5.2, col(.86, 1, .90), atten=1.1, fade=45)
     for x, z in ((9.0, 3.0), (13.2, 2.4)): s.omni('PoolGlow', (x, -.75, z), .9, 6.0, col(.35, .95, .92), atten=.8, fade=55)
     s.omni('TubLight', (TUB[0], .1, TUB[1]), 1.6, 2.6, col(.75, 1, .88)); s.omni('SlideGlow', (13.6, .6, -2.4), .7, 4.5, AMBER, fade=35)
+    for i in (22, 46, 70, 92): q = P[i]; s.omni('FlumeLight', (q[0], q[1] + .62, q[2]), .30, 2.2, col(.78, 1, .95), spec=.5, fade=38)
     white = (.80, .88, .92); fx, fy, fz = W['fall']
-    s.particles('TubBubbles', (TUB[0], ty + .005, TUB[1]), 150, .7, (.82, .01, .82), ((0, 1, 0), .04, .12), (0, -.15, 0), (.02, .055), (.85, .95, .95, .55), None, aabb=1.6, alpha=.8)
-    s.particles('TubSteam', (TUB[0], ty + .1, TUB[1]), 26, 4.2, (.8, .03, .8), ((.1, 1, 0), .16, .34), (0, .03, 0), (.55, 1.25), (.75, .80, .88, .10), None, dict(shading_mode=0), aabb=3, alpha=.5)
-    s.particles('FallSpray', (fx + .12, WATER_Y + .04, fz), 70, .55, (.10, .01, .34), ((.5, 1, 0), .5, 1.5), (0, -4.5, 0), (.03, .10), (*white, .5), None, spread=38, aabb=1.5, alpha=.75)
-    s.particles('FallMist', (fx + .25, WATER_Y + .12, fz), 14, 1.6, (.2, .03, .4), ((.3, 1, 0), .1, .3), (0, .02, 0), (.35, .7), (*white, .10), None, aabb=2, alpha=.5)
-    s.particles('SlideSpray', (12.0, WATER_Y + .06, 1.62), 60, .5, (.36, .01, .12), ((0, .8, 1), .5, 1.5), (0, -4.5, 0), (.03, .10), (*white, .45), None, spread=36, aabb=1.5, alpha=.75)
-    sp = s.particles('Splash', (10, WATER_Y, 3), 160, .95, (.28, .02, .28), ((0, 1, 0), 1.4, 4.2), (0, -9.0, 0), (.03, .13), (*white, .8), None, spread=34, oneshot=True, aabb=4, alpha=.9, curve='drop')
+    lx, ly, lz = W['slide']['lands']
+    s.drops('TubPops', (TUB[0], ty + .01, TUB[1]), 200, .32, (.8, .01, .8), ((0, 1, 0), .35, 1.0), (.004, .009), 16)
+    s.drops('FallSpray', (fx, WATER_Y + .02, fz), 420, .60, (.07, .01, .42), ((.35, 1, 0), .5, 2.1), (.004, .012), 42); s.drops('FallStrands', (fx - .10, .30, fz), 90, .30, (.05, .10, .43), ((.35, -1, 0), 1.2, 2.2), (.004, .010), 9)
+    s.drops('SlideSpray', (lx, WATER_Y + .02, lz), 380, .60, (.34, .01, .16), ((.05, .9, .55), .6, 2.4), (.004, .012), 38); s.drops('LipSpray', (12.0, .20, 1.3), 60, .30, (.34, .03, .04), ((0, .25, 1), 1.6, 2.7), (.004, .009), 12)
+    for n, p in (('TubSteam', (TUB[0] + .05, ty, TUB[1])), ('FallMist', (fx + .18, WATER_Y, fz)), ('SlideMist', (lx, WATER_Y, lz + .15))):
+        key = {'TubSteam': 'steam_tub', 'FallMist': 'steam_fall', 'SlideMist': 'steam_slide'}[n]; h = STEAM[key]['half_size']; s.node(n, 'MeshInstance3D', groups=('above_water',), transform=xf((p[0], p[1] + h[1], p[2])), mesh=s.make('BoxMesh', size=V3(*[2 * q for q in h]), material=s.res(f'materials/{key}.tres')), cast_shadow=0, gi_mode=0, sorting_offset=1.5, visibility_range_end=60.0 if n == 'TubSteam' else 30.0)
+    sp = s.drops('Splash', (10, WATER_Y, 3), 420, 1.0, (.22, .02, .22), ((0, 1, 0), 1.2, 5.0), (.006, .022), 30, oneshot=True, reach=4.)
+    WF = json.load(open('build_waterfields.json')); M = lambda *n: Raw('Array[ShaderMaterial]([%s])' % ', '.join(str(s.res(f'materials/{q}.tres')) for q in n)); V2i = lambda q: Raw('Vector2i(%d, %d)' % tuple(q)); V2 = lambda q: Raw('Vector2(%.5f, %.5f)' % tuple(q)); Q = lambda rows: Raw('PackedVector4Array(%s)' % ', '.join('%g' % v for r in rows for v in r))
+    q = math.pi / 2; s.node('PoolSim', 'Node', script=s.res('scripts/world/water_sim.gd'), field=s.res('textures/water/pool_field.png'), origin=V2(WF['pool']['origin']), cells=V2i(WF['pool']['size']), cell_size=DX, materials=M('pool_water', 'pool_tile'), prefix='pool',
+        sources=Q([(fx, fz, .42, q), (.022, .55, .075, 95), (fx + .14, fz, .46, q), (.009, .26, .12, 40), (lx, lz, .33, 0), (.024, .50, .085, 90), (lx, lz + .1, .40, 0), (.009, .26, .13, 40)]))
+    jets = [(TUB[0] + .78 * math.cos(math.radians(a)), TUB[1] + .78 * math.sin(math.radians(a)), math.radians(a)) for a in (60, 120, 180, 240, 300)]
+    s.node('TubSim', 'Node', script=s.res('scripts/world/water_sim.gd'), field=s.res('textures/water/tub_field.png'), origin=V2(WF['tub']['origin']), cells=V2i(WF['tub']['size']), cell_size=DX, materials=M('tub_water', 'pool_tile'), prefix='tub', wave_speed=.85, damping=.985, foam_life=2.4, swell=.35, caustic_reach=.20, caustic_scale=3,
+        sources=Q([r for x, z, a in jets for r in ((x, z, .16, a), (.0085, .42, .080, 38))] + [(TUB[0], TUB[1], .45, 0), (.005, .22, .08, 26)]))
     s.sound('SplashSound', 'audio/splash.wav', (10, 0, 3), 0, 45, 'Water', unit=6, loop=False); s.sound('StrokeSound', 'audio/stroke.wav', (10, 0, 3), -12, 20, 'Water', loop=False)
     s.sound('WaterfallSound', 'audio/waterfall.wav', (fx, 0, fz), -9, 34, 'Water', unit=2.6); s.sound('TubSound', 'audio/tub.wav', (TUB[0], .5, TUB[1]), -12, 16, 'Water', unit=1.8); s.sound('SlideSound', 'audio/slide_flow.wav', (12.6, .8, -.8), -13, 26, 'Water', unit=2.4)
     for x, z in ((8, 6.6), (15.5, 3.2)): s.sound('LapSound', 'audio/pool_lap.wav', (x, 0, z), -15, 20, 'Water', unit=2.6)
-    s.node('WaterFx', 'Node3D', refs=('pool', 'surface', 'splash', 'splash_sound', 'stroke_sound'), script=s.res('scripts/world/water_fx.gd'), pool=path('../PoolWater'), surface=path('../Surfaces/PoolSurface'), splash=path('../Splash'), splash_sound=path('../SplashSound'), stroke_sound=path('../StrokeSound'))
+    s.node('WaterFx', 'Node3D', refs=('pool', 'tub', 'pool_sim', 'tub_sim', 'splash', 'splash_sound', 'stroke_sound'), script=s.res('scripts/world/water_fx.gd'), pool=path('../PoolWater'), tub=path('../TubWater'), pool_sim=path('../PoolSim'), tub_sim=path('../TubSim'), splash=path('../Splash'), splash_sound=path('../SplashSound'), stroke_sound=path('../StrokeSound'))
     s.write('scenes/world/pool.tscn')
 
 def side_of_path(z, off):

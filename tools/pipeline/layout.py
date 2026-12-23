@@ -32,6 +32,12 @@ AHOLE = (6.0, -9.85, 9.35, -8.95)
 WATER_Y = -0.12
 POOL = Polygon(catmull([(7.2, .9), (9, .1), (12, -.2), (15, .1), (17, 1.4), (17.4, 3.2), (16, 4.6), (13.5, 4.9), (11, 5.2), (9.3, 6.4), (7.5, 7.6), (5.5, 7.7), (4.2, 6.6), (4.1, 5.2), (5.2, 4.1), (6.3, 3.1), (6.55, 1.9)], 8, True))
 TUB, TUB_R, TUB_H = (5.0, 1.9), 1.45, 0.62      # centre, outer radius, rim height
+# Boxes of steam or mist: size, how wide the source is, how thick, how fast it climbs
+STEAM = dict(
+    steam_tub=dict(half_size=(1.9, 1.25, 1.7), radius=1.05, density=1.5, rise=.20, scale=.40, fade_height=2.1, glow=.55),
+    steam_fall=dict(half_size=(1.1, .45, 1.1), radius=.42, stretch=1.5, density=1.8, lamp_color=(.55, .66, .72), rise=.26, scale=.75, fade_height=.75, glow=.45),
+    steam_slide=dict(half_size=(1.1, .45, 1.1), radius=.55, density=1.6, lamp_color=(.55, .66, .72), rise=.26, scale=.75, fade_height=.75, glow=.40))
+SPILL_W = .44                 # half width of the spillway
 def pool_depth(x, z):
     x, z = np.asarray(x, float), np.asarray(z, float)
     steps = np.clip(np.floor((7.75 - z) / .5), 0, 5) * .24 + .12

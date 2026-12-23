@@ -172,6 +172,34 @@ func test_hot_tub() -> void:
 	await frames(40)
 	check(p.state_name() == &"Walking", "could not get out of the tub (%s)" % p.state_name())
 
+func test_falling_water_lands_in_the_pool() -> void:
+	var pool: WaterVolume = world.get_node("Pool/PoolWater") as WaterVolume
+	for path: String in ["Pool/PoolSim", "Pool/TubSim"]:
+		var sim: WaterSim = world.get_node(path) as WaterSim
+		var walls: Image = sim.field.get_image()
+		check(walls.get_size() == sim.cells, "%s: basin map is %s, grid is %s" % [path, walls.get_size(), sim.cells])
+		check(sim.wave_speed * WaterSim.STEP / sim.cell_size < 0.7, "%s would be unstable" % path)
+		for i: int in range(0, sim.sources.size(), 2):
+			var s: Vector4 = sim.sources[i]
+			var cell: Vector2 = (Vector2(s.x, s.y) - sim.origin) / sim.cell_size
+			check(walls.get_pixel(int(cell.x), int(cell.y)).r > 0.5, "%s: source %d is outside the water" % [path, i / 2])
+	for fall: String in ["Pool/FallSpray", "Pool/SlideSpray"]:
+		var at: Vector3 = (world.get_node(fall) as Node3D).global_position
+		check(pool.contains(Vector3(at.x, -0.2, at.z)), "%s is not over the pool" % fall)
+
+func test_player_disturbs_the_water() -> void:
+	var sim: WaterSim = world.get_node("Pool/PoolSim") as WaterSim
+	var before: int = sim.touches
+	p.teleport(Vector3(12.0, 1.6, 3.5), 0.0)
+	await frames(100)
+	var splashed: int = sim.touches - before
+	check(splashed > 8, "jumping in touched the water only %d times" % splashed)
+	before = sim.touches
+	InputRouter.sim_move = Vector2(0, 1)
+	await frames(60)
+	InputRouter.clear_simulation()
+	check(sim.touches - before > 60, "swimming left no wake (%d)" % (sim.touches - before))
+
 func test_every_seat() -> void:
 	var seats: Array[Node] = []
 	for scene: String in ["Cottage", "Annex", "Pool", "Garden"]:

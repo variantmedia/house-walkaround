@@ -32,6 +32,8 @@ func _process(delta: float) -> void:
 	if under != _under:
 		_under = under
 		camera.environment = underwater_environment if under else null
+		# Steam and spray are drawn over the water, so from below they would float in front of it.
+		get_tree().set_group(&"above_water", &"visible", not under)
 		var bus: int = AudioServer.get_bus_index(&"World")
 		AudioServer.set_bus_effect_enabled(bus, 0, under)
 
@@ -49,6 +51,7 @@ func apply() -> void:
 	_surface_environment.volumetric_fog_enabled = g["volumetric_fog"] and forward
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if g["shadow_size"] >= 4096 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	moon.directional_shadow_max_distance = g["shadow_distance"]
+	RenderingServer.global_shader_parameter_set(&"water_quality", float(g["water"]))
 	RenderingServer.global_shader_parameter_set(&"caustics_on", 1.0 if g["caustics"] else 0.0)
 	var budget: int = g["lamp_shadows"]
 	var lamps: Array[Node] = get_tree().get_nodes_in_group(&"shadow_lamp")

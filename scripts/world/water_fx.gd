@@ -1,58 +1,113 @@
 class_name WaterFx
 extends Node3D
-## Splashes and ripple rings for whoever is in the pool.
+## Everything the player does to the water: wakes, strokes, splashes and the
+## drops that fall back afterwards.
 
 @export var pool: WaterVolume
-@export var surface: MeshInstance3D
+@export var tub: WaterVolume
+@export var pool_sim: WaterSim
+@export var tub_sim: WaterSim
 @export var splash: GPUParticles3D
 @export var splash_sound: AudioStreamPlayer3D
 @export var stroke_sound: AudioStreamPlayer3D
 
-var _ripples: PackedVector4Array = PackedVector4Array()
-var _next: int = 0
+## How deep the body presses into the surface, in metres.
+const DRAFT: float = 0.075
+
+## Falling drops still to land: when, where, size and strength.
+var _falling: Array[Dictionary] = []
 var _player: Player
-var _director: GraphicsDirector
 var _travel: float = 0.0
 var _last: Vector3 = Vector3.ZERO
+var _was_in: bool = false
+var _clock: float = 0.0
 
 func _ready() -> void:
-	_ripples.resize(6)
 	_player = get_tree().get_first_node_in_group(&"player") as Player
 	if _player != null:
 		_player.splashed.connect(_on_splashed)
 		_player.surfaced.connect(func() -> void: _on_splashed(0.2))
 
-func _physics_process(_delta: float) -> void:
-	if _player == null or _player.water != pool:
+func _physics_process(delta: float) -> void:
+	_clock += delta
+	_land_drops()
+	if _player == null:
 		return
+	var sim: WaterSim = _sim_for(_player.water)
 	var at: Vector3 = _player.global_position
-	_travel += Vector2(at.x - _last.x, at.z - _last.z).length()
+	if sim == null:
+		_was_in = false
+		return
+	var moved: Vector2 = Vector2(at.x - _last.x, at.z - _last.z)
+	if _was_in and moved.length() > 0.002 and moved.length() < 1.0:
+		_wake(sim, at, moved, delta)
+	elif _was_in and randf() < delta * 2.0:
+		# Nobody floats perfectly still.
+		sim.push(Vector2(at.x, at.z), 0.24, -0.006 * _nearness(at))
 	_last = at
-	if _player.state_name() != &"Underwater" and _travel > 0.75:
-		_travel = 0.0
-		add_ripple(at, 0.35)
-		if _player.state_name() == &"SurfaceSwimming":
-			stroke_sound.global_position = at
-			stroke_sound.pitch_scale = randf_range(0.85, 1.15)
-			stroke_sound.play()
+	_was_in = true
 
-func add_ripple(at: Vector3, strength: float) -> void:
-	if _director == null:
-		_director = get_tree().get_first_node_in_group(&"graphics_director") as GraphicsDirector
-		if _director == null:
-			return
-	_ripples[_next] = Vector4(at.x, at.z, _director.game_time(), strength)
-	_next = (_next + 1) % _ripples.size()
-	(surface.get_active_material(0) as ShaderMaterial).set_shader_parameter(&"ripples", _ripples)
+func _sim_for(water: WaterVolume) -> WaterSim:
+	if water == null:
+		return null
+	return tub_sim if water == tub else pool_sim
+
+## 1 at the surface, falling to 0 for a swimmer two metres down.
+func _nearness(at: Vector3) -> float:
+	if _player.state_name() != &"Underwater":
+		return 1.0
+	return clampf(1.0 - (_player.water.surface_y - at.y - 1.6) / 1.4, 0.0, 1.0) * 0.6
+
+## The body pushes water aside in front and lets it fall in behind.
+func _wake(sim: WaterSim, at: Vector3, moved: Vector2, delta: float) -> void:
+	var near: float = _nearness(at)
+	var here: Vector2 = Vector2(at.x, at.z)
+	var before: Vector2 = here - moved
+	var speed: float = moved.length() / delta
+	var foam: float = clampf(speed - 0.7, 0.0, 1.5) * 0.035 * near
+	sim.push(here, 0.24, -DRAFT * near)
+	sim.push(before, 0.24, DRAFT * near, 0.0, foam)
+	_travel += moved.length()
+	if _travel < 0.75 or near < 0.9:
+		return
+	_travel = 0.0
+	if _player.state_name() == &"SurfaceSwimming":
+		var ahead: Vector2 = moved.normalized()
+		for side: float in [-1.0, 1.0]:
+			sim.push(here + ahead * 0.45 + ahead.orthogonal() * side * 0.38, 0.13, -0.045, 0.0, 0.35)
+		stroke_sound.global_position = at
+		stroke_sound.pitch_scale = randf_range(0.85, 1.15)
+		stroke_sound.play()
 
 func _on_splashed(strength: float) -> void:
+	var water: WaterVolume = _player.water if _player.water != null else pool
 	var at: Vector3 = _player.global_position
-	at.y = pool.surface_y
-	add_ripple(at, strength)
+	at.y = water.surface_y
+	splash_at(_sim_for(water), at, strength)
 	splash.global_position = at
-	splash.amount_ratio = clampf(strength, 0.15, 1.0)
+	splash.amount_ratio = clampf(strength, 0.12, 1.0)
 	splash.restart()
 	splash_sound.global_position = at
 	splash_sound.volume_db = linear_to_db(clampf(strength, 0.15, 1.0))
 	splash_sound.pitch_scale = randf_range(0.92, 1.08) * lerpf(1.25, 0.9, strength)
 	splash_sound.play()
+
+## A crater, the column that jumps back up out of it, then a patter of drops.
+func splash_at(sim: WaterSim, at: Vector3, strength: float) -> void:
+	var here: Vector2 = Vector2(at.x, at.z)
+	sim.push(here, 0.34, -0.20 * strength, -0.9 * strength, 0.8 * strength)
+	for i: int in int(5.0 + 5.0 * strength):
+		var around: Vector2 = here + Vector2.from_angle(randf() * TAU) * randf_range(0.15, 0.55)
+		sim.push(around, 0.16, 0.03 * strength, 0.0, 0.5 * strength)
+	_falling.append({"at": here, "time": _clock + 0.28, "radius": 0.22, "height": 0.16 * strength, "foam": 0.5 * strength, "sim": sim})
+	for i: int in int(50.0 * strength):
+		var time: float = randf_range(0.35, 1.0)
+		var spot: Vector2 = here + Vector2.from_angle(randf() * TAU) * randf_range(0.2, 1.9) * time * (0.5 + strength)
+		_falling.append({"at": spot, "time": _clock + time, "radius": 0.05, "height": -randf_range(0.01, 0.035), "foam": 0.12, "sim": sim})
+
+func _land_drops() -> void:
+	for i: int in range(_falling.size() - 1, -1, -1):
+		var d: Dictionary = _falling[i]
+		if d["time"] <= _clock:
+			(d["sim"] as WaterSim).push(d["at"], d["radius"], d["height"], 0.0, d["foam"])
+			_falling.remove_at(i)

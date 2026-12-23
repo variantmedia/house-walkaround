@@ -1,11 +1,13 @@
-[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
 
 [ext_resource type="Shader" path="res://shaders/pool_water.gdshader" id="s"]
 [ext_resource type="Texture2D" path="res://textures/patterns/water_nor.png" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/water/foam.png" id="t1"]
 
 [resource]
 shader = ExtResource("s")
 shader_parameter/normal_tex = ExtResource("t0")
-shader_parameter/absorption = Vector3(1.5, 0.24, 0.27)
-shader_parameter/scatter = Color(0.0258, 0.3959, 0.4100, 1.0)
-shader_parameter/scatter_density = 0.5
+shader_parameter/foam_tex = ExtResource("t1")
+shader_parameter/foam_scale = 1.6
+shader_parameter/lamps = PackedVector4Array(5.092, -0.36, 7.087, 1, 8.103, -0.36, 6.865, 1, 12.48, -0.67, 4.625, 1, 15.77, -0.67, 4.31, 1, 16.6, -0.67, 1.472, 1, 13.58, -0.67, 0.2034, 1, 9.623, -0.67, 0.3379, 1)
+render_priority = -2

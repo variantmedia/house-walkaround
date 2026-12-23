@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://oohbcmwg1bnl"
+path="res://.godot/imported/simulate.glsl-be2f351dd2fc39569e28772bf76174e4.res"
+
+[deps]
+
+source_file="res://shaders/water/simulate.glsl"
+dest_files=["res://.godot/imported/simulate.glsl-be2f351dd2fc39569e28772bf76174e4.res"]
+
+[params]
+

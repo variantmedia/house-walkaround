@@ -77,29 +77,38 @@ def tub(k):
     k.node = 'HotTub'; cx, cz = TUB; R = TUB_R; H = TUB_H; r = R - .33; bot = -.42
     circ = 2 * math.pi * R; spill = 0.0   # the spillway points at +X
     def bend(rad): return lambda u, v, d: np.stack([cx + (rad + d) * np.cos(-u / rad), v, cz + (rad + d) * np.sin(-u / rad)], -1)
-    notch = .34
+    notch = SPILL_W + .02
     wall = sbox(-math.pi * R, -.05, math.pi * R, H - .02).difference(sbox(-notch, H - .13, notch, H + 1))
     k.stones(Frame((0, 0, 0), X, Y), wall, rows=(.13, .24), widths=(.2, .42), proud=(.03, .075), curve=bend(R))
-    k.lathe('mortar', [(R, -.6), (R, H - .02)], (cx, 0, cz), 48); k.lathe('mortar', [(R, -.6), (R, H)], (cx, 0, cz), 32, col='stone') if False else None
-    ang = np.linspace(0, 2 * np.pi, 41)
-    k.lathe('pool_tile', [(r, H), (r, H - .35 + .0), (r, -.0)], (cx, 0, cz), 40) if False else None
+    def ring(mat, prof, a0, a1, seg, uvs=False, flip=True):
+        """Lathe over part of a turn. Profile is (radius, height) from the top inside down."""
+        an = np.linspace(a0, a1, seg + 1); P = np.array([[(cx + a * math.cos(t), b, cz + a * math.sin(t)) for t in an] for a, b in prof])
+        for i in range(len(prof) - 1):
+            ln = float(np.linalg.norm(np.subtract(prof[i], prof[i + 1]))); s_ = prof[i][0] + prof[i][1]; k.sheet(mat, P[i:i + 2], uv=np.array([[(t * r, s_ + q) for t in an] for q in (0, ln)]), flip=flip, col='tile' if mat == 'pool_tile' else 'stone')
+    sill = H - .10; go, gi = math.asin(notch / R), math.asin(notch / r)
+    k.lathe('mortar', [(R, -.6), (R, sill)], (cx, 0, cz), 48)
+    for side in (True, False): ring('mortar', [(r - .036, H - .02), (r - .036, H + .030), (R + .08, H + .030), (R + .01, sill)], gi + .06, 2 * math.pi - gi - .06, 60, flip=side)   # pointing between the rim slabs
     # Inside: wall, bench and floor, drawn facing inwards
-    prof = [(r, H), (r, .08), (r - .42, .08), (r - .42, bot), (0, bot)]
-    seg = 40; an = np.linspace(0, 2 * np.pi, seg + 1); P = np.array([[(cx + a * math.cos(t), b, cz + a * math.sin(t)) for t in an] for a, b in prof])
-    for i in range(len(prof) - 1): 
-        ln = float(np.linalg.norm(np.subtract(prof[i], prof[i + 1]))); uv = np.array([[(t * r, prof[i][0] + prof[i][1]) for t in an], [(t * r, prof[i][0] + prof[i][1] + ln) for t in an]])
-        k.sheet('pool_tile', P[i:i + 2], uv=uv, flip=True, col='tile')
+    ring('pool_tile', [(r, sill), (r, .08), (r - .42, .08), (r - .42, bot), (0, bot)], 0, 2 * math.pi, 48); ring('pool_tile', [(r, H), (r, sill)], gi, 2 * math.pi - gi, 40)
+    for s_ in (-1, 1): k.box('flagstone', (cx + r * math.cos(gi) - .02, sill - .02, cz + s_ * (notch + .035) - .04), (cx + R + .10, H - .015, cz + s_ * (notch + .035) + .04), .008, (1, .9, .78))
     # Rim slabs, leaving the spillway open
-    f = Frame((0, 0, 0), X, -Z); m = 17
+    f = Frame((0, 0, 0), X, -Z); m = 17; ga = math.asin((SPILL_W + .05) / R)
     for i in range(m):
-        a0, a1 = .27 + (2 * math.pi - .54) * i / m, .27 + (2 * math.pi - .54) * (i + 1) / m; t = np.linspace(a0 + .008, a1 - .008, 5)
+        a0, a1 = ga + 2 * (math.pi - ga) * i / m, ga + 2 * (math.pi - ga) * (i + 1) / m; t = np.linspace(a0 + .008, a1 - .008, 5)
         o = [(cx + (R + .1) * math.cos(a), -cz + (R + .1) * math.sin(a)) for a in t]; n_ = [(cx + (r - .04) * math.cos(a), -cz + (r - .04) * math.sin(a)) for a in t[::-1]]
         ti = k.tint(.1, (1.0, .9, .78)); k.prism(f, Polygon(o + n_), H - .02, H + .045, 'flagstone', 'flagstone', 'flagstone', ti)
-    k.box('flagstone', (cx + r - .05, H - .15, cz - notch - .06), (cx + R + .16, H - .09, cz + notch + .06), .012, (1, .9, .78))
+    k.box('flagstone', (cx + r * math.cos(gi) - .05, H - .15, cz - notch - .08), (cx + R + .16, H - .088, cz + notch + .08), .012, (.36, .35, .32))
     # Colliders: outer drum split into boxes so it is solid from both sides
     for i in range(20):
         a = (i + .5) * 2 * math.pi / 20; ax = np.array([[math.cos(a), 0, math.sin(a)], Y, [-math.sin(a), 0, math.cos(a)]]); mid = (R + r) / 2
         k.colbox('stone', (cx + mid * math.cos(a), (H + .04) / 2 - .2, cz + mid * math.sin(a)), ax, [(R - r) / 2 + .02, (H + .04) / 2 + .2, mid * math.pi / 20 + .03])
+
+def water_sheet(k, mat, P, uv, tone):
+    """Grid of points (rows run downstream) with smooth normals facing up or out."""
+    n, m = P.shape[:2]; i = np.arange(n * m).reshape(n, m); F = np.concatenate([np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:]], -1).reshape(-1, 3), np.stack([i[:-1, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 3)])
+    N = norm(np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0))); N = N * np.sign(N[n // 3, m // 2, 1]); V = P.reshape(-1, 3); a, b, c = (V[F[:, j]] for j in range(3))
+    if (np.cross(b - a, c - a) * N.reshape(-1, 3)[F[:, 0]]).sum() < 0: F = F[:, ::-1]
+    k.add(mat, V, F, N.reshape(-1, 3), uv.reshape(-1, 2), tone.reshape(-1, 3))
 
 def slide(k):
     """Flume swept along the same control points the ride uses."""
@@ -123,7 +132,21 @@ def slide(k):
     s = 2.4
     while s < L[-1] - .8:  # joint flanges
         i = int(np.searchsorted(L, s)); k.tube('flume', [P[i] + u_[i] * R + (r_[i] * math.sin(a) - u_[i] * math.cos(a)) * (R + .05) for a in np.linspace(lo, hi, 13)], .022, 6); s += 2.4
-    k.node = 'FlumeWater'; W, tw = shell(R - .018, -.80, .80, 11); uw = np.stack([np.broadcast_to(np.linspace(0, 1, 11), (n, 11)), np.broadcast_to(L[:, None], (n, 11))], -1); k.sheet('slide_water', W, uv=uw)
+    # Running water. Its speed comes from slope against friction, and it settles where
+    # gravity and the push of the bend balance, so it climbs the outside of each curve.
+    k.node = 'FlumeWater'; v = np.empty(n); v[0] = 1.3; ds = np.diff(L)
+    for i in range(1, n): v[i] = math.sqrt(max(v[i - 1] ** 2 + 2 * ds[i - 1] * (-9.81 * T[i, 1] - .36 * v[i - 1] ** 2), .8))
+    tau = np.r_[0, np.cumsum(ds / ((v[1:] + v[:-1]) / 2))]; K = np.gradient(T, axis=0) / np.gradient(L)[:, None]; acc = -9.81 * Y - v[:, None] ** 2 * K
+    low = np.arctan2((acc * r_).sum(1), -(acc * u_).sum(1)); low = np.convolve(np.pad(low, 5, 'edge'), np.ones(11) / 11, 'valid'); m = 25; dl = np.linspace(-.84, .84, m); deep, film = .062, .006
+    dist = np.minimum(R - film, (R - deep) / np.cos(dl)); a = low[:, None] + dl; W = (P + u_ * R)[:, None] + (r_[:, None] * np.sin(a)[..., None] - u_[:, None] * np.cos(a)[..., None]) * dist[None, :, None]
+    uw = np.stack([np.broadcast_to(dl * R, (n, m)), np.broadcast_to(tau[:, None], (n, m))], -1); tone = np.stack([np.broadcast_to((R - dist) / deep, (n, m)), np.broadcast_to(1 - np.abs(dl) / .84, (n, m)), np.broadcast_to(v[:, None] / 5, (n, m))], -1)
+    water_sheet(k, 'slide_water', W, uw, tone)
+    # Off the lip it is simply thrown, and lands where that throw takes it
+    k.node = 'SlideFall'; q = slice(3, m - 3); rows, uv, tone = [], [], []; drop = W[-1, m // 2, 1] - WATER_Y; vx, vy = v[-1] * T[-1], v[-1] * T[-1, 1]; end = (vy + math.sqrt(vy * vy + 2 * 9.81 * (drop + .03))) / 9.81
+    for s_ in (0, 1):
+        for tt in np.linspace(0, end, 22): c = W[-1, m // 2]; row = c + (W[-1, q] - c) * (1 + .10 * tt / end) + vx * tt - Y * 4.905 * tt ** 2 - Y * .03 * s_ * (.4 + tt / end); rows.append(row); uv.append(np.c_[dl[q] * R + s_ * .37, np.full(m - 6, tau[-1] + tt)]); tone.append(np.c_[np.abs(np.linspace(-1, 1, m - 6)), np.full(m - 6, .35 + .65 * tt / end), np.full(m - 6, s_ * .5)])
+    for s_ in (0, 1): w = slice(22 * s_, 22 * s_ + 22); water_sheet(k, 'slide_fall', np.array(rows)[w], np.array(uv)[w], np.array(tone)[w])
+    lands = np.array(rows)[20].mean(0); print('slide water %.1f m/s at the lip, lands at %s' % (v[-1], lands.round(2)))
     # Supports: steel posts with a saddle
     k.node = 'Supports'
     for s in (2.6, 5.2, 7.6, 9.9, 11.6):
@@ -132,23 +155,25 @@ def slide(k):
         k.tube('steel', [(p[0], g - .3, p[2]), (p[0], p[1] - .08, p[2])], .06, 12, col='stone'); k.lathe('steel', [(.15, 0), (.15, .03), (.06, .05)], (p[0], g, p[2]), 14)
         k.tube('steel', [P[i] + u_[i] * R + (r_[i] * math.sin(a) - u_[i] * math.cos(a)) * (R + .075) for a in np.linspace(-.7, .7, 7)], .03, 6)
     q = np.linspace(0, L[-1], 32)
-    return dict(points=P.tolist(), banking=np.interp(q, L, bank).tolist(), length=float(L[-1]))
+    return dict(lands=lands.tolist(), points=P.tolist(), banking=np.interp(q, L, bank).tolist(), length=float(L[-1]))
 
 def surfaces(k):
-    k.node = 'PoolSurface'; V, F = grid_poly(POOL.buffer(.02), .25); P = np.c_[V[:, 0], np.full(len(V), WATER_Y), V[:, 1]]
+    k.node = 'PoolSurface'; V, F = grid_poly(POOL.buffer(.02), .085); P = np.c_[V[:, 0], np.full(len(V), WATER_Y), V[:, 1]]
     # Depth in metres rides in the vertex colour for renderers without a depth texture
     dep = pool_depth(V[:, 0], V[:, 1]); edge = np.array([POOL.exterior.distance(Point(p)) for p in V])
     k.add('pool_water', P, F, np.broadcast_to(Y, P.shape), V, np.c_[dep / 3, np.clip(edge / 2, 0, 1), np.zeros(len(V))])
-    k.node = 'TubSurface'; T_ = Point(TUB).buffer(TUB_R - .325, 24); V, F = grid_poly(T_, .12); P = np.c_[V[:, 0], np.full(len(V), TUB_H - .07), V[:, 1]]
+    k.node = 'TubSurface'; T_ = Point(TUB).buffer(TUB_R - .325, 24); V, F = grid_poly(T_, .05); P = np.c_[V[:, 0], np.full(len(V), TUB_H - .07), V[:, 1]]
     k.add('tub_water', P, F, np.broadcast_to(Y, P.shape), V, np.c_[np.full(len(V), .25), np.clip(np.array([T_.exterior.distance(Point(p)) for p in V]) / 1, 0, 1), np.zeros(len(V))])
-    # Waterfall sheet from the spillway into the pool
-    k.node = 'Waterfall'; x0 = TUB[0] + TUB_R - .28; y0 = TUB_H - .075; pr = []
-    for t in np.linspace(0, 1, 16):
-        if t < .25: pr.append((x0 + t / .25 * .43, y0 - .006 * t))
-        else: q = (t - .25) / .75; pr.append((x0 + .43 + .34 * q ** .7, y0 - .01 - (y0 - WATER_Y + .06) * q ** 1.7))
-    zz = np.linspace(-.33, .33, 13); P = np.array([[(x, y, TUB[1] + z * (1 - .12 * i / 15)) for z in zz] for i, (x, y) in enumerate(pr)])
-    k.sheet('waterfall', P, uv=np.array([[(j / 12, i / 15) for j in range(13)] for i in range(16)]), two_sided=False)
-    return dict(fall=[x0 + .77, WATER_Y, TUB[1]])
+    # Waterfall: over the lip at a steady speed, then a free throw. UV.y is travel
+    # time in seconds, so any pattern moving evenly in UV speeds up and stretches as it drops.
+    k.node = 'Waterfall'; vx = 1.2; x0, xl, y0 = TUB[0] + TUB_R - .50, TUB[0] + TUB_R + .15, TUB_H - .072; t0 = -(xl - x0) / vx; end = math.sqrt(2 * (y0 - WATER_Y + .03) / 9.81); T_ = np.r_[np.linspace(t0, 0, 12)[:-1], np.linspace(0, end, 34)]; m = 45; c = np.linspace(-1, 1, m)
+    for layer in (0, 1):
+        P, uv, tone = [], [], []
+        for q in T_:
+            f = max(q, 0); w = SPILL_W * (1 - .13 * (f / end) ** 1.5); x = xl + vx * q - layer * .05 * (f / end); y = y0 - 4.905 * f * f - .012 * np.clip((q - t0) / -t0, 0, 1) - layer * .012
+            P.append(np.c_[np.full(m, x) - .05 * (f / end) * c ** 2, np.full(m, y), TUB[1] + c * w]); uv.append(np.c_[c * SPILL_W + layer * .41, np.full(m, q - t0)]); tone.append(np.c_[np.abs(c), np.full(m, f / end), np.full(m, layer * .5)])
+        water_sheet(k, 'waterfall', np.array(P), np.array(uv), np.array(tone))
+    return dict(fall=[xl + vx * end, WATER_Y, TUB[1]])
 
 if __name__ == '__main__':
     k = Kit(5); lights = pool(k); deck(k); tub(k); k.split('Paving', 5.0); k.split('Coping', 5.0); k.write('../../models/pool.glb')

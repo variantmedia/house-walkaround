@@ -1,8 +1,10 @@
-[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
 
 [ext_resource type="Shader" path="res://shaders/waterfall.gdshader" id="s"]
 [ext_resource type="Texture2D" path="res://textures/patterns/noise.png" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/water/streaks.png" id="t1"]
 
 [resource]
 shader = ExtResource("s")
 shader_parameter/noise_tex = ExtResource("t0")
+shader_parameter/streak_tex = ExtResource("t1")

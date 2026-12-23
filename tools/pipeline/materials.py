@@ -1,5 +1,6 @@
 """Writes materials/*.tres, texture import settings and GLB import settings."""
-import os, json, glob, re
+import os, json, glob, math, re
+from layout import STEAM
 R = '../../'
 def srgb(c): return tuple(12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055 for x in c)
 def col(c, a=1.0): r = srgb(c); return f'Color({r[0]:.4f}, {r[1]:.4f}, {r[2]:.4f}, {a})'
@@ -7,9 +8,9 @@ def tres(name, cls, tex, props, ext=None):
     L = [f'[gd_resource type="{cls}" load_steps={len(tex) + 1 + (1 if ext else 0)} format=3]', '']
     if ext: L.append(f'[ext_resource type="Shader" path="res://shaders/{ext}.gdshader" id="s"]')
     ids = {}
-    for k, p in tex.items(): ids[k] = f't{len(ids)}'; L.append(f'[ext_resource type="Texture2D" path="res://textures/{p}" id="{ids[k]}"]')
+    for k, p in tex.items(): ids[k] = f't{len(ids)}'; L.append(f'[ext_resource type="{'Texture3D' if '3d' in p else 'Texture2D'}" path="res://textures/{p}" id="{ids[k]}"]')
     L += ['', '[resource]']
-    if ext: L.append('shader = ExtResource("s")'); L += [f'shader_parameter/{k} = ExtResource("{i}")' for k, i in ids.items()] + [f'shader_parameter/{k} = {v}' for k, v in props.items()]
+    if ext: L.append('shader = ExtResource("s")'); L += [f'shader_parameter/{k} = ExtResource("{i}")' for k, i in ids.items()] + [f'shader_parameter/{k} = {v}' for k, v in props.items() if k != 'order'] + ([f"render_priority = {props['order']}"] if 'order' in props else [])
     else: L += [f'{k} = ExtResource("{i}")' for k, i in ids.items()] + [f'{k} = {v}' for k, v in props.items()]
     open(f'{R}materials/{name}.tres', 'w').write('\n'.join(L) + '\n')
 def pbr(name, t, tile, tint=(1, 1, 1), nscale=1.0, rough=1.0, vc=True, **kw):
@@ -42,8 +43,15 @@ glow('flame', (1., .52, .16), 9.); glow('bulb', (1., .56, .22), 8.); glow('strin
 tres('rug', 'StandardMaterial3D', {'albedo_texture': 'patterns/rug_diff.jpg'}, dict(roughness=.96, albedo_color=col((.95, .9, .85)))); tres('stripe', 'StandardMaterial3D', {'albedo_texture': 'patterns/stripe_diff.jpg'}, dict(roughness=.9, uv1_scale='Vector3(3, 3, 1)')); tres('tv_screen', 'StandardMaterial3D', {'albedo_texture': 'patterns/tv_diff.jpg', 'emission_texture': 'patterns/tv_diff.jpg'}, dict(roughness=.12, emission_enabled='true', emission_energy_multiplier=1.5, albedo_color=col((.1, .1, .1))))
 # Shader materials
 N = 'patterns/noise.png'; WN = 'patterns/water_nor.png'
-tres('pool_tile', 'ShaderMaterial', dict(diff_tex='patterns/pool_tile_diff.jpg', nor_tex='patterns/pool_tile_nor.jpg', arm_tex='patterns/pool_tile_arm.jpg', caustic_tex='patterns/caustics.png'), dict(caustic_strength=.9), 'pool_tile')
-tres('pool_water', 'ShaderMaterial', dict(normal_tex=WN), dict(absorption='Vector3(1.5, 0.24, 0.27)', scatter=col((.002, .13, .14)), scatter_density=.5), 'pool_water'); tres('tub_water', 'ShaderMaterial', dict(noise_tex=N, normal_tex=WN), {}, 'tub_water'); tres('waterfall', 'ShaderMaterial', dict(noise_tex=N), {}, 'waterfall'); tres('slide_water', 'ShaderMaterial', dict(noise_tex=N, normal_tex=WN), {}, 'slide_water')
+tres('pool_tile', 'ShaderMaterial', dict(diff_tex='patterns/pool_tile_diff.jpg', nor_tex='patterns/pool_tile_nor.jpg', arm_tex='patterns/pool_tile_arm.jpg', caustic_tex='patterns/caustics.png'), dict(caustic_strength=.75), 'pool_tile')
+WS = json.load(open('build_water.json')); V4 = lambda rows: 'PackedVector4Array(%s)' % ', '.join('%.4g, %.4g, %.4g, %.4g' % tuple(r) for r in rows); (TX, TZ), WT = WS['tub'], dict(normal_tex=WN, foam_tex='water/foam.png')
+JETS = [(TX + .72 * math.cos(math.radians(a)), TZ + .72 * math.sin(math.radians(a)), .30, 1.) for a in (60, 120, 180, 240, 300)] + [(TX - .05, TZ, .42, .8)]
+tres('pool_water', 'ShaderMaterial', WT, dict(order=-2, foam_scale=1.6, lamps=V4([(*q, 1.) for q in WS['pool_lights']])), 'pool_water')
+tres('tub_water', 'ShaderMaterial', WT, dict(order=-2, lamps=V4([(TX, .02, TZ, .8)]), jets=V4(JETS), aeration=1.3, ripple_scale=1.1, ripple_strength=.10, foam_scale=2.2, refraction=.30), 'pool_water')
+tres('waterfall', 'ShaderMaterial', dict(noise_tex=N, streak_tex='water/streaks.png'), {}, 'waterfall'); tres('slide_fall', 'ShaderMaterial', dict(noise_tex=N, streak_tex='water/streaks.png'), dict(raggedness=.86, glow=.05), 'waterfall')
+tres('slide_water', 'ShaderMaterial', dict(noise_tex=N, normal_tex=WN, caustic_tex='patterns/caustics.png', streak_tex='water/streaks.png', foam_tex='water/foam.png'), dict(order=-1), 'slide_water')
+for n, d in STEAM.items(): tres(n, 'ShaderMaterial', dict(noise_tex='water/noise3d.png'), dict({k: col(v) if k == 'lamp_color' else v for k, v in d.items()}, order=3, half_size='Vector3(%g, %g, %g)' % d['half_size']), 'water/steam')
+tres('droplet', 'StandardMaterial3D', dict(albedo_texture='water/drop.png'), dict(transparency=1, cull_mode=2, vertex_color_use_as_albedo='true', roughness=.15, metallic_specular=.6, diffuse_mode=1, backlight_enabled='true', backlight=col((.6, .75, .75)), render_priority=1))
 tres('terrain', 'ShaderMaterial', dict(mask_tex='terrain/mask.png', grass_d='pbr/rocky_terrain_02_diff.jpg', grass_n='pbr/rocky_terrain_02_nor.jpg', forest_d='pbr/forest_leaves_02_diff.jpg', forest_n='pbr/forest_leaves_02_nor.jpg', soil_d='pbr/forest_ground_04_diff.jpg', soil_n='pbr/forest_ground_04_nor.jpg', path_d='pbr/stone_pathway_diff.jpg', path_n='pbr/stone_pathway_nor.jpg', path_arm='pbr/stone_pathway_arm.jpg', rock_d='pbr/rock_face_03_diff.jpg', noise_tex=N), dict(mask_rect='Vector4(-45, -35, 0.0111111, 0.0111111)', path_tint=col((1.12, 1.0, .88)), grass_tint=col((.50, .74, .34))), 'terrain')
 tres('mountains', 'ShaderMaterial', dict(noise_tex=N), {}, 'mountains'); tres('mist', 'ShaderMaterial', dict(noise_tex=N), {}, 'mist'); tres('sky', 'ShaderMaterial', dict(panorama='sky/dusk_panorama.png', moon_tex='sky/moon.png'), {}, 'sky')
 def leaf(name, atlas, nor, a, b, **kw): tres(name, 'ShaderMaterial', dict(albedo_tex=f'foliage/{atlas}_diff.png', **({'normal_tex': f'foliage/{nor}_nor.jpg'} if nor else {})), dict(tint=col(a), tint_b=col(b), **kw), 'foliage')
@@ -75,8 +83,11 @@ json.dump(sizes, open('build_sizes.json', 'w'))
 # Import settings: Godot fills in the remaining defaults
 for f in glob.glob(R + 'textures/**/*.*', recursive=True):
     if f.endswith('.import'): continue
-    rel = f[len(R):]; nor = '_nor' in f; lossless = 'mask' in f or 'panorama' in f
-    if not os.path.exists(f + '.import'): open(f + '.import', 'w').write(f'[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[deps]\n\nsource_file="res://{rel}"\n\n[params]\n\ncompress/mode={0 if lossless else 2}\ncompress/normal_map={1 if nor else 2}\nmipmaps/generate={"false" if "panorama" in f else "true"}\ndetect_3d/compress_to=0\n')
+    rel = f[len(R):]; nor = '_nor' in f; lossless = 'mask' in f or 'panorama' in f or '_field' in f
+    if '3d' in f:
+        if not os.path.exists(f + '.import'): open(f + '.import', 'w').write(f'[remap]\n\nimporter="3d_texture"\ntype="CompressedTexture3D"\n\n[deps]\n\nsource_file="res://{rel}"\n\n[params]\n\ncompress/mode=0\ncompress/channel_pack=1\nmipmaps/generate=false\nslices/horizontal=8\nslices/vertical=8\n')
+        continue
+    if not os.path.exists(f + '.import'): open(f + '.import', 'w').write(f'[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[deps]\n\nsource_file="res://{rel}"\n\n[params]\n\ncompress/mode={0 if lossless else 2}\ncompress/normal_map={1 if nor else 2}\nmipmaps/generate={"false" if "panorama" in f or "_field" in f else "true"}\ndetect_3d/compress_to=0\n')
 for f in glob.glob(R + 'models/**/*.glb', recursive=True):
     rel = f[len(R):]
     if not os.path.exists(f + '.import'): open(f + '.import', 'w').write(f'[remap]\n\nimporter="scene"\ntype="PackedScene"\n\n[deps]\n\nsource_file="res://{rel}"\n\n[params]\n\nmeshes/ensure_tangents=true\nmeshes/generate_lods=true\nmeshes/create_shadow_meshes=true\nmeshes/light_baking=1\nanimation/import=false\nimport_script/path="res://tools/post_import.gd"\n')

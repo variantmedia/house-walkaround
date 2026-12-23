@@ -496,3 +496,7 @@ game_time={
 "type": "float",
 "value": 0.0
 }
+water_quality={
+"type": "float",
+"value": 2.0
+}

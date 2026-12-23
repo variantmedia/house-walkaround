@@ -58,6 +58,7 @@ func _initialize() -> void:
 		"input_devices/pointing/emulate_mouse_from_touch": true,
 	}
 	s["shader_globals/wind_strength"] = {"type": "float", "value": 1.0}
+	s["shader_globals/water_quality"] = {"type": "float", "value": 2.0}
 	s["shader_globals/caustics_on"] = {"type": "float", "value": 1.0}
 	s["shader_globals/game_time"] = {"type": "float", "value": 0.0}
 	for k: String in s:
