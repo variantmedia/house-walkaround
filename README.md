@@ -1,16 +1,104 @@
-# House Walkaround
+# Moonlit Cottage
 
-A first-person walk-around game built in Godot 4, set in a stone cottage at night.
+**Godot 4.8 stable** (`4.8.stable.official.6b1d9928d`, standard build, not .NET). Install this same version on your Mac.
 
-The look and layout come from the reference picture in `reference/house-reference.png`:
+A first-person walk around a stone cottage in a mountain forest at dusk. Follow the lantern path, read in the attic, play in the game room, ride the slide into the pool and warm up in the hot tub. There are no enemies, missions or scores.
 
-- A stone cottage with a shingle roof, a chimney and string lights along the eaves
-- A wraparound upper deck with a pool table room and a rooftop terrace with an umbrella
-- A lower lounge with bookshelves and armchairs
-- A pool with a hot tub, a waterfall and a spiral slide
-- Roses and flower beds, a stone path lined with lanterns
-- A moonlit mountain view in the background
+The house follows `reference/house-reference.png`. What's finished, what still needs a playtest and what to try first are in [docs/PROGRESS.md](docs/PROGRESS.md). Asset sources and licences are in [docs/ASSETS.md](docs/ASSETS.md).
 
-## Status
+![The cottage, pool and annex at dusk](docs/screenshots/reference_view.jpg)
 
-Repository set up. The Godot project has not been created yet.
+## Run it
+
+Textures, models and sounds are stored with Git LFS, so install that before you pull. Without it the game opens with errors and no textures.
+
+```sh
+brew install git-lfs
+git lfs install
+git clone -b moonlit-cottage https://github.com/variantmedia/house-walkaround.git
+```
+
+If you already have a clone, run `git switch moonlit-cottage`, `git pull` and then `git lfs pull`.
+
+1. Open Godot 4.8, choose **Import** and pick `project.godot`.
+2. Wait for the first import to finish. It takes a few minutes and only happens once.
+3. Press **F5**, or Cmd+B on a Mac.
+
+The first minute can stutter while the Mac compiles shaders. Later runs start clean.
+
+### Controls
+
+| Action | Keyboard and mouse | Gamepad |
+| --- | --- | --- |
+| Move | W A S D | Left stick |
+| Look | Mouse | Right stick |
+| Run | Shift | Left stick press |
+| Jump, swim up | Space | A / Cross |
+| Crouch, swim down | Ctrl | B / Circle |
+| Use, sit, get up, climb out | E | X / Square |
+| Pause | Escape | Start |
+| Debug overlay | F3 | |
+| Fullscreen | F11 | |
+
+You can change the movement and action keys under **Pause > Controls**. Settings are saved in `user://settings.cfg`.
+
+### Graphics presets
+
+**Pause > Graphics** has Performance, Balanced (the default), High Quality and Mobile. High Quality adds global illumination, screen reflections and volumetric fog; if it doesn't hold 60 FPS, set **Frame limit** to 30.
+
+## Measure it on your Mac
+
+```sh
+cd house-walkaround
+/Applications/Godot.app/Contents/MacOS/Godot --path . -- --benchmark
+```
+
+The two dashes on their own are needed: they pass `--benchmark` to the game rather than to Godot.
+
+The camera flies past the path, through the cottage and over the pool once for each of the three desktop presets, then the game quits. It takes about two minutes. Plug the Mac in, close other apps and leave the window in front.
+
+The report has average FPS, 1% low FPS and frame times. It's printed in the terminal and saved to:
+
+```
+~/Library/Application Support/Godot/app_userdata/Moonlit Cottage/benchmark.txt
+```
+
+## Edit it
+
+| Folder | Contents |
+| --- | --- |
+| `scenes/main.tscn` | The game: sky, moon, player, menus and the world scenes |
+| `scenes/world/` | `cottage`, `annex`, `pool`, `garden` and the baked `vegetation` |
+| `scenes/player/`, `scenes/ui/` | The player with its states, and the interface |
+| `scripts/` | Typed GDScript: `core`, `player`, `ui`, `world` |
+| `materials/`, `shaders/` | Shared materials, and the water, foliage, terrain and sky shaders |
+| `models/`, `textures/`, `audio/` | Assets |
+| `tests/` | Automated tests, the screenshot tour and the draw call audit |
+| `tools/pipeline/` | Python scripts that generated the models, textures, sounds and world scenes |
+
+Everything is an ordinary Godot scene, so you can open `scenes/world/cottage.tscn` and move furniture, change lamps or add props in the editor.
+
+**Choose one way to edit the world scenes.** `tools/pipeline/assemble.py` writes `scenes/main.tscn` and the four scenes in `scenes/world/` from scratch. If you change them in the editor and then run that script, your changes are lost. You don't need the scripts to run or edit the game, so the editor is the simpler choice.
+
+To rebuild from the scripts instead, see the notes at the top of `tools/build_all.sh`.
+
+### Tests
+
+```sh
+Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn              # all suites
+Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- world     # controller, world or interface
+```
+
+To save the fixed screenshot views, run `Godot --path . -- --shots out=/tmp/shots preset=1`. Presets are 0 Performance, 1 Balanced, 2 High Quality and 3 Mobile.
+
+## Export to iPhone later
+
+The iPhone groundwork is in place: touch controls, landscape orientation, safe areas, a Mobile preset that's chosen automatically on a phone, and the Mobile renderer. It hasn't run on a real iPhone yet.
+
+1. Install Xcode, and join the Apple Developer Program or use a free personal team.
+2. In Godot, open **Editor > Manage Export Templates** and install the templates for 4.8.
+3. Open **Project > Export**, add **iOS**, and fill in your App Store Team ID and a bundle identifier.
+4. Export to a folder outside this repository. `export_presets.cfg` is ignored by Git because it can hold signing details.
+5. Open the exported Xcode project, choose your iPhone and press Run.
+
+To try the touch controls on the Mac, open `scenes/main.tscn`, turn on **Force Visible** on the `TouchControls` node, and turn on **Emulate Touch From Mouse** in Project Settings.

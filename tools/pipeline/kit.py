@@ -258,6 +258,14 @@ class Kit:
             for p in L: F.append(p[4] + o); o += len(p[0])
             out[key] = [np.concatenate([p[i] for p in L]) for i in range(4)] + [np.concatenate(F)]
         return out
+    def split(s, node, cell):
+        """Breaks a wide node into tiles. The Mobile renderer lights a mesh with at most 8 lamps, so large floors need this."""
+        for key in [q for q in s.parts if q[0] == node]:
+            for V, N, UV, C, F in s.parts.pop(key):
+                g = np.floor(V[F].mean(1)[:, [0, 2]] / cell).astype(int)
+                for c in np.unique(g, axis=0):
+                    f = F[(g == c).all(1)]; u, i = np.unique(f, return_inverse=True)
+                    s.parts.setdefault((f'{node}_{c[0]}_{c[1]}'.replace('-', 'm'), key[1]), []).append((V[u], N[u], UV[u], C[u], i.reshape(-1, 3)))
     def tris(s): return sum(len(p[4]) for L in s.parts.values() for p in L)
     def write(s, path):
         g = {'asset': {'version': '2.0', 'generator': 'moonlit-cottage pipeline'}, 'scene': 0, 'scenes': [{'nodes': []}], 'nodes': [], 'meshes': [], 'materials': [], 'accessors': [], 'bufferViews': [], 'buffers': []}

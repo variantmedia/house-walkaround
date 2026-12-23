@@ -21,7 +21,7 @@ func _ready() -> void:
 				# The bulb is inside the frame, which would throw blotches on the ceiling.
 				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var size: float = (mesh.global_transform.basis * mesh.get_aabb().size).abs().length()
-			_limits[mesh] = 60.0 if lamp else 15.0 if size < 0.6 else 28.0 if size < 1.3 else 48.0
+			_limits[mesh] = 60.0 if lamp else 15.0 if size < 0.6 else 30.0 if size < 1.0 else 90.0
 	Settings.changed.connect(_apply)
 	_apply()
 

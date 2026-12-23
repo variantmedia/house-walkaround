@@ -66,7 +66,7 @@ func _species(species: String, rows: Array) -> void:
 		var node: MultiMeshInstance3D = _chunk("%s_%d_%d" % [species, key.x, key.y], mesh, PackedFloat32Array(chunks[key]), rule[1])
 		if rule[0] > 0.0:
 			node.visibility_range_end = rule[0] + cell * 0.5
-			node.visibility_range_end_margin = 6.0
+			node.visibility_range_end_margin = 0.0 if FIR_HEIGHT.has(species) else 6.0
 		if rule[2]:
 			node.add_to_group(&"thinned", true)
 		if species.begins_with("lawn_"):
@@ -97,8 +97,8 @@ func _fir_impostors(near: MultiMeshInstance3D, source: PackedFloat32Array, heigh
 		for j: int in [0, 1, 2, 4, 5, 6, 8, 9, 10]:
 			b[i * 16 + j] *= height
 	var far: MultiMeshInstance3D = _chunk(String(near.name) + "_far", _mesh("fir_far"), b, false)
-	far.visibility_range_begin = near.visibility_range_end
-	far.visibility_range_begin_margin = 6.0
+	# Overlap, so there is never a distance at which neither version draws.
+	far.visibility_range_begin = near.visibility_range_end - 10.0
 
 func _boulder(species: String, mesh: Mesh, row: Array) -> void:
 	var t: Transform3D = Transform3D(Basis(Vector3(row[0], row[4], row[8]), Vector3(row[1], row[5], row[9]), Vector3(row[2], row[6], row[10])), Vector3(row[3], row[7], row[11]))

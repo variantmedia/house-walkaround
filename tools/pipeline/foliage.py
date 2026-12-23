@@ -26,8 +26,8 @@ def fir(name, H, seed, rad, step=.42, per=7, bare=.10):
     k.write(OUT + name + '.glb')
 def fir_far():
     k = Kit(1); k.node = 'Mesh'
-    for a in (0, math.pi / 3, 2 * math.pi / 3): card(k, 'fir_far', v3(0, 0, 0), Y, v3(math.sin(a), 0, math.cos(a)), 1, .42, (.004, .496), 0, .8, 0, 1, 0, v3(0, .3, 0))
-    k.write(OUT + 'fir_far.glb')
+    for a in (0, math.pi / 3, 2 * math.pi / 3): card(k, 'fir_far', v3(0, 0, 0), Y, v3(math.sin(a), 0, math.cos(a)), 1.02, .3825, (.002, .998), 0, 1., 0, 1, 0, v3(0, .3, 0))
+    k.write(OUT + 'fir_far.glb'); import impostor; impostor.bake()
 
 def tree(name, seed, trunk, r0, spread=1.0, sprays=900, leaf='leaf_warm', cells=((0, .5),), size=.75, depth=4, up=.35, children=(4, 4, 4), bias=None, crown=0.):
     """trunk: control points. Limbs branch recursively; sprays grow on the outer two levels."""

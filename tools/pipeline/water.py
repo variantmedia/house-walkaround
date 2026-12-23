@@ -151,7 +151,7 @@ def surfaces(k):
     return dict(fall=[x0 + .77, WATER_Y, TUB[1]])
 
 if __name__ == '__main__':
-    k = Kit(5); lights = pool(k); deck(k); tub(k); k.write('../../models/pool.glb')
+    k = Kit(5); lights = pool(k); deck(k); tub(k); k.split('Paving', 5.0); k.split('Coping', 5.0); k.write('../../models/pool.glb')
     k = Kit(6); sl = slide(k); k.write('../../models/slide.glb'); print('slide length', sl['length'])
     k = Kit(6); sf = surfaces(k); k.write('../../models/water_surfaces.glb')
     json.dump(dict(pool_lights=lights, slide=sl, **sf, outline=np.array(POOL.exterior.coords)[:-1].round(3).tolist(), tub=TUB, tub_r=TUB_R, tub_h=TUB_H, water_y=WATER_Y), open('build_water.json', 'w'))
