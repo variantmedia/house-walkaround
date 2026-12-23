@@ -49,6 +49,8 @@ var _low_base: float = 0.0
 var _height: float = 0.7
 var _across: float = 0.0
 var _detail: int = -1
+var _voices: Dictionary = {}
+var _level: Dictionary = {}
 
 func _ready() -> void:
 	_rng.seed = 41
@@ -56,6 +58,9 @@ func _ready() -> void:
 	_time = 10.0
 	_base = light.light_energy
 	_low_base = low_light.light_energy
+	for pair: Array in [[pops, 6], [crackles, 8], [hiss, 2]]:
+		_level[pair[0]] = (pair[0] as AudioStreamPlayer3D).volume_db
+		_make_voices(pair[0], pair[1])
 	_find_seams()
 	_choose_sites()
 	sim.measured.connect(_on_measured)
@@ -206,17 +211,29 @@ func _pop(i: int, force: float) -> void:
 		# The crack it leaves keeps venting: a little torch, sometimes a hiss
 		_jets.append({"at": _vent[i], "way": out, "left": _rng.randf_range(0.5, 2.4) * (0.5 + force), "force": force})
 		if _rng.randf() < 0.4:
-			_play(hiss, [hiss.stream], _vent[i], -4.0, _rng.randf_range(0.85, 1.2))
+			_play(hiss, [hiss.stream], _vent[i], 0.0, _rng.randf_range(0.85, 1.2))
 	else:
 		crackles_heard += 1
 		_play(crackles, crackle_sounds, _vent[i], linear_to_db(0.25 + force * 1.6), _rng.randf_range(0.85, 1.25))
 
-func _play(player: AudioStreamPlayer3D, choices: Array, at: Vector3, db: float, pitch: float) -> void:
-	if choices.is_empty() or not player.is_inside_tree():
+## Each sound gets a player of its own, so one pop never cuts off or moves another.
+func _make_voices(template: AudioStreamPlayer3D, count: int) -> void:
+	var group: Array[AudioStreamPlayer3D] = [template]
+	for i: int in count - 1:
+		var copy: AudioStreamPlayer3D = template.duplicate() as AudioStreamPlayer3D
+		add_child(copy)
+		group.append(copy)
+	_voices[template] = group
+
+func _play(template: AudioStreamPlayer3D, choices: Array, at: Vector3, db: float, pitch: float) -> void:
+	if choices.is_empty() or not is_inside_tree():
 		return
+	var group: Array[AudioStreamPlayer3D] = _voices[template]
+	var player: AudioStreamPlayer3D = group.pop_front()
+	group.append(player)
 	player.position = at
 	player.stream = choices[_rng.randi() % choices.size()]
-	player.volume_db = db
+	player.volume_db = db + _level[template]
 	player.pitch_scale = pitch * _rng.randf_range(0.93, 1.07)
 	player.play()
 
@@ -245,5 +262,5 @@ func _glow(delta: float) -> void:
 	low_light.light_energy = _low_base * (0.62 + 0.38 * sim.draft * blaze - flutter + _flash)
 	# The light sits where the flames are, so shadows in the room move with them
 	light.position = Vector3(-0.10 + 0.05 * _noise.get_noise_1d(_time * 3.1 + 11.0), clampf(_height, 0.45, 1.1) + 0.10 * _noise.get_noise_1d(_time * 4.3), clampf(_across * 1.4, -0.35, 0.35) + 0.12 * _noise.get_noise_1d(_time * 3.7 + 99.0))
-	roar.volume_db = linear_to_db(clampf(0.45 + 0.42 * blaze + 0.25 * (sim.draft - 1.0), 0.2, 1.6)) - 5.0
+	roar.volume_db = linear_to_db(clampf(0.45 + 0.42 * blaze + 0.25 * (sim.draft - 1.0), 0.2, 1.6)) + 1.0
 	roar.pitch_scale = clampf(0.92 + 0.10 * sim.draft, 0.85, 1.15)

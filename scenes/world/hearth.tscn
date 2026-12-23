@@ -167,32 +167,32 @@ autoplay = true
 [node name="Pops" type="AudioStreamPlayer3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0.3, 0.4, 0)
 stream = ExtResource("12")
+volume_db = 9
+unit_size = 2.6
+max_distance = 14
+bus = &"Effects"
+autoplay = false
+attenuation_filter_cutoff_hz = 20500
+
+[node name="Crackles" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0.3, 0.4, 0)
+stream = ExtResource("13")
+volume_db = 6
+unit_size = 2.6
+max_distance = 14
+bus = &"Effects"
+autoplay = false
+attenuation_filter_cutoff_hz = 20500
+
+[node name="Hiss" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0.3, 0.4, 0)
+stream = ExtResource("14")
 volume_db = 0
 unit_size = 2.6
 max_distance = 14
 bus = &"Effects"
 autoplay = false
-max_polyphony = 4
-
-[node name="Crackles" type="AudioStreamPlayer3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0.3, 0.4, 0)
-stream = ExtResource("13")
-volume_db = -4
-unit_size = 2.6
-max_distance = 14
-bus = &"Effects"
-autoplay = false
-max_polyphony = 8
-
-[node name="Hiss" type="AudioStreamPlayer3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0.3, 0.4, 0)
-stream = ExtResource("14")
-volume_db = -6
-unit_size = 2.6
-max_distance = 14
-bus = &"Effects"
-autoplay = false
-max_polyphony = 2
+attenuation_filter_cutoff_hz = 20500
 
 [node name="ViewCheck" type="VisibleOnScreenNotifier3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0.58, 0.91, 0)
