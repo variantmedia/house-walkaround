@@ -33,7 +33,7 @@ def forest():
         if z > 16 and u > .86: sp = 'birchlike'
         s = rng.uniform(.8, 1.2); put(sp, x, G(x, z) - .15, z, s); SOLID.append([x, G(x, z), z, .22 * s, 3])
     # Feature trees matched to the reference
-    for sp, x, z, yaw, s in (('oak_old', -.45, 11.3, .15, 1.), ('oak_b', -4.6, 4.4, 1.2, .95), ('oak_b', -9.5, 9.5, 3.4, 1.05), ('oak_b', -10.5, -1.5, 5.0, 1.1), ('oak_old', 13.0, 24.5, 2.6, .9), ('oak_b', -6.8, 21.0, .6, 1.0)): put(sp, x, G(x, z) - .05, z, s, yaw); SOLID.append([x, G(x, z), z, .34 * s, 3])
+    for sp, x, z, yaw, s in (('oak_old', -.45, 11.3, .15, 1.), ('oak_b', -8.2, 5.6, 1.2, .95), ('oak_b', -9.5, 9.5, 3.4, 1.05), ('oak_b', -11.5, -2.5, 5.0, 1.1), ('oak_old', 13.0, 24.5, 2.6, .9), ('oak_b', -6.8, 21.0, .6, 1.0)): put(sp, x, G(x, z) - .05, z, s, yaw); SOLID.append([x, G(x, z), z, .34 * s, 3])
     for x, z in ((-3.2, -11.5), (.5, -13), (3.4, -12.2), (6.2, -13.6), (9.4, -12.9), (-6.8, -9.6), (12.8, -12.6), (-8.2, -6)): s = rng.uniform(.85, 1.15); put(['fir_a', 'fir_b'][rng.integers(2)], x, G(x, z) - .1, z, s); SOLID.append([x, G(x, z), z, .22, 3])
     # Beyond the playable area
     n = 0

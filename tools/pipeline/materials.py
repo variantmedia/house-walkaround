@@ -41,7 +41,7 @@ glow('flame', (1., .52, .16), 9.); glow('bulb', (1., .56, .22), 8.); glow('strin
 tres('rug', 'StandardMaterial3D', {'albedo_texture': 'patterns/rug_diff.jpg'}, dict(roughness=.96, albedo_color=col((.95, .9, .85)))); tres('stripe', 'StandardMaterial3D', {'albedo_texture': 'patterns/stripe_diff.jpg'}, dict(roughness=.9, uv1_scale='Vector3(3, 3, 1)')); tres('tv_screen', 'StandardMaterial3D', {'albedo_texture': 'patterns/tv_diff.jpg', 'emission_texture': 'patterns/tv_diff.jpg'}, dict(roughness=.12, emission_enabled='true', emission_energy_multiplier=1.5, albedo_color=col((.1, .1, .1))))
 # Shader materials
 N = 'patterns/noise.png'; WN = 'patterns/water_nor.png'
-tres('pool_tile', 'ShaderMaterial', dict(diff_tex='patterns/pool_tile_diff.jpg', nor_tex='patterns/pool_tile_nor.jpg', arm_tex='patterns/pool_tile_arm.jpg', caustic_tex='patterns/caustics.png'), dict(caustic_strength=.5), 'pool_tile')
+tres('pool_tile', 'ShaderMaterial', dict(diff_tex='patterns/pool_tile_diff.jpg', nor_tex='patterns/pool_tile_nor.jpg', arm_tex='patterns/pool_tile_arm.jpg', caustic_tex='patterns/caustics.png'), dict(caustic_strength=.9), 'pool_tile')
 tres('pool_water', 'ShaderMaterial', dict(normal_tex=WN), {}, 'pool_water'); tres('tub_water', 'ShaderMaterial', dict(noise_tex=N, normal_tex=WN), {}, 'tub_water'); tres('waterfall', 'ShaderMaterial', dict(noise_tex=N), {}, 'waterfall'); tres('slide_water', 'ShaderMaterial', dict(noise_tex=N, normal_tex=WN), {}, 'slide_water')
 tres('terrain', 'ShaderMaterial', dict(mask_tex='terrain/mask.png', grass_d='pbr/rocky_terrain_02_diff.jpg', grass_n='pbr/rocky_terrain_02_nor.jpg', forest_d='pbr/forest_leaves_02_diff.jpg', forest_n='pbr/forest_leaves_02_nor.jpg', soil_d='pbr/forest_ground_04_diff.jpg', soil_n='pbr/forest_ground_04_nor.jpg', path_d='pbr/stone_pathway_diff.jpg', path_n='pbr/stone_pathway_nor.jpg', path_arm='pbr/stone_pathway_arm.jpg', rock_d='pbr/rock_face_03_diff.jpg', noise_tex=N), dict(mask_rect='Vector4(-45, -35, 0.0111111, 0.0111111)', path_tint=col((1.12, 1.0, .88)), grass_tint=col((.50, .74, .34))), 'terrain')
 tres('mountains', 'ShaderMaterial', dict(noise_tex=N), {}, 'mountains'); tres('mist', 'ShaderMaterial', dict(noise_tex=N), {}, 'mist'); tres('sky', 'ShaderMaterial', dict(panorama='sky/dusk_panorama.png', moon_tex='sky/moon.png'), {}, 'sky')
@@ -54,6 +54,7 @@ sizes = {}
 for f in sorted(glob.glob('build_ph_*.json')):
     d = json.load(open(f)); sizes.update(d['sizes'])
     for n, m in d['mats'].items():
+        if not all(os.path.exists(R + 'textures/ph/' + x) for k, x in m['tex'].items() if not (k == 'arm' and n.endswith('_glass'))): continue   # source no longer used
         t = {}; p = {}; T = m['tex']; g = m.get('glass') or n.endswith('_glass')
         if 'diff' in T: t['albedo_texture'] = 'ph/' + T['diff']
         else: p['albedo_color'] = col(m.get('color', (.8, .8, .8)))

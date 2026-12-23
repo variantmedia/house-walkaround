@@ -12,4 +12,4 @@ shader_parameter/diff_tex = ExtResource("t0")
 shader_parameter/nor_tex = ExtResource("t1")
 shader_parameter/arm_tex = ExtResource("t2")
 shader_parameter/caustic_tex = ExtResource("t3")
-shader_parameter/caustic_strength = 0.5
+shader_parameter/caustic_strength = 0.9

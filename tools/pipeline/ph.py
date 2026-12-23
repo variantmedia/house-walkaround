@@ -67,6 +67,7 @@ def convert(i):
     return out
 if __name__ == '__main__':
     os.makedirs('../../models/ph', exist_ok=True); os.makedirs('../../textures/ph', exist_ok=True); part, of = int(sys.argv[1]), int(sys.argv[2]); sizes = {}
-    ids = [i for i in SPEC if os.path.exists(f'{SRC}/{i}/{i}.gltf')]
+    from fetch_assets import MODELS
+    ids = [i for i in SPEC if i in MODELS]
     for i in ids[part::of]: sizes.update(convert(i))
     json.dump(dict(mats=MATS, sizes=sizes), open(f'build_ph_{part}.json', 'w'))

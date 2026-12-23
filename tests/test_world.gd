@@ -150,6 +150,28 @@ func test_pool_edge_climb() -> void:
 	await frames(30)
 	check(p.is_grounded_state(), "still %s at %s" % [p.state_name(), p.global_position.snappedf(0.01)])
 
+func test_hot_tub() -> void:
+	# Aim at the tub from the deck and press E, as a player would.
+	var seat: Seat = null
+	for n: Node in world.get_node("Pool").get_children():
+		if n is Seat and seat == null:
+			seat = n as Seat
+	var target: Vector3 = (seat.get_node("Shape") as Node3D).global_position
+	var stand: Vector3 = _standing_spot(seat)
+	p.teleport(stand, 0.0)
+	await frames(10)
+	var to: Vector3 = target - (p.get_node("Head") as Node3D).global_position
+	p.teleport(p.global_position, atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
+	await frames(4)
+	InputRouter.press_interact()
+	await frames(40)
+	check(p.state_name() == &"Seated", "E did not enter the tub from %s (%s)" % [stand.snappedf(0.01), p.state_name()])
+	await frames(60)
+	check(p.state_name() == &"Seated", "did not stay seated")
+	InputRouter.press_interact()
+	await frames(40)
+	check(p.state_name() == &"Walking", "could not get out of the tub (%s)" % p.state_name())
+
 func test_every_seat() -> void:
 	var seats: Array[Node] = []
 	for scene: String in ["Cottage", "Annex", "Pool", "Garden"]:

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode depth_prepass_alpha;
+render_mode cull_disabled, depth_prepass_alpha;
 // Thin sheet of water racing down the flume. UV.y is metres along the slide.
 uniform sampler2D noise_tex : filter_linear_mipmap;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap;

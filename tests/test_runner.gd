@@ -2,7 +2,7 @@ extends Node
 ## Headless test runner. All suites, or only those named after "--":
 ##   godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- controller
 
-const SUITES: PackedStringArray = ["controller", "world"]
+const SUITES: PackedStringArray = ["controller", "world", "interface"]
 
 func _ready() -> void:
 	Settings.persist = false

@@ -1,0 +1,64 @@
+"""Downloads the CC0 source files the pipeline needs from Poly Haven into
+/opt/assets, checking each against its published MD5. Only needed to rebuild
+textures or props from scratch: the results are already in the repository.
+
+    python3 fetch_assets.py            # everything
+    python3 fetch_assets.py --check    # list what is missing, download nothing
+"""
+import concurrent.futures as cf, hashlib, json, os, sys, urllib.request
+
+DEST = '/opt/assets'
+API = 'https://api.polyhaven.com/files/'
+HDRI = ['evening_road_01_puresky']
+TEXTURES = '''bark_brown_02 beige_wall_001 brown_leather caban curly_teddy_natural dark_wooden_planks
+forest_ground_04 forest_leaves_02 long_white_tiles oak_veneer_01 pine_bark rock_face_03 rocky_terrain_02
+rough_linen rough_wood sandstone_cracks stone_pathway walnut_veneer weathered_planks wood_floor_worn
+worn_rock_natural_01'''.split()
+MODELS = '''ArmChair_01 Rockingchair_01 bar_chair_round_01 brass_candleholders carrot_cake ceramic_vase_01
+chess_set dartboard dining_chair_02 electric_stove fancy_picture_frame_01 fancy_picture_frame_02 fern_02
+food_apple_01 lantern_chandelier_01 mantel_clock_01 namaqualand_boulder_03 namaqualand_boulder_04
+namaqualand_boulder_05 namaqualand_boulder_06 periwinkle_plant planter_box_02 pot_enamel_01 potted_plant_01
+potted_plant_02 potted_plant_04 rock_moss_set_01 rock_moss_set_02 round_wooden_table_01 side_table_01
+side_table_tall_01 sofa_02 sofa_03 tea_set_01 throw_pillows_01 tree_stump_01 vintage_cabinet_01
+vintage_electric_kettle vintage_grandfather_clock_01 wicker_basket_01 wine_bottles_01 wooden_bowl_01
+wooden_cutting_board'''.split()
+# Only their leaf textures are used, to paint the foliage atlases
+FOLIAGE_SOURCES = ['fir_sapling_medium', 'island_tree_02']
+
+def get(url):
+    for attempt in range(4):
+        try:
+            return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'asset-fetch/1.0'}), timeout=120).read()
+        except OSError as e:
+            error = e
+    raise error
+
+def save(entry, path):
+    if os.path.exists(path): return 0
+    data = get(entry['url'])
+    if hashlib.md5(data).hexdigest() != entry['md5']: raise ValueError('checksum mismatch: ' + path)
+    os.makedirs(os.path.dirname(path), exist_ok=True); open(path, 'wb').write(data); return len(data)
+
+def files(kind, i):
+    """(entry, path) for each file of an asset."""
+    f = json.loads(get(API + i))
+    if kind == 'hdri': return [(f['hdri']['4k']['hdr'], f'{DEST}/hdri/{i}_4k.hdr')]
+    if kind == 'tex': return [(f[k]['1k']['jpg'], f'{DEST}/tex/{i}/{s}.jpg') for k, s in (('Diffuse', 'diff'), ('nor_gl', 'nor'), ('arm', 'arm')) if k in f]
+    g = f['gltf']['1k']['gltf']; d = f'{DEST}/mod/{i}'
+    out = [(g, f'{d}/{i}.gltf')] + [(e, f'{d}/{p}') for p, e in g['include'].items()]
+    return out + [(f[k]['1k']['png'], f'{d}/alpha/{k}.png') for k in f if 'alpha' in k.lower() or 'opacity' in k.lower()]
+
+def fetch(job):
+    todo = [(e, p) for e, p in files(*job) if not os.path.exists(p)]
+    if '--check' in sys.argv: return job[1], [os.path.relpath(p, DEST) for _, p in todo]
+    return job[1], sum(save(e, p) for e, p in todo)
+
+if __name__ == '__main__':
+    jobs = [('hdri', i) for i in HDRI] + [('tex', i) for i in TEXTURES] + [('mod', i) for i in MODELS + FOLIAGE_SOURCES]; bad = 0
+    with cf.ThreadPoolExecutor(6) as pool:
+        for f in cf.as_completed([pool.submit(fetch, j) for j in jobs]):
+            try:
+                name, r = f.result()
+                if r: print(name, r)
+            except Exception as e: bad += 1; print('FAILED', repr(e))
+    print(len(jobs), 'assets checked,', bad, 'failed'); sys.exit(bad > 0)

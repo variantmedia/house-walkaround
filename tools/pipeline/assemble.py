@@ -116,7 +116,7 @@ def cottage():
     # Dining nook
     s.put('round_wooden_table_01', (-2.5, f, -1.65), 0, .76); [s.put('dining_chair_02', (-2.5 + .78 * math.sin(math.radians(a)), f, -1.65 + .78 * math.cos(math.radians(a))), a + 180, solid=.46) for a in (95, 215, 335)]
     for a in (95, 215): s.seat((-2.5 + .74 * math.sin(math.radians(a)), f + 1.18, -1.65 + .74 * math.cos(math.radians(a))), a + 180, (.6, 1.1, .6), (0, -.55, 0))
-    s.put('tea_set_01', (-2.5, f + .765, -1.65), 30, .85); s.put('lantern_chandelier_01', (-2.5, CEIL - .88, -1.65), 0, 1.0, solid=False); s.omni('DiningLight', (-2.5, CEIL - .72, -1.65), 4.2, 5.0, WARM, shadow=5, mask=INSIDE)
+    s.put('tea_set_01', (-2.5, f + .765, -1.65), 30, .85); s.put('lantern_chandelier_01', (-2.5, CEIL - .88, -1.65), 0, 1.0, solid=False); s.omni('DiningLight', (-2.5, CEIL - .72, -1.65), 2.6, 5.0, WARM, shadow=5, mask=INSIDE)
     # Living room
     s.put('rug_large', (1.0, f + .004, -4.2), 90, 1.12); s.put('sofa_03', (-.35, f, -4.15), 90, .8, solid=.4); [s.seat((-.28, f + 1.14, z), 90, (.75, 1.1, .75), (0, -.55, 0)) for z in (-4.6, -3.7)]
     s.put('throw_pillows_01', (-.36, f + .42, -3.5), 95, .7, pitch=0); s.put('coffee_table', (1.15, f, -4.2), 90); s.put('brass_candleholders', (1.15, f + .42, -4.0), 80, .33)
@@ -124,11 +124,11 @@ def cottage():
     for z in (-2.75, -1.57): s.put('tall_shelf', (3.9, f, z), -90)
     s.put('side_table_01', (3.35, f, -.72), 180); s.lamp((3.35, f + .55, -.72), shadow=7, energy=1.6, reach=4.5, mask=INSIDE); s.put('side_table_tall_01', (-3.55, f, -.66)); s.lamp((-3.55, f + .76, -.66), energy=1.5, reach=4.0, mask=INSIDE)
     s.put('vintage_grandfather_clock_01', (1.18, f, -.60), 180); s.put('potted_plant_01', (-1.05, f, -.72), 40, .8); s.put('potted_plant_02', (1.6, f, -6.05), 0, .8)
-    s.put('fancy_picture_frame_02', (3.06, 2.28, -4.3), -90, .95); s.put('mantel_clock_01', (2.92, 2.11, -4.3), -90, 1); s.put('brass_candleholders', (2.93, 2.11, -4.82), -90, .42); s.put('ceramic_vase_01', (2.93, 2.11, -3.78), 0, .6)
+    s.put('fancy_picture_frame_02', (2.98, 2.26, -4.3), -90, .95); s.put('mantel_clock_01', (2.92, 2.11, -4.3), -90, 1); s.put('brass_candleholders', (2.93, 2.11, -4.82), -90, .42); s.put('ceramic_vase_01', (2.93, 2.11, -3.78), 0, .6)
     s.put('fancy_picture_frame_01', (-1.35, 1.75, -.36), 180, 1); s.put('wicker_basket_01', (2.55, f, -3.35), 30, 1.3)
     s.omni('Fire', (2.95, f + .35, -4.3), 2.6, 5.5, FIRE, shadow=3, mask=INSIDE, script='scripts/world/flicker.gd'); s.sound('FireSound', 'audio/fire.wav', (3.2, f + .3, -4.3), -9, 9, 'Ambience', unit=1.6)
     s.particles('Embers', (3.32, f + .16, -4.3), 26, .75, (.09, .02, .26), ((0, 1, 0), .35, .8), (0, .5, 0), (.12, .26), (1, .40, .08, .9), None, dict(shading_mode=0, blend_mode=1), aabb=1.2, alpha=.9)
-    s.omni('LivingLight', (1.1, CEIL - .5, -3.3), 3.8, 6.0, WARM, shadow=0, mask=INSIDE); s.omni('KitchenLight', (-.6, CEIL - .55, -5.6), 3.6, 5.2, WARM, shadow=8, mask=INSIDE)
+    s.omni('LivingLight', (1.1, CEIL - .5, -3.3), 2.5, 6.0, WARM, shadow=0, mask=INSIDE); s.omni('KitchenLight', (-.6, CEIL - .55, -5.6), 2.2, 5.2, WARM, shadow=8, mask=INSIDE)
     s.put('lantern_chandelier_01', (1.1, CEIL - .88, -3.3), 45, 1, solid=False); s.put('lantern_chandelier_01', (-.6, CEIL - .8, -5.6), 20, .9, solid=False)
     # Attic reading nook, seen from outside through the gable window
     a = ATTIC; q = a + .34; s.put('armchair_01', (.42, q, -1.25), -28, solid=.45); s.put('throw', (.73, q + .66, -1.02), -28); s.seat((.42, q + 1.12, -1.23), -14, (.75, 1.1, .75), (0, -.55, 0))

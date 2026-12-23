@@ -3,6 +3,7 @@ procedural patterns. Sources are expected in /opt/assets (see fetch_assets.py)."
 import os, sys, shutil, math
 import numpy as np, cv2
 from scipy import ndimage as ndi
+from fetch_assets import TEXTURES
 SRC, OUT = '/opt/assets', '../../textures'
 rng = np.random.default_rng(3)
 def rd(p, f=1): a = cv2.imread(p, f); assert a is not None, p; return a.astype(np.float32) / 255
@@ -19,7 +20,7 @@ def fbm(n, octaves=5, seed=0, base=4):
     return o
 
 def pbr():
-    for i in os.listdir(f'{SRC}/tex'):
+    for i in TEXTURES:
         for m in ('diff', 'nor', 'arm'):
             if os.path.exists(f'{SRC}/tex/{i}/{m}.jpg'):
                 a = rd(f'{SRC}/tex/{i}/{m}.jpg'); 
@@ -78,15 +79,6 @@ def leaves():
     green = [(.42, .72, .62), (.5, .8, .6), (.36, .62, .5), (.55, .78, .5)]
     spray(1280, 1016, 960, 27, .32, green, 1.1, 5); spray(1792, 1016, 940, 28, .30, green, 1.2, 5)
     A.a[:, 510:514] = A.a[:, 1022:1026] = A.a[:, 1534:1538] = 0; A.save('leaves')
-
-def grass():
-    d = f'{SRC}/mod/grass_medium_01'; c, a, n = rd(f'{d}/textures/grass_medium_01_diff_1k.jpg'), rd(f'{d}/alpha/Alpha.png', 0), rd(f'{d}/textures/grass_medium_01_nor_gl_1k.jpg'); H, W = a.shape; c = cv2.resize(c, (W, H)); n = cv2.resize(n, (W, H))
-    # Four tufts, packed into a 4 x 1 strip
-    boxes = [(.2, .745, .49, .885), (.59, .745, .80, .87), (.03, .88, .19, .985), (.57, .88, .77, .985)]; A = Atlas(1024, 256)
-    for i, b in enumerate(boxes):
-        s_ = sprite(f'{d}/textures/grass_medium_01_diff_1k.jpg', f'{d}/alpha/Alpha.png', f'{d}/textures/grass_medium_01_nor_gl_1k.jpg', b, ((b[0] + b[2]) / 2, b[3])); w = (b[2] - b[0]) * W; h = (b[3] - b[1]) * H; A.paste(s_, 128 + 256 * i, 254, 0, min(250 / w, 246 / h))
-    A.a[:, [0, 1, 255, 256, 511, 512, 767, 768, 1022, 1023]] = 0; A.save('grass')
-    print('grass coverage', (A.a > .5).mean())
 
 def lavender():
     """Painted lavender spikes, tall grass blades and small wildflowers in a 4-cell strip."""
@@ -169,4 +161,4 @@ def sky():
 
 if __name__ == '__main__':
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    for f in (sys.argv[1:] or ['pbr', 'fir', 'leaves', 'grass', 'lavender', 'patterns', 'sky']): globals()[f](); print(f, 'done', flush=True)
+    for f in (sys.argv[1:] or ['pbr', 'fir', 'leaves', 'lavender', 'patterns', 'sky']): globals()[f](); print(f, 'done', flush=True)

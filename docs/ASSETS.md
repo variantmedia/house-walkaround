@@ -1,0 +1,105 @@
+# Assets
+
+Every external file in this project comes from [Poly Haven](https://polyhaven.com) and is
+[CC0](https://polyhaven.com/license): free for any use, no attribution needed. Each one was
+downloaded and checked against the MD5 that Poly Haven publishes. `tools/pipeline/fetch_assets.py`
+holds the same list and downloads it again if you want to rebuild from the sources.
+
+Textures were taken at 1K. Models were decimated and their textures reduced to 512 or 1024 px.
+
+## Sky
+
+| Source | Used for |
+| --- | --- |
+| [evening_road_01_puresky](https://polyhaven.com/a/evening_road_01_puresky) | Clouds and gradient, regraded to blue and rose dusk. The moon and stars are added by the sky shader |
+
+## Surface textures
+
+| Source | Used in these materials |
+| --- | --- |
+| [bark_brown_02](https://polyhaven.com/a/bark_brown_02) | bark, bark_oak |
+| [beige_wall_001](https://polyhaven.com/a/beige_wall_001) | plaster |
+| [brown_leather](https://polyhaven.com/a/brown_leather) | leather |
+| [caban](https://polyhaven.com/a/caban) | canvas |
+| [curly_teddy_natural](https://polyhaven.com/a/curly_teddy_natural) | wool |
+| [dark_wooden_planks](https://polyhaven.com/a/dark_wooden_planks) | boards, deckboards, roofdeck |
+| [forest_ground_04](https://polyhaven.com/a/forest_ground_04) | soil, terrain |
+| [forest_leaves_02](https://polyhaven.com/a/forest_leaves_02) | terrain |
+| [long_white_tiles](https://polyhaven.com/a/long_white_tiles) | tiles |
+| [oak_veneer_01](https://polyhaven.com/a/oak_veneer_01) | oak |
+| [pine_bark](https://polyhaven.com/a/pine_bark) | bark_pine |
+| [rock_face_03](https://polyhaven.com/a/rock_face_03) | terrain |
+| [rocky_terrain_02](https://polyhaven.com/a/rocky_terrain_02) | terrain |
+| [rough_linen](https://polyhaven.com/a/rough_linen) | curtain, linen |
+| [rough_wood](https://polyhaven.com/a/rough_wood) | door_wood, timber |
+| [sandstone_cracks](https://polyhaven.com/a/sandstone_cracks) | mortar |
+| [stone_pathway](https://polyhaven.com/a/stone_pathway) | paving, terrain |
+| [walnut_veneer](https://polyhaven.com/a/walnut_veneer) | walnut |
+| [weathered_planks](https://polyhaven.com/a/weathered_planks) | cladding, shingle |
+| [wood_floor_worn](https://polyhaven.com/a/wood_floor_worn) | floorboards, floorboards_dark |
+| [worn_rock_natural_01](https://polyhaven.com/a/worn_rock_natural_01) | flagstone, reveal, stone |
+
+## Models
+
+Shipped as `models/ph/*.glb` with textures in `textures/ph/`.
+
+| Source | Shipped files |
+| --- | --- |
+| [ArmChair_01](https://polyhaven.com/a/ArmChair_01) | armchair_01 |
+| [Rockingchair_01](https://polyhaven.com/a/Rockingchair_01) | rockingchair_01 |
+| [bar_chair_round_01](https://polyhaven.com/a/bar_chair_round_01) | bar_chair_round_01 |
+| [brass_candleholders](https://polyhaven.com/a/brass_candleholders) | brass_candleholders |
+| [carrot_cake](https://polyhaven.com/a/carrot_cake) | carrot_cake |
+| [ceramic_vase_01](https://polyhaven.com/a/ceramic_vase_01) | ceramic_vase_01 |
+| [chess_set](https://polyhaven.com/a/chess_set) | chess_set |
+| [dartboard](https://polyhaven.com/a/dartboard) | dartboard |
+| [dining_chair_02](https://polyhaven.com/a/dining_chair_02) | dining_chair_02 |
+| [electric_stove](https://polyhaven.com/a/electric_stove) | electric_stove |
+| [fancy_picture_frame_01](https://polyhaven.com/a/fancy_picture_frame_01) | fancy_picture_frame_01 |
+| [fancy_picture_frame_02](https://polyhaven.com/a/fancy_picture_frame_02) | fancy_picture_frame_02 |
+| [fern_02](https://polyhaven.com/a/fern_02) | fern_02_a, fern_02_b, fern_02_c, fern_02_d |
+| [food_apple_01](https://polyhaven.com/a/food_apple_01) | food_apple_01 |
+| [lantern_chandelier_01](https://polyhaven.com/a/lantern_chandelier_01) | lantern_chandelier_01 |
+| [mantel_clock_01](https://polyhaven.com/a/mantel_clock_01) | mantel_clock_01 |
+| [namaqualand_boulder_03](https://polyhaven.com/a/namaqualand_boulder_03) | namaqualand_boulder_03 |
+| [namaqualand_boulder_04](https://polyhaven.com/a/namaqualand_boulder_04) | namaqualand_boulder_04 |
+| [namaqualand_boulder_05](https://polyhaven.com/a/namaqualand_boulder_05) | namaqualand_boulder_05 |
+| [namaqualand_boulder_06](https://polyhaven.com/a/namaqualand_boulder_06) | namaqualand_boulder_06 |
+| [periwinkle_plant](https://polyhaven.com/a/periwinkle_plant) | periwinkle_plant_a |
+| [planter_box_02](https://polyhaven.com/a/planter_box_02) | planter_box_02 |
+| [pot_enamel_01](https://polyhaven.com/a/pot_enamel_01) | pot_enamel_01 |
+| [potted_plant_01](https://polyhaven.com/a/potted_plant_01) | potted_plant_01 |
+| [potted_plant_02](https://polyhaven.com/a/potted_plant_02) | potted_plant_02 |
+| [potted_plant_04](https://polyhaven.com/a/potted_plant_04) | potted_plant_04 |
+| [rock_moss_set_01](https://polyhaven.com/a/rock_moss_set_01) | rock_moss_set_01_a, rock_moss_set_01_d, rock_moss_set_01_e, rock_moss_set_01_f |
+| [rock_moss_set_02](https://polyhaven.com/a/rock_moss_set_02) | rock_moss_set_02_a, rock_moss_set_02_b, rock_moss_set_02_c, rock_moss_set_02_d, rock_moss_set_02_e, rock_moss_set_02_f |
+| [round_wooden_table_01](https://polyhaven.com/a/round_wooden_table_01) | round_wooden_table_01 |
+| [side_table_01](https://polyhaven.com/a/side_table_01) | side_table_01 |
+| [side_table_tall_01](https://polyhaven.com/a/side_table_tall_01) | side_table_tall_01 |
+| [sofa_02](https://polyhaven.com/a/sofa_02) | sofa_02 |
+| [sofa_03](https://polyhaven.com/a/sofa_03) | sofa_03 |
+| [tea_set_01](https://polyhaven.com/a/tea_set_01) | tea_set_01 |
+| [throw_pillows_01](https://polyhaven.com/a/throw_pillows_01) | throw_pillows_01 |
+| [tree_stump_01](https://polyhaven.com/a/tree_stump_01) | tree_stump_01 |
+| [vintage_cabinet_01](https://polyhaven.com/a/vintage_cabinet_01) | vintage_cabinet_01 |
+| [vintage_electric_kettle](https://polyhaven.com/a/vintage_electric_kettle) | vintage_electric_kettle |
+| [vintage_grandfather_clock_01](https://polyhaven.com/a/vintage_grandfather_clock_01) | vintage_grandfather_clock_01 |
+| [wicker_basket_01](https://polyhaven.com/a/wicker_basket_01) | wicker_basket_01 |
+| [wine_bottles_01](https://polyhaven.com/a/wine_bottles_01) | wine_bottles_01 |
+| [wooden_bowl_01](https://polyhaven.com/a/wooden_bowl_01) | wooden_bowl_01 |
+| [wooden_cutting_board](https://polyhaven.com/a/wooden_cutting_board) | wooden_cutting_board |
+
+## Leaf photographs used to paint the foliage atlases
+
+Only the leaf textures of these models are used. The trees themselves are generated.
+
+| Source | Used for |
+| --- | --- |
+| [fir_sapling_medium](https://polyhaven.com/a/fir_sapling_medium) | Fir needles (`textures/foliage/fir_*`) |
+| [island_tree_02](https://polyhaven.com/a/island_tree_02) | Broad leaves on oaks, bushes, roses and climbers (`textures/foliage/leaves_*`) |
+
+## Made for this project
+
+- **Architecture, pool, slide, terrain, mountains, trees and the remaining furniture**: generated by the Python scripts in `tools/pipeline/`.
+- **Rugs, pool mosaic, moon, lavender and the other patterns**: painted by `tools/pipeline/textures.py`.
+- **All 33 sounds**: synthesised by `tools/pipeline/audio.py`. There are no recordings, so wind, crickets, birds and footsteps are imitations. If you'd like real ones, replace the files in `audio/` and keep the names.

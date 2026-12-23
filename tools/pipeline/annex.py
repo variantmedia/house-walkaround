@@ -68,6 +68,7 @@ def build(k):
         for a, b in xs:
             for x in (a, b): k.box('timber', (x - .05, y, PART_Z - .15), (x + .05, y + 2.1, PART_Z + .04), .01, T_DARK)
             k.box('timber', (a - .1, y + 2.1, PART_Z - .15), (b + .1, y + 2.24, PART_Z + .05), .012, T_DARK)
+    for y in (0, GAME): k.box('timber', (AX0 + .02, y, -7.06), (AX0 + .27, y + 2.76, -6.90), .012, T_DARK, col='wood')   # corner posts where plank meets stone
     # Library ground: warm boards over the stone inside, floor of flagstones comes from the deck
     k.node = 'Stairs'; stairs(k, 0); stairs(k, GAME)
     k.box('boards', (AST['x0'], .0, AHOLE[1] - .02), (AHOLE[2], .02, AHOLE[1] - .01), 0)

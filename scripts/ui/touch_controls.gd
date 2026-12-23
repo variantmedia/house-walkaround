@@ -7,6 +7,9 @@ const STICK_RADIUS: float = 90.0
 
 var _stick_finger: int = -1
 var _look_finger: int = -1
+## Finger index to the button it holds. Godot's own buttons only follow the first
+## finger, which is on the stick, so every finger is tracked here instead.
+var _held: Dictionary = {}
 var _stick_origin: Vector2 = Vector2.ZERO
 @onready var _ring: Control = $Safe/Ring
 @onready var _knob: Control = $Safe/Ring/Knob
@@ -18,16 +21,37 @@ func _ready() -> void:
 	if not visible:
 		return
 	_ring.hide()
-	_hold($Safe/Buttons/Jump, func(on: bool) -> void: InputRouter.touch_jump = on)
-	_hold($Safe/Buttons/Dive, func(on: bool) -> void: InputRouter.touch_descend = on)
-	($Safe/Buttons/Use as Button).pressed.connect(InputRouter.press_interact)
-	($Safe/Menu as Button).pressed.connect(func() -> void: (get_node(^"../PauseMenu")).call(&"open"))
+	for b: Control in _buttons():
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	get_viewport().size_changed.connect(_fit_safe_area)
 	_fit_safe_area()
 
-func _hold(button: Button, change: Callable) -> void:
-	button.button_down.connect(change.bind(true))
-	button.button_up.connect(change.bind(false))
+func _notification(what: int) -> void:
+	# Fingers lifted while the menu is open are never reported here.
+	if what == NOTIFICATION_PAUSED and is_node_ready():
+		release_all()
+
+func release_all() -> void:
+	for finger: int in _held.keys() + [_stick_finger, _look_finger]:
+		if finger >= 0:
+			_release(finger)
+
+func _buttons() -> Array[Node]:
+	return $Safe/Buttons.get_children() + [$Safe/Menu]
+
+func _set_button(button: Control, on: bool) -> void:
+	button.modulate = Color(1.6, 1.5, 1.3) if on else Color.WHITE
+	match String(button.name):
+		"Jump":
+			InputRouter.touch_jump = on
+		"Dive":
+			InputRouter.touch_descend = on
+		"Use":
+			if on:
+				InputRouter.press_interact()
+		"Menu":
+			if on:
+				get_node(^"../PauseMenu").call(&"open")
 
 func _fit_safe_area() -> void:
 	var window: Vector2 = Vector2(DisplayServer.window_get_size())
@@ -64,23 +88,31 @@ func _input(event: InputEvent) -> void:
 
 func _press(touch: InputEventScreenTouch) -> void:
 	var size: Vector2 = get_viewport().get_visible_rect().size
-	if touch.position.x < size.x * 0.42 and _stick_finger < 0:
+	var button: Control = _button_at(touch.position)
+	if button != null:
+		_held[touch.index] = button
+		_set_button(button, true)
+	elif touch.position.x < size.x * 0.42 and _stick_finger < 0:
 		_stick_finger = touch.index
 		_stick_origin = touch.position
 		_ring.global_position = touch.position - _ring.size * 0.5
 		_knob.position = (_ring.size - _knob.size) * 0.5
 		_ring.show()
-	elif _look_finger < 0 and not _over_button(touch.position):
+	elif _look_finger < 0:
 		_look_finger = touch.index
 
-func _over_button(at: Vector2) -> bool:
-	for b: Node in $Safe/Buttons.get_children():
-		if (b as Control).get_global_rect().has_point(at):
-			return true
-	return ($Safe/Menu as Control).get_global_rect().has_point(at)
+func _button_at(at: Vector2) -> Control:
+	for b: Control in _buttons():
+		if b.get_global_rect().has_point(at):
+			return b
+	return null
 
 func _release(finger: int) -> void:
-	if finger == _stick_finger:
+	if _held.has(finger):
+		var button: Control = _held[finger]
+		_held.erase(finger)
+		_set_button(button, false)
+	elif finger == _stick_finger:
 		_stick_finger = -1
 		_ring.hide()
 		InputRouter.touch_move = Vector2.ZERO

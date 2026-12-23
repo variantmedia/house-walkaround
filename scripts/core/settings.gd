@@ -5,7 +5,8 @@ signal changed
 
 enum Preset { PERFORMANCE, BALANCED, HIGH, MOBILE }
 
-const PATH: String = "user://settings.cfg"
+## Where preferences live. Tests point this at a scratch file.
+var path: String = "user://settings.cfg"
 const PRESET_NAMES: PackedStringArray = ["Performance", "Balanced", "High Quality", "Mobile"]
 const REMAPPABLE: Dictionary = {
 	&"move_forward": "Forward", &"move_back": "Back", &"move_left": "Left", &"move_right": "Right",
@@ -78,7 +79,9 @@ func apply_window() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	var viewport: Viewport = get_viewport()
-	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if OS.has_feature("mobile") else Viewport.SCALING_3D_MODE_FSR
+	# FSR needs the Forward+ renderer; the Mobile renderer scales bilinearly.
+	var forward: bool = RenderingServer.get_current_rendering_method() == "forward_plus"
+	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if forward else Viewport.SCALING_3D_MODE_BILINEAR
 	viewport.scaling_3d_scale = graphics["render_scale"]
 	viewport.msaa_3d = int(graphics["msaa"]) as Viewport.MSAA
 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if graphics["fxaa"] else Viewport.SCREEN_SPACE_AA_DISABLED
@@ -151,13 +154,13 @@ func save_file() -> void:
 	f.set_value("audio", "volumes", volumes)
 	for action: StringName in REMAPPABLE:
 		f.set_value("bindings", action, _desktop_event(action))
-	var err: Error = f.save(PATH)
+	var err: Error = f.save(path)
 	if err != OK:
 		push_warning("Could not save settings: " + error_string(err))
 
 func load_file() -> void:
 	var f: ConfigFile = ConfigFile.new()
-	if f.load(PATH) != OK:
+	if f.load(path) != OK:
 		return
 	preset = clampi(f.get_value("graphics", "preset", preset), 0, PRESETS.size() - 1) as Preset
 	graphics = PRESETS[preset].duplicate()

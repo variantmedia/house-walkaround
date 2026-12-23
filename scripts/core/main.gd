@@ -7,6 +7,8 @@ func _ready() -> void:
 		add_child(Benchmark.new())
 	elif args.has("--shots"):
 		add_child((load("res://tests/screenshot_tour.gd") as GDScript).new())
+	elif args.has("--ui-shots"):
+		add_child((load("res://tests/ui_shots.gd") as GDScript).new())
 	elif args.has("--audit"):
 		add_child((load("res://tests/render_audit.gd") as GDScript).new())
 	Settings.changed.connect(_apply_fov)
