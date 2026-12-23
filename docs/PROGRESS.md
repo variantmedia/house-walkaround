@@ -15,10 +15,11 @@ Everything here was built and checked in a cloud container with no graphics card
 3. Stand by the hot tub and watch the steam, the jets and the overflow into the pool for a minute.
 4. Stand at the fireplace in the living room for a minute with the sound on, then press E to stir it. Open and close the front door and watch the fire catch the draught.
 5. Look around the redesigned rooms: sit on the daybed by the fire, walk through the panelled passage to the library, and climb to the sleeping loft.
-6. Ride the slide from the game room. Is the camera comfortable? Does the splash feel right?
-7. Swim: watch your wake reach the walls and bounce back, then dive and look up.
-8. Sit in the hot tub (E), then get out.
-9. Try **Escape → Graphics → Water detail** and **Fire detail** on each setting.
+6. Go outside: sit by the fire pit over the valley, then follow the stepping stones from the front path through the kitchen garden and all the way round the house. Is anything too dark to find your way?
+7. Ride the slide from the game room. Is the camera comfortable? Does the splash feel right?
+8. Swim: watch your wake reach the walls and bounce back, then dive and look up.
+9. Sit in the hot tub (E), then get out.
+10. Try **Escape → Graphics → Water detail** and **Fire detail** on each setting.
 
 ## Features
 
@@ -28,6 +29,7 @@ Everything here was built and checked in a cloud container with no graphics card
 | Mimi's House sign | | yes | |
 | Cottage rooms, doors, attic stairs and reading nook | yes | yes | |
 | Interior design: layout, built-ins, furniture | walking routes, seats, lamps | yes | does it feel cozy? |
+| Exterior design: paving, fire terrace, gardens, night lighting | walking routes, seats, fire pit collision | yes | does it feel inviting? |
 | Library patio, game room, dining terrace | yes | yes | |
 | Walking, running, jumping, stairs, seats, lamps | yes | | feel |
 | Swimming, diving, climbing out | yes | | feel |
@@ -85,6 +87,20 @@ The aim is an open, inviting plan: clear sightlines from the front door to the f
 - **Library and game room**: a proper armchair group, rugs, prints, console tables and lamps.
 
 Positions are in `cottage()` and `annex()` in `tools/pipeline/assemble.py`. The new furniture is at the end of `tools/pipeline/props.py`.
+
+## Exterior design
+
+The aim is the same as indoors: a clear way in, a few places worth walking to, and warm low light. The front of the house still follows the reference picture.
+
+- **Paving**: random-coursed cut stone for the terraces, with a border of setts. The rustic path keeps its crazy paving but now has a stone edge.
+- **Arrival**: a rose arbor with a lantern over the path, behind the reference camera. Two boulders that sat on the path were moved off it.
+- **Fire terrace** (east): a round terrace over the valley with a stone fire pit, a curved seat wall and three Adirondack chairs. The flames are ray-marched in a small box (`shaders/fire/campfire.gdshader`), much cheaper than the living room fire; `scripts/world/campfire.gd` makes them lean and surge and moves the light with them.
+- **Kitchen garden** (west): a picket fence, a rose arch, gravel, four raised beds and a potting bench. A garden swing and a birdbath stand on the lawn nearby.
+- **Garden loop**: lit stepping stones from the front path, through the kitchen garden, behind the house and round the slide to the fire terrace. The firs that touched the back wall were moved back.
+- **Planting**: borders along the walls, the pool and the fire terrace, with low plants in front, flowers behind and ferns on the shady side.
+- **Lighting**: wall washers, two uplit oaks and lanterns. All of them fade out with distance to save work.
+
+Positions are in the grounds section of `tools/pipeline/layout.py`; the stonework is built by `tools/pipeline/grounds.py`, the planting by `place.py`, and the furniture and lights by `grounds()` in `assemble.py`.
 
 ## Key features taken from the reference
 

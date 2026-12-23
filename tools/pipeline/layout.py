@@ -73,8 +73,22 @@ SIGN = (1.72, 2.95, -10)      # name board beside the front steps: x, z, yaw
 VIEW = ((2.7, 2.35, 16.0), 45.6)   # reference camera, vertical FOV
 path_line = LineString(PATH)
 
+# The grounds: fire terrace over the valley, kitchen garden, and a stepping-stone loop round the house
+FIREPIT, FIRE_R = (22.3, 2.5), 3.15
+COURT = (-10.6, -4.5, -5.7, 1.5)      # kitchen garden: x0, z0, x1, z1
+GATE_X = -8.15                        # its middle aisle
+GARDEN_BEDS = [(x, z) for x in (-9.38, -6.92) for z in (-2.9, .05)]; GARDEN_BED = (.76, 1.0, .42)   # centres; half width, half length, height
+SWING = (-5.6, 8.3, 62)               # garden swing: x, z, yaw
+LOOP = catmull([(-.75, 4.6), (-3.2, 5.2), (-6.0, 4.6), (-7.9, 3.2), (GATE_X, 1.6), (GATE_X, -4.6), (-7.3, -7.0), (-4.6, -8.9), (0, -9.3), (3.2, -10.6), (6.2, -11.5), (10.8, -11.5), (13.7, -10.6), (14.9, -8.6), (14.6, -7.0), (13.5, -6.4)], 14)
+SPUR = catmull([(.35, 7.4), (-1.9, 7.9), (-4.3, 7.7)], 10)
+SLIDE_WALK = catmull([(14.9, -8.0), (16.6, -6.2), (17.9, -3.9), (18.1, -1.6), (17.7, .6)], 10)   # branch round the slide to the fire terrace
+URNS = [(-2.05, 1.62, 1.), (2.02, 1.55, .92), (11.5, -7.65, 1.05), (11.42, -9.6, .8), (19.35, -.45, 1.0), (18.95, 4.75, .85), (7.0, 9.35, .9)]
+ARBOR_Z = 19.6                        # rose arbor over the path, behind the reference camera
+loop_line, spur_line = LineString(LOOP), unary_union([LineString(SPUR), LineString(SLIDE_WALK)])
+WALKS = unary_union([loop_line.buffer(.42), spur_line.buffer(.42)])
+
 house = unary_union([sbox(-CX, -CZ, CX, 0), sbox(AX0, AZ0, AX1, AZ1)])
-deck_outer = unary_union([POOL.buffer(1.5), Point(TUB).buffer(TUB_R + .9), sbox(4.0, -10.0, 13.2, 1.0), sbox(1.9, 3.7, 5, 7.6).buffer(.4)]).buffer(.6).buffer(-.6)
+deck_outer = unary_union([POOL.buffer(1.5), Point(TUB).buffer(TUB_R + .9), sbox(4.0, -10.0, 13.2, 1.0), sbox(1.9, 3.7, 5, 7.6).buffer(.4), Point(FIREPIT).buffer(FIRE_R), sbox(17.5, 1.5, 20.5, 3.9)]).buffer(.6).buffer(-.6)
 DECK = deck_outer.difference(sbox(-9, -20, CX, 0))
 DECK_HOLES = unary_union([POOL.buffer(.0), Point(TUB).buffer(TUB_R - .1)])
 
@@ -86,10 +100,10 @@ def _noise(x, z):
     return n
 def flat_mask(x, z):
     """1 where the ground must stay level: buildings, deck and beds next to them."""
-    d1 = np.maximum(np.maximum(-5.2 - x, x - 12.5), np.maximum(-10.8 - z, z - 1.5))
+    d1 = np.maximum(np.maximum(-11.2 - x, x - 14.5), np.maximum(-12.4 - z, z - 1.8))
     dx, dz = np.maximum(np.maximum(3.5 - x, x - 18.6), 0), np.maximum(np.maximum(-1.2 - z, z - 8.6), 0)
     d2 = np.hypot(dx, dz)
-    dp = np.minimum(np.maximum(d1, 0), d2)
+    dp = np.minimum(np.minimum(np.maximum(d1, 0), d2), np.maximum(np.hypot(x - FIREPIT[0], z - FIREPIT[1]) - FIRE_R - .5, 0))
     return 1 - smooth(0, 6, dp)
 def height(x, z):
     """Terrain height without the pool pit."""

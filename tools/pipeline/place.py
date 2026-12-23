@@ -4,7 +4,7 @@ from terrain import *
 from terrain import _n
 from cottage import T_DARK
 rng = np.random.default_rng(77); PL = {}; SOLID = []
-AVOID = unary_union([sbox(-CX - .3, -CZ - .3, CX + .3, .1), DECK, path_line.buffer(PATH_W + .1), sbox(-1.9, 0, 1.9, 2.1)])
+AVOID = unary_union([sbox(-CX - .3, -CZ - .3, CX + .3, .1), DECK, path_line.buffer(PATH_W + .1), sbox(-1.9, 0, 1.9, 2.1), WALKS, sbox(*COURT).buffer(.12), Point(SWING[:2]).buffer(1.5)] + [Point(x, z).buffer(.33 * q) for x, z, q in URNS])
 def put(sp, x, y, z, s=1., yaw=None, pitch=0., roll=0., nrm=None, c=None):
     """nrm orients local +Z (sprigs) or +Y (roses use up=nrm) along a direction."""
     yaw = rng.uniform(0, 2 * np.pi) if yaw is None else yaw
@@ -28,15 +28,15 @@ def scatter(n, region, mind, ok=lambda x, z: True, tries=30):
 def roses_on(x, y, z, R, H, n, size=1.):
     for _ in range(n): u = norm(rng.normal(size=3)); u[1] = abs(u[1]) * .8 + .15; u = norm(u); put(['rose_a', 'rose_b', 'rose_b', 'rose_c'][rng.integers(4)], x + u[0] * R, y + .08 + u[1] * H, z + u[2] * R, size * rng.uniform(.7, 1.25), nrm=u + Y * .25)
 def forest():
-    ring = Point(3, 9).buffer(56); keep = unary_union([path_line.buffer(3.2), sbox(-7, -10.5, 13, 3), Point(4, 6).buffer(13.5)]); view = Polygon([(2.7, 17), (2.7, 15), (60, -60), (60, 10), (22, 9)])   # open view to the valley
+    ring = Point(3, 9).buffer(56); keep = unary_union([path_line.buffer(3.2), sbox(-13, -14.6, 16.5, 3), Point(4, 6).buffer(13.5), Point(FIREPIT).buffer(7.5)]); view = Polygon([(2.7, 17), (2.7, 15), (60, -60), (60, 10), (22, 9)])   # open view to the valley
     P = scatter(300, ring.difference(keep), 2.6, lambda x, z: forest_mask(np.array(x), np.array(z)) > .6 and (not view.contains(Point(x, z)) or (G(x, z) < -7.5 and rng.random() < .8)))
     for x, z in P:
         u = rng.random(); near_house = np.hypot(x - 4, z + 4) < 20; sp = 'fir_a' if u < .42 else 'fir_b' if u < .78 else 'fir_c'
         if z > 16 and u > .86: sp = 'birchlike'
         s = rng.uniform(.8, 1.2); put(sp, x, G(x, z) - .15, z, s); SOLID.append([x, G(x, z), z, .22 * s, 3])
     # Feature trees matched to the reference
-    for sp, x, z, yaw, s in (('oak_old', -.45, 11.3, .15, 1.), ('oak_b', -8.2, 5.6, 1.2, .95), ('oak_b', -9.5, 9.5, 3.4, 1.05), ('oak_b', -11.5, -2.5, 5.0, 1.1), ('oak_old', 13.0, 24.5, 2.6, .9), ('oak_b', -6.8, 21.0, .6, 1.0)): put(sp, x, G(x, z) - .05, z, s, yaw); SOLID.append([x, G(x, z), z, .34 * s, 3])
-    for x, z in ((-3.2, -11.5), (.5, -13), (3.4, -12.2), (6.2, -13.6), (9.4, -12.9), (-6.8, -9.6), (12.8, -12.6), (-8.2, -6)): s = rng.uniform(.85, 1.15); put(['fir_a', 'fir_b'][rng.integers(2)], x, G(x, z) - .1, z, s); SOLID.append([x, G(x, z), z, .22, 3])
+    for sp, x, z, yaw, s in (('oak_old', -.45, 11.3, .15, 1.), ('oak_b', -8.2, 5.6, 1.2, .95), ('oak_b', -9.5, 9.5, 3.4, 1.05), ('oak_b', -13.2, -1.5, 5.0, 1.1), ('oak_old', 13.0, 24.5, 2.6, .9), ('oak_b', -6.8, 21.0, .6, 1.0)): put(sp, x, G(x, z) - .05, z, s, yaw); SOLID.append([x, G(x, z), z, .34 * s, 3])
+    for x, z in ((-3.2, -13.9), (.5, -15.4), (3.4, -15.2), (6.2, -16.2), (9.4, -15.8), (-9.8, -11.8), (13.6, -15.6), (-13.6, -7)): s = rng.uniform(.85, 1.15); put(['fir_a', 'fir_b'][rng.integers(2)], x, G(x, z) - .1, z, s); SOLID.append([x, G(x, z), z, .22, 3])
     # Beyond the playable area
     n = 0
     while n < 5200:
@@ -55,13 +55,15 @@ def pathside():
     for x, z in scatter(330, strip, .42): d = float(path_distance(np.array(x), np.array(z))); sp = ['fern_02_a', 'fern_02_b', 'fern_02_c', 'tall_grass', 'tall_grass', 'wildflower', 'periwinkle_plant_a', 'bush_low'][rng.integers(8)]; put(sp, x, G(x, z) - .03, z, rng.uniform(.65, 1.15) * (1 if d > 1.7 else .8))
 def garden():
     rose_beds = []
-    for x, z in scatter(210, BEDS.buffer(-.12), .30):
+    front = BEDS.intersection(sbox(-4.8, 0, 8, 15))
+    for x, z in scatter(330, front.buffer(-.1), .26):
         y = G(x, z); d = float(path_distance(np.array(x), np.array(z))); u = rng.random(); edge = d < 1.35; left = x < np.interp(z, PATH[:, 1], PATH[:, 0])
         if Point(11, 7.3).distance(Point(x, z)) < 2.2 or Point(16.6, 6.3).distance(Point(x, z)) < 2: sp = ['tall_grass', 'bush_low', 'wildflower', 'fern_02_c', 'lavender_a'][rng.integers(5)]; put(sp, x, y, z, rng.uniform(.8, 1.2)); continue
         if left and z > 9.2 and u < .75: rose_beds.append((x, y, z)); continue
         if edge: sp = ['bush_low', 'lavender_a', 'wildflower', 'periwinkle_plant_a', 'fern_02_d', 'tall_grass'][rng.integers(6)]; s = rng.uniform(.55, .85)
         else: sp = ['lavender_a', 'lavender_b', 'lavender_a', 'bush_a', 'tall_grass', 'fern_02_a', 'bush_low'][rng.integers(7)]; s = rng.uniform(.8, 1.2)
         put(sp, x, y - .02, z, s)
+    borders(BEDS.difference(sbox(-4.8, 0, 8, 15)).difference(AVOID))
     for x, y, z in rose_beds: s = rng.uniform(.75, 1.2); put('bush_a', x, y - .02, z, s); roses_on(x, y, z, .42 * s, .52 * s, rng.integers(5, 10), 1.15)
     for x, z, s in ((.55, 13.1, 1.15), (1.0, 14.0, 1.0), (.2, 14.3, 1.2)): put('bush_b', x, G(x, z) - .1, z, s); roses_on(x, G(x, z) + .1, z, .55 * s, .72 * s, 16, 1.35)
     for i in range(9): x = SIGN[0] + (i - 4) * .17; z = SIGN[1] - .42 - .06 * (i % 2); put(['lavender_a', 'wildflower', 'lavender_b'][i % 3], x, G(x, z) - .02, z, .62)
@@ -69,13 +71,45 @@ def garden():
     for x, z in scatter(46, sbox(-6.2, .5, -2.0, 3.6).difference(AVOID), .34): put(['lavender_a', 'lavender_b'][rng.integers(2)], x, G(x, z) - .02, z, rng.uniform(.9, 1.3))
     for x, z, s in ((-3.9, .55, 1), (-3.2, .5, .9), (-2.3, .55, .85), (2.2, .5, .9), (2.9, .55, 1), (3.4, .8, .9)): put('bush_a', x, G(x, z), z, s)
     # Boulders: foreground, by the lawn edge and by the pool
-    for sp, x, z, s, yaw, sink in (('namaqualand_boulder_06', -1.05, 13.2, 1.0, .4, .2), ('namaqualand_boulder_05', 1.35, 12.7, .75, 1.3, .15), ('namaqualand_boulder_06', -1.7, 5.4, .75, 2.2, .16), ('namaqualand_boulder_05', 2.6, 8.9, .6, .2, .1), ('rock_moss_set_02_b', 3.35, 9.6, .5, .7, .1), ('rock_moss_set_02_a', .95, 4.7, .33, 2.4, .08),
-        ('namaqualand_boulder_03', 11.9, 7.9, .62, .5, .25), ('namaqualand_boulder_04', 10.2, 8.0, .55, 2.1, .2), ('namaqualand_boulder_03', 17.6, 6.6, .5, 1.6, .2), ('rock_moss_set_01_d', 13.6, 7.2, .4, .3, .1), ('rock_moss_set_02_e', 19.2, -1.5, .9, 1., .3), ('namaqualand_boulder_04', 18.9, 1.6, .5, 4., .2), ('rock_moss_set_01_a', -6.4, 8.4, .45, 1., .2), ('rock_moss_set_02_d', 6.3, 12.8, .4, 2., .12)): put(sp, x, G(x, z) - sink * s, z, s, yaw)
+    for sp, x, z, s, yaw, sink in (('namaqualand_boulder_06', -1.05, 13.2, 1.0, .4, .2), ('namaqualand_boulder_05', 1.35, 12.7, .75, 1.3, .15), ('namaqualand_boulder_06', -1.7, 5.4, .75, 2.2, .16), ('namaqualand_boulder_05', 4.1, 9.0, .6, .2, .1), ('rock_moss_set_02_b', 3.35, 9.6, .5, .7, .1), ('rock_moss_set_02_a', 1.75, 4.1, .33, 2.4, .08),
+        ('namaqualand_boulder_03', 12.6, 8.5, .45, .5, .3), ('namaqualand_boulder_04', 10.0, 9.3, .42, 2.1, .25), ('namaqualand_boulder_03', 18.2, 7.4, .42, 1.6, .3), ('rock_moss_set_01_d', 13.6, 7.2, .4, .3, .1), ('rock_moss_set_02_e', 20.6, -2.6, .8, 1., .3), ('namaqualand_boulder_04', 15.6, -4.6, .55, 4., .22), ('rock_moss_set_01_a', -6.4, 8.4, .45, 1., .2), ('rock_moss_set_02_d', 6.3, 12.8, .4, 2., .12)): put(sp, x, G(x, z) - sink * s, z, s, yaw)
     for x, z in scatter(34, BEDS, .8, lambda x, z: float(path_distance(np.array(x), np.array(z))) < 1.3): put(['rock_moss_set_02_a', 'rock_moss_set_02_c', 'rock_moss_set_01_f', 'rock_moss_set_02_f'][rng.integers(4)], x, G(x, z) - .03, z, rng.uniform(.09, .2))
+def borders(area):
+    """Layered planting, as a gardener would: clipped box in front, flowers behind, tall things at the back."""
+    ring = area.boundary; walls = unary_union([house, Point(FIREPIT).buffer(.1)])
+    for x, z in scatter(620, area.buffer(-.10), .31):
+        p = Point(x, z); y = G(x, z) - .02; d = p.distance(walls); near = ring.distance(p); shade = z < -6.6; drift = _n(x * 1.1, z * 1.1)
+        if d < 1.3 and d > .55 or (d >= 1.3 and near < .32): sp, s = (('bush_box', (.75, 1.0)) if drift > -.15 else ('periwinkle_plant_a', (.8, 1.2))) if not shade else (('fern_02_d', (.9, 1.3)) if drift > 0 else ('periwinkle_plant_a', (.8, 1.2)))
+        elif shade: sp, s = [('fern_02_a', (1.0, 1.6)), ('fern_02_b', (1.0, 1.5)), ('bush_a', (.8, 1.1))][int(rng.integers(3))]
+        elif drift > .25: sp, s = 'lavender_a', (.85, 1.2)
+        elif drift > -.1: sp, s = 'bush_a', (.75, 1.05)
+        elif drift > -.45: sp, s = 'wildflower', (.9, 1.3)
+        else: sp, s = 'tall_grass', (.8, 1.15)
+        s = rng.uniform(*s); put(sp, x, y, z, s)
+        if sp == 'bush_a' and not shade: roses_on(x, y, z, .42 * s, .52 * s, int(rng.integers(4, 9)), 1.1)
+def structures():
+    """Things growing in and on what was built: raised beds, urns, arbors."""
+    h = GARDEN_BED[2] - .03; (ax, az), (bx, bz), (cx, cz), (dx, dz) = GARDEN_BEDS
+    for x, z in ((ax, -3.35), (ax, -2.45)):            # beans up their canes
+        for i in range(26): t = rng.random(); a = rng.uniform(0, 6.28); q = .30 * (1 - t); put('sprig_a', x + q * math.cos(a), h + .1 + 1.4 * t, z + q * math.sin(a), rng.uniform(.4, .65), roll=rng.uniform(-3, 3), nrm=(math.cos(a), .2, math.sin(a)))
+    for i in range(5):                                  # cabbages in rows
+        for j in range(3): put('cabbage', bx + (j - 1) * .46, h + .02, bz + (i - 2) * .38, rng.uniform(.8, 1.15))
+    for i in range(6):                                  # herbs
+        for j in range(4): put(['tall_grass', 'bush_low', 'lavender_b', 'bush_low', 'wildflower'][(i + j * 2) % 5], cx + (j - 1.5) * .36, h, cz + (i - 2.5) * .32, rng.uniform(.38, .55))
+    for z in (-.55, .05, .65):                          # tomatoes
+        for x in (-.32, .32): [put('bush_low', dx + x + rng.normal(0, .03), h + .12 + .26 * q, z + rng.normal(0, .03), .52 - .05 * q) for q in range(3)]
+    for i, (x, z, s) in enumerate(URNS):
+        y = max(G(x, z), 0) + .012 + .54 * s; put('bush_a' if i % 3 else 'bush_box', x, y, z, .74 * s if i % 3 else 1.05 * s)
+        if i % 3: roses_on(x, y, z, .32 * s, .40 * s, 12, 1.1)
+        for j in range(7): a = j * .9; put('sprig_b', x + .24 * s * math.cos(a), y + .02, z + .24 * s * math.sin(a), .62 * s, roll=math.pi, nrm=(math.cos(a), -.3, math.sin(a)))
 def lawn():
-    area = Point(3, 7).buffer(17.5).difference(unary_union([sbox(-CX - .1, -CZ - .2, CX + .1, .1), DECK.buffer(-.1), path_line.buffer(PATH_W - .02), sbox(-1.75, 0, 1.75, 2), BEDS.buffer(-.15)])); x0, z0, x1, z1 = area.bounds; s = .165; X_, Z_ = np.meshgrid(np.arange(x0, x1, s), np.arange(z0, z1, s)); X_ = (X_ + rng.uniform(-s * .55, s * .55, X_.shape)).ravel(); Z_ = (Z_ + rng.uniform(-s * .55, s * .55, Z_.shape)).ravel()
+    area = unary_union([Point(3, 7).buffer(17.5), Point(FIREPIT).buffer(5.5), sbox(-14, -8.5, -5, 8)]).difference(unary_union([sbox(*COURT), loop_line.buffer(.20), spur_line.buffer(.20), *[Point(x, z).buffer(.2) for x, z, _ in URNS], sbox(-CX - .1, -CZ - .2, CX + .1, .1), DECK.buffer(-.1), path_line.buffer(PATH_W - .02), sbox(-1.75, 0, 1.75, 2), BEDS.buffer(-.15)])); x0, z0, x1, z1 = area.bounds; s = .165; X_, Z_ = np.meshgrid(np.arange(x0, x1, s), np.arange(z0, z1, s)); X_ = (X_ + rng.uniform(-s * .55, s * .55, X_.shape)).ravel(); Z_ = (Z_ + rng.uniform(-s * .55, s * .55, Z_.shape)).ravel()
     ok = contains_xy(area, X_, Z_) & (forest_mask(X_, Z_) < rng.random(len(X_)) * .8 + .1); X_, Z_ = X_[ok], Z_[ok]; H = height(X_, Z_); print('lawn tufts', len(X_))
     for x, y, z in zip(X_, H, Z_): put('lawn_a' if rng.random() < .6 else 'lawn_b', x, y, z, rng.uniform(.75, 1.25))
+def arbors():
+    from assemble import side_of_path
+    a, b = np.array(side_of_path(ARBOR_Z, 0)), np.array(side_of_path(ARBOR_Z + 1.5, 0)); d = b - a
+    return [(tuple(a), math.atan2(d[0], d[1]), 1.), ((GATE_X, COURT[3]), 0., .86)]
 def climbers(k):
     k.node = 'Stems'
     def climb(pts, width, n, roses, base=(0, 0, 0), nrm=Z):
@@ -88,6 +122,10 @@ def climbers(k):
     climb([(1.55, 0, 0), (1.45, 1.2, 0), (1.6, 2.5, 0), (1.75, 3.5, .1), (2.3, 3.95, .16)], .36, 105, 44); climb([(1.6, 3.3, 0), (1.35, 3.95, .2), (.8, 4.15, .2)], .16, 26, 9)
     climb([(3.75, 0, 0), (3.85, 1.0, 0), (3.75, 2.1, 0), (3.95, 3.0, 0)], .36, 85, 34); climb([(-1.35, 0, 0), (-1.45, .9, 0), (-1.4, 1.9, 0)], .18, 26, 10)
     climb([(-1.7, 4.2, .16), (-2.1, 4.35, .14)], .14, 16, 5); climb([(1.6, 4.25, .16), (2.05, 4.3, .14)], .14, 16, 5)
+    # Rose arbors: over the path, and at the kitchen garden gate
+    for (ox, oz), yaw, s in arbors():
+        c, d = math.cos(yaw), math.sin(yaw); w = lambda x, y, z: (ox + s * (x * c + z * d), G(ox, oz) + s * y, oz + s * (-x * d + z * c))
+        for q in (-1, 1): n = (q * c, 0, -q * d); climb([w(q * 1.3, 0, .1), w(q * 1.3, 1.2, -.12), w(q * 1.32, 2.2, .1)], .42, 60, 22, nrm=n); climb([w(q * 1.32, 2.2, .1), w(q * 1.0, 2.66, 0), w(q * .45, 2.84, .05), w(0, 2.88, 0)], .55, 95, 26, nrm=(0, 1, .01))
     for cx in (-WIN_X, WIN_X):   # window boxes
         for i in range(52): put('sprig_a' if i % 3 else 'sprig_b', cx + rng.uniform(-.9, .9), 1.27 + rng.uniform(-.02, .06), rng.uniform(.14, .38), rng.uniform(.6, .95), roll=rng.uniform(-1.1, 1.1), nrm=(rng.normal(0, .3), rng.uniform(-.2, .7), 1))
         for i in range(46): u = rng.uniform(-.95, .95); put(['rose_a', 'rose_b', 'rose_b', 'rose_c'][rng.integers(4)], cx + u, 1.36 + rng.uniform(-.12, .2), .30 + rng.uniform(-.1, .2), rng.uniform(.85, 1.35), nrm=(rng.normal(0, .3), .6, 1))
@@ -96,6 +134,6 @@ def climbers(k):
         for i in range(int(n * 1.7)): v = rng.random(); put('sprig_a', cx + rng.uniform(-w, w), TERR + 1.08 - v * 1.0 + rng.uniform(-.05, .15), cz + rng.uniform(-.05, .15), rng.uniform(.7, 1.1), roll=rng.uniform(-2.8, 2.8), nrm=(rng.normal(0, .4), rng.uniform(-.3, .6), 1))
         for i in range(n): v = rng.random() ** 1.3; put(['rose_a', 'rose_b'][i % 2], cx + rng.uniform(-w, w), TERR + 1.18 - v * .95, cz + rng.uniform(.10, .26), rng.uniform(.9, 1.35), nrm=(rng.normal(0, .4), .5, 1))
 if __name__ == '__main__':
-    k = Kit(3); climbers(k); k.write('../../models/climbers.glb'); forest(); undergrowth(); pathside(); garden(); lawn()
+    k = Kit(3); climbers(k); k.write('../../models/climbers.glb'); forest(); undergrowth(); pathside(); garden(); structures(); lawn()
     for v in PL.values(): rng.shuffle(v)
     json.dump(dict(plants={s: np.round(v, 4).tolist() for s, v in PL.items()}, trunks=np.round(SOLID, 3).tolist()), open('build_plants.json', 'w')); print({s: len(v) for s, v in PL.items()})

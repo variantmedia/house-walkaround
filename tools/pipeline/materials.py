@@ -43,6 +43,10 @@ glow('flame', (1., .52, .16), 9.); glow('bulb', (1., .56, .22), 8.); glow('strin
 tres('rug', 'StandardMaterial3D', {'albedo_texture': 'patterns/rug_diff.jpg'}, dict(roughness=.96, albedo_color=col((.95, .9, .85)))); tres('stripe', 'StandardMaterial3D', {'albedo_texture': 'patterns/stripe_diff.jpg'}, dict(roughness=.9, uv1_scale='Vector3(3, 3, 1)')); tres('tv_screen', 'StandardMaterial3D', {'albedo_texture': 'patterns/tv_diff.jpg', 'emission_texture': 'patterns/tv_diff.jpg'}, dict(roughness=.12, emission_enabled='true', emission_energy_multiplier=1.5, albedo_color=col((.1, .1, .1))))
 for n in ('rug_wool', 'rug_runner', 'jute', 'prints'): tres(n, 'StandardMaterial3D', {'albedo_texture': f'patterns/{n}_diff.jpg'}, dict(roughness=.96 if n != 'prints' else .55, metallic_specular=.2))
 tres('quilt', 'StandardMaterial3D', {'albedo_texture': 'patterns/quilt_diff.jpg', 'normal_texture': 'patterns/quilt_nor.jpg'}, dict(roughness=.95, normal_enabled='true', normal_scale=.8, cull_mode=2)); plain('mirror', (.80, .80, .78), .03, 1., vc=False)
+tres('gravel', 'StandardMaterial3D', {'albedo_texture': 'patterns/gravel_diff.jpg', 'normal_texture': 'patterns/gravel_nor.jpg'}, dict(roughness=.95, normal_enabled='true', normal_scale=1.2, uv1_scale='Vector3(1.6, 1.6, 1)'))
+pbr('ashlar', 'worn_rock_natural_01', 1.9, (.86, .80, .72), .8); plain('terracotta', (.50, .25, .14), .8); plain('ember_bed', (.05, .03, .02), .9, emission_enabled='true', emission=col((1., .30, .06)), emission_energy_multiplier=.7)
+tres('pit_spark', 'StandardMaterial3D', {}, dict(shading_mode=0, billboard_mode=3, blend_mode=1, transparency=1, albedo_color=col((1., .42, .10)), emission_enabled='true', emission=col((1., .34, .06)), emission_energy_multiplier=5.0))
+tres('campfire', 'ShaderMaterial', dict(noise_tex='water/noise3d.png'), dict(order=4), 'fire/campfire')
 # Shader materials
 N = 'patterns/noise.png'; WN = 'patterns/water_nor.png'
 tres('pool_tile', 'ShaderMaterial', dict(diff_tex='patterns/pool_tile_diff.jpg', nor_tex='patterns/pool_tile_nor.jpg', arm_tex='patterns/pool_tile_arm.jpg', caustic_tex='patterns/caustics.png'), dict(caustic_strength=.75), 'pool_tile')

@@ -90,6 +90,28 @@ func test_attic_by_the_stairs() -> void:
 	await _walk([Vector3(-0.85, 0, -2.75), Vector3(-2.3, 0, -2.8), Vector3(-2.4, 0, -2.0), Vector3(-3.45, 0, -2.0), Vector3(-3.4, 0, -6.2)], false)
 	_near(p.global_position.y, 0.6, 0.08, "back downstairs")
 
+func test_garden_loop_round_the_house() -> void:
+	p.teleport(Vector3(0.2, 0.1, 5.4), 0.0)
+	await frames(10)
+	if not await _walk([Vector3(0.2, 0, 4.4), Vector3(-3.2, 0, 5.2), Vector3(-6.0, 0, 4.6), Vector3(-7.9, 0, 3.2), Vector3(-8.15, 0, 0.5), Vector3(-8.15, 0, -4.8), Vector3(-7.3, 0, -7.0), Vector3(-4.6, 0, -8.9), Vector3(0, 0, -9.3), Vector3(3.2, 0, -10.6), Vector3(6.2, 0, -11.5), Vector3(10.8, 0, -11.5), Vector3(13.7, 0, -10.6), Vector3(14.9, 0, -8.6), Vector3(13.0, 0, -6.2), Vector3(12.0, 0, -1.4)]):
+		return
+	check(p.surface_below() == &"stone", "terrace sounds like %s" % p.surface_below())
+
+func test_fire_terrace() -> void:
+	p.teleport(Vector3(12.4, 0.1, -7.6), 0.0)
+	await frames(10)
+	if not await _walk([Vector3(14.6, 0, -7.6), Vector3(16.6, 0, -6.2), Vector3(17.9, 0, -3.9), Vector3(18.1, 0, -1.6), Vector3(17.8, 0, 0.6), Vector3(18.5, 0, 1.6), Vector3(19.6, 0, 0.9), Vector3(20.9, 0, -0.1), Vector3(22.6, 0, 0.1), Vector3(24.0, 0, 1.0), Vector3(24.1, 0, 2.5), Vector3(23.4, 0, 4.0)]):
+		return
+	# The pit keeps people out of the flames, the seat wall keeps them off the slope.
+	for heading: float in [atan2(p.global_position.x - 22.3, p.global_position.z - 2.5), -PI / 2.0]:
+		p.rotation.y = heading
+		InputRouter.sim_move = Vector2(0, 1)
+		await frames(70)
+		InputRouter.clear_simulation()
+		await frames(5)
+		var away: float = Vector2(p.global_position.x - 22.3, p.global_position.z - 2.5).length()
+		check(away > 0.7 and away < 3.2, "ended %.2f m from the middle of the fire" % away)
+
 func test_cottage_to_library() -> void:
 	await _door("Cottage/SideDoor", true)
 	p.teleport(Vector3(2.0, 0.65, -5.2), 0.0)

@@ -189,6 +189,13 @@ def interiors():
             for sg in (-1, 1): cv2.ellipse(im, ((P[q][0] + sg * 7, P[q][1] - 4), (9, 17), sg * 28.), tuple(bgr(.42, .34, .58) * r.uniform(.8, 1.25)), -1, cv2.LINE_AA)
     out.append(im); wr('patterns/prints_diff.jpg', np.hstack(out) * (1 + .03 * r.normal(size=(S, S * 6)))[..., None], 92)
 
+def outdoors():
+    """Pea gravel for the kitchen garden: round stones packed by nearest neighbour, tileable."""
+    r = np.random.default_rng(78); n = 768; m = 26; g = n / m; gx, gy = np.meshgrid(np.arange(m), np.arange(m)); pts = np.stack([(gx + .5 + r.uniform(-.38, .38, gx.shape)) * g, (gy + .5 + r.uniform(-.38, .38, gx.shape)) * g], -1).reshape(-1, 2)
+    from scipy.spatial import cKDTree
+    yy, xx = np.mgrid[0:n, 0:n]; d, i = cKDTree(pts, boxsize=n).query(np.stack([xx, yy], -1).reshape(-1, 2) + .01, k=2); d = d.reshape(n, n, 2); i = i[:, 0].reshape(n, n); e = np.clip((d[..., 1] - d[..., 0]) / g, 0, 1); dome = np.sqrt(np.clip(e * 1.5, 0, 1))
+    pal = np.array([(.62, .55, .45), (.50, .45, .39), (.72, .66, .56), (.44, .41, .38), (.66, .54, .41)])[:, ::-1]; c = pal[r.integers(len(pal), size=len(pts))] * r.uniform(.82, 1.12, (len(pts), 1)); wr('patterns/gravel_diff.jpg', c[i] * (.28 + .72 * dome)[..., None], 90); wr('patterns/gravel_nor.jpg', normal_from(dome.astype(np.float32), 9.), 90)
+
 def sky():
     """Dusk panorama: photographed clouds regraded over a navy to rose gradient.
     Longitude 0 (image centre) is -Z, east (+X) is to the right."""
@@ -214,4 +221,4 @@ def sky():
 
 if __name__ == '__main__':
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    for f in (sys.argv[1:] or ['pbr', 'fir', 'leaves', 'lavender', 'patterns', 'sky']): globals()[f](); print(f, 'done', flush=True)
+    for f in (sys.argv[1:] or ['pbr', 'fir', 'leaves', 'lavender', 'patterns', 'outdoors', 'sky']): globals()[f](); print(f, 'done', flush=True)

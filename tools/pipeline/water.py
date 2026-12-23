@@ -70,7 +70,7 @@ def deck(k):
     d = DECK.difference(DECK_HOLES)
     for g in (d.geoms if hasattr(d, 'geoms') else [d]):
         V, F = grid_poly(g, .8); P = np.c_[V[:, 0], np.zeros(len(V)), V[:, 1]]
-        k.add('paving', P, F, np.broadcast_to(Y, P.shape), V, None, 'stone')
+        k.add('mortar', P, F, np.broadcast_to(Y, P.shape), V, None, 'stone')
     k.prism(f, flip(DECK if DECK.geom_type == 'Polygon' else max(DECK.geoms, key=lambda a: a.area)), -.25, -.001, None, None, 'mortar')
 
 def tub(k):

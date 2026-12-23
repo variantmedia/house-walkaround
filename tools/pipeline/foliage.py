@@ -84,7 +84,14 @@ def tufts():
             a, q = r.uniform(0, 6.28), .14 * math.sqrt(r.random()); b = v3(math.cos(a) * q, -.01, math.sin(a) * q); h = r.uniform(.055, .115) * (1 + v * .35); th = r.uniform(0, 6.28); w = v3(math.cos(th), 0, math.sin(th)) * .0055; be = v3(-math.sin(th), 0, math.cos(th)) * r.uniform(-.045, .045); P = [b - w, b + w, b + be * .4 + Y * h * .6 - w * .7, b + be * .4 + Y * h * .6 + w * .7, b + be * 1.3 + Y * h]
             k.add('grass_blade', P, [0, 1, 3, 0, 3, 2, 2, 3, 4], np.broadcast_to(norm(Y * 1.4 + be * 5), (5, 3)), None, [(0, .42, r.random())] * 2 + [(.5, .8, .5)] * 2 + [(1, 1.1, .5)])
         k.write(f'{OUT}lawn_{"ab"[v]}.glb')
+def boxball(): bush('bush_box', 24, .30, .34, 150, size=.15)
+def cabbage():
+    k = Kit(31); k.node = 'Mesh'; rose_mesh(k, 'rose_stem', v3(0, .04, 0), .15, v3(0, 1, 0), (1, 1, 1), 15, 1.25)
+    for key, L in list(k.parts.items()): k.parts[key] = [(V, N, UV, np.tile(np.array([.10, .20, .085]) * k.rng.uniform(.75, 1.35), (len(V), 1)), F) for V, N, UV, C, F in L]
+    k.write(OUT + 'cabbage.glb')
 if __name__ == '__main__':
+    import sys
+    if len(sys.argv) > 1: os.makedirs(OUT, exist_ok=True); [globals()[f]() for f in sys.argv[1].split(',')]; sys.exit()
     os.makedirs(OUT, exist_ok=True)
     fir('fir_a', 15, 1, 2.6); fir('fir_b', 11, 2, 2.1, .38); fir('fir_c', 7, 3, 1.6, .33, 7, .04); fir_far()
     # The old tree that frames the left of the view leans in and spreads over the path
@@ -95,4 +102,4 @@ if __name__ == '__main__':
         k = Kit(90 + m); k.node = 'Mesh'
         for i in range(m): a = k.rng.uniform(-1.4, 1.4); d = norm(v3(math.sin(a), math.cos(a) * .8, k.rng.uniform(.15, .6))); c = GREEN[i % 2]; card(k, 'leaf_green', d * -.04, d, norm(Z + k.rng.normal(0, .3, 3)), s_ * k.rng.uniform(.8, 1.1), s_ * .55, (c[0] + .003, c[1] - .003), .3, .75 + .1 * i, .25, 2, .2, v3(0, -.05, -.4), k.rng.random())
         k.write(OUT + n + '.glb')
-    roses(); bush('bush_a', 21, .42, .5, 75); bush('bush_b', 22, .6, .75, 110); bush('bush_low', 23, .38, .28, 55, size=.24); tufts()
+    roses(); bush('bush_a', 21, .42, .5, 75); bush('bush_b', 22, .6, .75, 110); bush('bush_box', 24, .30, .34, 150, size=.15); cabbage(); bush('bush_low', 23, .38, .28, 55, size=.24); tufts()

@@ -8,7 +8,7 @@ const CELL: float = 20.0
 const RULES: Dictionary = {
 	"lawn_": [21.0, false, true, false], "lavender_": [48.0, false, false, false], "tall_grass": [40.0, false, true, false],
 	"wildflower": [34.0, false, true, false], "periwinkle": [26.0, false, true, false], "fern_": [44.0, false, true, false],
-	"rose_": [42.0, false, false, false], "sprig_": [70.0, false, false, false], "bush_": [70.0, false, false, false],
+	"rose_": [42.0, false, false, false], "cabbage": [26.0, false, false, false], "sprig_": [70.0, false, false, false], "bush_": [70.0, false, false, false],
 	"fir_far": [0.0, false, false, false], "fir_": [58.0, true, false, false], "oak_": [0.0, true, false, false],
 	"birchlike": [75.0, true, false, false], "rock_": [90.0, true, false, true], "namaqualand": [0.0, true, false, true],
 	"tree_stump": [70.0, true, false, true],

@@ -4,13 +4,16 @@ from kit import *
 import cv2
 from shapely import contains_xy, distance as sdist, points as spoints
 CEN = (3.0, 9.0); BOUND = 38.0
-BEDS = unary_union([path_line.buffer(2.05, cap_style=2).intersection(sbox(-4, 2.5, 8, 14.8)).difference(path_line.buffer(PATH_W + .03)), sbox(-4.7, 0, -1.75, 1.5), sbox(1.75, 0, 3.6, 1.45), Point(11.0, 7.3).buffer(1.9), Point(16.6, 6.3).buffer(1.7)]).difference(DECK.buffer(.05)).difference(path_line.buffer(PATH_W))
+BEDS = unary_union([path_line.buffer(2.05, cap_style=2).intersection(sbox(-4, 2.5, 8, 14.8)).difference(path_line.buffer(PATH_W + .03)), sbox(-4.7, 0, -1.75, 1.5), sbox(1.75, 0, 3.6, 1.45), Point(11.0, 7.3).buffer(1.9), Point(16.6, 6.3).buffer(1.7),
+    # Borders against every wall, along the pool's lawn side and round the fire terrace
+    sbox(-5.35, -6.9, -CX, -.1), sbox(-CX, -8.05, CX, -CZ), sbox(AX0, -10.95, AX1 + .1, AZ0), sbox(13.2, -10.2, 14.1, -7.4), Point(15.1, -3.4).buffer(1.75), Point(13.9, -4.9).buffer(.95),
+    POOL.buffer(2.75).intersection(sbox(5.2, 5.4, 19.4, 11.5)), Point(FIREPIT).buffer(FIRE_R + 1.15).intersection(unary_union([sbox(18.4, FIREPIT[1] + .9, 27, 9), sbox(18.6, -4, 27, FIREPIT[1] - .9)]))]).difference(DECK.buffer(.05)).difference(WALKS).difference(path_line.buffer(PATH_W))
 def dist_to(g, x, z): return sdist(g, spoints(np.ravel(x), np.ravel(z))).reshape(np.shape(x))
 def ground(x, z):
     x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); h = height(x, z); d = dist_to(POOL, x, z); h = np.where(d < .55, -3.4, h); return np.where(np.hypot(x - TUB[0], z - TUB[1]) < 1.2, np.minimum(h, -1.0), h)
 def axis(a, b, lo, hi, fine, coarse): return np.unique(np.round(np.r_[np.arange(a, lo, coarse), np.arange(lo, hi, fine), np.arange(hi, b + coarse / 2, coarse)], 3))
 def near(k):
-    xs, zs = axis(-60, 60, -14, 22, .4, 1.5), axis(-52, 68, -14, 24, .4, 1.5); X_, Z_ = np.meshgrid(xs, zs); H = ground(X_, Z_); E = .25
+    xs, zs = axis(-60, 60, -14, 28, .4, 1.5), axis(-52, 68, -14, 24, .4, 1.5); X_, Z_ = np.meshgrid(xs, zs); H = ground(X_, Z_); E = .25
     Nx, Nz = height(X_ + E, Z_) - height(X_ - E, Z_), height(X_, Z_ + E) - height(X_, Z_ - E); N = norm(np.stack([-Nx / (2 * E), np.ones_like(H), -Nz / (2 * E)], -1)); P = np.stack([X_, H, Z_], -1)
     # A few chunks for culling
     step = 24; allV = P.reshape(-1, 3); I = np.arange(len(allV)).reshape(H.shape)

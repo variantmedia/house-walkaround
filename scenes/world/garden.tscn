@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=48 format=3]
 
 [ext_resource type="PackedScene" path="res://models/string_lights.glb" id="1"]
 [ext_resource type="PackedScene" path="res://models/props/path_lantern.glb" id="2"]
@@ -6,20 +6,77 @@
 [ext_resource type="PackedScene" path="res://models/props/pillow.glb" id="4"]
 [ext_resource type="Script" path="res://scripts/world/seat.gd" id="5"]
 [ext_resource type="PackedScene" path="res://models/props/house_sign.glb" id="6"]
-[ext_resource type="PackedScene" path="res://models/props/side_table.glb" id="7"]
-[ext_resource type="PackedScene" path="res://models/props/table_lantern.glb" id="8"]
-[ext_resource type="PackedScene" path="res://models/props/folded_towels.glb" id="9"]
-[ext_resource type="PackedScene" path="res://models/props/floor_lantern.glb" id="10"]
-[ext_resource type="AudioStream" path="res://audio/crickets.wav" id="11"]
-[ext_resource type="AudioStream" path="res://audio/wind.wav" id="12"]
-[ext_resource type="Script" path="res://scripts/world/ambience.gd" id="13"]
-[ext_resource type="AudioStream" path="res://audio/owl_0.wav" id="14"]
-[ext_resource type="AudioStream" path="res://audio/owl_1.wav" id="15"]
-[ext_resource type="AudioStream" path="res://audio/bird_0.wav" id="16"]
-[ext_resource type="AudioStream" path="res://audio/bird_1.wav" id="17"]
+[ext_resource type="PackedScene" path="res://models/grounds.glb" id="7"]
+[ext_resource type="Script" path="res://scripts/world/campfire.gd" id="8"]
+[ext_resource type="AudioStream" path="res://audio/crackle_0.wav" id="9"]
+[ext_resource type="AudioStream" path="res://audio/crackle_1.wav" id="10"]
+[ext_resource type="AudioStream" path="res://audio/crackle_2.wav" id="11"]
+[ext_resource type="AudioStream" path="res://audio/crackle_3.wav" id="12"]
+[ext_resource type="AudioStream" path="res://audio/crackle_4.wav" id="13"]
+[ext_resource type="AudioStream" path="res://audio/crackle_5.wav" id="14"]
+[ext_resource type="Material" path="res://materials/campfire.tres" id="15"]
+[ext_resource type="AudioStream" path="res://audio/fire.wav" id="16"]
+[ext_resource type="PackedScene" path="res://models/props/adirondack.glb" id="17"]
+[ext_resource type="PackedScene" path="res://models/props/floor_lantern.glb" id="18"]
+[ext_resource type="PackedScene" path="res://models/props/pillow_rust.glb" id="19"]
+[ext_resource type="PackedScene" path="res://models/props/pillow_sage.glb" id="20"]
+[ext_resource type="PackedScene" path="res://models/props/blanket.glb" id="21"]
+[ext_resource type="PackedScene" path="res://models/props/drum_table.glb" id="22"]
+[ext_resource type="PackedScene" path="res://models/ph/tea_set_01.glb" id="23"]
+[ext_resource type="Material" path="res://materials/pit_spark.tres" id="24"]
+[ext_resource type="PackedScene" path="res://models/props/arbor.glb" id="25"]
+[ext_resource type="PackedScene" path="res://models/props/hanging_lantern.glb" id="26"]
+[ext_resource type="PackedScene" path="res://models/props/potting_bench.glb" id="27"]
+[ext_resource type="PackedScene" path="res://models/props/table_lantern.glb" id="28"]
+[ext_resource type="PackedScene" path="res://models/ph/wicker_basket_01.glb" id="29"]
+[ext_resource type="PackedScene" path="res://models/props/birdbath.glb" id="30"]
+[ext_resource type="PackedScene" path="res://models/props/garden_swing.glb" id="31"]
+[ext_resource type="PackedScene" path="res://models/props/side_table.glb" id="32"]
+[ext_resource type="PackedScene" path="res://models/props/folded_towels.glb" id="33"]
+[ext_resource type="AudioStream" path="res://audio/crickets.wav" id="34"]
+[ext_resource type="AudioStream" path="res://audio/wind.wav" id="35"]
+[ext_resource type="Script" path="res://scripts/world/ambience.gd" id="36"]
+[ext_resource type="AudioStream" path="res://audio/owl_0.wav" id="37"]
+[ext_resource type="AudioStream" path="res://audio/owl_1.wav" id="38"]
+[ext_resource type="AudioStream" path="res://audio/bird_0.wav" id="39"]
+[ext_resource type="AudioStream" path="res://audio/bird_1.wav" id="40"]
 
 [sub_resource type="BoxShape3D" id="r0"]
 size = Vector3(0.8, 0.8, 1.5)
+
+[sub_resource type="BoxMesh" id="r1"]
+size = Vector3(1.24, 1.5, 1.24)
+material = ExtResource("15")
+
+[sub_resource type="BoxShape3D" id="r2"]
+size = Vector3(0.8, 1, 0.8)
+
+[sub_resource type="BoxShape3D" id="r3"]
+size = Vector3(0.8, 0.9, 0.8)
+
+[sub_resource type="ParticleProcessMaterial" id="r4"]
+emission_shape = 3
+emission_box_extents = Vector3(0.22, 0.03, 0.22)
+direction = Vector3(0, 1, 0)
+spread = 22
+initial_velocity_min = 0.4
+initial_velocity_max = 1.2
+gravity = Vector3(0.1, 0.55, 0.04)
+scale_min = 0.5
+scale_max = 1.3
+lifetime_randomness = 0.5
+turbulence_enabled = true
+turbulence_noise_strength = 1.2
+turbulence_noise_scale = 2.2
+turbulence_influence_min = 0.04
+turbulence_influence_max = 0.12
+
+[sub_resource type="QuadMesh" id="r5"]
+size = Vector2(0.013, 0.013)
+material = ExtResource("24")
+
+[sub_resource type="BoxShape3D" id="r6"]
+size = Vector3(0.75, 1, 0.8)
 
 [node name="Garden" type="Node3D"]
 
@@ -74,10 +131,10 @@ distance_fade_begin = 34
 distance_fade_length = 8
 
 [node name="PathLantern" parent="." instance=ExtResource("2")]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -1.3439, -0.03786, 2.34164)
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -1.3439, -0.03908, 2.34164)
 
 [node name="PathLight" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -1.3439, 0.70214, 2.34164)
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -1.3439, 0.70092, 2.34164)
 light_color = Color(1, 0.74, 0.46, 1)
 light_energy = 1.15
 light_specular = 0.4
@@ -89,10 +146,10 @@ distance_fade_begin = 38
 distance_fade_length = 8
 
 [node name="PathLantern2" parent="." instance=ExtResource("2")]
-transform = Transform3D(0.9205, 0, 0.39073, 0, 1, -0, -0.39073, 0, 0.9205, 1.0775, -0.0362, 2.64236)
+transform = Transform3D(0.9205, 0, 0.39073, 0, 1, -0, -0.39073, 0, 0.9205, 1.0775, -0.03785, 2.64236)
 
 [node name="PathLight2" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 1.0775, 0.7038, 2.64236)
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 1.0775, 0.70215, 2.64236)
 light_color = Color(1, 0.74, 0.46, 1)
 light_energy = 1.15
 light_specular = 0.4
@@ -104,10 +161,10 @@ distance_fade_begin = 38
 distance_fade_length = 8
 
 [node name="PathLantern3" parent="." instance=ExtResource("2")]
-transform = Transform3D(0.69466, 0, 0.71934, 0, 1, -0, -0.71934, 0, 0.69466, -0.7352, -0.00908, 5.64691)
+transform = Transform3D(0.69466, 0, 0.71934, 0, 1, -0, -0.71934, 0, 0.69466, -0.7352, -0.01175, 5.64691)
 
 [node name="PathLight3" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -0.7352, 0.73092, 5.64691)
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -0.7352, 0.72825, 5.64691)
 light_color = Color(1, 0.74, 0.46, 1)
 light_energy = 1.15
 light_specular = 0.4
@@ -310,10 +367,10 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.45, -0.2)
 shape = SubResource("r0")
 
 [node name="HouseSign" parent="." instance=ExtResource("6")]
-transform = Transform3D(0.98481, -0, -0.17365, 0, 1, -0, 0.17365, 0, 0.98481, 1.72, -0.03009, 2.95)
+transform = Transform3D(0.98481, -0, -0.17365, 0, 1, -0, 0.17365, 0, 0.98481, 1.72, -0.03213, 2.95)
 
 [node name="SignLight" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 1.67832, 1.06991, 3.18635)
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 1.67832, 1.06787, 3.18635)
 light_color = Color(1, 0.74, 0.46, 1)
 light_energy = 0.55
 light_specular = 0.2
@@ -325,7 +382,7 @@ distance_fade_begin = 32
 distance_fade_length = 8
 
 [node name="SignLight2" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 1.76168, 1.06991, 2.71365)
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 1.76168, 1.06787, 2.71365)
 light_color = Color(1, 0.74, 0.46, 1)
 light_energy = 0.55
 light_specular = 0.2
@@ -335,6 +392,658 @@ omni_attenuation = 1
 distance_fade_enabled = true
 distance_fade_begin = 32
 distance_fade_length = 8
+
+[node name="Grounds" parent="." instance=ExtResource("7")]
+
+[node name="FirePit" type="Node3D" parent="." node_paths=PackedStringArray("flames", "light", "crackle")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 22.3, 0.24, 2.5)
+script = ExtResource("8")
+flames = NodePath("Flames")
+light = NodePath("Light")
+crackle = NodePath("Crackle")
+crackle_sounds = Array[AudioStream]([ExtResource("9"), ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14")])
+
+[node name="Flames" type="MeshInstance3D" parent="FirePit"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.75, 0)
+mesh = SubResource("r1")
+cast_shadow = 0
+gi_mode = 0
+visibility_range_end = 70
+
+[node name="Light" type="OmniLight3D" parent="FirePit"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.75, 0)
+light_color = Color(1, 0.62, 0.32, 1)
+light_energy = 1.9
+light_specular = 0.4
+light_size = 0
+omni_range = 7.5
+omni_attenuation = 1.2
+distance_fade_enabled = true
+distance_fade_begin = 50
+distance_fade_length = 8
+
+[node name="Roar" type="AudioStreamPlayer3D" parent="FirePit"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.3, 0)
+stream = ExtResource("16")
+volume_db = -15
+unit_size = 2
+max_distance = 18
+bus = &"Ambience"
+autoplay = true
+
+[node name="Crackle" type="AudioStreamPlayer3D" parent="FirePit"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.3, 0)
+stream = ExtResource("9")
+volume_db = -3
+unit_size = 2.2
+max_distance = 18
+bus = &"Effects"
+autoplay = false
+
+[node name="Adirondack" parent="." instance=ExtResource("17")]
+transform = Transform3D(-0.64279, 0, 0.76604, 0, 1, -0, -0.76604, 0, -0.64279, 20.80621, 0.012, 3.75344)
+
+[node name="Seat3" type="Area3D" parent="."]
+transform = Transform3D(0.64279, -0, -0.76604, 0, 1, -0, 0.76604, 0, 0.64279, 20.80621, 1.08, 3.75344)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("5")
+label = "Sit by the fire"
+look_limit = 2.2
+
+[node name="Shape" type="CollisionShape3D" parent="Seat3"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("r2")
+
+[node name="Adirondack2" parent="." instance=ExtResource("17")]
+transform = Transform3D(-0, 0, 1, 0, 1, -0, -1, 0, -0, 20.35, 0.012, 2.5)
+
+[node name="Seat4" type="Area3D" parent="."]
+transform = Transform3D(-0, 0, -1, 0, 1, -0, 1, -0, -0, 20.35, 1.08, 2.5)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("5")
+label = "Sit by the fire"
+look_limit = 2.2
+
+[node name="Shape" type="CollisionShape3D" parent="Seat4"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("r2")
+
+[node name="Adirondack3" parent="." instance=ExtResource("17")]
+transform = Transform3D(0.64279, 0, 0.76604, 0, 1, -0, -0.76604, 0, 0.64279, 20.80621, 0.012, 1.24656)
+
+[node name="Seat5" type="Area3D" parent="."]
+transform = Transform3D(-0.64279, 0, -0.76604, 0, 1, -0, 0.76604, -0, -0.64279, 20.80621, 1.08, 1.24656)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("5")
+label = "Sit by the fire"
+look_limit = 2.2
+
+[node name="Shape" type="CollisionShape3D" parent="Seat5"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("r2")
+
+[node name="Seat6" type="Area3D" parent="."]
+transform = Transform3D(-0.76604, 0, 0.64279, 0, 1, -0, -0.64279, 0, -0.76604, 24.18337, 1.16, 0.25549)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("5")
+label = "Sit by the fire"
+look_limit = 2.2
+
+[node name="Shape" type="CollisionShape3D" parent="Seat6"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.6, 0)
+shape = SubResource("r3")
+
+[node name="Seat7" type="Area3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 25.23, 1.16, 2.5)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("5")
+label = "Sit by the fire"
+look_limit = 2.2
+
+[node name="Shape" type="CollisionShape3D" parent="Seat7"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.6, 0)
+shape = SubResource("r3")
+
+[node name="Seat8" type="Area3D" parent="."]
+transform = Transform3D(0.76604, 0, 0.64279, 0, 1, -0, -0.64279, 0, 0.76604, 24.18337, 1.16, 4.74451)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("5")
+label = "Sit by the fire"
+look_limit = 2.2
+
+[node name="Shape" type="CollisionShape3D" parent="Seat8"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.6, 0)
+shape = SubResource("r3")
+
+[node name="FloorLantern" parent="." instance=ExtResource("18")]
+transform = Transform3D(0.24721, -0, -0.76085, 0, 0.8, -0, 0.76085, 0, 0.24721, 23.20542, 0.425, -0.2866)
+
+[node name="WallLantern" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 23.20542, 0.8, -0.2866)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 0.5
+light_specular = 0.4
+light_size = 0
+omni_range = 2.6
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="FloorLantern2" parent="." instance=ExtResource("18")]
+transform = Transform3D(0.24721, 0, 0.76085, 0, 0.8, -0, -0.76085, 0, 0.24721, 23.20542, 0.425, 5.2866)
+
+[node name="WallLantern2" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 23.20542, 0.8, 5.2866)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 0.5
+light_specular = 0.4
+light_size = 0
+omni_range = 2.6
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="FloorLantern3" parent="." instance=ExtResource("18")]
+transform = Transform3D(0.71904, 0, 0.3507, 0, 0.8, -0, -0.3507, 0, 0.71904, 24.93347, 0.425, 3.78443)
+
+[node name="WallLantern3" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 24.93347, 0.8, 3.78443)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 0.5
+light_specular = 0.4
+light_size = 0
+omni_range = 2.6
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="PillowRust" parent="." instance=ExtResource("19")]
+transform = Transform3D(-0.45043, 0.71908, -0.05028, 0, 0.05929, 0.84793, 0.72084, 0.44933, -0.03142, 24.59311, 0.45, 0.70843)
+
+[node name="PillowSage" parent="." instance=ExtResource("20")]
+transform = Transform3D(-0.84173, 0.11801, -0.00825, 0, 0.05929, 0.84793, 0.1183, 0.83968, -0.05872, 25.14641, 0.45, 3.10502)
+
+[node name="Blanket" parent="." instance=ExtResource("21")]
+transform = Transform3D(-0.15628, 0, 0.88633, 0, 0.9, -0, -0.88633, 0, -0.15628, 25.01665, 0.425, 1.4024)
+
+[node name="DrumTable" parent="." instance=ExtResource("22")]
+transform = Transform3D(0.62, 0, 0, 0, 0.62, -0, 0, 0, 0.62, 20.24675, 0.012, 1.4625)
+
+[node name="TeaSet01" parent="." instance=ExtResource("23")]
+transform = Transform3D(0.38302, 0, 0.32139, 0, 0.5, -0, -0.32139, 0, 0.38302, 20.24675, 0.275, 1.4625)
+
+[node name="PitSparks" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 22.3, 0.6, 2.5)
+amount = 26
+lifetime = 2.4
+preprocess = 2.4
+randomness = 1
+visibility_aabb = AABB(-2, -1, -2, 4, 5, 4)
+process_material = SubResource("r4")
+draw_pass_1 = SubResource("r5")
+cast_shadow = 0
+visibility_range_end = 30
+
+[node name="FloorLantern4" parent="." instance=ExtResource("18")]
+transform = Transform3D(0.81915, 0, 0.57358, 0, 1, -0, -0.57358, 0, 0.81915, 21.55, 0.012, 5.25)
+
+[node name="TerraceLantern" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 21.55, 0.55, 5.25)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 0.9
+light_specular = 0.4
+light_size = 0
+omni_range = 4.2
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="TerraceFill" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 20.4, 2.4, 2.1)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 0.55
+light_specular = 0.1
+light_size = 0
+omni_range = 5.5
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 36
+distance_fade_length = 8
+
+[node name="Arbor" parent="." instance=ExtResource("25")]
+transform = Transform3D(0.96757, 0, 0.25262, 0, 1, -0, -0.25262, 0, 0.96757, 3.3958, 0.96842, 19.4595)
+
+[node name="HangingLantern" parent="." instance=ExtResource("26")]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, -0, 0, 0, 0.85, 3.3958, 3.68842, 19.4595)
+
+[node name="ArborLight" type="OmniLight3D" parent="." groups=["shadow_lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 3.3958, 3.26842, 19.4595)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 1.3
+light_specular = 0.4
+light_size = 0
+omni_range = 4.6
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 42
+distance_fade_length = 8
+shadow_bias = 0.06
+shadow_blur = 1.6
+metadata/rank = 8
+
+[node name="Arbor2" parent="." instance=ExtResource("25")]
+transform = Transform3D(0.86, 0, 0, 0, 0.86, -0, 0, 0, 0.86, -8.15, -0.04, 1.5)
+
+[node name="HangingLantern2" parent="." instance=ExtResource("26")]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, -0, 0, 0, 0.85, -8.15, 2.2992, 1.5)
+
+[node name="ArborLight2" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -8.15, 1.938, 1.5)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 1.3
+light_specular = 0.4
+light_size = 0
+omni_range = 4.6
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 42
+distance_fade_length = 8
+
+[node name="PottingBench" parent="." instance=ExtResource("27")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -6.5, 0.01, -4.12)
+
+[node name="TableLantern" parent="." instance=ExtResource("28")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -6.72, 0.87, -4.05)
+
+[node name="PottingLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -6.7, 1.3, -3.85)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 0.8
+light_specular = 0.4
+light_size = 0
+omni_range = 3.4
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="WickerBasket01" parent="." instance=ExtResource("29")]
+transform = Transform3D(1.12583, 0, 0.65, 0, 1.3, -0, -0.65, 0, 1.12583, -6.25, 0.01, -3.55)
+
+[node name="FloorLantern5" parent="." instance=ExtResource("18")]
+transform = Transform3D(0.93969, 0, 0.34202, 0, 1, -0, -0.34202, 0, 0.93969, -10.35, 0.01, -4.2)
+
+[node name="CourtLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -10.35, 0.75, -4.2)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 1.3
+light_specular = 0.4
+light_size = 0
+omni_range = 5.2
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="FloorLantern6" parent="." instance=ExtResource("18")]
+transform = Transform3D(0.93969, 0, 0.34202, 0, 1, -0, -0.34202, 0, 0.93969, -10.35, 0.01, 1.2)
+
+[node name="CourtLight2" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -10.35, 0.75, 1.2)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 1.3
+light_specular = 0.4
+light_size = 0
+omni_range = 5.2
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="FloorLantern7" parent="." instance=ExtResource("18")]
+transform = Transform3D(0.93969, 0, 0.34202, 0, 1, -0, -0.34202, 0, 0.93969, -5.95, 0.01, 1.2)
+
+[node name="CourtLight3" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -5.95, 0.75, 1.2)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 1.3
+light_specular = 0.4
+light_size = 0
+omni_range = 5.2
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="Birdbath" parent="." instance=ExtResource("30")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -2.6, 0.07215, 6.6)
+
+[node name="GardenSwing" parent="." instance=ExtResource("31")]
+transform = Transform3D(0.46947, 0, 0.88295, 0, 1, -0, -0.88295, 0, 0.46947, -5.6, 0.48804, 8.3)
+
+[node name="Seat9" type="Area3D" parent="."]
+transform = Transform3D(-0.46947, 0, -0.88295, 0, 1, -0, 0.88295, -0, -0.46947, -5.7784, 1.70804, 8.63552)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("5")
+label = "Sit on the swing"
+look_limit = 2.2
+
+[node name="Shape" type="CollisionShape3D" parent="Seat9"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
+shape = SubResource("r6")
+
+[node name="Seat10" type="Area3D" parent="."]
+transform = Transform3D(-0.46947, 0, -0.88295, 0, 1, -0, 0.88295, -0, -0.46947, -5.4216, 1.70804, 7.96448)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("5")
+label = "Sit on the swing"
+look_limit = 2.2
+
+[node name="Shape" type="CollisionShape3D" parent="Seat10"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
+shape = SubResource("r6")
+
+[node name="HangingLantern3" parent="." instance=ExtResource("26")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, -0, 0, 0, 0.8, -5.6, 2.58804, 8.3)
+
+[node name="SwingLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -5.6, 2.23804, 8.3)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 1.5
+light_specular = 0.4
+light_size = 0
+omni_range = 5
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 34
+distance_fade_length = 8
+
+[node name="SlideBed" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 15, 0.5, -3.6)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 1.1
+light_specular = 0.4
+light_size = 0
+omni_range = 4.4
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 34
+distance_fade_length = 8
+
+[node name="PathLantern14" parent="." instance=ExtResource("2")]
+transform = Transform3D(0.98481, 0, 0.17365, 0, 1, -0, -0.17365, 0, 0.98481, 13.75, -0.04, -3.6)
+
+[node name="PathLantern15" parent="." instance=ExtResource("2")]
+transform = Transform3D(0.64279, 0, 0.76604, 0, 1, -0, -0.76604, 0, 0.64279, 15.75, -0.00712, -8)
+
+[node name="LoopLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 15.75, 0.73288, -8)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 1.25
+light_specular = 0.4
+light_size = 0
+omni_range = 4.6
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="PathLantern16" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -3.96149, 0.17431, 5.86979)
+
+[node name="LoopLight2" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -3.96149, 0.91431, 5.86979)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 1.25
+light_specular = 0.4
+light_size = 0
+omni_range = 4.6
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="PathLantern17" parent="." instance=ExtResource("2")]
+transform = Transform3D(0.85717, 0, 0.51504, 0, 1, -0, -0.51504, 0, 0.85717, -6.99702, 0.029, 3.12593)
+
+[node name="LoopLight3" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -6.99702, 0.769, 3.12593)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 1.25
+light_specular = 0.4
+light_size = 0
+omni_range = 4.6
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="PathLantern18" parent="." instance=ExtResource("2")]
+transform = Transform3D(0.46947, 0, 0.88295, 0, 1, -0, -0.88295, 0, 0.46947, -8.77433, -0.04, -5.4458)
+
+[node name="LoopLight4" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -8.77433, 0.7, -5.4458)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 1.25
+light_specular = 0.4
+light_size = 0
+omni_range = 4.6
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="PathLantern19" parent="." instance=ExtResource("2")]
+transform = Transform3D(-0.05234, 0, 0.99863, 0, 1, -0, -0.99863, 0, -0.05234, -5.19508, -0.04, -7.86164)
+
+[node name="LoopLight5" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -5.19508, 0.7, -7.86164)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 1.25
+light_specular = 0.4
+light_size = 0
+omni_range = 4.6
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="PathLantern20" parent="." instance=ExtResource("2")]
+transform = Transform3D(-0.55919, 0, 0.82904, 0, 1, -0, -0.82904, 0, -0.55919, -1.27498, -0.04, -9.88446)
+
+[node name="LoopLight6" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -1.27498, 0.7, -9.88446)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 1.25
+light_specular = 0.4
+light_size = 0
+omni_range = 4.6
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="PathLantern21" parent="." instance=ExtResource("2")]
+transform = Transform3D(-0.90631, 0, 0.42262, 0, 1, -0, -0.42262, 0, -0.90631, 3.17604, -0.04, -9.81874)
+
+[node name="LoopLight7" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 3.17604, 0.7, -9.81874)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 1.25
+light_specular = 0.4
+light_size = 0
+omni_range = 4.6
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="PathLantern22" parent="." instance=ExtResource("2")]
+transform = Transform3D(-0.99452, 0, -0.10453, 0, 1, -0, 0.10453, -0, -0.99452, 6.90343, -0.04, -12.28397)
+
+[node name="LoopLight8" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 6.90343, 0.7, -12.28397)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 1.25
+light_specular = 0.4
+light_size = 0
+omni_range = 4.6
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="PathLantern23" parent="." instance=ExtResource("2")]
+transform = Transform3D(0.25882, 0, 0.96593, 0, 1, -0, -0.96593, 0, 0.25882, 18.85, -0.0165, -2.6)
+
+[node name="LoopLight9" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 18.85, 0.7235, -2.6)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 1.25
+light_specular = 0.4
+light_size = 0
+omni_range = 4.6
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="WallWash" type="SpotLight3D" parent="."]
+transform = Transform3D(0, -0.88295, -0.46947, 0, 0.46947, -0.88295, 1, 0, 0, -4.75, 0.22, -1)
+light_color = Color(1, 0.8, 0.56, 1)
+light_energy = 1.9
+light_specular = 0.4
+spot_range = 4.8
+spot_attenuation = 1
+spot_angle = 60
+spot_angle_attenuation = 0.7
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="WallWash2" type="SpotLight3D" parent="."]
+transform = Transform3D(0, -0.88295, -0.46947, 0, 0.46947, -0.88295, 1, 0, 0, -4.75, 0.22, -5.2)
+light_color = Color(1, 0.8, 0.56, 1)
+light_energy = 1.9
+light_specular = 0.4
+spot_range = 4.8
+spot_attenuation = 1
+spot_angle = 60
+spot_angle_attenuation = 0.7
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="WallWash3" type="SpotLight3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 0.46947, -0.88295, -0, -0.88295, -0.46947, -1.9, 0.22, -7.5)
+light_color = Color(1, 0.8, 0.56, 1)
+light_energy = 1.9
+light_specular = 0.4
+spot_range = 4.8
+spot_attenuation = 1
+spot_angle = 60
+spot_angle_attenuation = 0.7
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="WallWash4" type="SpotLight3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 0.46947, -0.88295, -0, -0.88295, -0.46947, 2.2, 0.22, -7.5)
+light_color = Color(1, 0.8, 0.56, 1)
+light_energy = 1.9
+light_specular = 0.4
+spot_range = 4.8
+spot_attenuation = 1
+spot_angle = 60
+spot_angle_attenuation = 0.7
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="WallWash5" type="SpotLight3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 0.46947, -0.88295, -0, -0.88295, -0.46947, 7.6, 0.22, -10.5)
+light_color = Color(1, 0.8, 0.56, 1)
+light_energy = 1.9
+light_specular = 0.4
+spot_range = 4.8
+spot_attenuation = 1
+spot_angle = 60
+spot_angle_attenuation = 0.7
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="WallWash6" type="SpotLight3D" parent="."]
+transform = Transform3D(0, 0.88295, 0.46947, 0, 0.46947, -0.88295, -1, 0, 0, 12, 0.22, -6.4)
+light_color = Color(1, 0.8, 0.56, 1)
+light_energy = 1.9
+light_specular = 0.4
+spot_range = 4.8
+spot_attenuation = 1
+spot_angle = 60
+spot_angle_attenuation = 0.7
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="WallWash7" type="SpotLight3D" parent="."]
+transform = Transform3D(0, 0.88295, 0.46947, 0, 0.46947, -0.88295, -1, 0, 0, 12, 0.22, -8.9)
+light_color = Color(1, 0.8, 0.56, 1)
+light_energy = 1.9
+light_specular = 0.4
+spot_range = 4.8
+spot_attenuation = 1
+spot_angle = 60
+spot_angle_attenuation = 0.7
+distance_fade_enabled = true
+distance_fade_begin = 30
+distance_fade_length = 8
+
+[node name="TreeWash" type="SpotLight3D" parent="."]
+transform = Transform3D(0.17365, 0.93661, 0.30432, 0, 0.30902, -0.95106, -0.98481, 0.16515, 0.05366, -7.3, 0.55309, 5.9)
+light_color = Color(1, 0.8, 0.56, 1)
+light_energy = 2.4
+light_specular = 0.4
+spot_range = 8
+spot_attenuation = 1
+spot_angle = 42
+spot_angle_attenuation = 0.7
+distance_fade_enabled = true
+distance_fade_begin = 45
+distance_fade_length = 10
+
+[node name="TreeWash2" type="SpotLight3D" parent="."]
+transform = Transform3D(0.17365, 0.93661, 0.30432, 0, 0.30902, -0.95106, -0.98481, 0.16515, 0.05366, -12.2, 0.12504, -1.2)
+light_color = Color(1, 0.8, 0.56, 1)
+light_energy = 2.4
+light_specular = 0.4
+spot_range = 8
+spot_attenuation = 1
+spot_angle = 42
+spot_angle_attenuation = 0.7
+distance_fade_enabled = true
+distance_fade_begin = 45
+distance_fade_length = 10
 
 [node name="TreeGlow" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 1.5, 3.7, 11)
@@ -360,10 +1069,10 @@ distance_fade_enabled = true
 distance_fade_begin = 45
 distance_fade_length = 8
 
-[node name="SideTable" parent="." instance=ExtResource("7")]
+[node name="SideTable" parent="." instance=ExtResource("32")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 3.35, 0, 5.62)
 
-[node name="TableLantern" parent="." instance=ExtResource("8")]
+[node name="TableLantern2" parent="." instance=ExtResource("28")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 3.35, 0.46, 5.62)
 
 [node name="LoungeLight" type="OmniLight3D" parent="."]
@@ -375,10 +1084,10 @@ light_size = 0
 omni_range = 3.4
 omni_attenuation = 1
 
-[node name="FoldedTowels" parent="." instance=ExtResource("9")]
+[node name="FoldedTowels" parent="." instance=ExtResource("33")]
 transform = Transform3D(0.86603, 0, 0.5, 0, 1, -0, -0.5, 0, 0.86603, 3, 0, 3.55)
 
-[node name="FloorLantern" parent="." instance=ExtResource("10")]
+[node name="FloorLantern8" parent="." instance=ExtResource("18")]
 transform = Transform3D(-0.55919, 0, -0.82904, 0, 1, -0, 0.82904, -0, -0.55919, 14.9, 0, 6.35)
 
 [node name="LawnLight" type="OmniLight3D" parent="."]
@@ -393,7 +1102,7 @@ distance_fade_enabled = true
 distance_fade_begin = 34
 distance_fade_length = 8
 
-[node name="FloorLantern2" parent="." instance=ExtResource("10")]
+[node name="FloorLantern9" parent="." instance=ExtResource("18")]
 transform = Transform3D(0.99756, -0, -0.06976, 0, 1, -0, 0.06976, 0, 0.99756, 17.9, 0, 5)
 
 [node name="LawnLight2" type="OmniLight3D" parent="."]
@@ -408,7 +1117,7 @@ distance_fade_enabled = true
 distance_fade_begin = 34
 distance_fade_length = 8
 
-[node name="FloorLantern3" parent="." instance=ExtResource("10")]
+[node name="FloorLantern10" parent="." instance=ExtResource("18")]
 transform = Transform3D(-0.86603, 0, 0.5, 0, 1, -0, -0.5, 0, -0.86603, 3.75, 0, 7.9)
 
 [node name="LawnLight3" type="OmniLight3D" parent="."]
@@ -423,7 +1132,7 @@ distance_fade_enabled = true
 distance_fade_begin = 34
 distance_fade_length = 8
 
-[node name="FloorLantern4" parent="." instance=ExtResource("10")]
+[node name="FloorLantern11" parent="." instance=ExtResource("18")]
 transform = Transform3D(0.43837, -0, -0.89879, 0, 1, -0, 0.89879, 0, 0.43837, 7.4, 0, 9.05)
 
 [node name="LawnLight4" type="OmniLight3D" parent="."]
@@ -440,7 +1149,7 @@ distance_fade_length = 8
 
 [node name="Crickets" type="AudioStreamPlayer3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -9, 1, 9)
-stream = ExtResource("11")
+stream = ExtResource("34")
 volume_db = -17
 unit_size = 9
 max_distance = 90
@@ -449,7 +1158,7 @@ autoplay = true
 
 [node name="Crickets2" type="AudioStreamPlayer3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 9, 1, 17)
-stream = ExtResource("11")
+stream = ExtResource("34")
 volume_db = -20
 unit_size = 8
 max_distance = 90
@@ -458,7 +1167,7 @@ autoplay = true
 
 [node name="Crickets3" type="AudioStreamPlayer3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -2, 3, 27)
-stream = ExtResource("11")
+stream = ExtResource("34")
 volume_db = -18
 unit_size = 8
 max_distance = 90
@@ -467,7 +1176,7 @@ autoplay = true
 
 [node name="Wind" type="AudioStreamPlayer3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -9, 7, 6)
-stream = ExtResource("12")
+stream = ExtResource("35")
 volume_db = -13
 unit_size = 14
 max_distance = 90
@@ -476,7 +1185,7 @@ autoplay = true
 
 [node name="Wind2" type="AudioStreamPlayer3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 12, 6, 24)
-stream = ExtResource("12")
+stream = ExtResource("35")
 volume_db = -13
 unit_size = 14
 max_distance = 90
@@ -485,7 +1194,7 @@ autoplay = true
 
 [node name="Wind3" type="AudioStreamPlayer3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 20, 5, -6)
-stream = ExtResource("12")
+stream = ExtResource("35")
 volume_db = -15
 unit_size = 14
 max_distance = 90
@@ -493,8 +1202,8 @@ bus = &"Ambience"
 autoplay = true
 
 [node name="Birds" type="Node3D" parent="."]
-script = ExtResource("13")
-calls = Array[AudioStream]([ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17")])
+script = ExtResource("36")
+calls = Array[AudioStream]([ExtResource("37"), ExtResource("38"), ExtResource("39"), ExtResource("40")])
 
 [node name="Voice" type="AudioStreamPlayer3D" parent="Birds"]
 volume_db = -13

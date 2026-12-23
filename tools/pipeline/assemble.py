@@ -247,6 +247,41 @@ def pool():
 
 def side_of_path(z, off):
     i = int(np.argmin(np.abs(PATH[:, 1] - z))); a, b = PATH[max(i - 1, 0)], PATH[min(i + 1, len(PATH) - 1)]; d = (b - a) / np.linalg.norm(b - a); n = np.array([-d[1], d[0]]); p = PATH[i] + n * off; return float(p[0]), float(p[1])
+def grounds(s):
+    """Everything past the front lawn: see the grounds section of docs/PROGRESS.md."""
+    from place import arbors
+    s.inst('Grounds', 'models/grounds.glb'); g = lambda x, z: float(height(x, z)); (fx, fz) = FIREPIT
+    # Fire terrace, looking out over the valley
+    f = s.node('FirePit', 'Node3D', refs=('flames', 'light', 'crackle'), transform=xf((fx, .24, fz)), script=s.res('scripts/world/campfire.gd'), flames=path('Flames'), light=path('Light'), crackle=path('Crackle'), crackle_sounds=Raw('Array[AudioStream]([%s])' % ', '.join(str(s.res(f'audio/crackle_{i}.wav')) for i in range(6))))
+    s.node('Flames', 'MeshInstance3D', f, transform=xf((0, .75, 0)), mesh=s.make('BoxMesh', size=V3(1.24, 1.5, 1.24), material=s.res('materials/campfire.tres')), cast_shadow=0, gi_mode=0, visibility_range_end=70.0)
+    s.omni('Light', (0, .75, 0), 1.9, 7.5, col(1, .62, .32), parent=f, atten=1.2, fade=50); s.sound('Roar', 'audio/fire.wav', (0, .3, 0), -15, 18, 'Ambience', parent=f, unit=2.); s.sound('Crackle', 'audio/crackle_0.wav', (0, .3, 0), -3, 18, parent=f, unit=2.2, loop=False)
+    for a in (140, 180, 220):
+        q = math.radians(a); x, z = fx + 1.95 * math.cos(q), fz + 1.95 * math.sin(q); y = math.degrees(math.atan2(fx - x, fz - z)); s.put('adirondack', (x, .012, z), y); s.seat((x, 1.08, z), y, (.8, 1.0, .8), (0, -.5, 0), 'Sit by the fire')
+    for a in (-50, 0, 50): q = math.radians(a); x, z = fx + (FIRE_R - .22) * math.cos(q), fz + (FIRE_R - .22) * math.sin(q); s.seat((x, 1.16, z), math.degrees(math.atan2(fx - x, fz - z)), (.8, .9, .8), (0, -.6, 0), 'Sit by the fire')
+    for a in (-72, 72, 26): q = math.radians(a); p = (fx + (FIRE_R - .22) * math.cos(q), .425, fz + (FIRE_R - .22) * math.sin(q)); s.put('floor_lantern', p, a, .8, solid=False); s.omni('WallLantern', (p[0], .8, p[2]), .5, 2.6, AMBER, fade=30)
+    for a, c in ((-38, 'pillow_rust'), (12, 'pillow_sage')): q = math.radians(a); s.put(c, (fx + (FIRE_R - .24) * math.cos(q), .45, fz + (FIRE_R - .24) * math.sin(q)), 200 - a, .85, pitch=-86)
+    q = math.radians(205); s.put('blanket', (fx + (FIRE_R - .22) * math.cos(math.radians(-22)), .425, fz + (FIRE_R - .22) * math.sin(math.radians(-22))), 100, .9); s.put('drum_table', (fx + 2.1 * math.cos(q) - .15, .012, fz + 2.1 * math.sin(q) - .15), 0, .62); s.put('tea_set_01', (fx + 2.1 * math.cos(q) - .15, .275, fz + 2.1 * math.sin(q) - .15), 40, .5)
+    pm = s.make('ParticleProcessMaterial', emission_shape=3, emission_box_extents=V3(.22, .03, .22), direction=V3(0, 1, 0), spread=22.0, initial_velocity_min=.4, initial_velocity_max=1.2, gravity=V3(.10, .55, .04), scale_min=.5, scale_max=1.3, lifetime_randomness=.5, turbulence_enabled=True, turbulence_noise_strength=1.2, turbulence_noise_scale=2.2, turbulence_influence_min=.04, turbulence_influence_max=.12)
+    s.node('PitSparks', 'GPUParticles3D', transform=xf((fx, .60, fz)), amount=26, lifetime=2.4, preprocess=2.4, randomness=1.0, visibility_aabb=Raw('AABB(-2, -1, -2, 4, 5, 4)'), process_material=pm, draw_pass_1=s.make('QuadMesh', size=Raw('Vector2(0.013, 0.013)'), material=s.res('materials/pit_spark.tres')), cast_shadow=0, visibility_range_end=30.0)
+    x, z = fx - .75, fz + 2.75; s.put('floor_lantern', (x, .012, z), 35); s.omni('TerraceLantern', (x, .55, z), .9, 4.2, AMBER, fade=30)
+    s.omni('TerraceFill', (fx - 1.9, 2.4, fz - .4), .55, 5.5, AMBER, spec=.1, fade=36)
+    # Arbors
+    for i, ((x, z), yaw, k) in enumerate(arbors()): s.put('arbor', (x, g(x, z), z), math.degrees(yaw), k); s.put('hanging_lantern', (x, g(x, z) + 2.72 * k, z), 0, .85); s.omni('ArborLight', (x, g(x, z) + 2.3 * k, z), 1.3, 4.6, AMBER, shadow=8 if i == 0 else None, fade=42)
+    # Kitchen garden
+    s.put('potting_bench', (-6.5, .01, -4.12)); s.put('table_lantern', (-6.72, .87, -4.05)); s.omni('PottingLight', (-6.7, 1.3, -3.85), .8, 3.4, AMBER, fade=30); s.put('wicker_basket_01', (-6.25, .01, -3.55), 30, 1.3)
+    for x, z in ((-10.35, -4.2), (-10.35, 1.2), (-5.95, 1.2)): s.put('floor_lantern', (x, .01, z), 20); s.omni('CourtLight', (x, .75, z), 1.3, 5.2, AMBER, fade=30)
+    s.put('birdbath', (-2.6, g(-2.6, 6.6), 6.6)); sx, sz, sa = SWING; y = g(sx, sz); s.put('garden_swing', (sx, y, sz), sa)
+    for d in (-.38, .38): q = math.radians(sa); s.seat((sx + d * math.cos(q), y + 1.22, sz - d * math.sin(q)), sa, (.75, 1.0, .8), (0, -.55, 0), 'Sit on the swing')
+    s.put('hanging_lantern', (sx, y + 2.1, sz), 0, .8); s.omni('SwingLight', (sx, y + 1.75, sz), 1.5, 5.0, AMBER, fade=34)
+    s.omni('SlideBed', (15.0, .5, -3.6), 1.1, 4.4, AMBER, fade=34); s.put('path_lantern', (13.75, g(13.75, -3.6), -3.6), 10); s.put('path_lantern', (15.75, g(15.75, -8.0), -8.0), 50); s.omni('LoopLight', (15.75, g(15.75, -8.0) + .74, -8.0), 1.25, 4.6, AMBER, fade=30)
+    # Lanterns on the loop, and warm light washing the walls it passes
+    L = np.array(LOOP); S = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]
+    for i, a in enumerate((3.2, 7.2, 16.4, 20.6, 25.0, 29.4, 33.6)):
+        p = np.array([np.interp(a, S, L[:, 0]), np.interp(a, S, L[:, 1])]); q = np.array([np.interp(a + .2, S, L[:, 0]), np.interp(a + .2, S, L[:, 1])]) - p; n = np.array([-q[1], q[0]]) / np.linalg.norm(q) * (.72 if i % 2 else -.72); x, z = p + n; s.put('path_lantern', (x, g(x, z), z), i * 31); s.omni('LoopLight', (x, g(x, z) + .74, z), 1.25, 4.6, AMBER, fade=30)
+    s.put('path_lantern', (18.85, g(18.85, -2.6), -2.6), 75); s.omni('LoopLight', (18.85, g(18.85, -2.6) + .74, -2.6), 1.25, 4.6, AMBER, fade=30)
+    for x, z, d in ((-4.75, -1.0, -90), (-4.75, -5.2, -90), (-1.9, -7.5, 180), (2.2, -7.5, 180), (7.6, -10.5, 180), (12.0, -6.4, 90), (12.0, -8.9, 90)): s.spot('WallWash', (x, .22, z), 1.9, 4.8, 60, 62, d, WARM); s.nodes[-1][1].update(distance_fade_enabled=True, distance_fade_begin=30.0, distance_fade_length=8.0)
+    for x, z, d in ((-7.3, 5.9, 80), (-12.2, -1.2, 80)): s.spot('TreeWash', (x, g(x, z) + .1, z), 2.4, 8.0, 42, 72, d, WARM); s.nodes[-1][1].update(distance_fade_enabled=True, distance_fade_begin=45.0, distance_fade_length=10.0)
+
 def garden():
     s = Set('Garden'); runs = lights_mesh(); s.inst('StringLights', 'models/string_lights.glb')
     for q in [r[len(r) // 2] for r in runs[0:3:2]] + [runs[1][1], runs[1][-2]]: s.omni('EaveGlow', (q[0], q[1] - .1, q[2] + .28), .95, 3.0, AMBER, fade=34)
@@ -256,6 +291,7 @@ def garden():
     for x, z, y in ((2.45, 5.35, 58), (3.35, 4.45, 58)): s.put('lounger', (x, 0, z), y); s.put('pillow', (x - .50, .47, z - .32), y, pitch=-24); s.seat((x + .12, 1.02, z + .08), y, (.8, .8, 1.5), (0, -.45, -.2), 'Lie back')
     sx, sz, sa = SIGN; sy = float(height(sx, sz)); s.put('house_sign', (sx, sy, sz), sa)
     for d in (1, -1): q = math.radians(sa); s.omni('SignLight', (sx + .24 * d * math.sin(q), sy + 1.10, sz + .24 * d * math.cos(q)), .55, 1.5, AMBER, spec=.2, fade=32)
+    grounds(s)
     # Lantern light caught in the old tree over the path
     s.omni('TreeGlow', (1.5, 3.7, 11.0), .55, 5.0, AMBER, spec=.1, fade=45); s.omni('TreeGlowHigh', (3.6, 4.3, 11.2), .9, 5.0, AMBER, spec=.1, fade=45)
     s.put('side_table', (3.35, 0, 5.62)); s.put('table_lantern', (3.35, .46, 5.62)); s.omni('LoungeLight', (3.35, .85, 5.62), .8, 3.4, AMBER); s.put('folded_towels', (3.0, 0, 3.55), 30)
