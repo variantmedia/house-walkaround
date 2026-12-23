@@ -42,7 +42,7 @@ void fragment() {
 	NORMAL_MAP_DEPTH = normal_depth;
 	AO = v_ao;
 	AO_LIGHT_AFFECT = 0.5;
-	ROUGHNESS = 0.72;
-	SPECULAR = 0.25;
+	ROUGHNESS = 0.85;
+	SPECULAR = 0.16;
 	BACKLIGHT = ALBEDO * translucency;
 }

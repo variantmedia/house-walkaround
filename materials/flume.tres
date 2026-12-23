@@ -2,7 +2,7 @@
 
 
 [resource]
-albedo_color = Color(1.1143, 1.0769, 1.0105, 1.0)
+albedo_color = Color(1.0769, 0.9822, 0.8478, 1.0)
 roughness = 0.14
 metallic = 0.0
 vertex_color_use_as_albedo = true

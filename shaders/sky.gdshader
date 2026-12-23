@@ -10,6 +10,12 @@ void sky() {
 	vec2 uv = vec2(atan(EYEDIR.x, -EYEDIR.z) / TAU + 0.5, acos(clamp(EYEDIR.y, -1.0, 1.0)) / PI);
 	vec3 c = textureLod(panorama, uv, 0.0).rgb;
 	c *= c;
+	// Grade towards deep dusk blue overhead and a rose glow low on the right.
+	float lum = dot(c, vec3(0.3, 0.59, 0.11));
+	c = mix(vec3(lum), c, 1.25) * mix(vec3(1.0, 0.86, 0.96), vec3(0.50, 0.68, 1.08), smoothstep(0.02, 0.42, EYEDIR.y));
+	c *= mix(1.0, 0.62 + 1.1 * lum, 0.6);
+	float dusk = exp(-max(EYEDIR.y, 0.0) * 7.0) * smoothstep(-0.2, 0.9, EYEDIR.x * 0.8 - EYEDIR.z * 0.35);
+	c += vec3(0.42, 0.17, 0.14) * dusk * 0.42;
 	vec3 md = normalize(moon_dir);
 	vec3 mx = normalize(cross(vec3(0.0, 1.0, 0.0), md));
 	vec3 my = cross(md, mx);

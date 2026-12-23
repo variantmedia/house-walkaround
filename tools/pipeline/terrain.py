@@ -29,7 +29,7 @@ def mask():
 def far_height(x, z):
     r = np.hypot(x - 0, z - 8); a = np.arctan2(x, -(z - 8)); w = lambda f, p: np.sin(x * f + p + 1.7 * np.sin(z * f * .83 + p * 1.3)) * np.cos(z * f * 1.07 + p * .7 + 1.3 * np.sin(x * f * .61 + p))
     ridge = 0
-    for i, (f, amp) in enumerate(((.0016, 1.), (.0034, .5), (.0075, .24), (.017, .11), (.04, .045))): ridge = ridge + amp * (1 - np.abs(w(f, i * 1.9 + .4))) ** 1.6
+    for i, (f, amp) in enumerate(((.0016, 1.), (.0034, .5), (.0075, .24), (.017, .11), (.04, .045))): ridge = ridge + amp * (1 - (np.sqrt(w(f, i * 1.9 + .4) ** 2 + .07) - .15)) ** 1.35
     ridge = ridge / 1.6; lift = 34 * smooth(130, 420, r) + 150 * smooth(420, 1300, r) + 330 * smooth(1200, 3000, r); open_ = .52 + .48 * np.abs(np.sin((a - .75) * .5)) ** 1.2
     return -62 + ridge * lift * (.75 + .5 * open_) - 20 * smooth(150, 500, r) * (1 - ridge)
 def far(k):

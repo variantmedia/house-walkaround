@@ -3,7 +3,7 @@ extends Node
 ##   godot --path . -- --shots out=/tmp/shots preset=1 only=spawn,pool --no-intro
 
 const VIEWS: Dictionary = {
-	"reference": [Vector3(2.7, 2.35, 16.0), Vector3(2.7, 2.35, 0.0), 45.6],
+	"reference": [Vector3(2.7, 2.35, 16.0), Vector3(2.7, 2.35, 0.0), 49.0],
 	"spawn": [Vector3(4.6, 4.45, 33.5), Vector3(3.9, 3.4, 20.0), 62.0],
 	"front_door": [Vector3(-0.6, 1.8, 6.2), Vector3(0.0, 2.6, 0.0), 62.0],
 	"living_room": [Vector3(-1.9, 2.25, -0.9), Vector3(2.2, 1.3, -4.6), 68.0],
@@ -55,8 +55,11 @@ func _ready() -> void:
 		camera.fov = v[2]
 		camera.global_position = v[0]
 		camera.look_at(v[1])
+		var began: int = Time.get_ticks_msec()
 		for i: int in settle:
 			await get_tree().process_frame
+			if OS.get_cmdline_user_args().has("--timing"):
+				print("  frame %d at %.1f s" % [i, (Time.get_ticks_msec() - began) / 1000.0])
 		await RenderingServer.frame_post_draw
 		var err: Error = get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, view])
 		print("%s: %s, %d draw calls, %.2f M primitives" % [view, error_string(err),

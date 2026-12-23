@@ -58,12 +58,12 @@ func _species(species: String, rows: Array) -> void:
 	for row: Array in rows:
 		var key: Vector2i = Vector2i(floori(row[3] / cell), floori(row[11] / cell))
 		if not chunks.has(key):
-			chunks[key] = PackedFloat32Array()
-		(chunks[key] as PackedFloat32Array).append_array(PackedFloat32Array(row))
+			chunks[key] = []
+		(chunks[key] as Array).append_array(row)
 		if rule[3]:
 			_boulder(species, mesh, row)
 	for key: Vector2i in chunks:
-		var node: MultiMeshInstance3D = _chunk("%s_%d_%d" % [species, key.x, key.y], mesh, chunks[key], rule[1])
+		var node: MultiMeshInstance3D = _chunk("%s_%d_%d" % [species, key.x, key.y], mesh, PackedFloat32Array(chunks[key]), rule[1])
 		if rule[0] > 0.0:
 			node.visibility_range_end = rule[0] + cell * 0.5
 			node.visibility_range_end_margin = 6.0
@@ -72,7 +72,7 @@ func _species(species: String, rows: Array) -> void:
 		if species.begins_with("lawn_"):
 			node.add_to_group(&"lawn", true)
 		if FIR_HEIGHT.has(species):
-			_fir_impostors(node, chunks[key], FIR_HEIGHT[species])
+			_fir_impostors(node, PackedFloat32Array(chunks[key]), FIR_HEIGHT[species])
 
 func _chunk(node_name: String, mesh: Mesh, buffer: PackedFloat32Array, shadows: bool) -> MultiMeshInstance3D:
 	var mm: MultiMesh = MultiMesh.new()

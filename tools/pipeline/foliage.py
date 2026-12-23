@@ -29,7 +29,7 @@ def fir_far():
     for a in (0, math.pi / 3, 2 * math.pi / 3): card(k, 'fir_far', v3(0, 0, 0), Y, v3(math.sin(a), 0, math.cos(a)), 1, .42, (.004, .496), 0, .8, 0, 1, 0, v3(0, .3, 0))
     k.write(OUT + 'fir_far.glb')
 
-def tree(name, seed, trunk, r0, spread=1.0, sprays=900, leaf='leaf_warm', cells=((0, .5),), size=.75, depth=4, up=.35, children=(4, 4, 4), bias=None):
+def tree(name, seed, trunk, r0, spread=1.0, sprays=900, leaf='leaf_warm', cells=((0, .5),), size=.75, depth=4, up=.35, children=(4, 4, 4), bias=None, crown=0.):
     """trunk: control points. Limbs branch recursively; sprays grow on the outer two levels."""
     k = Kit(seed); k.node = 'Mesh'; r = k.rng; tips = []
     def limb(P, R0, R1, lvl):
@@ -43,11 +43,11 @@ def tree(name, seed, trunk, r0, spread=1.0, sprays=900, leaf='leaf_warm', cells=
         m = children[min(lvl, len(children) - 1)]
         for i in range(m + 1):
             q = 1.0 if i == m else (.42 if lvl == 0 else .25) + (.55 if lvl == 0 else .7) * (i + r.uniform(0, .6)) / m; j = min(int(q * (n - 1)), n - 1); b = P[j]; T = norm(P[min(j + 1, n - 1)] - P[max(j - 1, 0)]); a = i * 2.4 + r.uniform(0, 1.2); s1 = norm(np.cross(T, v3(.3, 1, .2))); s2 = np.cross(T, s1)
-            sp = (.35 if i == m else 1.) * spread; d = norm(T * .75 + (s1 * math.cos(a) + s2 * math.sin(a)) * sp + Y * up + (0 if bias is None else np.array(bias) * .5)); l = L * r.uniform(.5, .72) * (1 if lvl else .85); rr = max(rad[j] * (.80 if i == m else .55), .008); w = r.normal(0, .13 * l, (2, 3))
+            sp = (.35 if i == m else 1.) * spread; d = norm(T * .75 + (s1 * math.cos(a) + s2 * math.sin(a)) * sp + Y * up + (0 if bias is None else np.array(bias) * .5)); l = L * r.uniform(.5, .72) * (1 if lvl else .85); d = norm(d + Y * max(0., crown + .35 - b[1] - d[1] * l) / l) if crown else d; rr = max(rad[j] * (.80 if i == m else .55), .008); w = r.normal(0, .13 * l, (2, 3))
             limb([b, b + d * l * .35 + w[0] * .5, b + d * l * .7 + w[1] - Y * .03 * l, b + d * l - Y * .1 * l * spread + w[0]], rr, rr * .35, lvl + 1)
     limb(trunk, r0, r0 * .45, 0); T = tips; c = np.mean([p for p, _ in T], 0); idx = r.choice(len(T), sprays, replace=len(T) < sprays); hs = np.array([p[1] for p, _ in T]); rmax = np.percentile([np.linalg.norm(p - c) for p, _ in T], 90)
     for i in idx:
-        p, d = T[i]; dd = norm(d * .6 + r.normal(0, .6, 3) + Y * .05); ce = cells[r.integers(len(cells))]; s_ = size * r.uniform(.6, 1.15); ao = np.clip(.35 + .65 * np.linalg.norm(p - c) / rmax, .3, 1); card(k, leaf, p - dd * .05, dd, norm(Y + r.normal(0, .5, 3)), s_, s_ * .52, (ce[0] + .003, ce[1] - .003), .8, ao, .22, 2, .22, c - Y * 1.0, r.random())
+        p, d = T[i]; dd = norm(d * .6 + r.normal(0, .6, 3) + Y * (.05 if p[1] > crown + .5 else .6)); p = p + r.normal(0, .16, 3); ce = cells[r.integers(len(cells))]; s_ = size * r.uniform(.6, 1.15); ao = np.clip(.35 + .65 * np.linalg.norm(p - c) / rmax, .3, 1); card(k, leaf, p - dd * .05, dd, norm(Y + r.normal(0, .5, 3)), s_, s_ * .52, (ce[0] + .003, ce[1] - .003), .8, ao, .22, 2, .22, c - Y * 1.0, r.random())
     k.write(OUT + name + '.glb'); return tips
 
 def rose_mesh(k, mat, c, R, axis, tint, petals=21, open_=1.0):
@@ -80,17 +80,17 @@ def tufts():
         k.write(OUT + n + '.glb')
     for v in range(2):       # lawn tuft from real blades, no alpha test
         k = Kit(60 + v); k.node = 'Mesh'; r = k.rng
-        for i in range(17):
-            a, q = r.uniform(0, 6.28), .13 * math.sqrt(r.random()); b = v3(math.cos(a) * q, -.01, math.sin(a) * q); h = r.uniform(.055, .115) * (1 + v * .35); th = r.uniform(0, 6.28); w = v3(math.cos(th), 0, math.sin(th)) * .0042; be = v3(-math.sin(th), 0, math.cos(th)) * r.uniform(-.045, .045); P = [b - w, b + w, b + be * .4 + Y * h * .6 - w * .7, b + be * .4 + Y * h * .6 + w * .7, b + be * 1.3 + Y * h]
+        for i in range(26):
+            a, q = r.uniform(0, 6.28), .14 * math.sqrt(r.random()); b = v3(math.cos(a) * q, -.01, math.sin(a) * q); h = r.uniform(.055, .115) * (1 + v * .35); th = r.uniform(0, 6.28); w = v3(math.cos(th), 0, math.sin(th)) * .0055; be = v3(-math.sin(th), 0, math.cos(th)) * r.uniform(-.045, .045); P = [b - w, b + w, b + be * .4 + Y * h * .6 - w * .7, b + be * .4 + Y * h * .6 + w * .7, b + be * 1.3 + Y * h]
             k.add('grass_blade', P, [0, 1, 3, 0, 3, 2, 2, 3, 4], np.broadcast_to(norm(Y * 1.4 + be * 5), (5, 3)), None, [(0, .42, r.random())] * 2 + [(.5, .8, .5)] * 2 + [(1, 1.1, .5)])
         k.write(f'{OUT}lawn_{"ab"[v]}.glb')
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     fir('fir_a', 15, 1, 2.6); fir('fir_b', 11, 2, 2.1, .38); fir('fir_c', 7, 3, 1.6, .33, 7, .04); fir_far()
     # The old tree that frames the left of the view leans in and spreads over the path
-    tree('oak_old', 5, [(0, -.5, 0), (.05, 1.1, 0), (.32, 2.4, .1), (.95, 3.7, .1), (1.9, 4.9, -.1)], .30, 1.0, 1500, size=.62, cells=((0, .25), (.25, .5)), up=.30, bias=(.25, .15, -.1))
-    tree('oak_b', 8, [(0, -.5, 0), (.05, 1.6, .05), (-.15, 3.2, 0), (.1, 5.0, .1)], .24, .95, 1300, size=.62, cells=((0, .25), (.25, .5)), up=.4)
-    tree('birchlike', 12, [(0, -.3, 0), (.05, 1.2, .1), (.0, 2.4, -.05), (.1, 3.6, 0)], .11, .8, 650, size=.5, cells=((0, .25), (.25, .5)), up=.5)
+    tree('oak_old', 5, [(0, -.5, 0), (-.06, 1.2, 0), (.10, 2.8, .1), (.55, 4.3, .1), (1.35, 5.7, -.1)], .30, 1.0, 5200, size=.40, cells=((0, .25), (.25, .5)), up=.30, bias=(.25, .15, -.1), crown=4.1)
+    tree('oak_b', 8, [(0, -.5, 0), (.05, 1.6, .05), (-.15, 3.2, 0), (.1, 5.4, .1)], .24, .95, 4600, size=.40, cells=((0, .25), (.25, .5)), up=.4, crown=3.4)
+    tree('birchlike', 12, [(0, -.3, 0), (.05, 1.2, .1), (.0, 2.4, -.05), (.1, 3.6, 0)], .11, .8, 2200, size=.34, cells=((0, .25), (.25, .5)), up=.5, crown=2.3)
     for n, m, s_ in (('sprig_a', 4, .34), ('sprig_b', 3, .28)):   # climbing and window-box greenery, growing towards +Z
         k = Kit(90 + m); k.node = 'Mesh'
         for i in range(m): a = k.rng.uniform(-1.4, 1.4); d = norm(v3(math.sin(a), math.cos(a) * .8, k.rng.uniform(.15, .6))); c = GREEN[i % 2]; card(k, 'leaf_green', d * -.04, d, norm(Z + k.rng.normal(0, .3, 3)), s_ * k.rng.uniform(.8, 1.1), s_ * .55, (c[0] + .003, c[1] - .003), .3, .75 + .1 * i, .25, 2, .2, v3(0, -.05, -.4), k.rng.random())

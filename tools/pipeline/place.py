@@ -33,7 +33,7 @@ def forest():
         if z > 16 and u > .86: sp = 'birchlike'
         s = rng.uniform(.8, 1.2); put(sp, x, G(x, z) - .15, z, s); SOLID.append([x, G(x, z), z, .22 * s, 3])
     # Feature trees matched to the reference
-    for sp, x, z, yaw, s in (('oak_old', -1.95, 11.6, .15, 1.), ('oak_b', -5.6, 4.2, 1.2, .95), ('oak_b', -9.5, 9.5, 3.4, 1.05), ('oak_b', -10.5, -1.5, 5.0, 1.1), ('oak_old', 8.8, 21.5, 2.6, .9), ('oak_b', -4.5, 20.0, .6, 1.0)): put(sp, x, G(x, z) - .05, z, s, yaw); SOLID.append([x, G(x, z), z, .34 * s, 3])
+    for sp, x, z, yaw, s in (('oak_old', -.45, 11.3, .15, 1.), ('oak_b', -4.6, 4.4, 1.2, .95), ('oak_b', -9.5, 9.5, 3.4, 1.05), ('oak_b', -10.5, -1.5, 5.0, 1.1), ('oak_old', 13.0, 24.5, 2.6, .9), ('oak_b', -6.8, 21.0, .6, 1.0)): put(sp, x, G(x, z) - .05, z, s, yaw); SOLID.append([x, G(x, z), z, .34 * s, 3])
     for x, z in ((-3.2, -11.5), (.5, -13), (3.4, -12.2), (6.2, -13.6), (9.4, -12.9), (-6.8, -9.6), (12.8, -12.6), (-8.2, -6)): s = rng.uniform(.85, 1.15); put(['fir_a', 'fir_b'][rng.integers(2)], x, G(x, z) - .1, z, s); SOLID.append([x, G(x, z), z, .22, 3])
     # Beyond the playable area
     n = 0
@@ -66,7 +66,7 @@ def garden():
         ('namaqualand_boulder_03', 11.9, 7.9, .62, .5, .25), ('namaqualand_boulder_04', 10.2, 8.0, .55, 2.1, .2), ('namaqualand_boulder_03', 17.6, 6.6, .5, 1.6, .2), ('rock_moss_set_01_d', 13.6, 7.2, .4, .3, .1), ('rock_moss_set_02_e', 19.2, -1.5, .9, 1., .3), ('namaqualand_boulder_04', 18.9, 1.6, .5, 4., .2), ('rock_moss_set_01_a', -6.4, 8.4, .45, 1., .2), ('rock_moss_set_02_d', 6.3, 12.8, .4, 2., .12)): put(sp, x, G(x, z) - sink * s, z, s, yaw)
     for x, z in scatter(34, BEDS, .8, lambda x, z: float(path_distance(np.array(x), np.array(z))) < 1.3): put(['rock_moss_set_02_a', 'rock_moss_set_02_c', 'rock_moss_set_01_f', 'rock_moss_set_02_f'][rng.integers(4)], x, G(x, z) - .03, z, rng.uniform(.09, .2))
 def lawn():
-    area = Point(3, 7).buffer(17.5).difference(unary_union([sbox(-CX - .1, -CZ - .2, CX + .1, .1), DECK.buffer(-.1), path_line.buffer(PATH_W - .02), sbox(-1.75, 0, 1.75, 2), BEDS.buffer(-.15)])); x0, z0, x1, z1 = area.bounds; s = .185; X_, Z_ = np.meshgrid(np.arange(x0, x1, s), np.arange(z0, z1, s)); X_ = (X_ + rng.uniform(-s * .55, s * .55, X_.shape)).ravel(); Z_ = (Z_ + rng.uniform(-s * .55, s * .55, Z_.shape)).ravel()
+    area = Point(3, 7).buffer(17.5).difference(unary_union([sbox(-CX - .1, -CZ - .2, CX + .1, .1), DECK.buffer(-.1), path_line.buffer(PATH_W - .02), sbox(-1.75, 0, 1.75, 2), BEDS.buffer(-.15)])); x0, z0, x1, z1 = area.bounds; s = .165; X_, Z_ = np.meshgrid(np.arange(x0, x1, s), np.arange(z0, z1, s)); X_ = (X_ + rng.uniform(-s * .55, s * .55, X_.shape)).ravel(); Z_ = (Z_ + rng.uniform(-s * .55, s * .55, Z_.shape)).ravel()
     ok = contains_xy(area, X_, Z_) & (forest_mask(X_, Z_) < rng.random(len(X_)) * .8 + .1); X_, Z_ = X_[ok], Z_[ok]; H = height(X_, Z_); print('lawn tufts', len(X_))
     for x, y, z in zip(X_, H, Z_): put('lawn_a' if rng.random() < .6 else 'lawn_b', x, y, z, rng.uniform(.75, 1.25))
 def climbers(k):

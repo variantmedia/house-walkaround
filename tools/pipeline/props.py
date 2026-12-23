@@ -114,12 +114,14 @@ def cue_rack(k):
     for i in range(5): x = -.26 + .13 * i; k.tube('oak', [(x, .56, .06), (x, 1.95, .05)], [.015, .006], 8, [(1, .8, .55), (.7, .45, .3), (1, .85, .6), (.5, .3, .2), (.95, .75, .5)][i])
 @prop
 def beanbag(k):
-    n, m = 30, 44; th = np.linspace(-np.pi / 2, np.pi / 2, n); ph = np.linspace(-np.pi, np.pi, m); T, H = np.meshgrid(th, ph, indexing='ij')
-    x, y, z = np.cos(T) ** .8 * np.sin(H) * .47, np.sin(T), np.cos(T) ** .8 * np.cos(H) * .5
-    y = np.where(y < 0, np.sign(y) * np.abs(y) ** 1.0 * .17, y ** .85 * .30); up = np.clip((y + .1) / .4, 0, 1)
-    back = np.clip(-z / .5, 0, 1); y = y + back ** 1.4 * .42 * up; z = z - back * up * .10; dip = np.exp(-((x / .3) ** 2 + ((z - .08) / .3) ** 2)) * up; y = y - dip * .13
-    w = .010 * np.sin(H * 9 + T * 4) + .008 * np.sin(H * 17 - T * 7) * np.cos(T * 5); s_ = np.cos(T); r = 1 + w * 1.6 * s_; seam = .012 * np.exp(-((np.abs(np.sin(H * 3)) / .06) ** 2)) * s_
-    Pp = np.stack([x * r, y + .17 - seam, z * r], -1); k.sheet('linen', Pp, (.95, .84, .70), np.stack([H * .5, T * .5], -1)); k.colbox('grass', (0, .2, 0), np.eye(3), (.38, .2, .4)); k.colbox('grass', (0, .4, -.42), np.eye(3), (.34, .32, .12))
+    """Slouchy bean bag chair: seat and back lobes blended into one skin, front at +Z."""
+    n, m = 34, 52; c = v3(0, .24, -.06); th = np.linspace(-np.pi / 2, np.pi / 2, n); ph = np.linspace(-np.pi, np.pi, m); T, H = np.meshgrid(th, ph, indexing='ij')
+    d = np.stack([np.cos(T) * np.sin(H), np.sin(T), np.cos(T) * np.cos(H)], -1)
+    def exit_(q, r):
+        o = (c - v3(*q)) / v3(*r); e = d / v3(*r); A, B, C_ = (e * e).sum(-1), (e * o).sum(-1), (o * o).sum() - 1; return (-B + np.sqrt(np.maximum(B * B - A * C_, 0))) / A
+    r1, r2 = exit_((0, .20, .03), (.49, .23, .52)), exit_((0, .40, -.24), (.40, .38, .23)); R = .055 * np.log(np.exp(r1 / .055) + np.exp(r2 / .055)) - .018
+    R = R * (1 + .012 * np.sin(H * 7 + T * 5) + .010 * np.sin(H * 13 - T * 9) * np.cos(T * 3)) - .010 * np.exp(-(np.abs(np.sin(H * 2 + .8)) / .05) ** 2) * np.cos(T); P = c + d * R[..., None]; P[..., 1] = np.maximum(P[..., 1], .004 + .03 * np.clip(P[..., 1], 0, 1))
+    k.sheet('linen', P, (.98, .88, .74), np.stack([H * .5, T * .5], -1), flip=True); k.colbox('grass', (0, .2, .03), np.eye(3), (.38, .2, .42)); k.colbox('grass', (0, .5, -.34), np.eye(3), (.32, .22, .1))
 @prop
 def lounger(k):
     """Poolside chaise: head end at -Z, feet towards +Z."""

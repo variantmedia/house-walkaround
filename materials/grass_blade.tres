@@ -4,8 +4,8 @@
 
 [resource]
 shader = ExtResource("s")
-shader_parameter/tint = Color(0.3035, 0.3959, 0.2060, 1.0)
-shader_parameter/tint_b = Color(0.3959, 0.4845, 0.2601, 1.0)
+shader_parameter/tint = Color(0.2478, 0.3354, 0.1601, 1.0)
+shader_parameter/tint_b = Color(0.3406, 0.4030, 0.2091, 1.0)
 shader_parameter/brightness = 1.0
-shader_parameter/translucency = 0.4
+shader_parameter/translucency = 0.22
 shader_parameter/sway_amount = 0.02

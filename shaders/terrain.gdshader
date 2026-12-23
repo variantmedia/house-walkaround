@@ -33,6 +33,7 @@ void fragment() {
 	gd = mix(gd, gd.grb * vec3(1.25, 0.9, 0.8), m.a * 0.35);
 	vec3 gn = texture(grass_n, p * 0.42).rgb;
 	vec3 fd = texture(forest_d, p * 0.37).rgb * mix(0.6, 1.0, n2);
+	fd = mix(vec3(dot(fd, vec3(0.33))), fd, 0.55) * vec3(0.82, 0.80, 0.70);
 	vec3 fn = texture(forest_n, p * 0.37).rgb;
 	vec3 sd = texture(soil_d, p * 0.5).rgb * 0.62;
 	vec3 sn = texture(soil_n, p * 0.5).rgb;

@@ -1,0 +1,63 @@
+[gd_resource type="Theme" load_steps=5 format=3]
+
+[sub_resource type="StyleBoxFlat" id="flat"]
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+bg_color = Color(1, 0.72, 0.38, 0.2)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="field"]
+bg_color = Color(1, 1, 1, 0.07)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+bg_color = Color(0.055, 0.05, 0.065, 0.92)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[resource]
+default_font_size = 20
+Button/colors/font_color = Color(0.94, 0.9, 0.84, 1)
+Button/colors/font_hover_color = Color(1, 0.86, 0.62, 1)
+Button/colors/font_focus_color = Color(1, 0.86, 0.62, 1)
+Button/styles/normal = SubResource("flat")
+Button/styles/hover = SubResource("hover")
+Button/styles/pressed = SubResource("hover")
+Button/styles/focus = SubResource("hover")
+CheckButton/styles/normal = SubResource("flat")
+CheckButton/styles/hover = SubResource("hover")
+CheckButton/styles/pressed = SubResource("flat")
+CheckButton/styles/hover_pressed = SubResource("hover")
+CheckButton/styles/focus = SubResource("hover")
+Label/colors/font_color = Color(0.86, 0.83, 0.79, 1)
+OptionButton/styles/normal = SubResource("field")
+OptionButton/styles/hover = SubResource("hover")
+OptionButton/styles/focus = SubResource("hover")
+PanelContainer/styles/panel = SubResource("panel")
+VBoxContainer/constants/separation = 6
+HBoxContainer/constants/separation = 24

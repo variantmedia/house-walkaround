@@ -8,7 +8,7 @@
 albedo_texture = ExtResource("t0")
 normal_texture = ExtResource("t1")
 orm_texture = ExtResource("t2")
-albedo_color = Color(1.2282, 1.1844, 1.1143, 1.0)
+albedo_color = Color(1.2903, 1.2546, 1.1900, 1.0)
 normal_enabled = true
 normal_scale = 1.4
 uv1_scale = Vector3(0.6250, 0.6250, 1)

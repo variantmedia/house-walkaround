@@ -33,7 +33,7 @@ void vertex() {
 void fragment() {
 	ALBEDO = v_tint * mix(0.4, 1.0, min(v_ao, 1.0));
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
-	ROUGHNESS = 0.62;
-	SPECULAR = 0.3;
+	ROUGHNESS = petal ? 0.62 : 0.9;
+	SPECULAR = petal ? 0.3 : 0.12;
 	BACKLIGHT = ALBEDO * translucency;
 }

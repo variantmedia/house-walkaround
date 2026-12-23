@@ -5,8 +5,8 @@
 [resource]
 shader = ExtResource("s")
 shader_parameter/petal = true
-shader_parameter/tint = Color(1.0000, 0.5838, 0.6180, 1.0)
-shader_parameter/tint_b = Color(1.0000, 0.7484, 0.7084, 1.0)
-shader_parameter/brightness = 0.8
+shader_parameter/tint = Color(0.9640, 0.5564, 0.6097, 1.0)
+shader_parameter/tint_b = Color(0.9912, 0.6944, 0.6800, 1.0)
+shader_parameter/brightness = 0.72
 shader_parameter/translucency = 0.45
 shader_parameter/sway_amount = 0.012

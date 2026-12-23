@@ -123,7 +123,7 @@ def slide(k):
     s = 2.4
     while s < L[-1] - .8:  # joint flanges
         i = int(np.searchsorted(L, s)); k.tube('flume', [P[i] + u_[i] * R + (r_[i] * math.sin(a) - u_[i] * math.cos(a)) * (R + .05) for a in np.linspace(lo, hi, 13)], .022, 6); s += 2.4
-    k.node = 'FlumeWater'; W, tw = shell(R - .015, -.62, .62, 9); uw = np.stack([np.broadcast_to(np.linspace(0, 1, 9), (n, 9)), np.broadcast_to(L[:, None], (n, 9))], -1); k.sheet('slide_water', W, uv=uw)
+    k.node = 'FlumeWater'; W, tw = shell(R - .018, -.80, .80, 11); uw = np.stack([np.broadcast_to(np.linspace(0, 1, 11), (n, 11)), np.broadcast_to(L[:, None], (n, 11))], -1); k.sheet('slide_water', W, uv=uw)
     # Supports: steel posts with a saddle
     k.node = 'Supports'
     for s in (2.6, 5.2, 7.6, 9.9, 11.6):
