@@ -79,11 +79,11 @@ Steep stone cottage gable with a small hooded porch and rose climbers; three-lev
 
 | Balanced preset | Draw calls | Triangles |
 | --- | --- | --- |
-| Reference view | about 1,800 | 2.8 million |
-| Hot tub | about 1,700 | 2.8 million |
-| Fireplace | about 1,600 | 2.6 million |
+| Reference view | about 1,800 | 3.0 million |
+| Hot tub | about 1,700 | 3.0 million |
+| Fireplace | about 1,600 | 2.8 million |
 
-The hot tub needs about 3,300 draw calls on High Quality and 330 on Mobile. The game's own logic took 0.6 ms a frame and physics 1.6 ms a tick, measured before the fireplace was added. The full benchmark was too slow to finish here.
+The hot tub needed about 3,300 draw calls on High Quality and 330 on Mobile, and the game's own logic took 0.6 ms a frame and physics 1.6 ms a tick; these were measured before the fireplace was added. The full benchmark was too slow to finish here.
 
 The container draws on the processor, so its frame rate says nothing about your Mac.
 
