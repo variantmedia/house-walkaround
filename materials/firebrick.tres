@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" load_steps=5 format=3]
+
+[ext_resource type="Shader" path="res://shaders/fire/firebrick.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://textures/pbr/worn_rock_natural_01_diff.jpg" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/pbr/worn_rock_natural_01_nor.jpg" id="t1"]
+[ext_resource type="Texture3D" path="res://textures/water/noise3d.png" id="t2"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/diff_tex = ExtResource("t0")
+shader_parameter/nor_tex = ExtResource("t1")
+shader_parameter/noise_tex = ExtResource("t2")

@@ -126,13 +126,13 @@ def cottage():
     s.put('rug_large', (1.0, f + .004, -4.2), 90, 1.12); s.put('sofa_03', (-.35, f, -4.15), 90, .8, solid=.4); [s.seat((-.28, f + 1.14, z), 90, (.75, 1.1, .75), (0, -.55, 0)) for z in (-4.6, -3.7)]
     s.put('throw_pillows_01', (-.36, f + .42, -3.5), 95, .7, pitch=0); s.put('coffee_table', (1.15, f, -4.2), 90); s.put('brass_candleholders', (1.15, f + .42, -4.0), 80, .33)
     s.put('armchair_01', (1.75, f, -2.5), 205, solid=.45); s.seat((1.73, f + 1.12, -2.55), 205, (.75, 1.1, .75), (0, -.55, 0));
-    for z in (-2.75, -1.57): s.put('tall_shelf', (3.9, f, z), -90)
+    for z in (-2.62, -1.45): s.put('tall_shelf', (3.9, f, z), -90)
     s.put('side_table_01', (3.35, f, -.72), 180); s.lamp((3.35, f + .55, -.72), shadow=7, energy=1.6, reach=4.5, mask=INSIDE); s.put('side_table_tall_01', (-3.55, f, -.66)); s.lamp((-3.55, f + .76, -.66), energy=1.5, reach=4.0, mask=INSIDE)
     s.put('vintage_grandfather_clock_01', (1.18, f, -.60), 180); s.put('potted_plant_01', (-1.05, f, -.72), 40, .8); s.put('potted_plant_02', (1.6, f, -6.05), 0, .8)
-    s.put('fancy_picture_frame_02', (2.98, 2.26, -4.3), -90, .95); s.put('mantel_clock_01', (2.92, 2.11, -4.3), -90, 1); s.put('brass_candleholders', (2.93, 2.11, -4.82), -90, .42); s.put('ceramic_vase_01', (2.93, 2.11, -3.78), 0, .6)
-    s.put('fancy_picture_frame_01', (-1.35, 1.75, -.36), 180, 1); s.put('wicker_basket_01', (2.55, f, -3.35), 30, 1.3)
-    s.omni('Fire', (2.95, f + .35, -4.3), 2.6, 5.5, FIRE, shadow=3, mask=INSIDE, script='scripts/world/flicker.gd'); s.sound('FireSound', 'audio/fire.wav', (3.2, f + .3, -4.3), -9, 9, 'Ambience', unit=1.6)
-    s.particles('Embers', (3.32, f + .16, -4.3), 26, .75, (.09, .02, .26), ((0, 1, 0), .35, .8), (0, .5, 0), (.12, .26), (1, .40, .08, .9), None, dict(shading_mode=0, blend_mode=1), aabb=1.2, alpha=.9)
+    m = FLOOR + 1.68; s.put('fancy_picture_frame_02', (2.84, m + .06, -4.3), -90, .95); s.put('mantel_clock_01', (2.66, m, -4.3), -90, 1); s.put('brass_candleholders', (2.66, m, -4.98), -90, .42); s.put('ceramic_vase_01', (2.66, m, -3.62), 0, .6)
+    s.put('fancy_picture_frame_01', (-1.35, 1.75, -.36), 180, 1); s.put('wicker_basket_01', (3.05, f, -2.86), 30, 1.2)
+    s.inst('Hearth', 'scenes/world/hearth.tscn', transform=xf(HEARTH))
+    h = STEAM['smoke_chimney']['half_size']; s.node('ChimneySmoke', 'MeshInstance3D', transform=xf((3.575, 9.72 + h[1], -4.3)), mesh=s.make('BoxMesh', size=V3(*[2 * q for q in h]), material=s.res('materials/smoke_chimney.tres')), cast_shadow=0, gi_mode=0, visibility_range_end=60.0)
     s.omni('LivingLight', (1.1, CEIL - .5, -3.3), 2.5, 6.0, WARM, shadow=0, mask=INSIDE); s.omni('KitchenLight', (-.6, CEIL - .55, -5.6), 2.2, 5.2, WARM, shadow=8, mask=INSIDE)
     s.put('lantern_chandelier_01', (1.1, CEIL - .88, -3.3), 45, 1, solid=False); s.put('lantern_chandelier_01', (-.6, CEIL - .8, -5.6), 20, .9, solid=False)
     # Attic reading nook, seen from outside through the gable window
@@ -147,6 +147,26 @@ def cottage():
     s.put('hanging_lantern', (0, 3.10, .75)); s.omni('PorchLight', (0, 2.72, .75), 1.9, 5.5, AMBER, shadow=2)
     cottage_occluders(s)
     s.write('scenes/world/cottage.tscn')
+
+def hearth():
+    """The great fireplace as a scene of its own, so other houses can have one."""
+    s = Set('Hearth'); refs = ('sim', 'flames', 'sparks', 'burst_sparks', 'ash', 'light', 'low_light', 'roar', 'pops', 'crackles', 'hiss', 'view_check')
+    snd = lambda *n: Raw('Array[AudioStream]([%s])' % ', '.join(str(s.res(f'audio/{q}.wav')) for q in n)); mats = Raw('Array[ShaderMaterial]([%s])' % ', '.join(str(s.res(f'materials/{q}.tres')) for q in ('fire_log', 'fire_coal', 'firebrick', 'flames')) )
+    b = s.inst('Structure', 'models/hearth.glb')
+    parts = {}
+    for n, amount, life, size, extra, mat in (('Sparks', 220, 2.6, .0019, dict(weight=7., cooling=.75), 'ember'), ('BurstSparks', 360, 2.2, .0024, dict(weight=1.7, cooling=.85, manual=1.), 'ember'), ('Ash', 130, 5.0, .0042, dict(weight=9., cooling=1.5, ash=1.), 'ash_flake')):
+        parts[n] = s.make('ShaderMaterial', shader=s.res('shaders/fire/sparks.gdshader'), **{'shader_parameter/noise_tex': s.res('textures/water/noise3d.png'), 'shader_parameter/size': size, **{f'shader_parameter/{k}': v for k, v in extra.items()}})
+        s.node(n, 'GPUParticles3D', amount=amount, lifetime=life, randomness=1.0, local_coords=False, interpolate=True, fixed_fps=60, visibility_aabb=Raw('AABB(-2, -0.2, -1.8, 3.4, 2.6, 3.6)'), process_material=parts[n], draw_pass_1=s.make('QuadMesh', size=Raw('Vector2(2, 2)'), material=s.res(f'materials/{mat}.tres')), cast_shadow=0, gi_mode=0)
+    s.node('Sim', 'Node3D', script=s.res('scripts/world/fire_sim.gd'), logs=Raw('PackedVector4Array(%s)' % ', '.join('%g' % v for p, r in FIRE_LOGS for v in (*p, r))), materials=Raw(str(mats)[:-2] + ', %s])' % ', '.join(str(m) for m in parts.values())))
+    s.node('Flames', 'MeshInstance3D', transform=xf((.58, .91, 0)), mesh=s.make('BoxMesh', size=V3(1.2, 1.7, 1.6), material=s.res('materials/flames.tres')), cast_shadow=0, gi_mode=0, visibility_range_end=26.0)
+    s.omni('Light', (-.10, .8, 0), 1.7, 7.5, col(1, .60, .28), mask=INSIDE, atten=1.1); s.nodes[-1][1].update(shadow_bias=.06, shadow_blur=2.2); s.omni('LowLight', (-.34, .30, 0), 0.35, 3.0, col(1, .50, .20), mask=INSIDE)
+    s.sound('Roar', 'audio/fire.wav', (.2, .5, 0), -5, 14, 'Ambience', unit=2.4)
+    for n, f, db, poly in (('Pops', 'pop_0', 0, 4), ('Crackles', 'crackle_0', -4, 8), ('Hiss', 'hiss', -6, 2)): s.sound(n, f'audio/{f}.wav', (.3, .4, 0), db, 14, unit=2.6, loop=False); s.nodes[-1][1]['max_polyphony'] = poly
+    s.node('ViewCheck', 'VisibleOnScreenNotifier3D', transform=xf((.58, .91, 0)), aabb=Raw('AABB(-0.7, -0.9, -0.9, 1.4, 1.8, 1.8)'))
+    s.area('Poker', (-.05, .75, 0), (.5, 1.3, 1.6), 'scripts/world/poker.gd', fireplace=path('..')); s.nodes[-2] = (s.nodes[-2][0].replace(' parent=', ' node_paths=PackedStringArray("fireplace") parent='), s.nodes[-2][1])
+    s.nodes[0][1].update(script=s.res('scripts/world/fireplace.gd'), sim=path('Sim'), flames=path('Flames'), sparks=path('Sparks'), burst_sparks=path('BurstSparks'), ash=path('Ash'), light=path('Light'), low_light=path('LowLight'), roar=path('Roar'), pops=path('Pops'), crackles=path('Crackles'), hiss=path('Hiss'), view_check=path('ViewCheck'), pop_sounds=snd('pop_0', 'pop_1', 'pop_2', 'pop_3'), crackle_sounds=snd(*[f'crackle_{i}' for i in range(6)]))
+    s.nodes[0] = (s.nodes[0][0][:-1] + ' node_paths=PackedStringArray(%s)]' % ', '.join(f'"{r}"' for r in refs), s.nodes[0][1])
+    s.write('scenes/world/hearth.tscn')
 
 def annex():
     s = Set('Annex'); s.nodes[0][1]['script'] = s.res('scripts/world/furnished.gd'); b = s.inst('Structure', 'models/annex.glb'); s.tweak('Stones', b, layers=2, cast_shadow=0); s.tweak('Railings', b, cast_shadow=0)
@@ -258,6 +278,6 @@ def world():
 
 def wav_imports():
     for f in glob.glob('../../audio/*.wav'):
-        n = os.path.basename(f); loop = not any(n.startswith(x) for x in ('step_', 'owl', 'bird', 'splash', 'stroke', 'door', 'click'))
+        n = os.path.basename(f); loop = not any(n.startswith(x) for x in ('step_', 'owl', 'bird', 'splash', 'stroke', 'door', 'click', 'pop', 'crackle', 'hiss'))
         if not os.path.exists(f + '.import'): open(f + '.import', 'w').write(f'[remap]\n\nimporter="wav"\ntype="AudioStreamWAV"\n\n[deps]\n\nsource_file="res://audio/{n}"\n\n[params]\n\nforce/8_bit=false\nforce/mono=false\nforce/max_rate=false\nforce/max_rate_hz=44100\nedit/trim=false\nedit/normalize=false\nedit/loop_mode={2 if loop else 1}\nedit/loop_begin=0\nedit/loop_end=-1\ncompress/mode=2\n')
-if __name__ == '__main__': wav_imports(); cottage(); annex(); pool(); garden(); world()
+if __name__ == '__main__': wav_imports(); hearth(); cottage(); annex(); pool(); garden(); world()

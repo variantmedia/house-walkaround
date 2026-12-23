@@ -33,9 +33,21 @@ def main():
     save('slide_flow', band(noise(L), 700, 5200) * lfo(L, 13, .6, 1) + .4 * bubbles(L, 60, 500, 2200), .5)
     save('slide_ride', band(noise(4 * SR), 260, 5200) * lfo(4 * SR, 9, .6, 1) + .6 * band(noise(4 * SR), 60, 240), .6)
     save('underwater', band(noise(L), 40, 210) * lfo(L, 5, .5, 1) + .5 * bubbles(L, 5, 160, 520), .55)
-    f = np.zeros(L); 
-    for _ in range(170): i = rng.integers(L); m = rng.integers(40, 420); f[(i + np.arange(m)) % L] += noise(m) * np.exp(-np.arange(m) / m * 6) * rng.random() ** 3
-    save('fire', band(f, 500, 8000) + .10 * band(noise(L), 60, 380) * lfo(L, 11, .4, 1), .7)
+    # Fire: deep rush of the flue, flutter of flames. Pops and crackles are separate, so they match what is seen.
+    f = np.zeros(L)
+    for _ in range(170): i = rng.integers(L); m = rng.integers(40, 420); f[(i + np.arange(m)) % L] += noise(m); rng.random()
+    noise(L); lfo(L, 11, .4, 1); state = rng.bit_generator.state     # keeps the sounds after this one unchanged
+    flut = lfo(L, 90, .2, 1.9)
+    save('fire', (1.0 * band(noise(L), 38, 150) * 3.0 + .75 * band(noise(L), 150, 520) * flut + .16 * band(noise(L), 700, 3200) * lfo(L, 14, .3, 1)) * lfo(L, 9, .65, 1), .7)
+    for i in range(4):          # wood bursting: a sharp crack, the knock of the log, splinters
+        n = int(.55 * SR); t = np.arange(n) / SR; f0 = rng.uniform(150, 330); y = band(noise(n), 900, 9000) * np.exp(-t / .0035) * 2.2 + np.sin(2 * np.pi * f0 * t) * np.exp(-t / .022) * .9 + np.sin(2 * np.pi * f0 * 2.7 * t) * np.exp(-t / .010) * .5 + band(noise(n), 300, 1500) * np.exp(-t / .03) * .5
+        for _ in range(rng.integers(3, 9)): at = rng.uniform(.02, .3); y += band(noise(n), 2500, 11000) * np.exp(-np.maximum(t - at, 0) / .0025) * (t >= at) * rng.uniform(.1, .6)
+        save(f'pop_{i}', y, .9, 1500)
+    for i in range(6):          # crackles: one to four dry ticks
+        n = int(.20 * SR); t = np.arange(n) / SR; y = np.zeros(n)
+        for q in range(rng.integers(1, 5)): at = 0 if q == 0 else rng.uniform(.01, .13); y += band(noise(n), rng.uniform(900, 2600), 11000) * np.exp(-np.maximum(t - at, 0) / rng.uniform(.0012, .004)) * (t >= at) * rng.uniform(.3, 1)
+        save(f'crackle_{i}', y, .6, 600)
+    n = int(1.7 * SR); t = np.arange(n) / SR; save('hiss', band(noise(n), 2200, 9500) * np.minimum(1, t * 18) * np.exp(-t / .55) * (.7 + .3 * np.interp(t, np.linspace(0, 1.7, 40), rng.random(40))), .35, 4000); rng.bit_generator.state = state
     for i in range(4):
         n = int(.26 * SR); t = np.arange(n) / SR; z = lambda lo, hi, d, at=0.: band(np.r_[noise(n), np.zeros(n)], lo, hi)[:n] * np.exp(-np.maximum(t - at, 0) / d) * (t >= at) * np.minimum(1, (t - at).clip(0) * 700)
         save(f'step_stone_{i}', z(700, 3800, .014) + .5 * z(180, 700, .03) + .45 * z(1400, 5200, .022, .055 + .01 * i), .5, 400); q = rng.uniform(88, 118); save(f'step_wood_{i}', np.sin(2 * np.pi * q * t) * np.exp(-t / .045) * .8 + .5 * np.sin(2 * np.pi * q * 2.63 * t) * np.exp(-t / .022) + .3 * z(500, 2200, .014) + .15 * z(900, 3200, .02, .06), .55, 400)

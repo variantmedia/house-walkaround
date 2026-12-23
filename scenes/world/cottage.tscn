@@ -1,4 +1,4 @@
-[gd_scene load_steps=86 format=3]
+[gd_scene load_steps=80 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/furnished.gd" id="1"]
 [ext_resource type="PackedScene" path="res://models/cottage.glb" id="2"]
@@ -43,8 +43,8 @@
 [ext_resource type="PackedScene" path="res://models/ph/fancy_picture_frame_02.glb" id="41"]
 [ext_resource type="PackedScene" path="res://models/ph/mantel_clock_01.glb" id="42"]
 [ext_resource type="PackedScene" path="res://models/ph/fancy_picture_frame_01.glb" id="43"]
-[ext_resource type="Script" path="res://scripts/world/flicker.gd" id="44"]
-[ext_resource type="AudioStream" path="res://audio/fire.wav" id="45"]
+[ext_resource type="PackedScene" path="res://scenes/world/hearth.tscn" id="44"]
+[ext_resource type="Material" path="res://materials/smoke_chimney.tres" id="45"]
 [ext_resource type="PackedScene" path="res://models/props/throw.glb" id="46"]
 [ext_resource type="PackedScene" path="res://models/props/attic_shelves.glb" id="47"]
 [ext_resource type="PackedScene" path="res://models/props/rug_small.glb" id="48"]
@@ -109,75 +109,26 @@ size = Vector3(0.57746, 0.73213, 0.07758)
 [sub_resource type="BoxShape3D" id="r17"]
 size = Vector3(0.55479, 0.46413, 0.01839)
 
-[sub_resource type="Gradient" id="r18"]
-offsets = PackedFloat32Array(0, 0.25, 1)
-colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0)
+[sub_resource type="BoxMesh" id="r18"]
+size = Vector3(2.6, 3.4, 2.6)
+material = ExtResource("45")
 
-[sub_resource type="GradientTexture1D" id="r19"]
-gradient = SubResource("r18")
-
-[sub_resource type="Gradient" id="r20"]
-offsets = PackedFloat32Array(0, 0.45, 1)
-colors = PackedColorArray(1, 1, 1, 0.9, 1, 1, 1, 0.315, 1, 1, 1, 0)
-
-[sub_resource type="GradientTexture2D" id="r21"]
-gradient = SubResource("r20")
-width = 64
-height = 64
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(0.5, 0)
-
-[sub_resource type="StandardMaterial3D" id="r22"]
-transparency = 1
-vertex_color_use_as_albedo = true
-albedo_texture = SubResource("r21")
-billboard_mode = 3
-billboard_keep_scale = true
-particles_anim_h_frames = 1
-particles_anim_v_frames = 1
-particles_anim_loop = false
-roughness = 1
-metallic_specular = 0
-shading_mode = 0
-blend_mode = 1
-
-[sub_resource type="ParticleProcessMaterial" id="r23"]
-emission_shape = 3
-emission_box_extents = Vector3(0.09, 0.02, 0.26)
-direction = Vector3(0, 1, 0)
-spread = 20
-initial_velocity_min = 0.35
-initial_velocity_max = 0.8
-gravity = Vector3(0, 0.5, 0)
-damping_min = 0
-damping_max = 0
-scale_min = 0.12
-scale_max = 0.26
-angle_min = -180
-angle_max = 180
-color = Color(1, 0.4, 0.08, 0.9)
-color_ramp = SubResource("r19")
-
-[sub_resource type="QuadMesh" id="r24"]
-material = SubResource("r22")
-
-[sub_resource type="BoxShape3D" id="r25"]
+[sub_resource type="BoxShape3D" id="r19"]
 size = Vector3(0.4807, 0.52313, 0.3933)
 
-[sub_resource type="BoxShape3D" id="r26"]
+[sub_resource type="BoxShape3D" id="r20"]
 size = Vector3(0.8, 0.9, 0.8)
 
-[sub_resource type="BoxShape3D" id="r27"]
+[sub_resource type="BoxShape3D" id="r21"]
 size = Vector3(0.35462, 0.46307, 0.33212)
 
-[sub_resource type="BoxShape3D" id="r28"]
+[sub_resource type="BoxShape3D" id="r22"]
 size = Vector3(0.65191, 0.45, 0.76703)
 
-[sub_resource type="BoxShape3D" id="r29"]
+[sub_resource type="BoxShape3D" id="r23"]
 size = Vector3(0.7, 1.1, 0.7)
 
-[sub_resource type="ArrayOccluder3D" id="r30"]
+[sub_resource type="ArrayOccluder3D" id="r24"]
 vertices = PackedVector3Array(-4.250, 3.600, -0.170, -2.486, 3.600, -0.170, 0.000, 7.000, -0.170, 2.486, 3.600, -0.170, 4.250, 3.600, -0.170, 4.250, 0.000, -0.170, -4.250, 0.000, -0.170, -0.670, 0.500, -0.170, 0.670, 0.500, -0.170, 0.670, 2.820, -0.170, -0.670, 2.820, -0.170, -3.340, 1.410, -0.170, -1.660, 1.410, -0.170, -1.660, 2.890, -0.170, -3.340, 2.890, -0.170, 1.660, 1.410, -0.170, 3.340, 1.410, -0.170, 3.340, 2.890, -0.170, 1.660, 2.890, -0.170, -0.990, 5.540, -0.170, -0.990, 4.280, -0.170, 0.990, 4.280, -0.170, 0.990, 5.540, -0.170, 0.000, 6.840, -0.170, 4.250, 0.000, -6.830, 4.250, 3.500, -6.830, -4.250, 3.500, -6.830, -4.250, 0.000, -6.830, -1.840, 2.800, -6.830, -0.460, 2.800, -6.830, -0.460, 1.600, -6.830, -1.840, 1.600, -6.830, 4.080, 3.500, 0.000, 4.080, 7.285, -3.500, 4.080, 3.500, -7.000, 4.080, 0.000, -7.000, 4.080, 0.000, 0.000, 4.080, 2.700, -6.440, 4.080, 2.700, -5.360, 4.080, 0.500, -5.360, 4.080, 0.500, -6.440, -4.080, 3.500, -7.000, -4.080, 7.285, -3.500, -4.080, 3.500, 0.000, -4.080, 0.000, 0.000, -4.080, 0.000, -7.000, -4.080, 1.400, -0.760, -4.080, 2.800, -0.760, -4.080, 2.800, -2.040, -4.080, 1.400, -2.040, -4.080, 4.550, -2.960, -4.080, 5.850, -2.960, -4.080, 5.850, -4.040, -4.080, 4.550, -4.040, -4.250, 3.400, -7.000, 4.250, 3.400, -7.000, 4.250, 7.285, -3.500, -4.250, 7.285, -3.500, -4.250, 3.400, 0.000, -2.486, 3.400, 0.000, -2.486, 7.285, -3.500, -4.250, 7.285, -3.500, 2.486, 3.400, 0.000, 4.250, 3.400, 0.000, 4.250, 7.285, -3.500, 2.486, 7.285, -3.500, -2.900, 3.400, -6.700, 3.900, 3.400, -6.700, 3.900, 3.400, -0.300, -2.900, 3.400, -0.300)
 indices = PackedInt32Array(8, 15, 18, 16, 15, 8, 8, 7, 6, 8, 6, 5, 1, 20, 19, 1, 19, 23, 21, 20, 1, 0, 6, 11, 0, 11, 14, 0, 14, 13, 12, 11, 6, 12, 6, 7, 12, 7, 10, 9, 8, 18, 16, 8, 5, 16, 5, 4, 1, 0, 13, 13, 12, 10, 13, 10, 9, 13, 9, 18, 17, 16, 4, 17, 4, 3, 2, 1, 23, 2, 23, 22, 21, 1, 13, 21, 13, 18, 21, 18, 17, 21, 17, 3, 3, 2, 22, 3, 22, 21, 24, 30, 29, 31, 30, 24, 31, 24, 27, 31, 27, 26, 25, 24, 29, 25, 29, 28, 28, 31, 26, 28, 26, 25, 36, 39, 38, 40, 39, 36, 40, 36, 35, 40, 35, 34, 34, 33, 32, 32, 36, 38, 32, 38, 37, 37, 40, 34, 37, 34, 32, 45, 49, 48, 46, 49, 45, 46, 45, 44, 46, 44, 43, 41, 53, 52, 50, 53, 41, 50, 41, 45, 50, 45, 48, 50, 48, 47, 47, 46, 43, 47, 43, 42, 42, 41, 52, 42, 52, 51, 51, 50, 47, 51, 47, 42, 54, 55, 56, 54, 56, 57, 58, 59, 60, 58, 60, 61, 62, 63, 64, 62, 64, 65, 66, 67, 68, 66, 68, 69)
 
@@ -458,10 +409,10 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
 shape = SubResource("r8")
 
 [node name="TallShelf" parent="." instance=ExtResource("31")]
-transform = Transform3D(0, -0, -1, 0, 1, -0, 1, 0, 0, 3.9, 0.6, -2.75)
+transform = Transform3D(0, -0, -1, 0, 1, -0, 1, 0, 0, 3.9, 0.6, -2.62)
 
 [node name="TallShelf2" parent="." instance=ExtResource("31")]
-transform = Transform3D(0, -0, -1, 0, 1, -0, 1, 0, 0, 3.9, 0.6, -1.57)
+transform = Transform3D(0, -0, -1, 0, 1, -0, 1, 0, 0, 3.9, 0.6, -1.45)
 
 [node name="SideTable01" parent="." instance=ExtResource("32")]
 transform = Transform3D(-1, 0, 0, 0, 1, -0, -0, 0, -1, 3.35, 0.6, -0.72)
@@ -599,23 +550,23 @@ metadata/surface = &"wood"
 shape = SubResource("r15")
 
 [node name="FancyPictureFrame02" parent="." instance=ExtResource("41")]
-transform = Transform3D(0, -0, -0.95, 0, 0.95, -0, 0.95, 0, 0, 2.98, 2.26, -4.3)
+transform = Transform3D(0, -0, -0.95, 0, 0.95, -0, 0.95, 0, 0, 2.84, 2.34, -4.3)
 
 [node name="fancy_picture_frame_02Body" type="StaticBody3D" parent="."]
-transform = Transform3D(0, -0, -1, 0, 1, -0, 1, 0, 0, 2.98, 2.62606, -4.3)
+transform = Transform3D(0, -0, -1, 0, 1, -0, 1, 0, 0, 2.84, 2.70606, -4.3)
 metadata/surface = &"wood"
 
 [node name="Shape" type="CollisionShape3D" parent="fancy_picture_frame_02Body"]
 shape = SubResource("r16")
 
 [node name="MantelClock01" parent="." instance=ExtResource("42")]
-transform = Transform3D(0, -0, -1, 0, 1, -0, 1, 0, 0, 2.92, 2.11, -4.3)
+transform = Transform3D(0, -0, -1, 0, 1, -0, 1, 0, 0, 2.66, 2.28, -4.3)
 
 [node name="BrassCandleholders2" parent="." instance=ExtResource("29")]
-transform = Transform3D(0, -0, -0.42, 0, 0.42, -0, 0.42, 0, 0, 2.93, 2.11, -4.82)
+transform = Transform3D(0, -0, -0.42, 0, 0.42, -0, 0.42, 0, 0, 2.66, 2.28, -4.98)
 
 [node name="CeramicVase012" parent="." instance=ExtResource("16")]
-transform = Transform3D(0.6, 0, 0, 0, 0.6, -0, 0, 0, 0.6, 2.93, 2.11, -3.78)
+transform = Transform3D(0.6, 0, 0, 0, 0.6, -0, 0, 0, 0.6, 2.66, 2.28, -3.62)
 
 [node name="FancyPictureFrame01" parent="." instance=ExtResource("43")]
 transform = Transform3D(-1, 0, 0, 0, 1, -0, -0, 0, -1, -1.35, 1.75, -0.36)
@@ -628,43 +579,17 @@ metadata/surface = &"wood"
 shape = SubResource("r17")
 
 [node name="WickerBasket012" parent="." instance=ExtResource("15")]
-transform = Transform3D(1.12583, 0, 0.65, 0, 1.3, -0, -0.65, 0, 1.12583, 2.55, 0.6, -3.35)
+transform = Transform3D(1.03923, 0, 0.6, 0, 1.2, -0, -0.6, 0, 1.03923, 3.05, 0.6, -2.86)
 
-[node name="Fire" type="OmniLight3D" parent="." groups=["shadow_lamp"]]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 2.95, 0.95, -4.3)
-light_color = Color(1, 0.52, 0.2, 1)
-light_energy = 2.6
-light_specular = 0.4
-light_size = 0
-omni_range = 5.5
-omni_attenuation = 1
-light_cull_mask = 5
-script = ExtResource("44")
-shadow_bias = 0.06
-shadow_blur = 1.6
-metadata/rank = 3
+[node name="Hearth" parent="." instance=ExtResource("44")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 2.62, 0.6, -4.3)
 
-[node name="FireSound" type="AudioStreamPlayer3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 3.2, 0.9, -4.3)
-stream = ExtResource("45")
-volume_db = -9
-unit_size = 1.6
-max_distance = 9
-bus = &"Ambience"
-autoplay = true
-
-[node name="Embers" type="GPUParticles3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 3.32, 0.76, -4.3)
-amount = 26
-lifetime = 0.75
-one_shot = false
-emitting = true
-explosiveness = 0
-preprocess = 0.75
-visibility_aabb = AABB(-1.2, -1.2, -1.2, 2.4, 2.4, 2.4)
-process_material = SubResource("r23")
-draw_pass_1 = SubResource("r24")
+[node name="ChimneySmoke" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 3.575, 11.42, -4.3)
+mesh = SubResource("r18")
 cast_shadow = 0
+gi_mode = 0
+visibility_range_end = 60
 
 [node name="LivingLight" type="OmniLight3D" parent="." groups=["shadow_lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 1.1, 2.8, -3.3)
@@ -732,7 +657,7 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -0.42, 4.10156, -1.45)
 metadata/surface = &"wood"
 
 [node name="Shape" type="CollisionShape3D" parent="side_table_01Body2"]
-shape = SubResource("r25")
+shape = SubResource("r19")
 
 [node name="Lamp3" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -0.42, 4.37, -1.45)
@@ -801,7 +726,7 @@ look_limit = 2.2
 
 [node name="Shape" type="CollisionShape3D" parent="Seat7"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.45, 0)
-shape = SubResource("r26")
+shape = SubResource("r20")
 
 [node name="CoffeeTable2" parent="." instance=ExtResource("28")]
 transform = Transform3D(0.7, 0, 0, 0, 0.7, -0, 0, 0, 0.7, 0, 3.5, -3.15)
@@ -833,7 +758,7 @@ transform = Transform3D(0.86603, 0, 0.5, 0, 1, -0, -0.5, 0, 0.86603, 1.15, 3.731
 metadata/surface = &"wood"
 
 [node name="Shape" type="CollisionShape3D" parent="potted_plant_02Body2"]
-shape = SubResource("r27")
+shape = SubResource("r21")
 
 [node name="FancyPictureFrame012" parent="." instance=ExtResource("43")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 4.85, -6.6)
@@ -917,7 +842,7 @@ transform = Transform3D(0.99027, 0, 0.13917, 0, 1, -0, -0.13917, 0, 0.99027, 0.3
 metadata/surface = &"wood"
 
 [node name="Shape" type="CollisionShape3D" parent="rockingchair_01Body"]
-shape = SubResource("r28")
+shape = SubResource("r22")
 
 [node name="Seat8" type="Area3D" parent="."]
 transform = Transform3D(-0.99027, 0, -0.13917, 0, 1, -0, 0.13917, -0, -0.99027, 0.35, 4.62, -5.75)
@@ -930,7 +855,7 @@ look_limit = 2.2
 
 [node name="Shape" type="CollisionShape3D" parent="Seat8"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
-shape = SubResource("r29")
+shape = SubResource("r23")
 
 [node name="GroundProbe" type="ReflectionProbe" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 1.95, -3.5)
@@ -981,4 +906,4 @@ metadata/rank = 2
 cast_shadow = 3
 
 [node name="Occluder" type="OccluderInstance3D" parent="."]
-occluder = SubResource("r30")
+occluder = SubResource("r24")

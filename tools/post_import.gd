@@ -3,7 +3,7 @@ extends EditorScenePostImport
 ## Attaches res://materials/<name>.tres to every imported surface and tags
 ## colliders with the footstep surface encoded in their node name.
 
-const NO_SHADOW: PackedStringArray = ["glass", "pool_water", "tub_water", "slide_water", "slide_fall", "waterfall", "string_bulb", "lamp_pool"]
+const NO_SHADOW: PackedStringArray = ["glass", "pool_water", "tub_water", "slide_water", "slide_fall", "waterfall", "string_bulb", "lamp_pool", "fire_coal"]
 
 func _post_import(scene: Node) -> Object:
 	_visit(scene)

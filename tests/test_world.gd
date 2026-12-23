@@ -278,3 +278,28 @@ func test_boundary_holds() -> void:
 		await frames(200)
 		InputRouter.clear_simulation()
 		check(Vector2(p.global_position.x - 3.0, p.global_position.z - 9.0).length() < 39.5, "left the hill at %s" % p.global_position.snappedf(0.1))
+
+func test_fireplace_is_huge_and_alive() -> void:
+	var fire: Fireplace = world.get_node(^"Cottage/Hearth") as Fireplace
+	check(fire != null, "the cottage has a fireplace")
+	check(fire.sim.extent.z >= 1.5 and fire.sim.logs.size() >= 12, "it is over 1.5 m wide and stacked with logs")
+	p.global_position = Vector3(1.2, 0.65, -4.9)
+	p.velocity = Vector3.ZERO
+	var before: int = fire.crackles_heard + fire.pops_heard
+	await frames(60 * 12)
+	check(fire.crackles_heard + fire.pops_heard > before + 3, "bark crackles by itself (%d in 12 s)" % (fire.crackles_heard + fire.pops_heard - before))
+	var pops: int = fire.pops_heard
+	fire.stir()
+	check(fire.pops_heard > pops and not fire.can_stir(), "stirring makes the logs burst")
+	await frames(60 * 3)
+	check(fire.can_stir(), "it can be stirred again after a moment")
+
+func test_player_cannot_walk_into_the_fire() -> void:
+	p.global_position = Vector3(1.4, 0.65, -4.95)
+	p.velocity = Vector3.ZERO
+	p.rotation.y = -PI / 2.0
+	InputRouter.sim_move = Vector2(0, 1)
+	await frames(120)
+	InputRouter.clear_simulation()
+	check(p.global_position.x > 1.9, "reached the hearth (%.2f)" % p.global_position.x)
+	check(p.global_position.x < 2.75, "stopped before the flames (%.2f)" % p.global_position.x)

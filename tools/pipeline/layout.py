@@ -19,6 +19,12 @@ DOOR_W, DOOR_H = 1.1, 2.1
 STAIR = dict(x0=-3.9, x1=-3.0, z0=-5.6, rise=2.9, n=15, run=0.21)   # climbs towards +z
 ATTIC_HOLE = (-3.9, -5.25, -3.0, -2.45)   # x0, z0, x1, z1
 CHIM = (3.1, -4.8, 4.05, -3.8)
+HEARTH = (2.62, FLOOR, -4.3)   # middle of the fireplace opening, at floor level
+# Fireplace, in its own space: x into the wall, z across. Two rows for each log: end and radius.
+FIRE_LOGS = [((.80, .33, -.65), .125), ((.84, .35, .64), .115), ((.75, .555, -.52), .095), ((.71, .575, .47), .10),
+             ((.36, .30, -.60), .10), ((.33, .30, .58), .095), ((.575, .32, -.40), .08), ((.59, .29, .42), .09),
+             ((.27, .455, -.27), .07), ((.78, .735, -.02), .062), ((.29, .44, .37), .062), ((.75, .72, .10), .072),
+             ((.50, .50, -.44), .055), ((.53, .515, .22), .06)]
 SIDE_DOOR_Z = -5.9            # cottage to library
 
 # Annex
@@ -37,6 +43,7 @@ STEAM = dict(
     steam_tub=dict(half_size=(1.9, 1.25, 1.7), radius=1.05, density=1.5, rise=.20, scale=.40, fade_height=2.1, glow=.55),
     steam_fall=dict(half_size=(1.1, .45, 1.1), radius=.42, stretch=1.5, density=1.8, lamp_color=(.55, .66, .72), rise=.26, scale=.75, fade_height=.75, glow=.45),
     steam_slide=dict(half_size=(1.1, .45, 1.1), radius=.55, density=1.6, lamp_color=(.55, .66, .72), rise=.26, scale=.75, fade_height=.75, glow=.40))
+STEAM['smoke_chimney'] = dict(half_size=(1.3, 1.7, 1.3), radius=.30, density=.55, lamp_color=(.36, .38, .44), rise=.55, scale=.55, fade_height=3.2, glow=.0)
 SPILL_W = .44                 # half width of the spillway
 def pool_depth(x, z):
     x, z = np.asarray(x, float), np.asarray(z, float)

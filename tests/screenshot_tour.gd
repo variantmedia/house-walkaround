@@ -7,6 +7,8 @@ const VIEWS: Dictionary = {
 	"spawn": [Vector3(4.6, 4.45, 33.5), Vector3(3.9, 3.4, 20.0), 62.0],
 	"front_door": [Vector3(-0.6, 1.8, 6.2), Vector3(0.0, 2.6, 0.0), 62.0],
 	"living_room": [Vector3(-1.9, 2.25, -0.9), Vector3(2.2, 1.3, -4.6), 68.0],
+	"fireplace": [Vector3(0.75, 1.75, -3.75), Vector3(3.0, 1.45, -4.35), 66.0],
+	"fire_close": [Vector3(1.75, 1.45, -3.95), Vector3(3.05, 1.02, -4.3), 58.0],
 	"kitchen": [Vector3(1.7, 2.2, -3.2), Vector3(-1.3, 1.4, -6.6), 68.0],
 	"attic": [Vector3(1.2, 5.1, -3.7), Vector3(-0.3, 4.5, 0.0), 70.0],
 	"library": [Vector3(5.6, 1.65, -3.0), Vector3(8.6, 1.0, -8.0), 70.0],
@@ -49,6 +51,9 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	Settings.set_preset(preset as Settings.Preset)
 	Settings.graphics["render_scale"] = 1.0
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("fire="):
+			Settings.graphics["fire"] = int(a.trim_prefix("fire="))
 	Settings.commit()
 	for layer: Node in get_parent().find_children("*", "CanvasLayer", false):
 		(layer as CanvasLayer).hide()

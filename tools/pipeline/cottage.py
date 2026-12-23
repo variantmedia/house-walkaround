@@ -247,20 +247,7 @@ def interior(k):
     k.beam('timber', (S['x1'], hr(S['z0']), S['z0'] - .02), (S['x1'], hr(zt), zt), .06, .055, .015, T_INT)
     for z in np.arange(S['z0'] + .1, zt, .105): k.box('timber', (S['x1'] - .014, hr(z) - .95 + .12, z - .014), (S['x1'] + .014, hr(z), z + .014), .004, T_INT)
     railing(k, [(ATTIC_HOLE[2] + .03, ATTIC, -2.45), (ATTIC_HOLE[2] + .03, ATTIC, ATTIC_HOLE[1] - .03), (-xi, ATTIC, ATTIC_HOLE[1] - .03)], 'timber', T_INT, .95, simple=True)
-    # Fireplace on the chimney breast
-    x0, z0, x1, z1 = CHIM; fx = 2.75
-    k.box('mortar', (fx, FLOOR, -5.05), (x1, 1.95, -4.75), 0, col='stone'); k.box('mortar', (fx, FLOOR, -3.85), (x1, 1.95, -3.55), 0, col='stone')
-    k.box('mortar', (fx, 1.55, -4.8), (x1, 2.0, -3.8), 0, col='stone'); k.box('mortar', (x0, 1.9, -5.0), (x1, CEIL, -3.6), 0, col='stone')
-    k.box('soot', (x0 + .12, FLOOR + .02, -4.75), (x0 + .16, 1.55, -3.85), 0)
-    f = Frame((fx, 0, -5.05), Z, Y); face = sbox(0, FLOOR, 1.5, 2.0).difference(sbox(.3, FLOOR, 1.2, 1.55))
-    f = Frame((fx, 0, -3.55), -Z, Y); f = Frame((fx, 0, -5.05), Z, Y)
-    k.stones(f, face, rows=(.13, .24), widths=(.18, .4), proud=(.02, .045))
-    k.stones(Frame((x0, 0, -5.0), Z, Y), sbox(0, 2.1, 1.4, CEIL), rows=(.14, .26), widths=(.2, .45))
-    for zz, u in ((-3.55, X), (-5.05, -X)): k.stones(Frame((fx if u[0] > 0 else x1, 0, zz), u, Y), sbox(0, FLOOR, x1 - fx, 2.0), rows=(.13, .24), widths=(.18, .4))
-    k.box('timber', (fx - .14, 2.0, -5.2), (x1, 2.11, -3.4), .02, T_MID)
-    k.box('flagstone', (fx - .42, FLOOR, -5.1), (x0 + .15, FLOOR + .05, -3.5), .012, col='stone')
-    for i, (r, zz, yy) in enumerate(((.05, -4.45, .12), (.055, -4.2, .12), (.045, -4.33, .21))): k.tube('bark', [(fx + .12 + .02 * i, FLOOR + yy, zz - .28 + .1 * i), (fx + .3, FLOOR + yy + .01, zz + .3 - .06 * i)], r, 9)
-    for zz in (-4.6, -4.05): k.beam('iron', (fx + .02, FLOOR + .08, zz), (fx + .4, FLOOR + .08, zz), .015, .015, 0); k.tube('iron', [(fx + .04, FLOOR + .05, zz), (fx + .04, FLOOR + .3, zz)], .012, 6)
+    # The fireplace is its own model: see hearth.py
     # Interior side door frame to the library
     z = SIDE_DOOR_Z
     for q in (-1, 1): k.box('timber', (xi - .02, FLOOR, z + q * .5), (CX + .04, FLOOR + 2.12, z + q * .42), .01, T_INT)

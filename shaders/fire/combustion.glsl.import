@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://s3d5luwmasj1"
+path="res://.godot/imported/combustion.glsl-2061c7c25fd2c38b09e409e78ad30009.res"
+
+[deps]
+
+source_file="res://shaders/fire/combustion.glsl"
+dest_files=["res://.godot/imported/combustion.glsl-2061c7c25fd2c38b09e409e78ad30009.res"]
+
+[params]
+

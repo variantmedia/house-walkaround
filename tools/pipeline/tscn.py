@@ -1,7 +1,7 @@
 """Minimal writer for native Godot text scenes."""
 import math, os, re
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
-KIND = {'.gd': 'Script', '.tscn': 'PackedScene', '.scn': 'PackedScene', '.glb': 'PackedScene', '.tres': 'Material', '.wav': 'AudioStream', '.png': 'Texture2D', '.jpg': 'Texture2D'}
+KIND = {'.gdshader': 'Shader', '.gd': 'Script', '.tscn': 'PackedScene', '.scn': 'PackedScene', '.glb': 'PackedScene', '.tres': 'Material', '.wav': 'AudioStream', '.png': 'Texture2D', '.jpg': 'Texture2D'}
 class Raw(str): pass
 def num(x): return repr(round(float(x), 5)).rstrip('0').rstrip('.') if isinstance(x, float) else str(x)
 def V3(*a): return Raw('Vector3(%s)' % ', '.join(num(float(x)) for x in a))
