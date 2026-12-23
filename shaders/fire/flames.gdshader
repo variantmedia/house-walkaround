@@ -24,7 +24,7 @@ void fragment() {
 	float start = max(max(lo.x, max(lo.y, lo.z)), 0.02);
 	float stop = min(min(hi.x, min(hi.y, hi.z)), length(view_at(depth_tex, INV_PROJECTION_MATRIX, SCREEN_UV)));
 	if (stop <= start) discard;
-	int steps = int(mix(26.0, 84.0, clamp(fire_quality / 3.0, 0.0, 1.0)));
+	int steps = int(mix(34.0, 84.0, clamp(fire_quality / 3.0, 0.0, 1.0)));
 	float pace = (stop - start) / float(steps), t = start + pace * fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 	vec3 sum = vec3(0.0); vec2 bend = vec2(0.0); float clear = 1.0;
 	for (int i = 0; i < steps; i++) {

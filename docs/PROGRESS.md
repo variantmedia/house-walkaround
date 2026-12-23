@@ -13,10 +13,11 @@ Everything here was built and checked in a cloud container with no graphics card
 1. Run the benchmark (see the README) and send me `benchmark.txt`. It decides what gets tuned.
 2. Walk from the start to the front door, past the Mimi's House sign.
 3. Stand by the hot tub and watch the steam, the jets and the overflow into the pool for a minute.
-4. Ride the slide from the game room. Is the camera comfortable? Does the splash feel right?
-5. Swim: watch your wake reach the walls and bounce back, then dive and look up.
-6. Sit in the hot tub (E), then get out.
-7. Try **Escape → Graphics → Water detail** on each setting.
+4. Stand at the fireplace in the living room for a minute with the sound on, then press E to stir it. Open and close the front door and watch the fire catch the draught.
+5. Ride the slide from the game room. Is the camera comfortable? Does the splash feel right?
+6. Swim: watch your wake reach the walls and bounce back, then dive and look up.
+7. Sit in the hot tub (E), then get out.
+8. Try **Escape → Graphics → Water detail** and **Fire detail** on each setting.
 
 ## Features
 
@@ -32,6 +33,8 @@ Everything here was built and checked in a cloud container with no graphics card
 | Pool waves, currents, foam, reflections, light on the floor | partly: sources, stability, player's wake | yes | speed, motion |
 | Waterfall, slide water, spray | partly: spray lands in the pool | yes | speed, motion |
 | Hot tub jets and steam | partly: getting in and out | yes | speed, motion |
+| Fireplace: flames, smoke, embers, light | partly: size, crackling, stirring, collision | yes | speed, motion |
+| Fireplace: pops, crackles and roar | they play when they should | | listen to them |
 | Pause menu, settings, key remapping | yes | yes | |
 | Touch controls | yes | yes | on an iPhone |
 | Sound | files load | | listen to all of it |
@@ -47,7 +50,26 @@ Everything here was built and checked in a cloud container with no graphics card
 - **Slide water** has a speed from the slope and climbs the outside of each bend.
 - **Steam and mist** are true volumes you can walk through, not flat cards.
 
+The slide's path is one smooth curve with banked walls and a rolled rim, rather than the sharp angles in the original drawing.
+
 Without a graphics card (the automatic tests), the simulation switches itself off and the water stays calm.
+
+## How the fire works
+
+The fire isn't a looped effect. The inside of the firebox is a grid of 2 to 4 cm cells, solved 60 times a second on the graphics card (`shaders/fire/combustion.glsl`, `scripts/world/fire_sim.gd`).
+
+- **Gas, heat, oxygen and soot** are tracked in every cell. Hot wood gives off gas, and gas burns only where it's hot and has oxygen.
+- **Smoke pockets** are gas that couldn't burn yet. When air or a flame reaches one, it flares.
+- **Air** gets in only through the front opening, pulled by the hot gas climbing the flue. Changing wind over the chimney, the front door and the poker all change that pull.
+- **The wood** has its own surface heat, gas supply and ember glow. Moving air makes charcoal glow brighter, and spots run dry and recover, so the flames wander.
+- **Seams**: small whirls form where two logs nearly touch, pulling in air and flame along the gap.
+- **Pops**: pressure builds at 64 spots under the bark, faster where the wood is hotter. When one gives, it kicks the gas, throws sparks, flashes and plays its sound, then hisses for a moment.
+- **Sparks and ash** ride the simulated air, cool as they fly and relight in a flame.
+- **Firelight** in the room follows the height, position and strength of the actual flames.
+
+What's simplified: logs never burn away, the gas chemistry is one fuel rather than many, and the pull of the chimney, the seam whirls and the pop timing are guided by the script rather than purely emergent. The fire pauses when you're far away or can't see it.
+
+`scenes/world/hearth.tscn` is a scene of its own, so other houses in the neighborhood can have one.
 
 ## Key features taken from the reference
 
@@ -55,13 +77,19 @@ Steep stone cottage gable with a small hooded porch and rose climbers; three-lev
 
 ## Container numbers (not M1 numbers)
 
-@@NUMBERS@@
+| Balanced preset | Draw calls | Triangles |
+| --- | --- | --- |
+| Reference view | about 1,800 | 2.8 million |
+| Hot tub | about 1,700 | 2.8 million |
+| Fireplace | about 1,600 | 2.6 million |
+
+The hot tub needs about 3,300 draw calls on High Quality and 330 on Mobile. The game's own logic took 0.6 ms a frame and physics 1.6 ms a tick, measured before the fireplace was added. The full benchmark was too slow to finish here.
 
 The container draws on the processor, so its frame rate says nothing about your Mac.
 
 ## Known issues
 
-- Speed is unmeasured on real hardware. The new water is the heaviest part when you stand close to it; if it's slow, lower **Water detail** first.
+- Speed is unmeasured on real hardware. The water and the fire are the heaviest parts when you stand close to them. If it's slow, lower **Water detail** or **Fire detail** first.
 - Steam can look slightly grainy up close on the lower water settings.
 - Small bright reflections can break up at the edge of the screen, because reflections only know what's in view.
 - Sounds are synthesised, not recorded.

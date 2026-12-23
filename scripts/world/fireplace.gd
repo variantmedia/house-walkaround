@@ -107,6 +107,7 @@ func _find_seams() -> void:
 					_seam_ways.append((b - a).normalized())
 
 func _choose_sites() -> void:
+	var spots: PackedVector4Array = PackedVector4Array()
 	for i: int in SITES:
 		var n: int = _rng.randi() % _log_count()
 		var t: float = _rng.randf_range(0.12, 0.88)
@@ -118,16 +119,18 @@ func _choose_sites() -> void:
 		out = (out - way * out.dot(way)).normalized()
 		var r: float = lerpf(sim.logs[n * 2].w, sim.logs[n * 2 + 1].w, t)
 		var at: Vector3 = a.lerp(b, t)
-		sim.sites.append(Vector4(at.x + out.x * r * 0.85, at.y + out.y * r * 0.85, at.z + out.z * r * 0.85, 0.0))
+		spots.append(Vector4(at.x + out.x * r * 0.85, at.y + out.y * r * 0.85, at.z + out.z * r * 0.85, 0.0))
 		_vent.append(at + out * r * 1.1)
 		_out.append(out)
 		_strength.append(_new_strength())
 		_pressure.append(_strength[i] * _rng.randf())
 		_heat.append(0.6)
+	sim.sites = spots
 
 ## Seconds of steady heat a patch of bark holds before it gives. Few are strong.
 func _new_strength() -> float:
-	return 14.0 + 130.0 * pow(_rng.randf(), 3.0)
+	var r: float = _rng.randf()
+	return 8.0 + 8.0 * r + 44.0 * pow(r, 18.0)
 
 func stir() -> void:
 	if _stirred > 0.6:
@@ -180,9 +183,9 @@ func _spin_air(delta: float) -> void:
 
 func _build_pressure(delta: float) -> void:
 	for i: int in SITES:
-		_pressure[i] += delta * smoothstep(0.22, 0.62, _heat[i]) * (1.0 + 1.5 * _stirred)
+		_pressure[i] += delta * smoothstep(0.15, 0.45, _heat[i]) * (1.0 + 1.5 * _stirred)
 		if _pressure[i] > _strength[i]:
-			_pop(i, clampf(remap(_strength[i], 14.0, 120.0, 0.08, 1.0), 0.05, 1.0))
+			_pop(i, clampf(remap(_strength[i], 8.0, 60.0, 0.04, 1.0), 0.05, 1.0))
 
 func _pop(i: int, force: float) -> void:
 	_pressure[i] = 0.0

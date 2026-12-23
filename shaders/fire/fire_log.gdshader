@@ -45,7 +45,7 @@ void fragment() {
 	// Heat shows first in the cracks, then whole plates catch, then the edges
 	float crack = (1.0 - smoothstep(0.02, 0.24 + 0.24 * n.r, c.r)) * mix(0.66, 1.08, smoothstep(0.35, 0.60, n.b * 0.6 + shiver * 0.4));
 	float fed = clamp(air * (0.55 + 0.9 * shiver), 0.0, 1.4);
-	float hot = smoothstep(0.16, 0.72, heat);
+	float hot = smoothstep(0.10, 0.60, heat);
 	float deep = hot * (0.80 + 0.50 * fed) + coal * 0.16 * (n.r + shiver - 0.8);
 	float plate = smoothstep(0.60, 1.05, fed + hot * (0.42 + 0.30 * coal) + (c.g - 0.5) * 0.75 + (n.b - 0.5) * 0.6);
 	float glow = max(deep * mix(0.25 + 0.42 * coal, 1.10, crack), plate * (0.52 + 0.45 * fed) * (0.72 + 0.4 * c.b));

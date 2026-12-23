@@ -53,7 +53,7 @@ func _run() -> void:
 			root.get_texture().get_image().save_png("%s/%s_%02d.png" % [opt["out"], opt["view"], n])
 			var rd: RenderingDevice = RenderingServer.get_rendering_device()
 			var cells: Vector3i = sim.get("_cells")
-			var line: String = "%d steps %d blaze %.2f usual %.4f draft %.2f pops %d crackles %d" % [n, sim.get("steps_run"), hearth.get("blaze"), hearth.get("_usual"), sim.get("draft"), hearth.get("pops_heard"), hearth.get("crackles_heard")]
+			var line: String = "%d bark %.2f steps %d blaze %.2f usual %.4f draft %.2f pops %d crackles %d" % [n, Array(hearth.get("_heat")).reduce(func(a: float, b: float) -> float: return a + b) / 64.0, sim.get("steps_run"), hearth.get("blaze"), hearth.get("_usual"), sim.get("draft"), hearth.get("pops_heard"), hearth.get("crackles_heard")]
 			for t: String in ([] if opt.has("quiet") else ["fire_texture", "wood_texture", "flow_texture"]):
 				var f: PackedFloat32Array = _halves(rd.texture_get_data((sim.get(t) as Texture3DRD).texture_rd_rid, 0))
 				var top: PackedFloat32Array = [-9, -9, -9, -9]

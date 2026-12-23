@@ -2,7 +2,7 @@
 
 **Godot 4.8 stable** (`4.8.stable.official.6b1d9928d`, standard build, not .NET). Install this same version on your Mac.
 
-A first-person walk around Mimi's House, a stone cottage in a mountain forest at dusk. It's the first of a planned neighborhood. Follow the lantern path, read in the attic, play in the game room, ride the slide into the pool and warm up in the hot tub. There are no enemies, missions or scores.
+A first-person walk around Mimi's House, a stone cottage in a mountain forest at dusk. It's the first of a planned neighborhood. Follow the lantern path, read in the attic, sit by a roaring fire, play in the game room, ride the slide into the pool and warm up in the hot tub. There are no enemies, missions or scores.
 
 The house follows `reference/house-reference.png`. What's finished, what still needs a playtest and what to try first are in [docs/PROGRESS.md](docs/PROGRESS.md). Asset sources and licences are in [docs/ASSETS.md](docs/ASSETS.md).
 
@@ -68,17 +68,17 @@ The report has average FPS, 1% low FPS and frame times. It's printed in the term
 | Folder | Contents |
 | --- | --- |
 | `scenes/main.tscn` | The game: sky, moon, player, menus and the world scenes |
-| `scenes/world/` | `cottage`, `annex`, `pool`, `garden` and the baked `vegetation` |
+| `scenes/world/` | `cottage`, `hearth` (the fireplace), `annex`, `pool`, `garden` and the baked `vegetation` |
 | `scenes/player/`, `scenes/ui/` | The player with its states, and the interface |
 | `scripts/` | Typed GDScript: `core`, `player`, `ui`, `world` |
-| `materials/`, `shaders/` | Shared materials, and the water, foliage, terrain and sky shaders |
+| `materials/`, `shaders/` | Shared materials, and the water, fire, foliage, terrain and sky shaders |
 | `models/`, `textures/`, `audio/` | Assets |
 | `tests/` | Automated tests, the screenshot tour and the draw call audit |
 | `tools/pipeline/` | Python scripts that generated the models, textures, sounds and world scenes |
 
 Everything is an ordinary Godot scene, so you can open `scenes/world/cottage.tscn` and move furniture, change lamps or add props in the editor.
 
-**Choose one way to edit the world scenes.** `tools/pipeline/assemble.py` writes `scenes/main.tscn` and the four scenes in `scenes/world/` from scratch. If you change them in the editor and then run that script, your changes are lost. You don't need the scripts to run or edit the game, so the editor is the simpler choice.
+**Choose one way to edit the world scenes.** `tools/pipeline/assemble.py` writes `scenes/main.tscn` and the five scenes in `scenes/world/` from scratch. If you change them in the editor and then run that script, your changes are lost. You don't need the scripts to run or edit the game, so the editor is the simpler choice.
 
 To rebuild from the scripts instead, see the notes at the top of `tools/build_all.sh`.
 

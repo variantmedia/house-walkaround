@@ -27,7 +27,12 @@ var flow_texture: Texture3DRD = Texture3DRD.new()
 var draft: float = 1.0
 ## How much gas the wood gives off.
 var heartiness: float = 1.0
-var sites: PackedVector4Array = PackedVector4Array()
+## Up to 64 spots on the wood whose heat is reported back.
+var sites: PackedVector4Array = PackedVector4Array():
+	set(value):
+		sites = value
+		if _rd != null:
+			RenderingServer.call_on_render_thread(_send_sites)
 var running: bool = true
 var steps_run: int = 0
 
@@ -48,6 +53,7 @@ var _cell: float
 var _flip: int = 0
 var _event_buffer: RID
 var _result_buffer: RID
+var _site_buffer: RID
 var _live: bool = false
 
 func _ready() -> void:
@@ -185,8 +191,8 @@ func _create(cells: Vector3i, cell: float) -> void:
 	log_data.resize(16 * 32)
 	var site_data: PackedByteArray = sites.to_byte_array()
 	site_data.resize(64 * 16)
+	_site_buffer = _keep(_rd.storage_buffer_create(site_data.size(), site_data))
 	var log_buffer: RID = _keep(_rd.storage_buffer_create(log_data.size(), log_data))
-	var site_buffer: RID = _keep(_rd.storage_buffer_create(site_data.size(), site_data))
 	_event_buffer = _keep(_rd.storage_buffer_create(MAX_EVENTS * EVENT_FLOATS * 4))
 	_result_buffer = _keep(_rd.storage_buffer_create(64 * 16))
 	# Each pass has one set for even steps and one for odd; the three gas volumes take turns.
@@ -202,7 +208,7 @@ func _create(cells: Vector3i, cell: float) -> void:
 		_sets["wood"].append(_make_set("wood", s, [mask, w[i], next, v[2]], [w[1 - i]]))
 		_sets["light"].append(_make_set("light", s, [mask, l[i], next, w[1 - i]], [l[1 - i]]))
 		_sets["show"].append(_make_set("show", s, [mask, next, v[2], l[1 - i], w[1 - i]], [fire, bark]))
-		_sets["measure"].append(_make_set("measure", s, [mask, next, w[1 - i]], [], [site_buffer, _result_buffer]))
+		_sets["measure"].append(_make_set("measure", s, [mask, next, w[1 - i]], [], [_site_buffer, _result_buffer]))
 		_sets["pressure"].append(_make_set("pressure", s, [mask, q[i], div], [q[1 - i]]))
 	fire_texture.texture_rd_rid = fire
 	wood_texture.texture_rd_rid = bark
@@ -211,6 +217,10 @@ func _create(cells: Vector3i, cell: float) -> void:
 	_flip = 0
 	_dispatch("voxelize", 0, _constants(0.0, 0.0, 1.0, 1.0))
 	_live = true
+
+func _send_sites() -> void:
+	if _live and not sites.is_empty():
+		_rd.buffer_update(_site_buffer, 0, mini(sites.size(), 64) * 16, sites.to_byte_array())
 
 func _constants(time: float, events: int, pull: float, hearty: float) -> PackedByteArray:
 	var c: PackedByteArray = PackedFloat32Array([origin.x, origin.y, origin.z, _cell]).to_byte_array()
