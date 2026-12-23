@@ -112,26 +112,29 @@ def water_sheet(k, mat, P, uv, tone):
 
 def slide(k):
     """Flume swept along the same control points the ride uses."""
-    P = catmull(SLIDE, 14); T = norm(np.gradient(P, axis=0)); n = len(P); R = SLIDE_R
+    P = SLIDE; T = norm(np.gradient(P, axis=0)); n = len(P); R = SLIDE_R
     side = norm(np.cross(T, Y)); yaw = np.unwrap(np.arctan2(T[:, 0], T[:, 2])); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
     curv = np.gradient(yaw, L); curv = np.convolve(np.pad(curv, 6, 'edge'), np.ones(13) / 13, 'valid')
-    bank = np.clip(-curv * .75, -.5, .5); bank *= np.clip(L / 1.2, 0, 1) * np.clip((L[-1] - L) / 1.0, 0, 1)
+    bank = .48 * np.tanh(-curv * 1.15); bank *= np.clip(L / 1.2, 0, 1) * np.clip((L[-1] - L) / 1.0, 0, 1)
     b = bank[:, None]; r_ = side * np.cos(b) + np.cross(T, side) * np.sin(b); u_ = np.cross(r_, T)
     k.node = 'Flume'
     def shell(rad, a0, a1, m, lift=0): 
-        t = np.linspace(a0, a1, m); return np.stack([P + u_ * (R + lift) + (r_ * math.sin(a) - u_ * math.cos(a)) * rad for a in t], 1), t
-    lo, hi = -1.75, 1.75
-    I, t = shell(R, lo, hi, 17); O, _ = shell(R + .045, lo, hi, 17)
-    uv = np.stack([np.broadcast_to(t * R, (n, 17)), np.broadcast_to(L[:, None], (n, 17))], -1)
+        t = np.stack([a0 + (a1 - a0) * f for f in np.linspace(0, 1, m)], 1); return np.stack([P + u_ * (R + lift) + (r_ * np.sin(a)[:, None] - u_ * np.cos(a)[:, None]) * rad for a in t.T], 1), t
+    # The wall stands taller on the outside of a bend and lower on the inside, and tapers to an open lip at the pool
+    ease = lambda q: np.clip(q, 0, 1) ** 2 * (3 - 2 * np.clip(q, 0, 1)); o = bank / .48; open_ = 1 - .22 * (1 - ease((L[-1] - L) / 2.2)); hi, lo = (1.46 + .20 * o) * open_, -(1.46 - .20 * o) * open_
+    edge = lambda a, rad: P + u_ * R + (r_ * np.sin(a)[:, None] - u_ * np.cos(a)[:, None]) * rad
+    I, t = shell(R, lo, hi, 25); O, _ = shell(R + .045, lo, hi, 25)
+    uv = np.stack([t * R, np.broadcast_to(L[:, None], (n, 25))], -1)
     k.sheet('flume', I, uv=uv); k.sheet('flume', O, uv=uv, flip=True)
-    k.collide('slide', I.reshape(-1, 3), np.concatenate([np.stack([np.arange(17 * n).reshape(n, 17)[:-1, :-1], np.arange(17 * n).reshape(n, 17)[1:, 1:], np.arange(17 * n).reshape(n, 17)[1:, :-1]], -1).reshape(-1, 3), np.stack([np.arange(17 * n).reshape(n, 17)[:-1, :-1], np.arange(17 * n).reshape(n, 17)[:-1, 1:], np.arange(17 * n).reshape(n, 17)[1:, 1:]], -1).reshape(-1, 3)])) if False else None
     for a in (lo, hi):   # rolled lips
-        k.tube('flume', P + u_ * R + (r_ * math.sin(a) - u_ * math.cos(a)) * (R + .022), .042, 8)
+        k.tube('flume', edge(a, R + .024), .048, 12)
+    for a in (lo, hi):   # rounded ends
+        for i in (0, n - 1): c = edge(a, R + .024)[i]; k.lathe('flume', [(.049 * math.cos(q), .049 * math.sin(q)) for q in np.linspace(-1.55, 1.55, 9)], tuple(c), 12)
     for i in (0, n - 1):  # end rims
-        k.tube('flume', [P[i] + u_[i] * R + (r_[i] * math.sin(a) - u_[i] * math.cos(a)) * (R + .022) for a in np.linspace(lo, hi, 17)], .034, 6)
+        k.tube('flume', [P[i] + u_[i] * R + (r_[i] * math.sin(a) - u_[i] * math.cos(a)) * (R + .022) for a in np.linspace(lo[i], hi[i], 25)], .034, 8)
     s = 2.4
     while s < L[-1] - .8:  # joint flanges
-        i = int(np.searchsorted(L, s)); k.tube('flume', [P[i] + u_[i] * R + (r_[i] * math.sin(a) - u_[i] * math.cos(a)) * (R + .05) for a in np.linspace(lo, hi, 13)], .022, 6); s += 2.4
+        i = int(np.searchsorted(L, s)); k.tube('flume', [P[i] + u_[i] * R + (r_[i] * math.sin(a) - u_[i] * math.cos(a)) * (R + .05) for a in np.linspace(lo[i], hi[i], 25)], .018, 6); s += 2.4
     # Running water. Its speed comes from slope against friction, and it settles where
     # gravity and the push of the bend balance, so it climbs the outside of each curve.
     k.node = 'FlumeWater'; v = np.empty(n); v[0] = 1.3; ds = np.diff(L)
@@ -149,7 +152,7 @@ def slide(k):
     lands = np.array(rows)[20].mean(0); print('slide water %.1f m/s at the lip, lands at %s' % (v[-1], lands.round(2)))
     # Supports: steel posts with a saddle
     k.node = 'Supports'
-    for s in (2.6, 5.2, 7.6, 9.9, 11.6):
+    for s in (2.8, 5.4, 7.7, 9.9, 11.9):
         if s > L[-1] - 1: continue
         i = int(np.searchsorted(L, s)); p = P[i] - u_[i] * .06; g = min(float(height(p[0], p[2])), 0)
         k.tube('steel', [(p[0], g - .3, p[2]), (p[0], p[1] - .08, p[2])], .06, 12, col='stone'); k.lathe('steel', [(.15, 0), (.15, .03), (.06, .05)], (p[0], g, p[2]), 14)

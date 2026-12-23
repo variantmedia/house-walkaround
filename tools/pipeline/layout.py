@@ -46,7 +46,16 @@ def pool_depth(x, z):
     return np.where((x < 9.6) & (z > 5.0), np.minimum(steps, main), main)
 
 # Slide: (x, y, z) centre of the flume bottom
-SLIDE = np.array([(11.05, 3.12, -4.6), (12.6, 3.0, -4.75), (14.6, 2.65, -4.3), (15.95, 2.15, -2.75), (15.4, 1.68, -1.2), (13.7, 1.25, -.95), (12.35, .85, -.75), (11.95, .42, .25), (12.0, .16, 1.25)])
+def slide_path(n=161):
+    """Waterslide centreline (bottom of the flume). Curvature is a smooth spline along the
+    length, like a real moulded flume: two sweeping bends of at least 1.3 m radius, straight
+    at both ends, with no corners. The knots were optimised to land on the pool's edge."""
+    from scipy.interpolate import CubicSpline
+    q = [-0.22701, 0.37728, 0.74938, 0.64527, 0.73789, 0.44361, -0.04697, -0.64617, -0.62693, 13.82971]
+    k, L = q[:-1], q[-1]; s = np.linspace(0, L, 1601); K = CubicSpline(np.linspace(0, L, len(k) + 4), np.r_[0, 0, k, 0, 0], bc_type='clamped')(s); ds = s[1]; run = lambda f: np.r_[0, np.cumsum((f[1:] + f[:-1]) / 2)] * ds
+    a = np.arctan2(-.05, 1) + run(K); x, z = 11.05 + run(np.cos(a)), -4.6 + run(np.sin(a)); t = s / L
+    y = 3.12 * (2 * t ** 3 - 3 * t ** 2 + 1) - .08 * L * (t ** 3 - 2 * t ** 2 + t) + .16 * (3 * t ** 2 - 2 * t ** 3) - .11 * L * (t ** 3 - t ** 2); return np.c_[x, y, z][::1600 // (n - 1)]
+SLIDE = slide_path()
 SLIDE_R = 0.52
 
 # Path centre line from the woods to the door

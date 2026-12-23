@@ -191,7 +191,7 @@ def pool():
     for i, p in enumerate(W['pool_lights']): s.omni('PoolLight', (p[0], p[1], p[2]), 1.15, 5.2, col(.86, 1, .90), atten=1.1, fade=45)
     for x, z in ((9.0, 3.0), (13.2, 2.4)): s.omni('PoolGlow', (x, -.75, z), .9, 6.0, col(.35, .95, .92), atten=.8, fade=55)
     s.omni('TubLight', (TUB[0], .1, TUB[1]), 1.6, 2.6, col(.75, 1, .88)); s.omni('SlideGlow', (13.6, .6, -2.4), .7, 4.5, AMBER, fade=35)
-    for i in (22, 46, 70, 92): q = P[i]; s.omni('FlumeLight', (q[0], q[1] + .62, q[2]), .30, 2.2, col(.78, 1, .95), spec=.5, fade=38)
+    for i in (32, 64, 98, 134): q = P[i]; s.omni('FlumeLight', (q[0], q[1] + .62, q[2]), .30, 2.2, col(.78, 1, .95), spec=.5, fade=38)
     white = (.80, .88, .92); fx, fy, fz = W['fall']
     lx, ly, lz = W['slide']['lands']
     s.drops('TubPops', (TUB[0], ty + .01, TUB[1]), 200, .32, (.8, .01, .8), ((0, 1, 0), .35, 1.0), (.004, .009), 16)
@@ -201,7 +201,7 @@ def pool():
         key = {'TubSteam': 'steam_tub', 'FallMist': 'steam_fall', 'SlideMist': 'steam_slide'}[n]; h = STEAM[key]['half_size']; s.node(n, 'MeshInstance3D', groups=('above_water',), transform=xf((p[0], p[1] + h[1], p[2])), mesh=s.make('BoxMesh', size=V3(*[2 * q for q in h]), material=s.res(f'materials/{key}.tres')), cast_shadow=0, gi_mode=0, sorting_offset=1.5, visibility_range_end=60.0 if n == 'TubSteam' else 30.0)
     sp = s.drops('Splash', (10, WATER_Y, 3), 420, 1.0, (.22, .02, .22), ((0, 1, 0), 1.2, 5.0), (.006, .022), 30, oneshot=True, reach=4.)
     WF = json.load(open('build_waterfields.json')); M = lambda *n: Raw('Array[ShaderMaterial]([%s])' % ', '.join(str(s.res(f'materials/{q}.tres')) for q in n)); V2i = lambda q: Raw('Vector2i(%d, %d)' % tuple(q)); V2 = lambda q: Raw('Vector2(%.5f, %.5f)' % tuple(q)); Q = lambda rows: Raw('PackedVector4Array(%s)' % ', '.join('%g' % v for r in rows for v in r))
-    q = math.pi / 2; s.node('PoolSim', 'Node', script=s.res('scripts/world/water_sim.gd'), field=s.res('textures/water/pool_field.png'), origin=V2(WF['pool']['origin']), cells=V2i(WF['pool']['size']), cell_size=DX, materials=M('pool_water', 'pool_tile'), prefix='pool',
+    q = math.pi / 2; s.node('PoolSim', 'Node', script=s.res('scripts/world/water_sim.gd'), field=s.res('textures/water/pool_field.png'), origin=V2(WF['pool']['origin']), cells=V2i(WF['pool']['size']), cell_size=DX, materials=M('pool_water', 'pool_tile'), prefix='pool', foam_life=2.7,
         sources=Q([(fx, fz, .42, q), (.022, .55, .075, 95), (fx + .14, fz, .46, q), (.009, .26, .12, 40), (lx, lz, .33, 0), (.024, .50, .085, 90), (lx, lz + .1, .40, 0), (.009, .26, .13, 40)]))
     jets = [(TUB[0] + .78 * math.cos(math.radians(a)), TUB[1] + .78 * math.sin(math.radians(a)), math.radians(a)) for a in (60, 120, 180, 240, 300)]
     s.node('TubSim', 'Node', script=s.res('scripts/world/water_sim.gd'), field=s.res('textures/water/tub_field.png'), origin=V2(WF['tub']['origin']), cells=V2i(WF['tub']['size']), cell_size=DX, materials=M('tub_water', 'pool_tile'), prefix='tub', wave_speed=.85, damping=.985, foam_life=2.4, swell=.35, caustic_reach=.20, caustic_scale=3,

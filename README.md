@@ -2,7 +2,7 @@
 
 **Godot 4.8 stable** (`4.8.stable.official.6b1d9928d`, standard build, not .NET). Install this same version on your Mac.
 
-A first-person walk around a stone cottage in a mountain forest at dusk. Follow the lantern path, read in the attic, play in the game room, ride the slide into the pool and warm up in the hot tub. There are no enemies, missions or scores.
+A first-person walk around Mimi's House, a stone cottage in a mountain forest at dusk. It's the first of a planned neighborhood. Follow the lantern path, read in the attic, play in the game room, ride the slide into the pool and warm up in the hot tub. There are no enemies, missions or scores.
 
 The house follows `reference/house-reference.png`. What's finished, what still needs a playtest and what to try first are in [docs/PROGRESS.md](docs/PROGRESS.md). Asset sources and licences are in [docs/ASSETS.md](docs/ASSETS.md).
 

@@ -41,8 +41,8 @@ void fragment() {
 	float speed = length(current);
 
 	// Two copies of each pattern drift with the current and swap before they stretch.
-	// The noise staggers the swap, so the surface never pulses as one.
-	float beat = TIME * 0.45 + texture(foam_tex, p * 0.05).b * 1.4;
+	// Staggered across the water, so the surface never pulses as one.
+	float beat = TIME * 0.45 + 0.22 * sin(p.x * 0.55 + 0.8 * sin(p.y * 0.4)) + 0.18 * cos(p.y * 0.6 + p.x * 0.2);
 	float a0 = fract(beat), a1 = fract(beat + 0.5);
 	float swap = abs(a0 * 2.0 - 1.0);
 	vec2 d0 = current * (a0 - 0.5) / 0.45, d1 = current * (a1 - 0.5) / 0.45;
@@ -78,9 +78,9 @@ void fragment() {
 	vec3 l0 = texture(foam_tex, q0 * foam_scale).rgb, l1 = texture(foam_tex, q1 * foam_scale).rgb;
 	vec3 lace = mix(l0, l1, swap);
 	float small = mix(texture(foam_tex, q0 * foam_scale * 3.1).g, texture(foam_tex, q1 * foam_scale * 3.1).g, swap);
-	float cover = clamp(s.a * 1.15, 0.0, 1.0);
+	float cover = clamp(s.a * 0.92, 0.0, 0.94);
 	float wide = texture(foam_tex, q0 * 0.33).b * (1.0 - swap) + texture(foam_tex, q1 * 0.33).b * swap;
-	float raft = smoothstep(0.42, 0.85, wide * 0.45 + lace.b * 0.25 + cover * 0.75);
+	float raft = smoothstep(0.42, 0.85, wide * 0.55 + lace.b * 0.25 + cover * 0.62);
 	float foam = raft * smoothstep(1.0 - cover, 1.0 - cover * 0.50 + 0.16, lace.r * 0.74 + small * 0.26) * smoothstep(0.02, 0.22, cover);
 
 	if (FRONT_FACING) {
