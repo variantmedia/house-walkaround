@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://textures/ph/ph_vintage_electric_kettle_glass_diff.jpg" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/ph/ph_vintage_electric_kettle_glass_nor.jpg" id="t1"]
+
+[resource]
+albedo_texture = ExtResource("t0")
+normal_texture = ExtResource("t1")
+normal_enabled = true
+ao_texture_channel = 0
+roughness_texture_channel = 1
+metallic_texture_channel = 2
+transparency = 1
+albedo_color = Color(0.9063, 0.9309, 0.9547, 0.12)
+roughness = 0.05

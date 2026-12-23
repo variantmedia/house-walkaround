@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://shaders/pool_tile.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://textures/patterns/pool_tile_diff.jpg" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/patterns/pool_tile_nor.jpg" id="t1"]
+[ext_resource type="Texture2D" path="res://textures/patterns/pool_tile_arm.jpg" id="t2"]
+[ext_resource type="Texture2D" path="res://textures/patterns/caustics.png" id="t3"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/diff_tex = ExtResource("t0")
+shader_parameter/nor_tex = ExtResource("t1")
+shader_parameter/arm_tex = ExtResource("t2")
+shader_parameter/caustic_tex = ExtResource("t3")
+shader_parameter/caustic_strength = 0.5

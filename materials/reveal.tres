@@ -1,0 +1,15 @@
+[gd_resource type="ORMMaterial3D" load_steps=4 format=3]
+
+[ext_resource type="Texture2D" path="res://textures/pbr/worn_rock_natural_01_diff.jpg" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/pbr/worn_rock_natural_01_nor.jpg" id="t1"]
+[ext_resource type="Texture2D" path="res://textures/pbr/worn_rock_natural_01_arm.jpg" id="t2"]
+
+[resource]
+albedo_texture = ExtResource("t0")
+normal_texture = ExtResource("t1")
+orm_texture = ExtResource("t2")
+albedo_color = Color(1.1143, 1.0641, 0.9965, 1.0)
+normal_enabled = true
+normal_scale = 1.0
+uv1_scale = Vector3(0.6250, 0.6250, 1)
+vertex_color_use_as_albedo = true

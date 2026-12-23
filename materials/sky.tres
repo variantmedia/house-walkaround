@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://shaders/sky.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://textures/sky/dusk_panorama.png" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/sky/moon.png" id="t1"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/panorama = ExtResource("t0")
+shader_parameter/moon_tex = ExtResource("t1")

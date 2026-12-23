@@ -1,0 +1,81 @@
+"""Writes materials/*.tres, texture import settings and GLB import settings."""
+import os, json, glob, re
+R = '../../'
+def srgb(c): return tuple(12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055 for x in c)
+def col(c, a=1.0): r = srgb(c); return f'Color({r[0]:.4f}, {r[1]:.4f}, {r[2]:.4f}, {a})'
+def tres(name, cls, tex, props, ext=None):
+    L = [f'[gd_resource type="{cls}" load_steps={len(tex) + 1 + (1 if ext else 0)} format=3]', '']
+    if ext: L.append(f'[ext_resource type="Shader" path="res://shaders/{ext}.gdshader" id="s"]')
+    ids = {}
+    for k, p in tex.items(): ids[k] = f't{len(ids)}'; L.append(f'[ext_resource type="Texture2D" path="res://textures/{p}" id="{ids[k]}"]')
+    L += ['', '[resource]']
+    if ext: L.append('shader = ExtResource("s")'); L += [f'shader_parameter/{k} = ExtResource("{i}")' for k, i in ids.items()] + [f'shader_parameter/{k} = {v}' for k, v in props.items()]
+    else: L += [f'{k} = ExtResource("{i}")' for k, i in ids.items()] + [f'{k} = {v}' for k, v in props.items()]
+    open(f'{R}materials/{name}.tres', 'w').write('\n'.join(L) + '\n')
+def pbr(name, t, tile, tint=(1, 1, 1), nscale=1.0, rough=1.0, vc=True, **kw):
+    """Tiled PBR material; tile is metres per repeat. Vertex tints were divided by 1.6 on export."""
+    s = 1.6 if vc else 1.0; p = {'albedo_color': col([c * s for c in tint]), 'normal_enabled': 'true', 'normal_scale': nscale, 'uv1_scale': f'Vector3({1 / tile:.4f}, {1 / tile:.4f}, 1)'}
+    if vc: p['vertex_color_use_as_albedo'] = 'true'
+    p.update(kw); tres(name, 'ORMMaterial3D', {'albedo_texture': f'pbr/{t}_diff.jpg', 'normal_texture': f'pbr/{t}_nor.jpg', 'orm_texture': f'pbr/{t}_arm.jpg'}, p)
+def plain(name, tint, rough=.5, metal=0., vc=True, **kw):
+    s = 1.6 if vc else 1.0; p = {'albedo_color': col([c * s for c in tint]), 'roughness': rough, 'metallic': metal}
+    if vc: p['vertex_color_use_as_albedo'] = 'true'
+    p.update(kw); tres(name, 'StandardMaterial3D', {}, p)
+def glow(name, c, energy, albedo=None, **kw): plain(name, albedo or c, .6, vc=False, emission_enabled='true', emission=col(c), emission_energy_multiplier=energy, **kw)
+
+os.makedirs(R + 'materials', exist_ok=True)
+pbr('stone', 'worn_rock_natural_01', 1.6, (1.0, .92, .80), 1.4); pbr('mortar', 'sandstone_cracks', 1.4, (.58, .50, .42)); pbr('reveal', 'worn_rock_natural_01', 1.6, (.8, .72, .62)); pbr('flagstone', 'worn_rock_natural_01', 1.3, (.86, .76, .66), 1.0)
+pbr('paving', 'stone_pathway', 2.0, (1.12, 1.0, .88), 1.3)
+pbr('shingle', 'weathered_planks', .9, (.62, .62, .68), 1.2); pbr('roofdeck', 'dark_wooden_planks', 1.4, (.35, .32, .30)); pbr('timber', 'rough_wood', 1.3, (.74, .54, .40), 1.1)
+pbr('boards', 'dark_wooden_planks', 1.5, (1.5, 1.12, .78)); pbr('cladding', 'weathered_planks', 1.6, (.8, .62, .48)); pbr('deckboards', 'dark_wooden_planks', 1.5, (1.25, .98, .74)); pbr('floorboards', 'wood_floor_worn', 1.7, (.82, .70, .58)); pbr('floorboards_dark', 'wood_floor_worn', 1.7, (.55, .42, .33))
+pbr('walnut', 'walnut_veneer', 1.0, (.80, .66, .56), .6); pbr('oak', 'oak_veneer_01', 1.0, (1.0, .84, .66), .6); pbr('door_wood', 'rough_wood', 1.4, (.95, .62, .40), .7); pbr('plaster', 'beige_wall_001', 2.0, (1.0, .90, .76)); pbr('tiles', 'long_white_tiles', .7, (.95, .92, .84))
+pbr('linen', 'rough_linen', .5, (.95, .84, .70), .8); pbr('canvas', 'caban', .5, (.98, .90, .78), .5); pbr('wool', 'curly_teddy_natural', .35, (1.05, 1.0, .92)); pbr('curtain', 'rough_linen', .6, (1.0, .93, .82), .8, cull_mode=2, backlight_enabled='true', backlight=col((.45, .36, .24)))
+pbr('leather', 'brown_leather', .6, (.7, .5, .4)); pbr('bark', 'bark_brown_02', .5, (.8, .6, .45)); pbr('bark_oak', 'bark_brown_02', 1.0, (.72, .62, .54), 1.5); pbr('bark_pine', 'pine_bark', 1.0, (.72, .60, .54), 1.2); pbr('soil', 'forest_ground_04', .8, (.42, .34, .28))
+plain('iron', (.028, .026, .025), .48, .75); plain('steel', (.32, .33, .34), .38, .9); plain('steel_brushed', (.46, .46, .47), .3, .95); plain('chrome', (.7, .7, .72), .1, 1.); plain('brass', (.62, .42, .17), .28, 1.); plain('copper', (.30, .17, .11), .45, .85); plain('lead', (.16, .17, .19), .55, .6)
+plain('paint', (1, 1, 1), .42); plain('plastic', (.012, .012, .014), .35); plain('ceramic', (.86, .83, .77), .16); plain('ball', (.95, .95, .95), .06); plain('soot', (.022, .019, .017), .95); plain('book', (1, 1, 1), .62); plain('gilt', (.75, .55, .22), .35, .9); plain('wax', (.95, .88, .72), .5); plain('felt', (.022, .24, .10), .95); plain('rose_stem', (1, 1, 1), .7)
+plain('flume', (.80, .74, .64), .14, clearcoat_enabled='true', clearcoat=.6, clearcoat_roughness=.06, cull_mode=2)
+A = dict(transparency=1); plain('glass', (.55, .62, .66), .03, 0, False, **A); 
+def alpha(name, c, a, **kw): p = {'albedo_color': col(c, a), 'transparency': 1, **kw}; tres(name, 'StandardMaterial3D', {}, p)
+alpha('glass', (.50, .56, .60), .10, roughness=.02, metallic_specular=.6); alpha('glassware', (.75, .80, .82), .22, roughness=.03, cull_mode=2, metallic_specular=.7); alpha('lantern_glass', (1., .72, .38), .20, roughness=.12, cull_mode=2, emission_enabled='true', emission=col((1., .46, .14)), emission_energy_multiplier=.55)
+glow('flame', (1., .52, .16), 9.); glow('bulb', (1., .56, .22), 8.); glow('string_bulb', (1., .50, .17), 7.); glow('lampshade', (1., .56, .25), 1.7, (.85, .70, .5), cull_mode=2); glow('lamp_pool', (.70, 1., .92), 9.); glow('lamp_small', (1., .4, .1), 3.); glow('ember', (1., .20, .03), 4.5, (.05, .02, .01))
+tres('rug', 'StandardMaterial3D', {'albedo_texture': 'patterns/rug_diff.jpg'}, dict(roughness=.96, albedo_color=col((.95, .9, .85)))); tres('stripe', 'StandardMaterial3D', {'albedo_texture': 'patterns/stripe_diff.jpg'}, dict(roughness=.9, uv1_scale='Vector3(3, 3, 1)')); tres('tv_screen', 'StandardMaterial3D', {'albedo_texture': 'patterns/tv_diff.jpg', 'emission_texture': 'patterns/tv_diff.jpg'}, dict(roughness=.12, emission_enabled='true', emission_energy_multiplier=1.5, albedo_color=col((.1, .1, .1))))
+# Shader materials
+N = 'patterns/noise.png'; WN = 'patterns/water_nor.png'
+tres('pool_tile', 'ShaderMaterial', dict(diff_tex='patterns/pool_tile_diff.jpg', nor_tex='patterns/pool_tile_nor.jpg', arm_tex='patterns/pool_tile_arm.jpg', caustic_tex='patterns/caustics.png'), dict(caustic_strength=.5), 'pool_tile')
+tres('pool_water', 'ShaderMaterial', dict(normal_tex=WN), {}, 'pool_water'); tres('tub_water', 'ShaderMaterial', dict(noise_tex=N, normal_tex=WN), {}, 'tub_water'); tres('waterfall', 'ShaderMaterial', dict(noise_tex=N), {}, 'waterfall'); tres('slide_water', 'ShaderMaterial', dict(noise_tex=N, normal_tex=WN), {}, 'slide_water')
+tres('terrain', 'ShaderMaterial', dict(mask_tex='terrain/mask.png', grass_d='pbr/rocky_terrain_02_diff.jpg', grass_n='pbr/rocky_terrain_02_nor.jpg', forest_d='pbr/forest_leaves_02_diff.jpg', forest_n='pbr/forest_leaves_02_nor.jpg', soil_d='pbr/forest_ground_04_diff.jpg', soil_n='pbr/forest_ground_04_nor.jpg', path_d='pbr/stone_pathway_diff.jpg', path_n='pbr/stone_pathway_nor.jpg', path_arm='pbr/stone_pathway_arm.jpg', rock_d='pbr/rock_face_03_diff.jpg', noise_tex=N), dict(mask_rect='Vector4(-45, -35, 0.0111111, 0.0111111)', path_tint=col((1.12, 1.0, .88)), grass_tint=col((.72, .95, .55))), 'terrain')
+tres('mountains', 'ShaderMaterial', dict(noise_tex=N), {}, 'mountains'); tres('mist', 'ShaderMaterial', dict(noise_tex=N), {}, 'mist'); tres('sky', 'ShaderMaterial', dict(panorama='sky/dusk_panorama.png', moon_tex='sky/moon.png'), {}, 'sky')
+def leaf(name, atlas, nor, a, b, **kw): tres(name, 'ShaderMaterial', dict(albedo_tex=f'foliage/{atlas}_diff.png', **({'normal_tex': f'foliage/{nor}_nor.jpg'} if nor else {})), dict(tint=col(a), tint_b=col(b), **kw), 'foliage')
+leaf('fir', 'fir', 'fir', (.70, .85, .72), (.95, 1.0, .80), brightness=1.0, sway_amount=.05, translucency=.2); leaf('fir_far', 'fir', 'fir', (.52, .66, .60), (.68, .80, .70), brightness=.8, sway_amount=0., cutoff=.3)
+leaf('leaf_warm', 'leaves', 'leaves', (.80, .85, .60), (1.1, 1.0, .62), brightness=.95, sway_amount=.06, translucency=.5); leaf('leaf_green', 'leaves', 'leaves', (.85, 1.0, .8), (1.15, 1.1, .8), brightness=1.25, sway_amount=.02, translucency=.4); leaf('lavender', 'lavender', None, (1, 1, 1), (.85, .9, 1.05), brightness=1.1, sway_amount=.045, translucency=.4)
+tres('rose', 'ShaderMaterial', {}, dict(petal='true', tint=col((1.0, .30, .34)), tint_b=col((1.0, .52, .46)), brightness=.80, translucency=.45, sway_amount=.012), 'foliage_solid'); tres('grass_blade', 'ShaderMaterial', {}, dict(tint=col((.075, .13, .035)), tint_b=col((.13, .20, .055)), brightness=1.0, translucency=.4, sway_amount=.02), 'foliage_solid')
+# Poly Haven models
+sizes = {}
+for f in sorted(glob.glob('build_ph_*.json')):
+    d = json.load(open(f)); sizes.update(d['sizes'])
+    for n, m in d['mats'].items():
+        t = {}; p = {}; T = m['tex']; g = m.get('glass') or n.endswith('_glass')
+        if 'diff' in T: t['albedo_texture'] = 'ph/' + T['diff']
+        else: p['albedo_color'] = col(m.get('color', (.8, .8, .8)))
+        if 'nor' in T: t['normal_texture'] = 'ph/' + T['nor']; p['normal_enabled'] = 'true'
+        if 'arm' in T:
+            if m.get('rough_only'): t['roughness_texture'] = 'ph/' + T['arm']
+            else: t['ao_texture'] = t['roughness_texture'] = t['metallic_texture'] = 'ph/' + T['arm']; p.update(ao_enabled='true', ao_texture_channel=0, roughness_texture_channel=1, metallic_texture_channel=2, metallic=1.0)
+        else: p['roughness'] = round(m.get('rough', .6), 3); p['metallic'] = round(m.get('metal', 0), 3)
+        if m['alpha']: p.update(transparency=2, alpha_scissor_threshold=.45, cull_mode=2, backlight_enabled='true', backlight=col((.12, .16, .06)))
+        if g: p.update(transparency=1); p['albedo_color'] = col((.30, .34, .26) if 'wine' in n else (.8, .85, .9), .72 if 'wine' in n else .12); p['roughness'] = .05; t.pop('roughness_texture', 0); t.pop('metallic_texture', 0); t.pop('ao_texture', 0); p.pop('metallic', 0); p.pop('ao_enabled', 0)
+        if 'flame' in n or n.endswith('_lamp'): p.update(emission_enabled='true', emission=col((1, .55, .2)), emission_energy_multiplier=6.)
+        if 'boulder' in n: p['albedo_color'] = col((.62, .60, .60))
+        if 'rock_moss' in n: p['albedo_color'] = col((.72, .72, .70))
+        if n == 'ph_electric_stove': p['albedo_color'] = col((.86, .84, .76))
+        tres(n, 'StandardMaterial3D', t, p)
+json.dump(sizes, open('build_sizes.json', 'w'))
+# Import settings: Godot fills in the remaining defaults
+for f in glob.glob(R + 'textures/**/*.*', recursive=True):
+    if f.endswith('.import'): continue
+    rel = f[len(R):]; nor = '_nor' in f; lossless = 'mask' in f or 'panorama' in f
+    if not os.path.exists(f + '.import'): open(f + '.import', 'w').write(f'[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[deps]\n\nsource_file="res://{rel}"\n\n[params]\n\ncompress/mode={0 if lossless else 2}\ncompress/normal_map={1 if nor else 2}\nmipmaps/generate={"false" if "panorama" in f else "true"}\ndetect_3d/compress_to=0\n')
+for f in glob.glob(R + 'models/**/*.glb', recursive=True):
+    rel = f[len(R):]
+    if not os.path.exists(f + '.import'): open(f + '.import', 'w').write(f'[remap]\n\nimporter="scene"\ntype="PackedScene"\n\n[deps]\n\nsource_file="res://{rel}"\n\n[params]\n\nmeshes/ensure_tangents=true\nmeshes/generate_lods=true\nmeshes/create_shadow_meshes=true\nmeshes/light_baking=1\nanimation/import=false\nimport_script/path="res://tools/post_import.gd"\n')
+print(len(os.listdir(R + 'materials')), 'materials')

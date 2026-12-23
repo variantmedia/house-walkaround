@@ -1,0 +1,289 @@
+"""The stone cottage: shell, roofs, joinery, stairs and fitted interior."""
+from layout import *
+from kit import *
+
+T_DARK, T_MID, T_INT = (.62, .52, .44), (.85, .70, .56), (1.0, .86, .70)
+STONE_REVEAL = (.86, .76, .62)
+
+def window(k, f, uc, y0, w, h, cols=3, rows=3, casements=2, t=0.06, tint=T_DARK, glass='glass', depth=-.12, sill=True, timber='timber'):
+    """Multi-pane window; f.n faces outdoors. Frame, casements, muntins, glass, sill."""
+    b = lambda a0, b0, a1, b1, d0, d1, bv=.006: _fb(k, f, timber, a0, b0, a1, b1, d0, d1, bv, tint)
+    u0, u1, y1 = uc - w / 2, uc + w / 2, y0 + h
+    b(u0 - .02, y0 - .02, u0 + t, y1 + .02, depth - .08, .03); b(u1 - t, y0 - .02, u1 + .02, y1 + .02, depth - .08, .03)
+    b(u0 + t, y1 - t, u1 - t, y1 + .02, depth - .08, .03); b(u0 + t, y0 - .02, u1 - t, y0 + t, depth - .08, .03)
+    cw = (w - 2 * t) / casements
+    for c in range(casements):
+        a, e = u0 + t + c * cw, u0 + t + (c + 1) * cw; s = .045; lo, hi = y0 + t, y1 - t
+        b(a, lo, a + s, hi, depth - .02, depth + .035); b(e - s, lo, e, hi, depth - .02, depth + .035)
+        b(a + s, hi - s, e - s, hi, depth - .02, depth + .035); b(a + s, lo, e - s, lo + s, depth - .02, depth + .035)
+        for i in range(1, cols): x = a + s + (cw - 2 * s) * i / cols; b(x - .009, lo + s, x + .009, hi - s, depth - .008, depth + .022, .003)
+        for i in range(1, rows): y = lo + s + (hi - lo - 2 * s) * i / rows; b(a + s, y - .009, e - s, y + .009, depth - .008, depth + .022, .003)
+        q = f.p([a + s, e - s, e - s, a + s], [lo + s, lo + s, hi - s, hi - s], depth + .006)
+        k.add(glass, q, [0, 1, 2, 0, 2, 3], np.broadcast_to(f.n, (4, 3)), [(0, 0), (1, 0), (1, 1), (0, 1)])
+    if sill: b(u0 - .1, y0 - .09, u1 + .1, y0 - .02, -.1, .1, .012)
+
+def _fb(k, f, mat, u0, y0, u1, y1, d0, d1, bv, tint, col=None):
+    k.obox(mat, f.p((u0 + u1) / 2, (y0 + y1) / 2, (d0 + d1) / 2), [f.u, f.v, f.n], [(u1 - u0) / 2, (y1 - y0) / 2, (d1 - d0) / 2], bv, k.tint(.08, tint), col)
+
+def curtain(k, f, u0, u1, y0, y1, d, gather=.5, mat='curtain'):
+    """Pleated curtain panel, slightly gathered towards the bottom."""
+    n = 40; u = np.linspace(0, 1, n); P = []
+    for v in np.linspace(0, 1, 9):
+        s = 1 - .22 * gather * np.sin(v * np.pi) ; x = u0 + (u1 - u0) * (u * s)
+        P.append(f.p(x, np.full(n, y1 + (y0 - y1) * v), d + .025 * np.sin(u * 7 * 2 * np.pi + v) * (.6 + .4 * v)))
+    k.sheet(mat, np.array(P), two_sided=True)
+
+def shell(k):
+    F = Frame((0, 0, 0), X, Y); B = Frame((CX, 0, -CZ), -X, Y); R = Frame((CX, 0, 0), -Z, Y); L = Frame((-CX, 0, -CZ), Z, Y)
+    xb = (GPEAK - .12 - EAVE) / GPITCH
+    front = Polygon([(-CX, -.3), (CX, -.3), (CX, EAVE - .02), (xb, EAVE - .02), (0, GPEAK - .12), (-xb, EAVE - .02), (-CX, EAVE - .02)])
+    side = Polygon([(0, -.3), (CZ, -.3), (CZ, EAVE - .1), (3.5, RIDGE - .12), (0, EAVE - .1)])
+    back = sbox(0, -.3, 2 * CX, EAVE - .1)
+    wo = lambda x: sbox(x - WIN_W / 2, WIN_Y0, x + WIN_W / 2, WIN_Y1)
+    attic = Polygon([(-.95, 4.32), (.95, 4.32), (.95, 5.5), (0, 6.78), (-.95, 5.5)])
+    holes_f = [wo(-WIN_X), wo(WIN_X), sbox(-DOOR_W / 2 - .09, FLOOR - .02, DOOR_W / 2 + .09, FLOOR + DOOR_H + .09), attic]
+    hl = [sbox(5.0, 1.45, 6.2, 2.75), sbox(3.0, 4.6, 4.0, 5.8)]                 # left wall: dining window, attic window
+    hr = [sbox(-SIDE_DOOR_Z - .5, FLOOR - .02, -SIDE_DOOR_Z + .5, FLOOR + 2.05)]
+    hb = [sbox(CX + .5, 1.65, CX + 1.8, 2.75)]                                  # over the sink (world x -1.8..-0.5)
+    for f, p, h, pr in ((F, front, holes_f, True), (B, back, hb, True), (R, side, hr, True), (L, side, hl, True)):
+        q = p.difference(unary_union(h)); k.node = 'Walls'
+        k.prism(f, q, -WALL, 0, 'mortar', 'plaster', 'reveal', None, 'stone')
+        k.node = 'Stones'
+        if f is R: q = q.difference(sbox(-AZ1 + .02, -1, 9, TERR - .2)).union(sbox(-AZ1 + .02, -1, 9, TERR - .2).intersection(q))
+        k.stones(f, q.buffer(-.005))
+    # Dressed corners
+    k.node = 'Stones'
+    for cx, cz, sx, sz in ((-CX, 0, -1, 1), (CX, 0, 1, 1), (-CX, -CZ, -1, -1), (CX, -CZ, 1, -1)):
+        y, i = -.25, 0
+        while y < EAVE - .25:
+            h = k.rng.uniform(.22, .32); a, b = (.44, .26) if i % 2 else (.26, .44)
+            a, b = a + k.rng.uniform(-.05, .05), b + k.rng.uniform(-.05, .05); o = .055
+            k.box('stone', (cx + sx * o, y + .006, cz + sz * o), (cx - sx * a, min(y + h, EAVE - .2) - .006, cz - sz * b), .022, k.tint(.1, (.95, .84, .68)))
+            y += h; i += 1
+    # Lintels over the front openings
+    k.node = 'Trim'
+    for x, w, y in ((-WIN_X, WIN_W, WIN_Y1), (WIN_X, WIN_W, WIN_Y1)):
+        k.box('timber', (x - w / 2 - .16, y + .02, -.1), (x + w / 2 + .16, y + .2, .085), .015, T_DARK)
+    for x in (-WIN_X, WIN_X):
+        window(k, F, x, WIN_Y0, WIN_W, WIN_Y1 - WIN_Y0)
+        for sd in (-1, 1): curtain(k, F, x + sd * .82, x + sd * .42, WIN_Y0 - .55, WIN_Y1 + .12, -WALL - .08)
+        k.tube('iron', [(x - 1.0, WIN_Y1 + .16, -WALL - .08), (x + 1.0, WIN_Y1 + .16, -WALL - .08)], .012)
+    window(k, L, 5.6, 1.45, 1.2, 1.3); window(k, L, 3.5, 4.6, 1.0, 1.2, 2, 3); window(k, B, CX + 1.15, 1.65, 1.3, 1.1, 2, 3)
+    # Attic gable window: posts, mullions and a small triangular light
+    G = lambda a, b, w=.13, d=.16, z=.02: k.beam('timber', (a[0], a[1], z - d / 2 + .06), (b[0], b[1], z - d / 2 + .06), w, d, .012, k.tint(.08, T_DARK), up=(0, 0, 1))
+    G((-1.02, 4.36), (1.02, 4.36), .16); G((-.93, 4.36), (-.93, 5.62)); G((.93, 4.36), (.93, 5.62)); G((-.93, 5.5), (.93, 5.5), .12)
+    G((-1.0, 5.48), (0, 6.86)); G((1.0, 5.48), (0, 6.86)); G((0, 5.5), (0, 6.7), .07); 
+    for s_ in (-1, 1): G((0, 5.95), (s_ * .5, 6.08), .05, .1)
+    for x in (-.31, .31): G((x, 4.42), (x, 5.45), .05, .08, -.04)
+    for y in (4.78, 5.12): 
+        for a, b in ((-.88, -.33), (.33, .88)): G((a, y), (b, y), .025, .05, -.04)
+    P = np.array([(-.9, 4.4), (.9, 4.4), (.9, 5.5), (0, 6.75), (-.9, 5.5)])
+    k.add('glass', F.p(P[:, 0], P[:, 1], -.09), [0, 1, 2, 0, 2, 4, 2, 3, 4], np.broadcast_to(Z, (5, 3)))
+    k.collide('stone', F.p(P[:, 0], P[:, 1], -.09), [0, 1, 2, 0, 2, 4, 2, 3, 4, 2, 1, 0, 4, 2, 0, 4, 3, 2])
+    for f, u, y0, w, h in ((F, -WIN_X, WIN_Y0, WIN_W, 1.4), (F, WIN_X, WIN_Y0, WIN_W, 1.4), (L, 5.6, 1.45, 1.2, 1.3), (L, 3.5, 4.6, 1, 1.2), (B, CX + 1.15, 1.65, 1.3, 1.1)):
+        k.colbox('stone', f.p(u, y0 + h / 2, -.12), [f.u, f.v, f.n], [w / 2, h / 2, .05])
+    # Timber band under the gable window, with bracketed ends
+    k.box('timber', (-2.35, 4.02, -.02), (2.35, 4.22, .16), .02, T_DARK)
+    for x in np.linspace(-2.1, 2.1, 8): k.box('timber', (x - .05, 3.92, -.02), (x + .05, 4.02, .13), .012, T_DARK)
+
+def roofs(k):
+    k.node = 'Roof'
+    ov, ev, gv = .38, .5, .62       # rake overhang, eave overhang, front gable overhang
+    ex = CX + ov; sl = math.hypot(1, PITCH); gs = math.hypot(1, GPITCH)
+    xe = (GPEAK - EAVE + ev * PITCH) / GPITCH; za = -(GPEAK - EAVE) / PITCH
+    fr = Frame((0, EAVE, 0), X, (0, PITCH, -1)); bk = Frame((0, EAVE, -CZ), -X, (0, PITCH, 1))
+    v = lambda z: -z * sl            # slope distance from the wall line
+    top = 3.5 * sl
+    fp = [Polygon([(-ex, v(ev)), (-xe, v(ev)), (0, v(za)), (0, top), (-ex, top)]), Polygon([(ex, v(ev)), (ex, top), (0, top), (0, v(za)), (xe, v(ev))])]
+    bp = sbox(-ex, v(ev), ex, top)
+    hole = lambda f: sbox(min(f * CHIM[0], f * CHIM[2]), 0, max(f * CHIM[0], f * CHIM[2]), 9)
+    ch_b = sbox(-CHIM[2], (CZ + CHIM[1]) * sl, -CHIM[0], (CZ + CHIM[3]) * sl)
+    gl = Frame((0, GPEAK, 0), Z, (1, GPITCH, 0)); gr = Frame((0, GPEAK, 0), -Z, (-1, GPITCH, 0))   # left and right gable slopes
+    pl = Polygon([(gv, 0), (gv, -xe * gs), (ev, -xe * gs), (za, 0)]); pr = Polygon([(-gv, 0), (-za, 0), (-ev, -xe * gs), (-gv, -xe * gs)])
+    for f, p in [(fr, fp[0]), (fr, fp[1]), (bk, bp.difference(ch_b)), (gl, pl), (gr, pr)]:
+        inner = p.buffer(0)
+        k.prism(f, inner, .02, .10, 'roofdeck', 'boards', 'timber', T_MID, 'wood')
+        k.shingles(Frame(f.o + f.n * .10, f.u, f.v), p, base=(.62, .64, .70))
+        # plaster ceiling between the rafters, inside the walls only
+    # Ridge and valley caps
+    for a, b in (((-ex, RIDGE + .13, -3.5), (ex, RIDGE + .13, -3.5)), ((0, GPEAK + .14, gv), (0, GPEAK + .14, za + .1))):
+        a, b = v3(*a), v3(*b); L = np.linalg.norm(b - a); d = (b - a) / L; n = int(L / .2); sd = np.cross(d, Y); pt = PITCH if abs(d[0]) > .5 else GPITCH
+        for i in range(n):
+            c = a + d * (i + .5) * L / n
+            for s_ in (-1, 1):
+                ax = norm(sd * s_ - Y * pt); k.obox('shingle', c + ax * .1 + Y * (.012 + .004 * (i % 2)), [ax, np.cross(d, ax), d], [.11, .012, .12], .003, k.tint(.25, (.55, .57, .62)))
+    for s_ in (-1, 1): k.beam('lead', (s_ * xe, EAVE - ev * PITCH + .135, ev), (0, GPEAK + .125, za), .16, .015, .004)
+    # Bargeboards, fascias, exposed rafter tails
+    k.node = 'Trim'
+    for s_ in (-1, 1):
+        k.beam('timber', (s_ * (xe + .05), GPEAK - GPITCH * (xe + .05) - .06, gv - .03), (0, GPEAK - .06, gv - .03), .09, .30, .015, T_DARK)
+        k.beam('timber', (s_ * xe * .98, GPEAK - GPITCH * xe * .98 - .10, .1), (0, GPEAK - .12, .1), .12, .2, .012, T_DARK)
+        for z0, z1 in ((ev + .02, -3.5), (-CZ - ev - .02, -3.5)):
+            k.beam('timber', (s_ * (ex + .01), main_roof(z0) - .04, z0), (s_ * (ex + .01), RIDGE - .04, z1), .07, .24, .012, T_DARK)
+    ye = EAVE - ev * PITCH
+    for a, b in ((-ex, -xe - .02), (xe + .02, ex)): k.box('timber', (a, ye - .1, ev - .01), (b, ye + .06, ev + .04), .01, T_DARK)
+    k.box('timber', (-ex, ye - .1, -CZ - ev - .04), (ex, ye + .06, -CZ - ev + .01), .01, T_DARK)
+    for x in np.r_[np.arange(-ex + .2, -xe, .42), np.arange(xe + .2, ex, .42)]: k.beam('timber', (x, ye + .0, ev - .03), (x, EAVE - .05, .0), .07, .1, .008, T_DARK)
+    for x in np.arange(-ex + .2, ex, .45): k.beam('timber', (x, ye, -CZ - ev + .03), (x, EAVE - .05, -CZ), .07, .1, .008, T_DARK)
+    # Gable king post, collar and finial
+    k.lathe('timber', [(0, 0), (.045, 0), (.045, .12), (.07, .15), (.035, .2), (.085, .27), (.095, .33), (.07, .4), (.02, .44), (0, .45)], (0, GPEAK + .12, gv - .05), 14, T_DARK)
+    # Gutters and downpipes
+    for a, b in ((-ex, -xe), (xe, ex)):
+        P = [[(x, ye - .02 - .06 * math.sin(t), ev + .10 - .06 * math.cos(t)) for t in np.linspace(0, math.pi, 7)] for x in (a, b)]
+        k.sheet('copper', np.array(P), two_sided=True)
+    for x in (-CX + .02, CX - .12): k.tube('copper', [(x, ye - .06, ev + .08), (x, ye - .2, ev + .06), (x, ye - .45, .14), (x, .1, .12)], .035, 8)
+
+def chimney(k):
+    k.node = 'Stones'; x0, z0, x1, z1 = CHIM; top = 9.05
+    k.box('mortar', (x0, FLOOR, z0), (x1, top, z1), 0, col='stone')
+    for o, u, w in (((x0, 0, z1), X, x1 - x0), ((x1, 0, z0), -X, x1 - x0), ((x1, 0, z1), -Z, z1 - z0), ((x0, 0, z0), Z, z1 - z0)):
+        k.stones(Frame(o, u, Y), sbox(0, 3.5, w, top), proud=(.02, .05), widths=(.2, .45))
+    k.box('stone', (x0 - .1, top - .02, z0 - .1), (x1 + .1, top + .12, z1 + .1), .02, (.8, .72, .6))
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+    k.lathe('iron', [(.17, 0), (.17, .42), (.19, .42), (.19, .45), (0, .45)], (cx, top + .12, cz), 18)
+    k.lathe('iron', [(0, 0), (.33, .0), (.33, .02), (.05, .2), (0, .21)], (cx, top + .66, cz), 18)
+    for a in range(4): k.tube('iron', [(cx + .16 * math.cos(a * math.pi / 2), top + .5, cz + .16 * math.sin(a * math.pi / 2)), (cx + .18 * math.cos(a * math.pi / 2), top + .7, cz + .18 * math.sin(a * math.pi / 2))], .01, 5)
+
+def porch(k):
+    k.node = 'Stones'
+    # Landing and steps of thick slabs on rubble
+    for i, (d, w) in enumerate(((.95, 1.25), (1.27, 1.4), (1.59, 1.55), (1.9, 1.7))):
+        y = FLOOR - i * .15
+        k.box('flagstone', (-w, y - .06, 0), (w, y, d + .03), .012, k.tint(.05, (1.0, .92, .8)))
+        k.box('mortar', (-w + .02, y - .16, 0), (w - .02, y - .05, d), 0)
+        k.stones(Frame((-w + .02, 0, d - .03), X, Y), sbox(0, y - .16, 2 * w - .04, y - .06), rows=(.1, .1), widths=(.25, .5), proud=(.0, .02))
+        for sg in (-1, 1): k.stones(Frame((sg * (w - .03), 0, d if sg > 0 else 0), -Z * sg, Y), sbox(0, y - .16, d, y - .06), rows=(.1, .1), proud=(0, .02))
+        k.colbox('stone', (0, y - .3, d / 2), np.eye(3), (w, .3, d / 2))
+    # Awning: hipped shingle roof on curved brackets
+    k.node = 'Roof'; w, d, yt, yb = 1.55, 1.2, 3.78, 3.18; r = .55
+    A = [v3(-r - .35, yt, .02), v3(r + .35, yt, .02), v3(w, yb, d), v3(-w, yb, d), v3(-w, yb, .02), v3(w, yb, .02)]
+    for ids in ((3, 2, 1, 0), (2, 5, 1), (4, 3, 0)):
+        q = np.array([A[i] for i in ids]); u = norm(q[1] - q[0]); n = norm(np.cross(q[1] - q[0], q[2] - q[0])); f = Frame(q[0], u, np.cross(n, u))
+        p2 = Polygon([((p - q[0]) @ f.u, (p - q[0]) @ f.v) for p in q])
+        k.prism(f, p2, -.05, .0, 'roofdeck', 'boards', 'timber', T_MID); k.shingles(f, p2, expose=.15, base=(.62, .56, .52))
+    k.node = 'Trim'
+    for a, b in ((3, 2), (2, 5), (4, 3)): k.beam('timber', A[a] - Y * .06, A[b] - Y * .06, .07, .13, .012, T_DARK)
+    for sg in (-1, 1):
+        x = sg * 1.22
+        k.beam('timber', (x, 1.95, .1), (x, 3.12, .1), .13, .13, .015, T_DARK); k.beam('timber', (x, 3.08, .04), (x, 3.08, 1.12), .11, .13, .015, T_DARK)
+        arc = [(x, 2.05 + 1.0 * math.sin(t), .16 + .82 * (1 - math.cos(t))) for t in np.linspace(.0, math.pi / 2, 7)]
+        for a, b in zip(arc[:-1], arc[1:]): k.beam('timber', a, b, .09, .1, .01, T_DARK, up=(0, .5, -1))
+    k.box('boards', (-1.3, 3.1, .0), (1.3, 3.13, 1.1), 0, T_MID)
+
+def door_frame(k):
+    k.node = 'Trim'; w, h = DOOR_W / 2, DOOR_H; y = FLOOR
+    for s_ in (-1, 1): k.box('timber', (s_ * w, y - .02, -WALL - .02), (s_ * (w + .1), y + h + .1, .05), .012, T_DARK)
+    k.box('timber', (-w - .1, y + h, -WALL - .02), (w + .1, y + h + .1, .05), .012, T_DARK)
+    k.box('timber', (-w - .2, y + h + .1, -.02), (w + .2, y + h + .26, .09), .02, T_DARK)
+    k.box('flagstone', (-w, y - .03, -WALL), (w, y + .012, .04), .006)
+
+def door_leaf(path, w, glazed=True, tint=(.78, .55, .38)):
+    """A plank door with a glazed upper half. Origin on the hinge; opens about +Y."""
+    k = Kit(7); h = DOOR_H - .02; t = .055; f = Frame((0, 0, 0), X, Y)
+    def b(a0, b0, a1, b1, d=0): k.box('door_wood', (a0, b0, -t / 2 - d), (a1, b1, t / 2 + d), .008, k.tint(.06, tint))
+    g0, g1 = 1.12, 1.94
+    b(0, 0, .13, h); b(w - .13, 0, w, h); b(.13, 0, w - .13, .2); b(.13, h - .13, w - .13, h)
+    b(.13, g0 - .14, w - .13, g0)
+    n = 5
+    for i in range(n): a = .13 + (w - .26) * i / n; b(a + .002, .2, a + (w - .26) / n - .002, g0 - .14, -.012)
+    if glazed:
+        for i in (1, 2): x = .13 + (w - .26) * i / 3; b(x - .012, g0, x + .012, g1, -.008)
+        for i in (1, 2): y = g0 + (g1 - g0) * i / 3; b(.13, y - .012, w - .13, y + .012, -.008)
+        for s_ in (1, -1): k.add('glass', f.p([.13, w - .13, w - .13, .13], [g0, g0, g1, g1], .002 * s_), [0, 1, 2, 0, 2, 3][::s_], np.broadcast_to(Z * s_, (4, 3)))
+    b(.13, g1, w - .13, h - .13)
+    for s_ in (-1, 1):
+        k.lathe('brass', [(0, 0), (.03, 0), (.03, .008), (.011, .014), (.011, .045), (.027, .055), (.03, .07), (.02, .085), (0, .088)], (w - .065, 1.0, s_ * t / 2), 14, axis=np.array([[1, 0, 0], [0, 0, s_], [0, -s_, 0]], float))
+        for y in (.32, 1.72): k.box('iron', (.01, y - .02, s_ * (t / 2)), (.42, y + .02, s_ * (t / 2 + .006)), .003)
+    k.write(path)
+
+def interior(k):
+    k.node = 'Interior'; xi, zf, zb = CX - WALL, -WALL, -CZ + WALL
+    k.box('floorboards', (-xi, FLOOR - .1, zb), (xi, FLOOR, zf), 0, col='wood')
+    # Attic floor slab with a stair opening; painted boards below, floorboards above
+    slab = sbox(-xi, -zf, xi, -zb).difference(sbox(ATTIC_HOLE[0], -ATTIC_HOLE[3], ATTIC_HOLE[2], -ATTIC_HOLE[1])).difference(sbox(CHIM[0], -CHIM[3], CHIM[2], -CHIM[1]))
+    up = Frame((0, 0, 0), X, -Z)
+    k.prism(up, slab, CEIL, ATTIC, 'floorboards', 'plaster', 'timber', None, 'wood')
+    for z in np.arange(-6.2, -.4, .95):     # ceiling beams
+        x0 = -xi if not (ATTIC_HOLE[1] - .1 < z < ATTIC_HOLE[3] + .1) else ATTIC_HOLE[2]
+        k.box('timber', (x0, CEIL - .15, z - .07), (xi, CEIL, z + .07), .012, k.tint(.08, T_MID))
+    # Skirting and picture rail
+    for a, b in (((-xi, zf - .02), (-.65, zf)), ((.65, zf - .02), (xi, zf)), ((-1.0, zb), (xi, zb + .02)), ((-xi, zb), (-xi + .02, zf)), ((xi - .02, -5.35), (xi, zf)), ((xi - .02, zb), (xi, -6.45))):
+        k.box('timber', (a[0], FLOOR, a[1]), (b[0], FLOOR + .13, b[1]), .006, T_INT)
+    # Attic ceiling: boards under rafters
+    s_ = Frame((0, EAVE - .02, 0), X, (0, PITCH, -1)); b_ = Frame((0, EAVE - .02, -CZ), -X, (0, PITCH, 1))
+    for z in np.arange(-xi + .35, xi, .8):
+        if abs(z) > 1.75: k.beam('timber', (z, main_roof(-WALL) - .1, -WALL), (z, RIDGE - .1, -3.5), .1, .14, .012, k.tint(.08, T_MID))
+        k.beam('timber', (z, main_roof(-WALL) - .1, -CZ + WALL), (z, RIDGE - .1, -3.5), .1, .14, .012, k.tint(.08, T_MID))
+    k.box('timber', (-xi, RIDGE - .26, -3.6), (xi, RIDGE - .06, -3.4), .015, T_MID)
+    for x in (-2.55, -.95, .95, 2.55): k.box('timber', (x - .06, 5.86, -5.45), (x + .06, 6.02, -1.55), .012, T_MID)   # collar ties
+    k.box('timber', (-.06, GPEAK - .24, -3.3), (.06, GPEAK - .06, -.36), .012, T_MID)
+    for z in (-.8, -1.6, -2.4):
+        for q in (-1, 1): k.beam('timber', (q * min(2.3, (3.6 + z * 1.11 + 3.6) / 1.4), gable_roof(min(2.3, (3.6 + z * 1.11 + 3.6) / 1.4)) - .12, z), (0, GPEAK - .12, z), .09, .13, .012, k.tint(.08, T_MID), up=(0, 1, .01))
+    # Low knee walls close off the unusable eaves
+    for x0, x1, z in ((-xi, -2.3, -.95), (2.3, xi, -.95), (-xi, CHIM[0], -6.05), (CHIM[0], xi, -6.05)):
+        k.box('boards', (x0, ATTIC, z - .02), (x1, main_roof(z) - .1, z + .02), 0, T_INT, col='wood')
+    for q in (-1, 1): k.box('boards', (q * 2.3 - .02, ATTIC, -.95), (q * 2.3 + .02, 4.1, -WALL), 0, T_INT, col='wood')
+    # Stairs to the attic
+    S = STAIR; rise = S['rise'] / S['n']
+    for i in range(S['n']):
+        z, y = S['z0'] + i * S['run'], FLOOR + (i + 1) * rise
+        if i < S['n'] - 1: k.box('floorboards', (S['x0'], y - .035, z - .025), (S['x1'], y, z + S['run']), .008, T_INT)
+        k.box('boards', (S['x0'], y - rise, z), (S['x1'], y - .03, z + .02), 0, T_INT)
+    n = S['n']; ze = S['z0'] + n * S['run']; a, b = v3(0, FLOOR, S['z0'] - S['run'] * .5), v3(0, ATTIC, ze - S['run'] * .5)
+    V = [(x, y, z) for x in (S['x0'], S['x1']) for y, z in ((a[1], a[2]), (b[1], b[2]), (b[1], ze + .02), (b[1] - .4, ze + .02), (a[1] - .05, a[2] + .2))]
+    F = [];  m = 5
+    for i in range(m): j = (i + 1) % m; F += [i, j, j + m, i, j + m, i + m]
+    F += [0, 2, 1, 0, 3, 2, 0, 4, 3, 5, 6, 7, 5, 7, 8, 5, 8, 9]; k.collide('wood', V, F)
+    st = Frame((S['x1'] + .001, 0, 0), -Z, Y)
+    k.prism(st, Polygon([(-S['z0'], FLOOR), (-ze, FLOOR), (-ze, ATTIC - .22), (-S['z0'], FLOOR + .0 + .02)]), -.03, 0, 'boards', 'boards', 'timber', T_INT)
+    k.collide('wood', [(S['x1'], FLOOR, S['z0']), (S['x1'], FLOOR, ze), (S['x1'], ATTIC, ze)], [0, 1, 2, 2, 1, 0])
+    k.beam('timber', (S['x1'], FLOOR + .1, S['z0'] + .05), (S['x1'], ATTIC - .02, ze), .05, .3, .01, T_INT)
+    # Balustrade: newels, handrail and spindles on the open side, and round the attic opening
+    hr = lambda z: FLOOR + (z - S['z0']) / S['run'] * rise + .95
+    k.box('timber', (S['x1'] - .045, FLOOR, S['z0'] - .1), (S['x1'] + .045, FLOOR + 1.12, S['z0'] - .01), .012, T_INT)
+    zt = -4.55
+    k.beam('timber', (S['x1'], hr(S['z0']), S['z0'] - .02), (S['x1'], hr(zt), zt), .06, .055, .015, T_INT)
+    for z in np.arange(S['z0'] + .1, zt, .105): k.box('timber', (S['x1'] - .014, hr(z) - .95 + .12, z - .014), (S['x1'] + .014, hr(z), z + .014), .004, T_INT)
+    railing(k, [(ATTIC_HOLE[2] + .03, ATTIC, -2.45), (ATTIC_HOLE[2] + .03, ATTIC, -4.93), (-xi, ATTIC, -4.93)], 'timber', T_INT, .95, simple=True)
+    # Fireplace on the chimney breast
+    x0, z0, x1, z1 = CHIM; fx = 2.75
+    k.box('mortar', (fx, FLOOR, -5.05), (x1, 1.95, -4.75), 0, col='stone'); k.box('mortar', (fx, FLOOR, -3.85), (x1, 1.95, -3.55), 0, col='stone')
+    k.box('mortar', (fx, 1.55, -4.8), (x1, 2.0, -3.8), 0, col='stone'); k.box('mortar', (x0, 1.9, -5.0), (x1, CEIL, -3.6), 0, col='stone')
+    k.box('soot', (x0 + .12, FLOOR + .02, -4.75), (x0 + .16, 1.55, -3.85), 0)
+    f = Frame((fx, 0, -5.05), Z, Y); face = sbox(0, FLOOR, 1.5, 2.0).difference(sbox(.3, FLOOR, 1.2, 1.55))
+    f = Frame((fx, 0, -3.55), -Z, Y); f = Frame((fx, 0, -5.05), Z, Y)
+    k.stones(f, face, rows=(.13, .24), widths=(.18, .4), proud=(.02, .045))
+    k.stones(Frame((x0, 0, -5.0), Z, Y), sbox(0, 2.1, 1.4, CEIL), rows=(.14, .26), widths=(.2, .45))
+    for zz, u in ((-3.55, X), (-5.05, -X)): k.stones(Frame((fx if u[0] > 0 else x1, 0, zz), u, Y), sbox(0, FLOOR, x1 - fx, 2.0), rows=(.13, .24), widths=(.18, .4))
+    k.box('timber', (fx - .14, 2.0, -5.2), (x1, 2.11, -3.4), .02, T_MID)
+    k.box('flagstone', (fx - .42, FLOOR, -5.1), (x0 + .15, FLOOR + .05, -3.5), .012, col='stone')
+    for i, (r, zz, yy) in enumerate(((.05, -4.45, .12), (.055, -4.2, .12), (.045, -4.33, .21))): k.tube('bark', [(fx + .12 + .02 * i, FLOOR + yy, zz - .28 + .1 * i), (fx + .3, FLOOR + yy + .01, zz + .3 - .06 * i)], r, 9)
+    for zz in (-4.6, -4.05): k.beam('iron', (fx + .02, FLOOR + .08, zz), (fx + .4, FLOOR + .08, zz), .015, .015, 0); k.tube('iron', [(fx + .04, FLOOR + .05, zz), (fx + .04, FLOOR + .3, zz)], .012, 6)
+    # Interior side door frame to the library
+    z = SIDE_DOOR_Z
+    for q in (-1, 1): k.box('timber', (xi - .02, FLOOR, z + q * .5), (CX + .04, FLOOR + 2.12, z + q * .42), .01, T_INT)
+    k.box('timber', (xi - .02, FLOOR + 2.05, z - .52), (CX + .04, FLOOR + 2.15, z + .52), .01, T_INT)
+
+def railing(k, pts, mat='timber', tint=T_DARK, h=1.02, simple=False, posts=True, baluster='timber', gap=.115):
+    """Posts, rails and balusters along a horizontal polyline, with one thin collider per run."""
+    for a, b in zip(pts[:-1], pts[1:]):
+        a, b = v3(*a), v3(*b); L = np.linalg.norm(b - a); d = (b - a) / L; n = max(1, round(L / 1.9)) if not simple else 1
+        k.beam(mat, a + Y * (h - .03), b + Y * (h - .03), .1 if not simple else .06, .055, .012, tint)
+        k.beam(mat, a + Y * .12, b + Y * .12, .055, .05, .008, tint)
+        if not simple: k.beam(mat, a + Y * (h - .16), b + Y * (h - .16), .045, .05, .008, tint)
+        for i in range(n + 1):
+            c = a + d * L * i / n; r = .055 if not simple else .035
+            if posts: k.box(mat, c - v3(r, .0, r), c + v3(r, h + .1, r), .012, tint)
+        m = int(L / gap)
+        for i in range(1, m): c = a + d * L * i / m; k.box(baluster, c + v3(-.011, .12, -.011), c + v3(.011, h - .04, .011), .003, tint if baluster == mat else None)
+        k.colbox('wood', (a + b) / 2 + Y * h / 2, [d, Y, np.cross(d, Y)], [L / 2 + .03, h / 2, .04])
+
+def flower_boxes(k):
+    k.node = 'Trim'
+    for x in (-WIN_X, WIN_X):
+        k.box('timber', (x - .95, 1.02, .06), (x + .95, 1.3, .40), .015, T_MID); k.box('soil', (x - .9, 1.27, .1), (x + .9, 1.305, .36), 0)
+        for q in (-.7, .7): k.beam('timber', (x + q, .78, .06), (x + q, 1.04, .32), .07, .07, .01, T_DARK)
+
+if __name__ == '__main__':
+    k = Kit(11); shell(k); roofs(k); chimney(k); porch(k); door_frame(k); interior(k); flower_boxes(k); k.write('../../models/cottage.glb')
+    door_leaf('../../models/door_front.glb', DOOR_W); door_leaf('../../models/door_side.glb', .84, False, (.95, .72, .5))

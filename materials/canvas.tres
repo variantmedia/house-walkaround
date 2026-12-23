@@ -1,0 +1,15 @@
+[gd_resource type="ORMMaterial3D" load_steps=4 format=3]
+
+[ext_resource type="Texture2D" path="res://textures/pbr/caban_diff.jpg" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/pbr/caban_nor.jpg" id="t1"]
+[ext_resource type="Texture2D" path="res://textures/pbr/caban_arm.jpg" id="t2"]
+
+[resource]
+albedo_texture = ExtResource("t0")
+normal_texture = ExtResource("t1")
+orm_texture = ExtResource("t2")
+albedo_color = Color(1.2175, 1.1731, 1.1020, 1.0)
+normal_enabled = true
+normal_scale = 0.5
+uv1_scale = Vector3(2.0000, 2.0000, 1)
+vertex_color_use_as_albedo = true

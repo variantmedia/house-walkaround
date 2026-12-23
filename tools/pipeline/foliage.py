@@ -1,0 +1,98 @@
+"""Trees, shrubs, roses and grasses. Vertex colour: r = wind sway, g = ambient occlusion, b = tint variation."""
+import os
+from kit import *
+OUT = '../../models/foliage/'
+def card(k, mat, base, d, up, L, W, cell, sway, ao, droop=0., seg=2, fold=0.25, center=None, rnd=.5, vflip=False):
+    """A folded, drooping leaf card. cell = (u0, u1); the stem end of the texture is at v = 1."""
+    d, up = norm(d), np.asarray(up, float); r = norm(np.cross(d, up)); n = np.cross(r, d); V, UV, C = [], [], []
+    for i in range(seg + 1):
+        t = i / seg; c = base + d * L * t - Y * droop * L * t * t
+        for s_ in (-1, 0, 1): V.append(c + r * s_ * W / 2 - n * abs(s_) * fold * W / 2); UV.append((cell[0] + (cell[1] - cell[0]) * (s_ + 1) / 2, 1 - t)); C.append((sway * (.35 + .65 * t), ao * (.75 + .25 * t), rnd))
+    F = []
+    for i in range(seg):
+        for j in range(2): a = i * 3 + j; F += [a, a + 1, a + 4, a, a + 4, a + 3]
+    V = np.array(V); N = norm(V - center) * .75 + n * .35 if center is not None else np.broadcast_to(n, V.shape); k.add(mat, V, F, norm(N), UV, np.array(C))
+
+def fir(name, H, seed, rad, step=.42, per=7, bare=.10):
+    k = Kit(seed); k.node = 'Mesh'; r = k.rng; lean = r.normal(0, .012, 2); at = lambda y: np.array([lean[0] * y + .05 * math.sin(y * .5), y, lean[1] * y])
+    ys = np.linspace(-.4, H, 9); k.tube('bark_pine', [at(y) for y in ys], (H * .013 + .03) * (1 - np.clip(ys, 0, H) / H * .93), 8, (.8, .8, .8), uvs=(1.2, 1)); y = H * bare; ang = 0
+    while y < H * .975:
+        t = (y / H - bare) / (1 - bare); L = rad * (1 - t) ** .8 * r.uniform(.8, 1.12) + .22; m = max(3, int(per * (1 - t * .45)))
+        for i in range(m):
+            a = ang + 2 * math.pi * i / m + r.normal(0, .25); l = L * r.uniform(.72, 1.1) * (.8 if t < .1 else 1); e = -.12 + .75 * t + r.normal(0, .07); d = v3(math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)); b = at(y + r.uniform(-.1, .1))
+            c = (0, .5) if r.random() < .5 else (.5, 1); card(k, 'fir', b + d * .05, d, Y, l, l * .62, (c[0] + .004, c[1] - .004), .25 + .75 * t, .55 + .45 * min(1, t + .35), .24 * (1 - t), 2, .30, b - Y * l * .5, r.random())
+        y += step * (1 - .45 * t); ang += 1.1
+    card(k, 'fir', at(H * .93), Y, X, H * .085, H * .05, (.004, .496), 1, 1, 0, 1, .2); card(k, 'fir', at(H * .93), Y, Z, H * .085, H * .05, (.004, .496), 1, 1, 0, 1, .2)
+    k.write(OUT + name + '.glb')
+def fir_far():
+    k = Kit(1); k.node = 'Mesh'
+    for a in (0, math.pi / 3, 2 * math.pi / 3): card(k, 'fir_far', v3(0, 0, 0), Y, v3(math.sin(a), 0, math.cos(a)), 1, .42, (.004, .496), 0, .8, 0, 1, 0, v3(0, .3, 0))
+    k.write(OUT + 'fir_far.glb')
+
+def tree(name, seed, trunk, r0, spread=1.0, sprays=900, leaf='leaf_warm', cells=((0, .5),), size=.75, depth=4, up=.35, children=(4, 4, 4), bias=None):
+    """trunk: control points. Limbs branch recursively; sprays grow on the outer two levels."""
+    k = Kit(seed); k.node = 'Mesh'; r = k.rng; tips = []
+    def limb(P, R0, R1, lvl):
+        P = catmull(P, 6); n = len(P); t = np.linspace(0, 1, n); rad = R0 + (R1 - R0) * t ** .8
+        if lvl == 0: rad = rad * (1 + .75 * np.exp(-t * 11))
+        k.tube('bark_oak', P, rad, [14, 9, 6, 4][min(lvl, 3)], (1, 1, 1), uvs=([2, 1, 1, 1][min(lvl, 3)], .8), cap=False)
+        L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum()
+        if lvl >= depth - 1:
+            for q in np.linspace(.3, 1, 4): tips.append((P[int(q * (n - 1))], norm(P[min(int(q * (n - 1)) + 1, n - 1)] - P[int(q * (n - 1)) - 1])))
+            return
+        m = children[min(lvl, len(children) - 1)]
+        for i in range(m + 1):
+            q = 1.0 if i == m else (.42 if lvl == 0 else .25) + (.55 if lvl == 0 else .7) * (i + r.uniform(0, .6)) / m; j = min(int(q * (n - 1)), n - 1); b = P[j]; T = norm(P[min(j + 1, n - 1)] - P[max(j - 1, 0)]); a = i * 2.4 + r.uniform(0, 1.2); s1 = norm(np.cross(T, v3(.3, 1, .2))); s2 = np.cross(T, s1)
+            sp = (.35 if i == m else 1.) * spread; d = norm(T * .75 + (s1 * math.cos(a) + s2 * math.sin(a)) * sp + Y * up + (0 if bias is None else np.array(bias) * .5)); l = L * r.uniform(.5, .72) * (1 if lvl else .85); rr = max(rad[j] * (.80 if i == m else .55), .008); w = r.normal(0, .13 * l, (2, 3))
+            limb([b, b + d * l * .35 + w[0] * .5, b + d * l * .7 + w[1] - Y * .03 * l, b + d * l - Y * .1 * l * spread + w[0]], rr, rr * .35, lvl + 1)
+    limb(trunk, r0, r0 * .45, 0); T = tips; c = np.mean([p for p, _ in T], 0); idx = r.choice(len(T), sprays, replace=len(T) < sprays); hs = np.array([p[1] for p, _ in T]); rmax = np.percentile([np.linalg.norm(p - c) for p, _ in T], 90)
+    for i in idx:
+        p, d = T[i]; dd = norm(d * .6 + r.normal(0, .6, 3) + Y * .05); ce = cells[r.integers(len(cells))]; s_ = size * r.uniform(.6, 1.15); ao = np.clip(.35 + .65 * np.linalg.norm(p - c) / rmax, .3, 1); card(k, leaf, p - dd * .05, dd, norm(Y + r.normal(0, .5, 3)), s_, s_ * .52, (ce[0] + .003, ce[1] - .003), .8, ao, .22, 2, .22, c - Y * 1.0, r.random())
+    k.write(OUT + name + '.glb'); return tips
+
+def rose_mesh(k, mat, c, R, axis, tint, petals=21, open_=1.0):
+    """A garden rose: spiralled, cupped petals that open outwards."""
+    ax = norm(axis); s1 = norm(np.cross(ax, v3(.31, .2, .93))); s2 = np.cross(ax, s1); A = np.array([s1, ax, s2]); r = k.rng
+    for i in range(petals):
+        t = i / (petals - 1); a = i * 2.399; rad = R * (.10 + .55 * t); h = R * (.98 - .34 * t); w = R * (.55 + .65 * t); lean = (-.15 + 1.12 * t ** 1.5) * open_; V, C, UV = [], [], []
+        for u in (0, .5, 1):
+            for v in (-1, -.35, .35, 1):
+                ph = a + v * w / (rad + R * .30) * .60 * (1 - .10 * u); out = rad * (.35 + .65 * u) + math.sin(lean) * h * u * .75 + (.10 * R * t if u == 1 else 0); y = h * u * math.cos(lean * .9) - .07 * R * u * v * v - (R * .05 * t if u == 1 else 0); V.append((math.cos(ph) * out, y - R * .2, math.sin(ph) * out)); q = (.42 + .58 * u) * (.62 + .38 * t) * r.uniform(.96, 1.04); C.append(np.array(tint) * q * (1 + .28 * (1 - t) * np.array([.1, -.5, -.4]))); UV.append((v, u))
+        F = []
+        for u in range(2):
+            for v in range(3): b = u * 4 + v; F += [b, b + 4, b + 5, b, b + 5, b + 1]
+        V = np.array(V); N = smooth_normals(V, np.array(F).reshape(-1, 3)); N = norm(N * .6 + norm(V * [1, .6, 1] + [0, R * .3, 0]) * .6); k.add(mat, V @ A + c, F, N @ A, UV, np.array(C))
+    for i in range(5):   # sepals
+        a = i * 1.2566; p = [np.array([math.cos(a + q) * R * u, -R * (.18 + .1 * (u > .5)), math.sin(a + q) * R * u]) for u, q in ((.1, -.6), (.1, .6), (.8, 0))]; k.add('rose_stem', np.array(p) @ A + c, [0, 1, 2], np.broadcast_to(-ax, (3, 3)), None, (.25, .42, .18))
+ROSE = [(1.15, .30, .36), (1.2, .42, .44), (1.05, .22, .30), (1.25, .52, .50), (1.1, .34, .42)]
+def roses():
+    for i in range(3): k = Kit(40 + i); k.node = 'Mesh'; rose_mesh(k, 'rose', v3(0, 0, 0), .05, v3(0, 1, 0), (1.0, 1.0, 1.0), [21, 16, 9][i], [1, .85, .25][i]); k.write(f'{OUT}rose_{"abc"[i]}.glb')
+GREEN = ((.5, .75), (.75, 1.0))
+def bush(name, seed, R, H, n, cells=GREEN, mat='leaf_green', size=.3):
+    k = Kit(seed); k.node = 'Mesh'; r = k.rng
+    for i in range(n):
+        u = norm(r.normal(size=3)); u[1] = abs(u[1]) * .9 + .05; p = u * [R, H, R] * r.uniform(.25, .8); d = norm(u * [1, .8, 1] + Y * .45 + r.normal(0, .25, 3)); c = cells[r.integers(len(cells))]; s_ = size * r.uniform(.7, 1.2); card(k, mat, p, d, norm(u + Y * .4 + r.normal(0, .3, 3)), s_, s_ * .55, (c[0] + .003, c[1] - .003), .5 * p[1] / H + .1, np.clip(.4 + .6 * np.linalg.norm(p / [R, H, R]) * 1.2, .3, 1), .15, 2, .2, v3(0, -.2, 0), r.random())
+    k.write(OUT + name + '.glb')
+def tufts():
+    for n, (c0, mat, H, W, m, cw) in {'lavender_a': (0, 'lavender', .62, .62, 5, .25), 'lavender_b': (1, 'lavender', .56, .60, 5, .25), 'tall_grass': (2, 'lavender', .75, .75, 6, .25), 'wildflower': (3, 'lavender', .42, .42, 4, .25)}.items():
+        k = Kit(7); k.node = 'Mesh'
+        for i in range(m): a = math.pi * i / m + .2; t = .22 * (1 if i % 2 else -1); card(k, mat, v3(.03 * math.cos(a * 3), -.02, .03 * math.sin(a * 3)), norm(v3(math.cos(a) * t, 1, math.sin(a) * t)), v3(math.cos(a), 0, math.sin(a)), H, W, (c0 * cw + .003, (c0 + 1) * cw - .003), 1, .9, 0, 2, .0, v3(0, -.5, 0), k.rng.random())
+        k.write(OUT + n + '.glb')
+    for v in range(2):       # lawn tuft from real blades, no alpha test
+        k = Kit(60 + v); k.node = 'Mesh'; r = k.rng
+        for i in range(17):
+            a, q = r.uniform(0, 6.28), .13 * math.sqrt(r.random()); b = v3(math.cos(a) * q, -.01, math.sin(a) * q); h = r.uniform(.055, .115) * (1 + v * .35); th = r.uniform(0, 6.28); w = v3(math.cos(th), 0, math.sin(th)) * .0042; be = v3(-math.sin(th), 0, math.cos(th)) * r.uniform(-.045, .045); P = [b - w, b + w, b + be * .4 + Y * h * .6 - w * .7, b + be * .4 + Y * h * .6 + w * .7, b + be * 1.3 + Y * h]
+            k.add('grass_blade', P, [0, 1, 3, 0, 3, 2, 2, 3, 4], np.broadcast_to(norm(Y * 1.4 + be * 5), (5, 3)), None, [(0, .42, r.random())] * 2 + [(.5, .8, .5)] * 2 + [(1, 1.1, .5)])
+        k.write(f'{OUT}lawn_{"ab"[v]}.glb')
+if __name__ == '__main__':
+    os.makedirs(OUT, exist_ok=True)
+    fir('fir_a', 15, 1, 2.6); fir('fir_b', 11, 2, 2.1, .38); fir('fir_c', 7, 3, 1.6, .33, 7, .04); fir_far()
+    # The old tree that frames the left of the view leans in and spreads over the path
+    tree('oak_old', 5, [(0, -.5, 0), (.05, 1.1, 0), (.32, 2.4, .1), (.95, 3.7, .1), (1.9, 4.9, -.1)], .30, 1.0, 1500, size=.62, cells=((0, .25), (.25, .5)), up=.30, bias=(.25, .15, -.1))
+    tree('oak_b', 8, [(0, -.5, 0), (.05, 1.6, .05), (-.15, 3.2, 0), (.1, 5.0, .1)], .24, .95, 1300, size=.62, cells=((0, .25), (.25, .5)), up=.4)
+    tree('birchlike', 12, [(0, -.3, 0), (.05, 1.2, .1), (.0, 2.4, -.05), (.1, 3.6, 0)], .11, .8, 650, size=.5, cells=((0, .25), (.25, .5)), up=.5)
+    for n, m, s_ in (('sprig_a', 4, .34), ('sprig_b', 3, .28)):   # climbing and window-box greenery, growing towards +Z
+        k = Kit(90 + m); k.node = 'Mesh'
+        for i in range(m): a = k.rng.uniform(-1.4, 1.4); d = norm(v3(math.sin(a), math.cos(a) * .8, k.rng.uniform(.15, .6))); c = GREEN[i % 2]; card(k, 'leaf_green', d * -.04, d, norm(Z + k.rng.normal(0, .3, 3)), s_ * k.rng.uniform(.8, 1.1), s_ * .55, (c[0] + .003, c[1] - .003), .3, .75 + .1 * i, .25, 2, .2, v3(0, -.05, -.4), k.rng.random())
+        k.write(OUT + n + '.glb')
+    roses(); bush('bush_a', 21, .42, .5, 75); bush('bush_b', 22, .6, .75, 110); bush('bush_low', 23, .38, .28, 55, size=.24); tufts()

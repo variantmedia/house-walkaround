@@ -1,0 +1,288 @@
+"""Mesh-building kit for Moonlit Cottage.
+
+A Kit collects triangles per (node, material) and writes a compact GLB. UVs are
+in metres; tiling lives in the Godot materials. Vertex colours carry tint.
+Materials are referenced by name only: tools/post_import.gd attaches
+materials/<name>.tres when Godot imports the file.
+"""
+import json, math, struct
+import numpy as np
+import mapbox_earcut as earcut
+from shapely.geometry import Polygon, MultiPolygon, box as sbox
+from shapely.affinity import translate
+
+X, Y, Z = np.eye(3)
+def v3(*a): return np.array(a, float)
+def norm(a):
+    a = np.asarray(a, float); n = np.linalg.norm(a, axis=-1, keepdims=True); return a / np.where(n < 1e-9, 1, n)
+def smooth_normals(V, F):
+    fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    N = np.zeros_like(V)
+    for i in range(3): np.add.at(N, F[:, i], fn)
+    return norm(N)
+def catmull(P, n=12, closed=False):
+    P = np.asarray(P, float); m = len(P); out = []
+    rng = range(m if closed else m - 1)
+    for i in rng:
+        g = (lambda k: P[k % m]) if closed else (lambda k: P[min(max(k, 0), m - 1)])
+        a, b, c, d = g(i - 1), g(i), g(i + 1), g(i + 2)
+        for t in np.linspace(0, 1, n, endpoint=False):
+            out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t**2 + (3 * b - a - 3 * c + d) * t**3))
+    if not closed: out.append(P[-1])
+    return np.array(out)
+
+class Frame:
+    """A plane: origin plus u, v and outward normal n = u x v."""
+    def __init__(s, o, u, v): s.o, s.u, s.v = v3(*o), norm(u), norm(v); s.n = np.cross(s.u, s.v)
+    def p(s, u, v, d=0.0):
+        u, v, d = np.broadcast_arrays(*(np.asarray(a, float) for a in (u, v, d)))
+        return s.o + u[..., None] * s.u + v[..., None] * s.v + d[..., None] * s.n
+
+class Kit:
+    def __init__(s, seed=1):
+        s.parts, s.cols, s.node, s.rng = {}, {}, 'Main', np.random.default_rng(seed)
+    def add(s, mat, V, F, N=None, UV=None, C=None, col=None):
+        V = np.asarray(V, float).reshape(-1, 3); F = np.asarray(F, int).reshape(-1, 3)
+        if len(F) == 0: return
+        if N is None: N = smooth_normals(V, F)
+        if UV is None: UV = np.zeros((len(V), 2))
+        C = np.ones((len(V), 3)) if C is None else np.broadcast_to(np.asarray(C, float), (len(V), 3))
+        s.parts.setdefault((s.node, mat), []).append((V, np.asarray(N, float), np.asarray(UV, float), C, F))
+        if col: s.collide(col, V, F)
+    def collide(s, surface, V, F): s.cols.setdefault(surface, []).append((np.asarray(V, float), np.asarray(F, int).reshape(-1, 3)))
+    def tint(s, spread=0.12, base=(1, 1, 1)):
+        k = 1 + s.rng.uniform(-spread, spread); h = s.rng.uniform(-spread, spread) * 0.25
+        return np.clip(np.array(base) * k * np.array([1 + h, 1, 1 - h]), 0, 1.6)
+
+    # --- solids -------------------------------------------------------------
+    def obox(s, mat, c, axes, half, bevel=0.0, tint=None, col=None, uvo=None, skip=()):
+        """Oriented box; bevel edges blend the face normals. V runs along the longest axis."""
+        c, A, h = np.asarray(c, float), np.asarray(axes, float), np.asarray(half, float)
+        if np.linalg.det(A) < 0: A = A * np.array([[1], [1], [-1]])
+        b = min(bevel, h.min() * 0.6); long = int(np.argmax(h))
+        uvo = s.rng.uniform(0, 9, 2) if uvo is None else np.asarray(uvo)
+        V, N, UV, F, ids = [], [], [], [], {}
+        for ax in range(3):
+            i, j = [(1, 2), (2, 0), (0, 1)][ax]
+            for sg in (1, -1):
+                base = len(V)
+                for a, bb in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                    q = np.zeros(3); q[ax] = sg * h[ax]; q[i] = a * (h[i] - b); q[j] = bb * (h[j] - b)
+                    sgn = [0, 0, 0]; sgn[ax] = sg; sgn[i] = a; sgn[j] = bb
+                    ids[(ax, *sgn)] = len(V); V.append(c + q @ A); N.append(A[ax] * sg)
+                    if ax == long: UV.append((q[i] + uvo[0], q[j] + uvo[1]))
+                    else:
+                        o = i if j == long else j
+                        UV.append((q[o] + uvo[0] + ax * .37, q[long] + uvo[1]))
+                if (ax, sg) not in skip:
+                    f = [base, base + 1, base + 2, base, base + 2, base + 3]
+                    F += f if sg > 0 else f[::-1]
+        if b > 0:
+            for ax in range(3):
+                i, j = [(1, 2), (2, 0), (0, 1)][ax]
+                for a in (1, -1):
+                    for bb in (1, -1):
+                        def k(face, e):
+                            g = [0, 0, 0]; g[ax] = e; g[i] = a; g[j] = bb; return ids[(face, *g)]
+                        q = [k(i, -1), k(i, 1), k(j, 1), k(j, -1)]
+                        if a * bb > 0: q = q[::-1]
+                        # orientation check against the outward diagonal
+                        n = np.cross(V[q[1]] - V[q[0]], V[q[2]] - V[q[0]])
+                        if n @ (A[i] * a + A[j] * bb) < 0: q = q[::-1]
+                        F += [q[0], q[1], q[2], q[0], q[2], q[3]]
+            for a in (1, -1):
+                for bb in (1, -1):
+                    for cc in (1, -1):
+                        q = [ids[(f, a, bb, cc)] for f in range(3)]
+                        n = np.cross(V[q[1]] - V[q[0]], V[q[2]] - V[q[0]])
+                        F += q if n @ (np.array([a, bb, cc]) @ A) > 0 else q[::-1]
+        s.add(mat, V, F, N, UV, tint, None)
+        if col: s.colbox(col, c, A, h)
+    def colbox(s, surface, c, A, h):
+        q = np.array([[a, b, d] for a in (-1, 1) for b in (-1, 1) for d in (-1, 1)]) * h
+        F = [0,1,3,0,3,2, 4,6,7,4,7,5, 0,4,5,0,5,1, 2,3,7,2,7,6, 0,2,6,0,6,4, 1,5,7,1,7,3]
+        s.collide(surface, np.asarray(c) + q @ np.asarray(A), F)
+    def box(s, mat, lo, hi, bevel=0.006, tint=None, col=None, **k):
+        lo, hi = np.minimum(lo, hi).astype(float), np.maximum(lo, hi).astype(float)
+        s.obox(mat, (lo + hi) / 2, np.eye(3), (hi - lo) / 2, bevel, tint, col, **k)
+    def beam(s, mat, a, b, w, h, bevel=0.01, tint=None, col=None, up=(0, 1, 0), **k):
+        """Timber from a to b: w is the horizontal width, h the depth along up."""
+        a, b = np.asarray(a, float), np.asarray(b, float); d = norm(b - a)
+        up = np.asarray(up, float)
+        if abs(d @ norm(up)) > 0.99: up = v3(0, 0, 1)
+        r = norm(np.cross(d, up)); uu = np.cross(r, d)
+        s.obox(mat, (a + b) / 2, [r, uu, d], [w / 2, h / 2, np.linalg.norm(b - a) / 2], bevel, tint, col, **k)
+    def tube(s, mat, path, radius, sides=8, tint=None, cap=True, uvs=(1, 1), col=None):
+        P = np.asarray(path, float); n = len(P); R = np.broadcast_to(np.asarray(radius, float), (n,))
+        T = norm(np.gradient(P, axis=0)); r = np.cross(T[0], [0, 1, 0])
+        if np.linalg.norm(r) < 0.05: r = np.cross(T[0], [1, 0, 0])
+        r = norm(r); V, N, UV = [], [], []; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+        ang = np.linspace(0, 2 * np.pi, sides + 1)
+        for i in range(n):
+            r = norm(r - T[i] * (r @ T[i])); q = np.cross(T[i], r)
+            d = np.cos(ang)[:, None] * r + np.sin(ang)[:, None] * q
+            V.append(P[i] + d * R[i]); N.append(d); UV.append(np.c_[ang / (2 * np.pi) * uvs[0], np.full(sides + 1, L[i] * uvs[1])])
+        F = []
+        for i in range(n - 1):
+            for j in range(sides):
+                a = i * (sides + 1) + j; b = a + sides + 1; F += [a, a + 1, b + 1, a, b + 1, b]
+        V, N, UV = map(np.concatenate, (V, N, UV)); s.add(mat, V, np.array(F).reshape(-1, 3)[:, ::-1] if False else F, N, UV, tint, col)
+        if cap:
+            for i, sg in ((0, -1), (n - 1, 1)):
+                if R[i] < 0.002: continue
+                ring = V[i * (sides + 1):(i + 1) * (sides + 1) - 1]; cv = np.vstack([ring, P[i]])
+                f = [[j, (j + 1) % sides, sides] for j in range(sides)]
+                f = np.array(f)[:, ::-1] if sg < 0 else np.array(f)
+                s.add(mat, cv, f, np.broadcast_to(T[i] * sg, cv.shape), (cv - P[i])[:, [0, 2]], tint)
+    def lathe(s, mat, profile, origin=(0, 0, 0), sides=20, tint=None, axis=None, uvs=1.0, col=None, arc=2 * np.pi):
+        """Revolves (radius, height) points around Y. Points go bottom to top on the outside."""
+        pr = np.asarray(profile, float); n = len(pr); ang = np.linspace(0, arc, sides + 1)
+        V = np.stack([np.outer(pr[:, 0], np.cos(ang)), np.repeat(pr[:, 1:2], sides + 1, 1), np.outer(pr[:, 0], np.sin(ang))], -1)
+        F = []
+        for i in range(n - 1):
+            for j in range(sides):
+                a = i * (sides + 1) + j; b = a + sides + 1; F += [a, b, b + 1, a, b + 1, a + 1]
+        F = np.array(F).reshape(-1, 3)
+        d = np.gradient(pr, axis=0); nn = norm(np.c_[d[:, 1], -d[:, 0]])
+        N = np.stack([np.outer(nn[:, 0], np.cos(ang)), np.repeat(nn[:, 1:2], sides + 1, 1), np.outer(nn[:, 0], np.sin(ang))], -1)
+        L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pr, axis=0), axis=1))]; rm = max(pr[:, 0].max(), .01)
+        UV = np.stack([np.repeat(ang[None] * rm * uvs, n, 0), np.repeat(L[:, None] * uvs, sides + 1, 1)], -1)
+        V, N, UV = V.reshape(-1, 3), N.reshape(-1, 3), UV.reshape(-1, 2)
+        if axis is not None: V, N = V @ np.asarray(axis), N @ np.asarray(axis)
+        s.add(mat, V + np.asarray(origin), F, N, UV, tint, col)
+    def sheet(s, mat, P, tint=None, uv=None, two_sided=False, flip=False, col=None):
+        """Grid surface from an (m, n, 3) array."""
+        P = np.asarray(P, float); m, n = P.shape[:2]; I = np.arange(m * n).reshape(m, n)
+        F = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)])
+        if flip: F = F[:, ::-1]
+        if uv is None:
+            du = np.r_[np.zeros((1, n)), np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=2), 0)]
+            dv = np.c_[np.zeros((m, 1)), np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=2), 1)]
+            uv = np.stack([dv, du], -1)
+        V = P.reshape(-1, 3); N = smooth_normals(V, F); uv = np.asarray(uv).reshape(-1, 2)
+        s.add(mat, V, F, N, uv, tint, col)
+        if two_sided: s.add(mat, V, F[:, ::-1], -N, uv, tint)
+    def prism(s, frame, poly, d0, d1, front, back=None, side=None, tint=None, col=None, uvo=(0, 0)):
+        """Extrudes a shapely polygon (with holes) from depth d0 to d1 along the frame normal."""
+        for pg in (poly.geoms if isinstance(poly, MultiPolygon) else [poly]):
+            if pg.is_empty: continue
+            pg = Polygon(pg.exterior, pg.interiors)
+            rings = [np.array(r.coords)[:-1] for r in [pg.exterior, *pg.interiors]]
+            if not pg.exterior.is_ccw: rings[0] = rings[0][::-1]
+            rings = [rings[0]] + [r if not Polygon(r).exterior.is_ccw else r[::-1] for r in rings[1:]]
+            P = np.concatenate(rings); T = earcut.triangulate_float64(P, np.cumsum([len(r) for r in rings]).astype(np.uint32)).reshape(-1, 3)
+            a, b = P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]
+            T = np.where((a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0] > 0)[:, None], T, T[:, ::-1])
+            allV, allF, o = [], [], 0
+            for m, d, sg in ((front, d1, 1), (back, d0, -1)):
+                V = frame.p(P[:, 0], P[:, 1], d); f = T if sg > 0 else T[:, ::-1]
+                if m: s.add(m, V, f, np.broadcast_to(frame.n * sg, V.shape), P + uvo, tint)
+                allV.append(V); allF.append(f + o); o += len(V)
+            for r in rings:
+                q = np.roll(r, -1, 0); L = np.r_[0, np.cumsum(np.linalg.norm(q - r, axis=1))]
+                for i in range(len(r)):
+                    V = np.concatenate([frame.p(*np.array([r[i], q[i]]).T, d0), frame.p(*np.array([r[i], q[i]]).T, d1)])
+                    e = q[i] - r[i]; n = norm(frame.u * e[1] - frame.v * e[0]); f = np.array([[0, 1, 3], [0, 3, 2]])
+                    if side: s.add(side, V, f, np.broadcast_to(n, V.shape), [(d0, L[i]), (d0, L[i + 1]), (d1, L[i]), (d1, L[i + 1])], tint)
+                    allV.append(V); allF.append(f + o); o += 4
+            if col: s.collide(col, np.concatenate(allV), np.concatenate(allF))
+
+    # --- cladding -----------------------------------------------------------
+    def stones(s, frame, poly, mat='stone', rows=(0.15, 0.34), widths=(0.24, 0.66), proud=(0.015, 0.05), gap=0.012, d=0.0, palette=None, curve=None):
+        """Random coursed rubble clipped to a polygon. Every stone is its own rough, bevelled block."""
+        pal = palette or [(1.0, .90, .74), (.92, .80, .62), (.80, .70, .58), (1.06, .92, .70), (.72, .66, .58), (.98, .82, .60)]
+        x0, y0, x1, y1 = poly.bounds; y = y0; rects = []
+        while y < y1:
+            h = s.rng.uniform(*rows); x = x0 - s.rng.uniform(0, .3)
+            while x < x1:
+                w = s.rng.uniform(*widths) * (0.8 + h * 1.2)
+                if h > .27 and s.rng.random() < .3:
+                    k = h * s.rng.uniform(.4, .6); rects += [(x, y, x + w, y + k), (x, y + k, x + w, y + h)]
+                else: rects.append((x, y, x + w, y + h))
+                x += w
+            y += h
+        for (a, b, c, e) in rects:
+            r = sbox(a + gap / 2, b + gap / 2, c - gap / 2, e - gap / 2)
+            g = r if poly.contains(r) else r.intersection(poly.buffer(-gap / 3))
+            for pg in (g.geoms if hasattr(g, 'geoms') else [g]):
+                if pg.geom_type != 'Polygon' or pg.area < 0.004: continue
+                s._stone(frame, np.array(pg.exterior.coords)[:-1], mat, s.rng.uniform(*proud) + d, d, pal[s.rng.integers(len(pal))], curve)
+    def _stone(s, frame, P, mat, h, d0, tint, curve=None):
+        Q = []
+        for i in range(len(P)):  # subdivide edges
+            a, b = P[i], P[(i + 1) % len(P)]; n = max(1, int(np.linalg.norm(b - a) / 0.16))
+            Q += [a + (b - a) * k / n for k in range(n)]
+        Q = np.array(Q); n = len(Q); c = P.mean(0) if len(P) == 4 else np.array(Polygon(P).representative_point().coords[0])
+        r = Q - c; L = np.linalg.norm(r, axis=1, keepdims=True) + 1e-6; m = min(L.min() * .5, 1)
+        ring = lambda ins: c + r * np.maximum(1 - ins / L, .25)
+        j = lambda k: s.rng.normal(0, k, n)
+        hh = h - d0
+        rings = [(ring(0), np.full(n, d0 - .02)), (ring(.004 + abs(j(.003))[:, None]), d0 + hh * .55 + j(hh * .08)), (ring(min(.03, m)), d0 + hh * .95 + j(hh * .12)), (ring(min(.09, m * 1.4)), d0 + hh + j(hh * .16))]
+        UVo = s.rng.uniform(0, 7, 2); pts = np.concatenate([a for a, _ in rings] + [c[None]]); dep = np.concatenate([b for _, b in rings] + [[d0 + hh * 1.05]])
+        F = []
+        for k in range(len(rings) - 1):
+            for i in range(n):
+                a, b = k * n + i, k * n + (i + 1) % n; F += [a, b, b + n, a, b + n, a + n]
+        k = (len(rings) - 1) * n; F += sum([[k + i, k + (i + 1) % n, len(pts) - 1] for i in range(n)], [])
+        F = np.array(F).reshape(-1, 3)
+        if Polygon(Q).exterior.is_ccw is False: F = F[:, ::-1]
+        V = frame.p(pts[:, 0], pts[:, 1], dep) if curve is None else curve(pts[:, 0], pts[:, 1], dep)
+        ao = np.concatenate([np.full(n, .45), np.full(n, .8), np.ones(n), np.ones(n), [1]])[:, None]
+        s.add(mat, V, F, None, pts + UVo, s.tint(.09, tint) * ao)
+    def shingles(s, frame, poly, mat='shingle', expose=0.17, widths=(0.11, 0.24), thick=0.022, overhang=0.03, base=(1, 1, 1)):
+        """Individual shingles in courses up the slope (frame v points uphill)."""
+        x0, y0, x1, y1 = poly.bounds; row = 0; y = y0 - overhang
+        while y < y1:
+            strip = poly.intersection(sbox(x0 - 1, max(y, y0) + .002, x1 + 1, max(y, y0) + expose * .5))
+            for g in (strip.geoms if hasattr(strip, 'geoms') else [strip]):
+                if g.is_empty: continue
+                a, b = g.bounds[0], g.bounds[2]; x = a - s.rng.uniform(0, .1)
+                while x < b - .015:
+                    w = s.rng.uniform(*widths); l, r = max(x + .003, a), min(x + w - .003, b); x += w
+                    if r - l < .02: continue
+                    dy = s.rng.normal(0, .007); L = min(expose * 1.75, y1 - y + .02); t = thick * s.rng.uniform(.8, 1.35); ti = s.tint(.28, base)
+                    V = frame.p([l, r, r, l, l, r], [y + dy, y + dy, y + L, y + L, y + dy, y + dy], [t + .022, t + .022 + s.rng.normal(0, .002), .004, .004, .0, .0])
+                    n = frame.n; f = norm(-frame.v + .2 * n); o = s.rng.uniform(0, 5, 2)
+                    uv = np.array([(l, 0), (r, 0), (r, L), (l, L)]) + o
+                    s.add(mat, V[:4], [0, 1, 2, 0, 2, 3], np.broadcast_to(n, (4, 3)), uv, ti)
+                    s.add(mat, V[[4, 5, 1, 0]], [0, 1, 2, 0, 2, 3], np.broadcast_to(f, (4, 3)), uv * [1, .1], ti * .7)
+                    s.add(mat, V[[4, 0, 3]], [0, 1, 2], np.broadcast_to(-frame.u, (3, 3)), uv[:3], ti * .6)
+                    s.add(mat, V[[5, 2, 1]], [0, 1, 2], np.broadcast_to(frame.u, (3, 3)), uv[:3], ti * .6)
+            y += expose; row += 1
+
+    # --- output -------------------------------------------------------------
+    def merged(s):
+        out = {}
+        for key, L in s.parts.items():
+            o = 0; F = []
+            for p in L: F.append(p[4] + o); o += len(p[0])
+            out[key] = [np.concatenate([p[i] for p in L]) for i in range(4)] + [np.concatenate(F)]
+        return out
+    def tris(s): return sum(len(p[4]) for L in s.parts.values() for p in L)
+    def write(s, path):
+        g = {'asset': {'version': '2.0', 'generator': 'moonlit-cottage pipeline'}, 'scene': 0, 'scenes': [{'nodes': []}], 'nodes': [], 'meshes': [], 'materials': [], 'accessors': [], 'bufferViews': [], 'buffers': []}
+        blob = bytearray(); mats = {}
+        def acc(a, ct, ty, tgt, mm=False, normalized=False):
+            while len(blob) % 4: blob.append(0)
+            b = a.tobytes(); g['bufferViews'].append({'buffer': 0, 'byteOffset': len(blob), 'byteLength': len(b), 'target': tgt}); blob.extend(b)
+            e = {'bufferView': len(g['bufferViews']) - 1, 'componentType': ct, 'count': len(a) if a.ndim > 1 else a.size, 'type': ty}
+            if mm: e['min'], e['max'] = a.min(0).tolist(), a.max(0).tolist()
+            if normalized: e['normalized'] = True
+            g['accessors'].append(e); return len(g['accessors']) - 1
+        nodes = {}
+        for (node, mat), (V, N, UV, C, F) in s.merged().items():
+            if mat not in mats: mats[mat] = len(g['materials']); g['materials'].append({'name': mat, 'pbrMetallicRoughness': {}})
+            c8 = np.c_[(np.clip(C / 1.6, 0, 1) * 255).round().astype(np.uint8), np.full(len(C), 255, np.uint8)]
+            nodes.setdefault(node, []).append({'attributes': {'POSITION': acc(V.astype('<f4'), 5126, 'VEC3', 34962, True), 'NORMAL': acc(norm(N).astype('<f4'), 5126, 'VEC3', 34962), 'TEXCOORD_0': acc(UV.astype('<f4'), 5126, 'VEC2', 34962), 'COLOR_0': acc(c8, 5121, 'VEC4', 34962, normalized=True)}, 'indices': acc(F.astype('<u4').ravel(), 5125, 'SCALAR', 34963), 'material': mats[mat]})
+        for surf, L in s.cols.items():
+            o = 0; F = []
+            for p in L: F.append(p[1] + o); o += len(p[0])
+            V = np.concatenate([p[0] for p in L]).astype('<f4')
+            nodes[f'col_{surf}-colonly'] = [{'attributes': {'POSITION': acc(V, 5126, 'VEC3', 34962, True)}, 'indices': acc(np.concatenate(F).astype('<u4').ravel(), 5125, 'SCALAR', 34963)}]
+        for name, prims in nodes.items():
+            g['meshes'].append({'name': name, 'primitives': prims}); g['nodes'].append({'name': name, 'mesh': len(g['meshes']) - 1}); g['scenes'][0]['nodes'].append(len(g['nodes']) - 1)
+        g['buffers'] = [{'byteLength': len(blob)}]
+        js = json.dumps(g, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); blob += b'\0' * (-len(blob) % 4)
+        with open(path, 'wb') as f:
+            f.write(struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(blob)) + struct.pack('<II', len(js), 0x4E4F534A) + js + struct.pack('<II', len(blob), 0x004E4942) + blob)
+        print(f'{path.split("/")[-1]}: {s.tris()} tris, {len(blob) / 1e6:.1f} MB')

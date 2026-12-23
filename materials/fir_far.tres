@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://shaders/foliage.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://textures/foliage/fir_diff.png" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/foliage/fir_nor.jpg" id="t1"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/albedo_tex = ExtResource("t0")
+shader_parameter/normal_tex = ExtResource("t1")
+shader_parameter/tint = Color(0.7484, 0.8323, 0.7977, 1.0)
+shader_parameter/tint_b = Color(0.8434, 0.9063, 0.8543, 1.0)
+shader_parameter/brightness = 0.8
+shader_parameter/sway_amount = 0.0
+shader_parameter/cutoff = 0.3

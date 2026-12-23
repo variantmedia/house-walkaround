@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/foliage.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://textures/foliage/lavender_diff.png" id="t0"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/albedo_tex = ExtResource("t0")
+shader_parameter/tint = Color(1.0000, 1.0000, 1.0000, 1.0)
+shader_parameter/tint_b = Color(0.9309, 0.9547, 1.0217, 1.0)
+shader_parameter/brightness = 1.1
+shader_parameter/sway_amount = 0.045
+shader_parameter/translucency = 0.4

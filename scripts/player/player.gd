@@ -351,6 +351,9 @@ func surface_below() -> StringName:
 	if hit.is_empty():
 		return &"stone"
 	var body: Node = hit["collider"]
-	if body.has_method(&"surface_at"):
-		return body.call(&"surface_at", hit["position"])
+	var owner_node: Node = body
+	while owner_node != null and owner_node != get_parent():
+		if owner_node.has_method(&"surface_at"):
+			return owner_node.call(&"surface_at", hit["position"])
+		owner_node = owner_node.get_parent()
 	return body.get_meta(&"surface", &"stone")

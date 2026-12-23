@@ -481,3 +481,18 @@ textures/vram_compression/import_s3tc_bptc=true
 textures/vram_compression/import_etc2_astc=true
 textures/default_filters/anisotropic_filtering_level=3
 occlusion_culling/use_occlusion_culling=true
+
+[shader_globals]
+
+wind_strength={
+"type": "float",
+"value": 1.0
+}
+caustics_on={
+"type": "float",
+"value": 1.0
+}
+game_time={
+"type": "float",
+"value": 0.0
+}

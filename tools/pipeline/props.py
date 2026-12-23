@@ -1,0 +1,273 @@
+"""Hand-built furniture, lanterns and fittings. Each prop is its own GLB, origin on the floor, front towards +Z."""
+import sys
+from kit import *
+from layout import *
+OUT = '../../models/props/'
+W, D_, N_ = (.80, .62, .48), (.55, .42, .34), (1.0, .84, .66)
+BOOKS = [(.45, .08, .06), (.10, .16, .30), (.12, .22, .14), (.50, .34, .14), (.28, .14, .08), (.62, .55, .42), (.08, .08, .09), (.36, .10, .16), (.20, .26, .30), (.55, .42, .20), (.16, .10, .20)]
+
+def books(k, f, u0, u1, v, d0, hmax, depth=.17):
+    """A row of books standing on a shelf at height v, with leaning ones and small gaps."""
+    u = u0 + .01
+    while u < u1 - .03:
+        r = k.rng.random()
+        if r < .035: u += k.rng.uniform(.05, .16); continue
+        if r < .08 and u1 - u > .32:   # a flat stack
+            y = v
+            for _ in range(k.rng.integers(2, 5)):
+                t = k.rng.uniform(.018, .035); w = k.rng.uniform(.18, .25); k.obox('book', f.p(u + .13, y + t / 2, d0 + depth / 2), [f.u, f.v, f.n], [w / 2, t / 2, depth / 2 - k.rng.uniform(0, .02)], 0, k.tint(.15, BOOKS[k.rng.integers(len(BOOKS))])); y += t
+            u += .28; continue
+        t = k.rng.uniform(.014, .042); h = min(hmax - .02, k.rng.uniform(.17, .27)); dp = depth * k.rng.uniform(.8, 1); c = k.tint(.18, BOOKS[k.rng.integers(len(BOOKS))])
+        if u + t > u1: break
+        k.obox('book', f.p(u + t / 2, v + h / 2, d0 + dp / 2), [f.u, f.v, f.n], [t / 2 - .0006, h / 2, dp / 2], .0025 if t > .022 else 0, c, skip=((2, -1),) if t <= .022 else ())
+        if t > .02 and k.rng.random() < .6:
+            for q in ((.82, .16) if k.rng.random() < .5 else (.7,)): 
+                P = f.p([u + .002, u + t - .002, u + t - .002, u + .002], [v + h * q, v + h * q, v + h * q + .008, v + h * q + .008], d0 + dp + .0012); k.add('gilt', P, [0, 1, 2, 0, 2, 3], np.broadcast_to(f.n, (4, 3)))
+        u += t
+def shelf(k, f, w, h, d=.3, n=5, cols=2, base=.0, tint=W, cupboard=0., mat='walnut', skip_books=()):
+    """Bookcase whose back sits on the frame plane; f.n faces the room."""
+    b = lambda a0, b0, a1, b1, d0, d1, bv=.005, m=mat: k.obox(m, f.p((a0 + a1) / 2, (b0 + b1) / 2, (d0 + d1) / 2), [f.u, f.v, f.n], [(a1 - a0) / 2, (b1 - b0) / 2, (d1 - d0) / 2], bv, k.tint(.06, tint))
+    b(0, base, w, h, 0, .015, 0); t = .032
+    for i in range(cols + 1): x = (w - t) * i / cols; b(x, base, x + t, h, .015, d)
+    b(-.03, h, w + .03, h + .05, 0, d + .03, .012); b(-.02, base, w + .02, base + .08, 0, d + .012, .006)
+    if cupboard:
+        b(-.02, cupboard - .035, w + .02, cupboard, 0, d + .1, .01)
+        for i in range(cols):
+            a, c = (w - t) * i / cols + t, (w - t) * (i + 1) / cols
+            b(a, base + .08, c, cupboard - .04, .02, d + .06, 0)
+            for q in range(2):
+                x0, x1 = a + (c - a) * q / 2 + .006, a + (c - a) * (q + 1) / 2 - .006; b(x0, base + .1, x1, cupboard - .05, d + .06, d + .078); b(x0 + .05, base + .15, x1 - .05, cupboard - .1, d + .078, d + .086)
+                k.lathe('brass', [(0, 0), (.012, .004), (.014, .014), (0, .022)], f.p(x1 - .03 if q == 0 else x0 + .03, (base + cupboard) / 2, d + .078), 10, axis=[f.u, f.n, -f.v])
+    lo = cupboard or base + .08; g = (h - lo) / n
+    for i in range(n):
+        y = lo + g * i
+        if i: b(t * .5, y - .012, w - t * .5, y + .012, .015, d - .01)
+        for c in range(cols):
+            if (i, c) in skip_books: continue
+            books(k, f, (w - t) * c / cols + t, (w - t) * (c + 1) / cols, y + .012, .03, g - .03, min(.2, d - .07))
+    k.colbox('wood', f.p(w / 2, (h + base) / 2, d / 2), [f.u, f.v, f.n], [w / 2, (h - base) / 2, d / 2])
+
+def cushion(k, mat, c, size, tint=None, puff=.35, axes=None, piping=None, uv=1.0, n=14):
+    """Upholstered block: a rounded superellipsoid with soft crowned faces."""
+    sx, sy, sz = np.asarray(size) / 2; th = np.linspace(-np.pi / 2, np.pi / 2, n + 1); ph = np.linspace(-np.pi, np.pi, 2 * n + 1)
+    e = lambda w, m: np.sign(w) * np.abs(w) ** m
+    e1, e2 = puff, puff * .7
+    P = np.stack([np.outer(e(np.cos(th), e1), e(np.sin(ph), e2)) * sx, np.repeat(e(np.sin(th), e1)[:, None], len(ph), 1) * sy, np.outer(e(np.cos(th), e1), e(np.cos(ph), e2)) * sz], -1)
+    A = np.eye(3) if axes is None else np.asarray(axes); uvm = np.stack([P[..., 0] + P[..., 1] * .6, P[..., 2] + P[..., 1] * .8], -1) * uv
+    k.sheet(mat, P @ A + np.asarray(c), tint, uvm)
+
+def lantern_body(k, y, r=.075, h=.17, glass='lantern_glass', iron='iron', scale=1.0, candle=True):
+    """Tapered four-sided lantern with a pitched cap."""
+    s_ = scale; r, h = r * s_, h * s_; rt = r * 1.28
+    k.box(iron, (-r * 1.15, y, -r * 1.15), (r * 1.15, y + .014 * s_, r * 1.15), .003)
+    for sx in (-1, 1):
+        for sz in (-1, 1): k.beam(iron, (sx * r, y + .01, sz * r), (sx * rt, y + h, sz * rt), .011 * s_, .011 * s_, .002)
+    for a in range(4):
+        c, q = math.cos(a * math.pi / 2), math.sin(a * math.pi / 2); R = np.array([[c, 0, q], [0, 1, 0], [-q, 0, c]])
+        V = np.array([(-r, y + .012, r), (r, y + .012, r), (rt, y + h, rt), (-rt, y + h, rt)]) * [.98, 1, .97] @ R; n = np.array([0, -.1, 1]) @ R
+        k.add(glass, V, [0, 1, 2, 0, 2, 3], np.broadcast_to(n, (4, 3)), [(0, 0), (1, 0), (1, 1), (0, 1)])
+        k.beam(iron, np.array([0, y + .012, r * .99]) @ R, np.array([0, y + h, rt * .99]) @ R, .006 * s_, .006 * s_, 0)
+    for z0, r0, z1, r1 in ((h, 1.62, h + .012 * s_, 1.62), (h + .012 * s_, 1.6, h + .075 * s_, .45), (h + .075 * s_, .45, h + .1 * s_, .4)):
+        k.lathe(iron, [(rt * r0 * .88, y + z0), (rt * r1 * .88, y + z1)] + ([(0, y + z1)] if r1 < .42 else []), (0, 0, 0), 4, axis=np.array([[math.cos(math.pi / 4), 0, math.sin(math.pi / 4)], [0, 1, 0], [-math.sin(math.pi / 4), 0, math.cos(math.pi / 4)]]))
+    if candle:
+        k.lathe('wax', [(0, y + .012), (.028 * s_, y + .012), (.028 * s_, y + .075 * s_), (0, y + .08 * s_)], (0, 0, 0), 12); k.lathe('flame', [(0, y + .08 * s_), (.011 * s_, y + .094 * s_), (.008 * s_, y + .112 * s_), (0, y + .135 * s_)], (0, 0, 0), 8)
+    return y + h + .1 * s_
+
+P = {}
+def prop(fn): P[fn.__name__] = fn; return fn
+
+@prop
+def path_lantern(k):
+    k.lathe('iron', [(0, .0), (.075, 0), (.075, .02), (.03, .035), (.022, .05), (.022, .52), (.03, .53), (.075, .56), (0, .56)], sides=12); lantern_body(k, .56, .078, .19); k.colbox('stone', (0, .4, 0), np.eye(3), (.06, .4, .06))
+@prop
+def floor_lantern(k): t = lantern_body(k, 0, .1, .26); k.tube('iron', [(.05 * math.cos(a), t - .01 + .06 * math.sin(a), 0) for a in np.linspace(0, math.pi, 9)], .005, 6); k.colbox('stone', (0, .2, 0), np.eye(3), (.13, .2, .13))
+@prop
+def table_lantern(k): t = lantern_body(k, 0, .06, .16); k.tube('iron', [(.035 * math.cos(a), t - .01 + .04 * math.sin(a), 0) for a in np.linspace(0, math.pi, 9)], .004, 6)
+@prop
+def hanging_lantern(k):
+    """Origin at the hook."""
+    t = lantern_body(k, -.52, .085, .22, scale=1.15); 
+    for i in range(6): y = -i * .038; k.tube('iron', [(.009 * math.cos(a) * (i % 2), y - .02 + .022 * math.sin(a), .009 * math.cos(a) * ((i + 1) % 2)) for a in np.linspace(0, 2 * math.pi, 9)], .0028, 4, cap=False)
+@prop
+def post_lantern(k): lantern_body(k, 0, .075, .19)
+@prop
+def pool_table(k):
+    L, Wd, H = 2.24, 1.27, .8; m = 'walnut'; t = (.75, .5, .36)
+    k.box('felt', (-L / 2 + .06, H - .06, -Wd / 2 + .06), (L / 2 - .06, H - .03, Wd / 2 - .06), 0)
+    k.box(m, (-L / 2, H - .28, -Wd / 2), (L / 2, H - .07, Wd / 2), .02, t); k.box(m, (-L / 2 - .03, H - .3, -Wd / 2 - .03), (L / 2 + .03, H - .26, Wd / 2 + .03), .012, t)
+    for q in (-1, 1):
+        for a, b in ((-L / 2 + .1, -.09), (.09, L / 2 - .1)):
+            k.box(m, (a, H - .07, q * (Wd / 2 + .03)), (b, H + .015, q * (Wd / 2 - .075)), .014, t); k.prism(Frame((a, 0, 0), Z * q, Y), Polygon([(Wd / 2 - .076, H - .03), (Wd / 2 - .125, H - .012), (Wd / 2 - .125, H + .002), (Wd / 2 - .076, H + .013)]), min(0, -q * (b - a)), max(0, -q * (b - a)), 'felt', 'felt', 'felt')
+        k.box(m, (q * (L / 2 + .03), H - .07, -Wd / 2 + .1), (q * (L / 2 - .075), H + .015, Wd / 2 - .1), .014, t); k.prism(Frame((0, 0, Wd / 2 - .1), X * q, Y), Polygon([(L / 2 - .076, H - .03), (L / 2 - .125, H - .012), (L / 2 - .125, H + .002), (L / 2 - .076, H + .013)]), min(0, -q * -(Wd - .2)) if False else (0 if q > 0 else -(0)), (-(Wd - .2)) if q > 0 else (Wd - .2) * -1, 'felt', 'felt', 'felt') if False else k.box('felt', (q * (L / 2 - .076), H - .03, -Wd / 2 + .1), (q * (L / 2 - .12), H + .008, Wd / 2 - .1), .008)
+    for x in (-L / 2 + .06, 0, L / 2 - .06):
+        for q in (-1, 1): z = q * (Wd / 2 - (.06 if x else .03)); k.lathe('soot', [(0, H - .02), (.055, H - .02)][::-1], (x, .012 if x else .006, z), 16); k.lathe('leather', [(.055, H - .02), (.07, H + .018), (.05, H + .02)], (x, 0, z), 16); k.lathe('leather', [(0, H - .24), (.05, H - .2), (.06, H - .1)], (x * 1.06, 0, z * 1.07), 12)
+    for x in (-1, 1):
+        for z in (-1, 1):
+            k.lathe(m, [(0, 0), (.06, 0), (.07, .04), (.045, .08), (.05, .12), (.085, .22), (.09, .34), (.06, .42), (.085, .46), (.085, .54)], (x * (L / 2 - .2), 0, z * (Wd / 2 - .18)), 18, t)
+    cols = [(.9, .7, .1), (.05, .12, .5), (.7, .05, .05), (.25, .06, .35), (.9, .35, .05), (.05, .35, .15), (.35, .05, .08), (.02, .02, .02)]
+    ball = lambda x, z, c: k.lathe('ball', [(.0286 * math.cos(a), .0286 * math.sin(a)) for a in np.linspace(-math.pi / 2, math.pi / 2, 9)], (x, H - .0014, z), 14, c)
+    for i, (x, z) in enumerate([(.55, .1), (.72, -.22), (.4, .3), (-.2, .25), (.1, -.35), (.85, .15), (-.55, -.1), (.3, -.05)]): ball(x, z, cols[i])
+    ball(-.7, .22, (1.3, 1.25, 1.1)); k.tube('oak', [(-.95, H + .035, .5), (.45, H + .035, .22)], [.014, .006], 8, (1, .8, .55)); k.colbox('wood', (0, .41, 0), np.eye(3), (L / 2 + .02, .41, Wd / 2 + .02))
+@prop
+def cue_rack(k):
+    k.box('walnut', (-.35, 1.45, 0), (.35, 1.55, .05), .01, W); k.box('walnut', (-.35, .5, 0), (.35, .56, .09), .01, W); k.box('walnut', (-.38, .5, 0), (.38, 1.6, .015), .004, D_)
+    for i in range(5): x = -.26 + .13 * i; k.tube('oak', [(x, .56, .06), (x, 1.95, .05)], [.015, .006], 8, [(1, .8, .55), (.7, .45, .3), (1, .85, .6), (.5, .3, .2), (.95, .75, .5)][i])
+@prop
+def beanbag(k):
+    n, m = 30, 44; th = np.linspace(-np.pi / 2, np.pi / 2, n); ph = np.linspace(-np.pi, np.pi, m); T, H = np.meshgrid(th, ph, indexing='ij')
+    x, y, z = np.cos(T) ** .8 * np.sin(H) * .47, np.sin(T), np.cos(T) ** .8 * np.cos(H) * .5
+    y = np.where(y < 0, np.sign(y) * np.abs(y) ** 1.0 * .17, y ** .85 * .30); up = np.clip((y + .1) / .4, 0, 1)
+    back = np.clip(-z / .5, 0, 1); y = y + back ** 1.4 * .42 * up; z = z - back * up * .10; dip = np.exp(-((x / .3) ** 2 + ((z - .08) / .3) ** 2)) * up; y = y - dip * .13
+    w = .010 * np.sin(H * 9 + T * 4) + .008 * np.sin(H * 17 - T * 7) * np.cos(T * 5); s_ = np.cos(T); r = 1 + w * 1.6 * s_; seam = .012 * np.exp(-((np.abs(np.sin(H * 3)) / .06) ** 2)) * s_
+    Pp = np.stack([x * r, y + .17 - seam, z * r], -1); k.sheet('linen', Pp, (.95, .84, .70), np.stack([H * .5, T * .5], -1)); k.colbox('grass', (0, .2, 0), np.eye(3), (.38, .2, .4)); k.colbox('grass', (0, .4, -.42), np.eye(3), (.34, .32, .12))
+@prop
+def lounger(k):
+    """Poolside chaise: head end at -Z, feet towards +Z."""
+    m = 'oak'; t = (.55, .36, .22)
+    for q in (-1, 1):
+        k.box(m, (q * .33 - .03, .2, -.95), (q * .33 + .03, .29, .95), .01, t)
+        for z in (-.8, .8): k.box(m, (q * .33 - .035, 0, z - .035), (q * .33 + .035, .25, z + .035), .01, t)
+    for z in np.arange(-.25, .93, .09): k.box(m, (-.33, .27, z), (.33, .295, z + .065), .005, t)
+    a = .82; bx = np.array([[1, 0, 0], [0, math.cos(a), math.sin(a)], [0, -math.sin(a), math.cos(a)]]); hinge = v3(0, .3, -.27)
+    up = v3(0, math.sin(a), -math.cos(a)); nn = v3(0, math.cos(a), math.sin(a)); A = np.array([X, nn, up])
+    A = np.array([X, nn, -up]) if np.linalg.det(np.array([X, nn, up])) < 0 else A
+    for i in range(8): k.obox(m, hinge + up * (.05 + i * .09) - nn * .01, A, [.31, .011, .032], .005, t)
+    for q in (-1, 1): k.beam(m, hinge + X * q * .31 - nn * .03, hinge + X * q * .31 + up * .76 - nn * .03, .04, .05, .008, t); k.beam(m, (q * .28, .24, -.85), hinge + X * q * .28 + up * .55 - nn * .05, .03, .03, .006, t)
+    cushion(k, 'canvas', (0, .355, .34), (.62, .12, 1.22), (1.05, .98, .86), .2); cushion(k, 'canvas', hinge + up * .4 + nn * .065, (.62, .12, .8), (1.05, .98, .86), .2, A)
+    cushion(k, 'stripe', hinge + up * .55 + nn * .17, (.46, .13, .28), None, .5, A); k.colbox('wood', (0, .2, .3), np.eye(3), (.35, .2, .66)); k.colbox('wood', hinge + up * .38, A, (.35, .08, .4))
+@prop
+def side_table(k):
+    k.box('oak', (-.26, .42, -.26), (.26, .455, .26), .008, (.55, .36, .22))
+    for x in (-1, 1):
+        for z in (-1, 1): k.box('oak', (x * .22 - .022, 0, z * .22 - .022), (x * .22 + .022, .42, z * .22 + .022), .006, (.5, .33, .2))
+    k.box('oak', (-.22, .12, -.22), (.22, .14, .22), .006, (.5, .33, .2)); k.colbox('wood', (0, .23, 0), np.eye(3), (.26, .23, .26))
+@prop
+def umbrella(k):
+    k.lathe('stone', [(0, 0), (.3, 0), (.3, .07), (.12, .1), (.05, .1), (0, .1)], sides=24, tint=(.8, .75, .68)); k.tube('oak', [(0, .05, 0), (0, 2.72, 0)], .024, 12, (.75, .5, .32)); k.lathe('oak', [(0, 2.7), (.035, 2.7), (.03, 2.76), (.012, 2.8), (0, 2.82)], sides=12)
+    n, R = 8, 1.55; prof = np.linspace(0, 1, 9); sub = 6
+    for i in range(n):
+        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n; G = []
+        for r in prof:
+            row = []
+            for s_ in np.linspace(0, 1, sub + 1):
+                p = (1 - s_) * v3(math.cos(a0), 0, math.sin(a0)) + s_ * v3(math.cos(a1), 0, math.sin(a1)); sag = math.sin(s_ * math.pi); q = p * R * r * (1 - .035 * sag * r); q[1] = 2.68 - .52 * r ** 1.25 - .05 * sag * r; row.append(q)
+            G.append(row)
+        G = np.array(G); val = [G[-1], G[-1] - Y * .13 + 0]; k.sheet('canvas', G, (1.1, 1.0, .84), two_sided=True); k.sheet('canvas', np.array(val), (1.1, 1.0, .84), two_sided=True)
+        rib = [v3(math.cos(a0) * R * r, 2.66 - .52 * r ** 1.25, math.sin(a0) * R * r) for r in prof]; k.tube('oak', rib, .009, 5, (.6, .4, .25)); k.tube('oak', [(0, 1.95, 0), rib[5]], .007, 5, (.6, .4, .25))
+    k.colbox('wood', (0, 1.3, 0), np.eye(3), (.05, 1.3, .05))
+@prop
+def table_lamp(k):
+    k.lathe('ceramic', [(0, 0), (.07, 0), (.075, .015), (.05, .03), (.085, .09), (.1, .15), (.08, .22), (.035, .27), (.02, .29), (.015, .33)], sides=24, tint=(.75, .62, .45)); k.tube('brass', [(0, .3, 0), (0, .42, 0)], .008, 8); k.lathe('bulb', [(0, .36), (.025, .38), (.03, .41), (0, .44)], sides=12)
+@prop
+def lamp_shade(k): k.lathe('lampshade', [(.17, .33), (.105, .55)], sides=32); pr = np.array([(.168, .33), (.103, .55)]); k.lathe('lampshade', pr[::-1], sides=32)
+@prop
+def floor_lamp(k): k.lathe('iron', [(0, 0), (.14, 0), (.14, .015), (.02, .035), (.012, .06), (.012, 1.35), (0, 1.36)], sides=20); k.colbox('wood', (0, .7, 0), np.eye(3), (.06, .7, .06))
+@prop
+def television(k):
+    k.box('plastic', (-.72, 0, -.03), (.72, .82, .02), .008); k.add('tv_screen', [(-.70, .02, .0215), (.70, .02, .0215), (.70, .80, .0215), (-.70, .80, .0215)], [0, 1, 2, 0, 2, 3], np.broadcast_to(Z, (4, 3)), [(0, 1), (1, 1), (1, 0), (0, 0)])
+@prop
+def tv_shelves(k):
+    """Entertainment wall: cabinet below, books and display niches around the TV (4.1 m wide, back on z = 0)."""
+    f = Frame((-2.05, 0, 0), X, Y); shelf(k, f, 1.2, 2.2, .34, 4, 1, cupboard=.7, tint=(.72, .5, .36)); f2 = Frame((.85, 0, 0), X, Y); shelf(k, f2, 1.2, 2.2, .34, 4, 1, cupboard=.7, tint=(.72, .5, .36), skip_books=((1, 0),))
+    k.box('walnut', (-.85, 0, 0), (.85, .5, .44), .01, (.72, .5, .36)); k.box('walnut', (-.88, .5, 0), (.88, .54, .47), .012, (.72, .5, .36))
+    for i in range(3): x = -.83 + .56 * i; k.box('walnut', (x, .06, .44), (x + .54, .46, .458), .008, (.8, .56, .4)); k.box('brass', (x + .2, .3, .458), (x + .34, .312, .478), .004)
+    k.box('walnut', (-.88, 2.08, 0), (.88, 2.25, .36), .01, (.72, .5, .36)); k.box('plastic', (-.3, .54, .15), (.02, .59, .38), .01); k.box('plastic', (-.62, .54, .2), (-.42, .66, .36), .01); k.colbox('wood', (0, .27, .22), np.eye(3), (.88, .27, .23))
+@prop
+def drum_table(k):
+    n = 22
+    for i in range(n): a = 2 * math.pi * i / n; k.obox('oak', (.38 * math.cos(a), .2, .38 * math.sin(a)), [[-math.sin(a), 0, math.cos(a)], [0, 1, 0], [math.cos(a), 0, math.sin(a)]], [.052, .18, .014], .006, k.tint(.15, (.8, .55, .36)))
+    for y in (.08, .33): k.lathe('iron', [(.396, y), (.398, y), (.398, y + .03), (.392, y + .03)], sides=40)
+    k.lathe('oak', [(0, .375), (.44, .375), (.45, .385), (.45, .415), (.44, .425), (0, .425)], sides=40, tint=(.8, .56, .38)); k.lathe('oak', [(0, .02), (.36, .02), (.36, .05)], sides=30, tint=(.5, .35, .25)); k.colbox('wood', (0, .21, 0), np.eye(3), (.32, .21, .32)); k.colbox('wood', (0, .21, 0), [[.707, 0, .707], [0, 1, 0], [-.707, 0, .707]], (.32, .21, .32))
+@prop
+def coffee_table(k):
+    for i in range(5): k.box('oak', (-.55, .37, -.3 + .12 * i), (.55, .42, -.3 + .12 * i + .117), .008, k.tint(.1, W))
+    for x in (-1, 1):
+        for z in (-1, 1): k.box('oak', (x * .48 - .035, 0, z * .24 - .035), (x * .48 + .035, .37, z * .24 + .035), .01, W)
+        k.box('oak', (x * .48 - .02, .3, -.22), (x * .48 + .02, .36, .22), .006, W)
+    k.box('oak', (-.46, .12, -.22), (.46, .145, .22), .006, W); k.colbox('wood', (0, .21, 0), np.eye(3), (.55, .21, .3))
+@prop
+def dining_terrace(k):
+    m = 'oak'; t = (.62, .42, .27)
+    for i in range(7): k.box(m, (-1.0, .71, -.45 + .13 * i), (1.0, .75, -.45 + .13 * i + .122), .008, k.tint(.08, t))
+    k.box(m, (-.85, .62, -.36), (.85, .7, -.32), .006, t); k.box(m, (-.85, .62, .32), (.85, .7, .36), .006, t)
+    for x in (-1, 1):
+        for z in (-1, 1): k.box(m, (x * .86 - .04, 0, z * .35 - .04), (x * .86 + .04, .71, z * .35 + .04), .012, t)
+    k.colbox('wood', (0, .375, 0), np.eye(3), (1.0, .375, .45))
+@prop
+def slat_chair(k):
+    m = 'oak'; t = (.62, .42, .27)
+    for x in (-1, 1): k.box(m, (x * .2 - .02, 0, .16), (x * .2 + .02, .62, .2), .006, t); k.beam(m, (x * .2, 0, -.2), (x * .2, .92, -.27), .04, .04, .006, t); k.box(m, (x * .2 - .02, .4, -.22), (x * .2 + .02, .44, .2), .005, t); k.box(m, (x * .2 - .028, .62, -.24), (x * .2 + .028, .645, .22), .006, t)
+    for i in range(6): k.box(m, (-.2, .435, -.19 + .068 * i), (.2, .453, -.19 + .068 * i + .056), .004, t)
+    for i in range(5): y = .52 + .085 * i; k.box(m, (-.2, y, -.262 + (.62 - y) * .076), (.2, y + .06, -.246 + (.62 - y) * .076), .004, t)
+    cushion(k, 'canvas', (0, .475, 0), (.38, .05, .38), (1.0, .93, .8), .3, n=8); k.colbox('wood', (0, .24, 0), np.eye(3), (.22, .24, .22)); k.colbox('wood', (0, .7, -.25), np.eye(3), (.2, .22, .03))
+@prop
+def bar(k):
+    m = 'walnut'; t = (.75, .52, .38); k.box(m, (-.95, 0, -.25), (.95, 1.02, .2), .01, t); k.box('walnut', (-1.02, 1.02, -.32), (1.02, 1.075, .34), .015, (1, .7, .5))
+    for i in range(4): x = -.93 + .47 * i; k.box(m, (x, .12, .2), (x + .45, .95, .222), .008, t); k.box(m, (x + .06, .2, .222), (x + .39, .87, .232), .008, (.85, .6, .45))
+    k.tube('brass', [(-.95, .18, .32), (.95, .18, .32)], .018, 10); [k.tube('brass', [(x, .18, .2), (x, .18, .32)], .01, 8) for x in (-.8, 0, .8)]; k.colbox('wood', (0, .54, 0), np.eye(3), (1.0, .54, .3))
+@prop
+def bar_shelf(k):
+    for y in (1.35, 1.75): k.box('walnut', (-.85, y, 0), (.85, y + .035, .2), .006, W); [k.beam('iron', (x, y - .14, .01), (x, y, .17), .015, .015, 0) for x in (-.7, .7)]
+    for i in range(7): x = -.55 + .09 * i; k.lathe('glassware', [(.028, 1.785), (.03, 1.79), (.036, 1.9)], (x, 0, .1), 14)
+@prop
+def coffee_maker(k):
+    k.box('steel_brushed', (-.13, 0, -.14), (.13, .05, .16), .012); k.box('steel_brushed', (-.13, .05, -.14), (.13, .36, -.02), .012); k.box('steel_brushed', (-.13, .25, -.14), (.13, .37, .12), .015); k.lathe('iron', [(.035, .25), (.035, .2), (.028, .19)][::-1], (0, 0, .06), 14); k.beam('iron', (0, .205, .08), (0, .2, .2), .022, .018, .006); k.lathe('ceramic', [(0, .05), (.026, .05), (.034, .11), (.03, .11), (.024, .06)], (0, 0, .06), 16)
+    k.box('iron', (-.09, .3, .118), (.09, .345, .124), .003); [k.lathe('lamp_small', [(0, 0), (.006, 0), (.006, .004), (0, .005)], (x, .322, .124), 8, axis=[X, Z, -Y]) for x in (-.05, 0)]; k.tube('chrome', [(.11, .28, .1), (.135, .22, .12), (.135, .12, .13)], .006, 7)
+@prop
+def kitchen(k):
+    """L-less run along the back wall: x from 0 to 4.0 m, stove gap at 2.2 to 2.75, sink under the window at 1.1."""
+    c = (.52, .60, .50); H = .9
+    def unit(a, b, drawers=False):
+        k.box('paint', (a, .08, .02), (b, H - .04, .58), 0, c); k.box('paint', (a + .02, 0, .02), (b - .02, .08, .52), 0, (.3, .33, .28)); n = max(1, round((b - a) / .5))
+        for i in range(n):
+            x0, x1 = a + (b - a) * i / n + .005, a + (b - a) * (i + 1) / n - .005; rows = ((.1, .36), (.37, .62), (.63, .85)) if drawers else ((.1, .68), (.69, .85))
+            for y0, y1 in rows: k.box('paint', (x0, y0, .58), (x1, y1, .6), .006, c); k.box('paint', (x0 + .05, y0 + .045, .6), (x1 - .05, y1 - .045, .604), .003, (.56, .64, .54)); k.lathe('brass', [(0, 0), (.007, 0), (.007, .012), (.014, .02), (0, .028)], ((x0 + x1) / 2 if y1 - y0 < .4 else x1 - .035, (y0 + y1) / 2 if y1 - y0 < .4 else .6, .604), 10, axis=[X, Z, -Y])
+    unit(0, .8, True); unit(.8, 2.2); unit(2.78, 4.0, True)
+    k.box('oak', (-.02, H - .04, 0), (.8, H, .63), .008, N_); k.box('oak', (1.42, H - .04, 0), (2.2, H, .63), .008, N_); k.box('oak', (.8, H - .04, 0), (1.42, H, .13), .004, N_); k.box('oak', (2.78, H - .04, 0), (4.02, H, .63), .008, N_)
+    k.box('ceramic', (.8, H - .25, .13), (.84, H + .01, .65), .008); k.box('ceramic', (1.38, H - .25, .13), (1.42, H + .01, .65), .008); k.box('ceramic', (.84, H - .25, .61), (1.38, H + .01, .65), .008); k.box('ceramic', (.84, H - .25, .13), (1.38, H + .01, .16), .008); k.box('ceramic', (.84, H - .25, .16), (1.38, H - .2, .61), 0)
+    k.tube('brass', [(1.11, H, .08), (1.11, H + .24, .08)] + [(1.11, H + .24 + .09 * math.sin(a), .17 - .09 * math.cos(a)) for a in np.linspace(.2, math.pi, 8)] + [(1.11, H + .2, .26)], .011, 10); [k.lathe('brass', [(.02, H), (.012, H + .02), (.012, H + .05), (.02, H + .06), (0, H + .065)], (x, 0, .08), 10) for x in (.98, 1.24)]
+    k.box('tiles', (0, H, 0), (4.0, H + .16, .012), 0); k.box('tiles', (1.95, H, 0), (4.0, 1.5, .012), 0)
+    for y in (1.6, 1.95):
+        k.box('oak', (2.95, y, 0), (4.0, y + .035, .24), .006, N_); [k.beam('iron', (x, y - .16, .01), (x, y, .2), .016, .016, 0) for x in (3.1, 3.85)]
+    for i in range(6): k.lathe('ceramic', [(0, 1.985), (.05, 1.985), (.085, 2.0), (.082, 2.002)], (3.12, .012 * i, .13), 18, (.95, .9, .8)); 
+    for i, x in enumerate((3.35, 3.47, 3.59, 3.71)): k.lathe('ceramic', [(0, 1.985), (.035, 1.985), (.042, 2.07), (.036, 2.07), (.03, 1.995)], (x, 0, .13), 14, [(.7, .3, .2), (.9, .85, .7), (.35, .45, .5), (.85, .7, .4)][i])
+    for i in range(5): x = 3.05 + .17 * i; k.lathe('glassware', [(0, 1.635), (.05, 1.635), (.05, 1.76), (.04, 1.78)], (x, 0, .12), 14); k.lathe('soil', [(0, 1.64), (.046, 1.64), (.046, 1.70 + .015 * i), (0, 1.70 + .015 * i)], (x, 0, .12), 12, [(1.6, 1.1, .5), (1.6, 1.4, 1), (.7, .3, .1), (1.5, .9, .3), (1, .9, .6)][i]); k.lathe('oak', [(.043, 1.78), (.043, 1.8), (0, 1.8)], (x, 0, .12), 12)
+    k.prism(Frame((2.2, 0, 0), Z, Y), Polygon([(0, 1.55), (.5, 1.55), (.5, 1.62), (.25, 1.95), (0, 1.95)]), -.58, 0, 'paint', 'paint', 'paint', c); k.box('paint', (2.33, 1.95, 0), (2.65, 2.7, .24), .0, c); k.colbox('wood', (2.0, .45, .3), np.eye(3), (2.0, .45, .32))
+@prop
+def library_shelves(k):
+    """Two tall cases either side of a lit niche, 5.4 m along the partition."""
+    shelf(k, Frame((0, 0, 0), X, Y), 2.0, 2.3, .34, 5, 2, cupboard=.55); shelf(k, Frame((3.35, 0, 0), X, Y), 2.0, 2.3, .34, 5, 2, cupboard=.55); k.box('walnut', (2.0, 0, 0), (3.35, .55, .4), .01, W); k.box('walnut', (1.98, .55, 0), (3.37, .59, .44), .012, W); k.box('walnut', (2.0, 2.1, 0), (3.35, 2.35, .34), .008, W); k.colbox('wood', (2.67, .28, .2), np.eye(3), (.68, .3, .22))
+@prop
+def attic_shelves(k): shelf(k, Frame((0, 0, 0), X, Y), 1.1, 1.35, .28, 4, 1)
+@prop
+def tall_shelf(k): shelf(k, Frame((-.55, 0, 0), X, Y), 1.1, 2.1, .3, 6, 1)
+@prop
+def rug_large(k): _rug(k, 2.5, 1.7)
+@prop
+def rug_small(k): _rug(k, 1.7, 1.2)
+def _rug(k, w, d):
+    n, m = 24, 16; u, v = np.meshgrid(np.linspace(-.5, .5, n), np.linspace(-.5, .5, m)); y = .010 + .002 * np.sin(u * 23) * np.cos(v * 17); k.sheet('rug', np.stack([u * w, y, v * d], -1), uv=np.stack([u + .5, v + .5], -1))
+    for q in (-1, 1):
+        for i in range(int(d / .022)): z = -d / 2 + .011 + i * .022; k.add('wool', [(q * w / 2, .009, z - .005), (q * w / 2, .009, z + .005), (q * (w / 2 + .06), .003, z + k.rng.normal(0, .006))], [0, 1, 2] if q > 0 else [2, 1, 0], np.broadcast_to(Y, (3, 3)))
+@prop
+def throw(k):
+    """A knitted throw draped over a chair arm: 0.5 m wide, falling both sides of the origin."""
+    n, m = 34, 14; s_ = np.linspace(-.42, .5, n); w = np.linspace(-.24, .24, m); G = []
+    for a in s_:
+        if abs(a) < .1: x, y = a * .9, .02 + .0 * a
+        else: x = np.sign(a) * (.09 + .015 * (abs(a) - .1)); y = .02 - (abs(a) - .1)
+        G.append([(x + .008 * math.sin(q * 30 + a * 5) * min(1, abs(a) * 5), y, q * (1 + .12 * abs(a)) + .012 * math.sin(a * 14)) for q in w])
+    k.sheet('wool', np.array(G), (1.1, .98, .82), two_sided=True)
+    for e, sg in ((G[0], -1), (G[-1], 1)):
+        for i in range(24): p = np.array(e[0]) + (np.array(e[-1]) - np.array(e[0])) * i / 23; k.tube('wool', [p, p - Y * .06 + X * .004 * sg], .003, 4, (1.1, .98, .82), cap=False)
+@prop
+def pillow(k): cushion(k, 'linen', (0, .17, 0), (.42, .36, .16), (1, 1, 1), .75)
+@prop
+def folded_towels(k):
+    for i in range(3): cushion(k, 'wool', (0, .035 + .065 * i, 0), (.34, .07, .24), [(1.2, 1.15, 1.05), (.8, .9, .95), (1.2, 1.15, 1.05)][i], .3, n=10)
+
+if __name__ == '__main__':
+    import os; os.makedirs(OUT, exist_ok=True)
+    for i, (n, fn) in enumerate(P.items()):
+        if len(sys.argv) > 1 and n not in sys.argv[1:]: continue
+        k = Kit(100 + i); k.node = 'Mesh'; fn(k); k.write(OUT + n + '.glb')

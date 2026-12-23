@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://textures/ph/ph_book_encyclopedia_set_01_paper_diff.jpg" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/ph/ph_book_encyclopedia_set_01_paper_nor.jpg" id="t1"]
+
+[resource]
+albedo_texture = ExtResource("t0")
+normal_texture = ExtResource("t1")
+normal_enabled = true
+roughness = 0.5
+metallic = 0.0

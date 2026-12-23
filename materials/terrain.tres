@@ -1,0 +1,33 @@
+[gd_resource type="ShaderMaterial" load_steps=14 format=3]
+
+[ext_resource type="Shader" path="res://shaders/terrain.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://textures/terrain/mask.png" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/pbr/rocky_terrain_02_diff.jpg" id="t1"]
+[ext_resource type="Texture2D" path="res://textures/pbr/rocky_terrain_02_nor.jpg" id="t2"]
+[ext_resource type="Texture2D" path="res://textures/pbr/forest_leaves_02_diff.jpg" id="t3"]
+[ext_resource type="Texture2D" path="res://textures/pbr/forest_leaves_02_nor.jpg" id="t4"]
+[ext_resource type="Texture2D" path="res://textures/pbr/forest_ground_04_diff.jpg" id="t5"]
+[ext_resource type="Texture2D" path="res://textures/pbr/forest_ground_04_nor.jpg" id="t6"]
+[ext_resource type="Texture2D" path="res://textures/pbr/stone_pathway_diff.jpg" id="t7"]
+[ext_resource type="Texture2D" path="res://textures/pbr/stone_pathway_nor.jpg" id="t8"]
+[ext_resource type="Texture2D" path="res://textures/pbr/stone_pathway_arm.jpg" id="t9"]
+[ext_resource type="Texture2D" path="res://textures/pbr/rock_face_03_diff.jpg" id="t10"]
+[ext_resource type="Texture2D" path="res://textures/patterns/noise.png" id="t11"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/mask_tex = ExtResource("t0")
+shader_parameter/grass_d = ExtResource("t1")
+shader_parameter/grass_n = ExtResource("t2")
+shader_parameter/forest_d = ExtResource("t3")
+shader_parameter/forest_n = ExtResource("t4")
+shader_parameter/soil_d = ExtResource("t5")
+shader_parameter/soil_n = ExtResource("t6")
+shader_parameter/path_d = ExtResource("t7")
+shader_parameter/path_n = ExtResource("t8")
+shader_parameter/path_arm = ExtResource("t9")
+shader_parameter/rock_d = ExtResource("t10")
+shader_parameter/noise_tex = ExtResource("t11")
+shader_parameter/mask_rect = Vector4(-45, -35, 0.0111111, 0.0111111)
+shader_parameter/path_tint = Color(1.0510, 1.0000, 0.9453, 1.0)
+shader_parameter/grass_tint = Color(0.8650, 0.9777, 0.7674, 1.0)

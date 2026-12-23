@@ -1,0 +1,14 @@
+extends Node3D
+## Entry point: hands over to the benchmark or screenshot tour when asked.
+
+func _ready() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	if args.has("--benchmark"):
+		add_child(Benchmark.new())
+	elif args.has("--shots"):
+		add_child((load("res://tests/screenshot_tour.gd") as GDScript).new())
+	Settings.changed.connect(_apply_fov)
+	_apply_fov()
+
+func _apply_fov() -> void:
+	(get_node(^"Player/Head/Camera") as Camera3D).fov = Settings.field_of_view

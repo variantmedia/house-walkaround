@@ -1,0 +1,65 @@
+extends Node
+## Renders fixed viewpoints to a folder and quits.
+##   godot --path . -- --shots out=/tmp/shots preset=1 only=spawn,pool --no-intro
+
+const VIEWS: Dictionary = {
+	"reference": [Vector3(2.7, 2.35, 16.0), Vector3(2.7, 2.35, 0.0), 45.6],
+	"spawn": [Vector3(4.6, 4.45, 33.5), Vector3(3.9, 3.4, 20.0), 62.0],
+	"front_door": [Vector3(-0.6, 1.8, 6.2), Vector3(0.0, 2.6, 0.0), 62.0],
+	"living_room": [Vector3(-1.9, 2.25, -0.9), Vector3(2.2, 1.3, -4.6), 68.0],
+	"kitchen": [Vector3(1.7, 2.2, -3.2), Vector3(-1.3, 1.4, -6.6), 68.0],
+	"attic": [Vector3(1.2, 5.1, -3.7), Vector3(-0.3, 4.5, 0.0), 70.0],
+	"library": [Vector3(5.6, 1.65, -3.0), Vector3(8.6, 1.0, -8.0), 70.0],
+	"game_room": [Vector3(10.4, 4.65, -3.0), Vector3(6.8, 3.8, -7.4), 72.0],
+	"terrace": [Vector3(10.5, 7.7, -8.0), Vector3(7.6, 6.7, -3.4), 72.0],
+	"terrace_view": [Vector3(6.2, 7.7, -3.6), Vector3(14.0, 6.9, -9.0), 66.0],
+	"pool": [Vector3(4.4, 1.7, 9.4), Vector3(11.0, 0.9, -0.5), 66.0],
+	"hot_tub": [Vector3(7.7, 1.5, 4.6), Vector3(5.0, 0.5, 1.6), 62.0],
+	"slide": [Vector3(17.6, 2.2, 5.4), Vector3(12.6, 1.7, -2.6), 62.0],
+	"mid_slide": [Vector3(15.75, 2.78, -3.5), Vector3(15.4, 2.1, -1.2), 75.0],
+	"underwater": [Vector3(15.6, -1.25, 3.0), Vector3(7.5, -1.0, 3.6), 75.0],
+	"forest_path": [Vector3(5.0, 4.0, 26.0), Vector3(2.0, 2.2, 8.0), 62.0],
+}
+
+func _ready() -> void:
+	Settings.persist = false
+	InputRouter.simulated = true
+	var out: String = "user://shots"
+	var only: PackedStringArray = PackedStringArray()
+	var preset: int = Settings.Preset.HIGH
+	var settle: int = 24
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("out="):
+			out = a.trim_prefix("out=")
+		elif a.begins_with("only="):
+			only = a.trim_prefix("only=").split(",")
+		elif a.begins_with("preset="):
+			preset = int(a.trim_prefix("preset="))
+		elif a.begins_with("settle="):
+			settle = int(a.trim_prefix("settle="))
+	DirAccess.make_dir_recursive_absolute(out)
+	Settings.set_preset(preset as Settings.Preset)
+	Settings.graphics["render_scale"] = 1.0
+	Settings.commit()
+	for layer: Node in get_parent().find_children("*", "CanvasLayer", false):
+		(layer as CanvasLayer).hide()
+	var camera: Camera3D = Camera3D.new()
+	camera.near = 0.04
+	camera.far = 4000.0
+	add_child(camera)
+	camera.make_current()
+	for view: String in VIEWS:
+		if not only.is_empty() and not only.has(view):
+			continue
+		var v: Array = VIEWS[view]
+		camera.fov = v[2]
+		camera.global_position = v[0]
+		camera.look_at(v[1])
+		for i: int in settle:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var err: Error = get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, view])
+		print("%s: %s, %d draw calls, %.2f M primitives" % [view, error_string(err),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1.0e6])
+	get_tree().quit()

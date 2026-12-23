@@ -57,6 +57,9 @@ func _initialize() -> void:
 		"input_devices/pointing/emulate_touch_from_mouse": false,
 		"input_devices/pointing/emulate_mouse_from_touch": true,
 	}
+	s["shader_globals/wind_strength"] = {"type": "float", "value": 1.0}
+	s["shader_globals/caustics_on"] = {"type": "float", "value": 1.0}
+	s["shader_globals/game_time"] = {"type": "float", "value": 0.0}
 	for k: String in s:
 		ProjectSettings.set_setting(k, s[k])
 	_action("move_forward", [_key(KEY_W), _key(KEY_UP), _axis(JOY_AXIS_LEFT_Y, -1.0)])

@@ -1,0 +1,172 @@
+"""Builds every texture under textures/ from the downloaded CC0 sources plus
+procedural patterns. Sources are expected in /opt/assets (see fetch_assets.py)."""
+import os, sys, shutil, math
+import numpy as np, cv2
+from scipy import ndimage as ndi
+SRC, OUT = '/opt/assets', '../../textures'
+rng = np.random.default_rng(3)
+def rd(p, f=1): a = cv2.imread(p, f); assert a is not None, p; return a.astype(np.float32) / 255
+def wr(p, a, q=90):
+    p = f'{OUT}/{p}'; os.makedirs(os.path.dirname(p), exist_ok=True)
+    cv2.imwrite(p, (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, q] if p.endswith('jpg') else [cv2.IMWRITE_PNG_COMPRESSION, 9])
+def normal_from(h, s):
+    gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * s; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * s
+    n = np.dstack([np.ones_like(h), gy, -gx]); n /= np.linalg.norm(n, axis=2, keepdims=True); return n * .5 + .5   # BGR
+def fbm(n, octaves=5, seed=0, base=4):
+    r = np.random.default_rng(seed); o = np.zeros((n, n), np.float32)
+    for k in range(octaves):
+        m = base * 2 ** k; g = r.normal(size=(m, m)).astype(np.float32); g = np.pad(g, 2, 'wrap'); z = cv2.resize(g, None, fx=n / m, fy=n / m, interpolation=cv2.INTER_CUBIC); c = int(2 * n / m); o += z[c:c + n, c:c + n] * .5 ** k
+    return o
+
+def pbr():
+    for i in os.listdir(f'{SRC}/tex'):
+        for m in ('diff', 'nor', 'arm'):
+            if os.path.exists(f'{SRC}/tex/{i}/{m}.jpg'):
+                a = rd(f'{SRC}/tex/{i}/{m}.jpg'); 
+                if i in ('rough_linen', 'caban', 'curly_teddy_natural', 'white_plaster_02', 'beige_wall_001', 'long_white_tiles', 'brown_leather'): a = cv2.resize(a, (512, 512), interpolation=cv2.INTER_AREA)
+                if m == 'diff' and i in ('rough_linen', 'caban'): g = a.mean(2); a = np.dstack([g / g.mean() * .72] * 3)   # neutral, so materials can tint it
+                wr(f'pbr/{i}_{m}.jpg', a, 88)
+
+class Atlas:
+    """Canvas with premultiplied compositing of alpha sprites, tracking a normal map."""
+    def __init__(s, w, h): s.c = np.zeros((h, w, 3), np.float32); s.a = np.zeros((h, w), np.float32); s.n = np.zeros((h, w, 3), np.float32); s.n[:] = (1, .5, .5)
+    def paste(s, spr, x, y, ang, scale, shade=1.0, flip=False, tint=(1, 1, 1)):
+        c, a, n, (px, py) = spr; h, w = a.shape; ca, sa = math.cos(ang) * scale, math.sin(ang) * scale; f = -1 if flip else 1
+        M = np.array([[ca * f, sa, x - (ca * f * px + sa * py)], [-sa * f, ca, y - (-sa * f * px + ca * py)]], np.float32); sz = (s.a.shape[1], s.a.shape[0])
+        A = cv2.warpAffine(a, M, sz, flags=cv2.INTER_AREA if scale < .7 else cv2.INTER_LINEAR); C = cv2.warpAffine(c * a[..., None], M, sz, flags=cv2.INTER_LINEAR); N = cv2.warpAffine(n, M, sz, flags=cv2.INTER_LINEAR, borderValue=(1, .5, .5))
+        nx, ny = N[..., 2] * 2 - 1, N[..., 1] * 2 - 1; N = np.dstack([N[..., 0], (ny * math.cos(ang) + nx * f * math.sin(ang)) * .5 + .5, (nx * f * math.cos(ang) - ny * math.sin(ang)) * .5 + .5])
+        A3 = A[..., None]; s.c = s.c * (1 - A3) + C * shade * np.array(tint, np.float32)[::-1]; s.n = s.n * (1 - A3) + N * A3; s.a = s.a * (1 - A) + A
+    def save(s, name, extra=None):
+        # bleed colour outwards so mipmaps do not pick up black
+        a = s.a; c = s.c / np.maximum(a, 1e-3)[..., None]; idx = ndi.distance_transform_edt(a < .35, return_distances=False, return_indices=True); c = np.where((a < .35)[..., None], c[idx[0], idx[1]], c)
+        wr(f'foliage/{name}_diff.png', np.dstack([c, a])); wr(f'foliage/{name}_nor.jpg', s.n, 88)
+def sprite(d, alpha, nor, box, pivot):
+    """box and pivot in 0..1 texture units."""
+    c, a, n = rd(d), rd(alpha, 0), rd(nor); H, W = a.shape; x0, y0, x1, y1 = (np.array(box) * [W, H, W, H]).astype(int)
+    c, n = cv2.resize(c, (W, H)), cv2.resize(n, (W, H)); return c[y0:y1, x0:x1], a[y0:y1, x0:x1], n[y0:y1, x0:x1], (pivot[0] * W - x0, pivot[1] * H - y0)
+
+def fir():
+    d = f'{SRC}/mod/fir_sapling_medium'; g = lambda b, p: sprite(f'{d}/textures/fir_sapling_medium_twigs_diff_1k.jpg', f'{d}/alpha/twigs_alpha.png', f'{d}/textures/fir_sapling_medium_twigs_nor_gl_1k.jpg', b, p)
+    big, mid, tee, small = g((.30, .40, .65, .79), (.485, .775)), g((.63, .45, .96, .84), (.79, .83)), g((.65, .03, .95, .38), (.81, .365)), g((.48, .25, .65, .41), (.55, .40))
+    A = Atlas(1024, 1024)
+    # Left half: a long drooping bough. Right half: a shorter, denser one. Bases at the bottom.
+    for cx, L, W, k in ((256, 960, .88, 19), (768, 830, .92, 18)):
+        for i in range(k):
+            t = i / (k - 1); y = 1010 - t * L * .80; s_ = (1.15 - .62 * t) * W * .85
+            for sg in (-1, 1): A.paste([big, mid, tee][rng.integers(3)], cx + sg * 4, y, -sg * (1.12 - .55 * t + rng.normal(0, .07)), s_ * rng.uniform(.8, 1.05), .55 + .45 * t + rng.uniform(-.08, .08), rng.random() < .5)
+            if i % 2: A.paste([big, mid][i % 4 // 2], cx, y, rng.normal(0, .12), s_ * .75, .7 + .4 * t, rng.random() < .5)
+        A.paste(big, cx, 1010 - L * .74, 0, .8, 1.05)
+    A.a[:, 510:514] = 0; A.save('fir')
+
+def leaves():
+    """Broadleaf spray (left) and rose/ivy leaflets (right)."""
+    d = f'{SRC}/mod/island_tree_02'; g = lambda b, p: sprite(f'{d}/textures/island_tree_02_leaves_diff_1k.jpg', f'{d}/alpha/leaves_alpha.png', f'{d}/textures/island_tree_02_leaves_nor_gl_1k.jpg', b, p)
+    L = [g((.01, .01, .16, .41), (.09, .40)), g((.16, .01, .35, .41), (.27, .39)), g((.51, .04, .66, .38), (.59, .36)), g((.0, .62, .19, .98), (.09, .94)), g((.21, .57, .37, 1.), (.31, .98)), g((.41, .6, .57, .98), (.49, .97))]
+    L = [l if l[1].max() > .5 else L[0] for l in L]
+    A = Atlas(2048, 1024)
+    def twig(p, q, w): cv2.line(A.c, p, q, (.05, .09, .14), w, cv2.LINE_AA); cv2.line(A.a, p, q, 1., w, cv2.LINE_AA)
+    def spray(cx, base, h, n, s0, tints, ang0=.95, w=6):
+        twig((cx, base), (cx, int(base - h * .86)), w)
+        for i in range(n):
+            t = i / n; y = base - h * (.06 + .80 * t); sg = -1 if i % 2 else 1; a = -sg * (ang0 - .5 * t + rng.normal(0, .15)); l = h * .125 * (1 - t * .6)
+            for _ in range(2): A.paste(L[rng.integers(len(L))], cx + rng.normal(0, 8), y, -sg * rng.uniform(.5, 1.5), s0 * rng.uniform(.6, .9), rng.uniform(.45, .8), rng.random() < .5, tints[rng.integers(len(tints))])
+            q = (int(cx + sg * l * abs(math.sin(a))), int(y - l * abs(math.cos(a)))); twig((cx, int(y)), q, max(2, w // 2))
+            for j in range(3): A.paste(L[rng.integers(len(L))], q[0], q[1], a + (j - 1) * .8 + rng.normal(0, .15), s0 * rng.uniform(.75, 1.1) * (1 - .3 * t), rng.uniform(.65, 1.1), rng.random() < .5, tints[rng.integers(len(tints))])
+        A.paste(L[1], cx, base - h * .84, 0, s0 * .9)
+    warm = [(1, 1, 1), (1.15, .95, .6), (.9, 1, .8), (1.3, .9, .5), (.8, .95, .7)]
+    spray(256, 1016, 985, 24, .36, warm); spray(768, 1016, 960, 22, .38, warm, 1.1)
+    green = [(.42, .72, .62), (.5, .8, .6), (.36, .62, .5), (.55, .78, .5)]
+    spray(1280, 1016, 960, 27, .32, green, 1.1, 5); spray(1792, 1016, 940, 28, .30, green, 1.2, 5)
+    A.a[:, 510:514] = A.a[:, 1022:1026] = A.a[:, 1534:1538] = 0; A.save('leaves')
+
+def grass():
+    d = f'{SRC}/mod/grass_medium_01'; c, a, n = rd(f'{d}/textures/grass_medium_01_diff_1k.jpg'), rd(f'{d}/alpha/Alpha.png', 0), rd(f'{d}/textures/grass_medium_01_nor_gl_1k.jpg'); H, W = a.shape; c = cv2.resize(c, (W, H)); n = cv2.resize(n, (W, H))
+    # Four tufts, packed into a 4 x 1 strip
+    boxes = [(.2, .745, .49, .885), (.59, .745, .80, .87), (.03, .88, .19, .985), (.57, .88, .77, .985)]; A = Atlas(1024, 256)
+    for i, b in enumerate(boxes):
+        s_ = sprite(f'{d}/textures/grass_medium_01_diff_1k.jpg', f'{d}/alpha/Alpha.png', f'{d}/textures/grass_medium_01_nor_gl_1k.jpg', b, ((b[0] + b[2]) / 2, b[3])); w = (b[2] - b[0]) * W; h = (b[3] - b[1]) * H; A.paste(s_, 128 + 256 * i, 254, 0, min(250 / w, 246 / h))
+    A.a[:, [0, 1, 255, 256, 511, 512, 767, 768, 1022, 1023]] = 0; A.save('grass')
+    print('grass coverage', (A.a > .5).mean())
+
+def lavender():
+    """Painted lavender spikes, tall grass blades and small wildflowers in a 4-cell strip."""
+    A = np.zeros((512, 2048, 4), np.float32); 
+    def stroke(x0, y0, x1, y1, bend, w0, w1, c0, c1):
+        N = 60
+        for i in range(N):
+            t = i / N; x = x0 + (x1 - x0) * t + bend * math.sin(t * math.pi / 2) * t; y = y0 + (y1 - y0) * t; w = w0 + (w1 - w0) * t; col = tuple(float(v) for v in np.array(c0) * (1 - t) + np.array(c1) * t) + (1.,); cv2.circle(A, (int(x * 8), int(y * 8)), int(max(w, .6) * 8), col, -1, cv2.LINE_AA, 3)
+    for cell in (0, 1):
+        for _ in range(34): x = cell * 512 + 256 + rng.normal(0, 26); stroke(x, 511, x + rng.normal(0, 60), rng.uniform(230, 400), rng.normal(0, 40), 2.2, .8, (.10, .20, .13), (.25, .42, .30))
+        for _ in range(17):
+            x0 = cell * 512 + 256 + rng.normal(0, 22); x1 = cell * 512 + 256 + rng.normal(0, 95); y1 = rng.uniform(30, 170); stroke(x0, 511, x1, y1, 0, 1.6, 1.1, (.12, .24, .16), (.22, .34, .25)); L = rng.uniform(80, 130)
+            for j in range(46):
+                t = j / 46; yy = y1 + L * t; xx = x1 + (x0 - x1) * (yy - y1) / (511 - y1); w = 8.5 * (.35 + math.sin(t * math.pi) * .8); q = rng.uniform(.75, 1.25); c = np.array([.62, .30, .42]) * q if rng.random() < .75 else np.array([.75, .48, .58]) * q; cv2.ellipse(A, ((xx + rng.uniform(-w, w), yy), (5.5, 8.5), rng.uniform(0, 180)), tuple(float(v) for v in c) + (1.,), -1, cv2.LINE_AA)
+    for _ in range(46): x = 1024 + 256 + rng.normal(0, 24); stroke(x, 511, x + rng.normal(0, 105), rng.uniform(20, 260), rng.normal(0, 60), 3.2, .5, (.07, .19, .12), (.20, .48, .38))
+    for _ in range(30): x = 1536 + 256 + rng.normal(0, 30); stroke(x, 511, x + rng.normal(0, 80), rng.uniform(190, 400), rng.normal(0, 40), 2.6, .8, (.08, .20, .12), (.18, .42, .28))
+    for _ in range(15):
+        x0 = 1792 + rng.normal(0, 24); x1 = 1792 + rng.normal(0, 90); y1 = rng.uniform(50, 260); stroke(x0, 511, x1, y1, 0, 1.6, 1.2, (.1, .25, .15), (.18, .4, .26)); c = [(.95, .95, 1.), (.95, .75, .95), (.80, .55, .85), (.55, .85, 1.)][rng.integers(4)]
+        for p in range(7): t = p / 7 * 2 * math.pi; cv2.ellipse(A, ((x1 + 9 * math.cos(t), y1 + 7 * math.sin(t)), (9, 14), math.degrees(t) + 90), tuple(float(v * rng.uniform(.8, 1)) for v in c) + (1.,), -1, cv2.LINE_AA)
+        cv2.circle(A, (int(x1), int(y1)), 4, (.15, .6, .85, 1.), -1, cv2.LINE_AA)
+    for x in (0, 512, 1024, 1536): A[:, max(x - 2, 0):x + 2, 3] = 0
+    a = A[..., 3]; idx = ndi.distance_transform_edt(a < .35, return_distances=False, return_indices=True); c = np.where((a < .35)[..., None], A[..., :3][idx[0], idx[1]], A[..., :3]); wr('foliage/lavender_diff.png', np.dstack([c, a]))
+
+def patterns():
+    n = 1024; m = 32; cell = n // m    # one metre of 31 mm glass mosaic
+    y, x = np.mgrid[0:n, 0:n]; u, v = (x % cell) / cell, (y % cell) / cell; e = np.minimum(np.minimum(u, 1 - u), np.minimum(v, 1 - v)); tile = np.clip((e - .045) / .05, 0, 1)
+    r = rng.random((m, m)); hue = rng.random((m, m)); up = lambda q: np.kron(q, np.ones((cell, cell))); pal = np.array([[.62, .66, .42], [.70, .74, .52], [.56, .58, .34], [.76, .80, .64]])[(hue * 4).astype(int)]   # BGR aqua glass
+    col = np.kron(pal, np.ones((cell, cell, 1))) * (.85 + .3 * up(r))[..., None]; grout = np.array([.72, .76, .74]); wr('patterns/pool_tile_diff.jpg', col * tile[..., None] + grout * (1 - tile[..., None]), 92)
+    tilt = up(rng.normal(0, .05, (m, m))) * (u - .5) + up(rng.normal(0, .05, (m, m))) * (v - .5); wr('patterns/pool_tile_nor.jpg', normal_from((np.sqrt(tile) * 1.0 + tilt).astype(np.float32), 1.2), 92)
+    wr('patterns/pool_tile_arm.jpg', np.dstack([np.zeros((n, n)), .75 - .62 * tile, .6 + .4 * tile]), 90)
+    # Rug: symmetric medallion with stepped borders, in wool tones
+    H, W = 512, 768; yy, xx = np.mgrid[0:H, 0:W]; X, Y = np.abs(xx / W * 2 - 1), np.abs(yy / H * 2 - 1); q = 48; Xq, Yq = np.floor(X * q * 1.5) / (q * 1.5), np.floor(Y * q) / q; b = np.minimum((1 - Xq) * 1.5, 1 - Yq)
+    red, navy, cream, gold = (np.array(c)[::-1] for c in ((.36, .09, .08), (.08, .11, .20), (.72, .62, .46), (.58, .38, .16))); im = np.tile(red, (H, W, 1)).astype(float); d = Xq * 1.15 + Yq
+    for lo, hi, c in ((0, .14, gold), (.14, .2, navy), (.2, .42, cream), (.42, .47, navy), (.47, .6, red), (.6, .64, gold)): im[(d >= lo) & (d < hi)] = c
+    dots = ((np.floor(X * 36) % 6 == 2) & (np.floor(Y * 24) % 6 == 2)) & (d > .7); im[dots] = cream; dia = (np.abs((X * 12) % 1 - .5) + np.abs((Y * 8) % 1 - .5) < .2) & (d > .7) & ~dots; im[dia] = navy
+    for lo, hi, c in ((0, .03, navy), (.03, .06, cream), (.06, .2, navy), (.2, .23, gold), (.23, .26, red)): im[(b >= lo) & (b < hi)] = c
+    k = (b > .08) & (b < .18) & ((np.floor(X * 54) + np.floor(Y * 36)) % 4 < 2); im[k] = gold; im *= (.86 + .28 * rng.random((H, W)))[..., None] * (1 + .06 * np.sin(yy * math.pi / 2))[..., None]; wr('patterns/rug_diff.jpg', cv2.GaussianBlur(im.astype(np.float32), (3, 3), .6), 90)
+    s = np.zeros((64, 256, 3)); s[:] = (.80, .86, .90)
+    for a, w in ((20, 18), (48, 6), (90, 26), (130, 6), (150, 6), (190, 22), (228, 8)): s[:, a:a + w] = (.30, .27, .25)
+    wr('patterns/stripe_diff.jpg', s, 92)
+    # What is on TV: a mountain road at dusk
+    H, W = 576, 1024; yy = np.linspace(0, 1, H)[:, None]; sky = np.array([.42, .20, .16]) * (1 - yy[..., None]) + np.array([.36, .56, .98]) * yy[..., None]; im = np.repeat(sky, W, 1); xs = np.arange(W)
+    for i, (h0, amp, c) in enumerate(((.50, .13, (.40, .30, .42)), (.58, .09, (.28, .20, .26)), (.66, .06, (.16, .11, .12)))):
+        l = h0 + amp * sum(np.sin(xs / W * f * (1 + i * .5) + p) / f * 3 for f, p in ((3, i), (7, i * 2.1), (17, 1.3 * i), (41, .3))) ; im[np.arange(H)[:, None] / H > l[None]] = c
+    g = np.arange(H)[:, None] / H; hor = .70; im = np.where((g > hor)[..., None], np.array([.09, .10, .10]), im); t = (g - hor) / (1 - hor); cx = .52 + .10 * np.sin(np.clip(t, 0, 1) * 2.5) * (1 - t); hw = .012 + .42 * np.clip(t, 0, 1) ** 1.3; X = xs[None] / W; road = (np.abs(X - cx) < hw) & (g > hor); im[np.broadcast_to(road, im.shape[:2])] = (.22, .18, .17); mid = (np.abs(X - cx) < hw * .03) & (g > hor) & ((1 / np.maximum(t, .02) * 3) % 1 < .55); im[mid] = (.4, .75, .95)
+    wr('patterns/tv_diff.jpg', cv2.GaussianBlur(im.astype(np.float32), (0, 0), 1.2), 90)
+    # Tileable noise and water normals used by several shaders
+    f = fbm(512, 6, 5); f = (f - f.min()) / np.ptp(f); wr('patterns/noise.png', f)
+    h = np.zeros((512, 512), np.float32); yy, xx = np.mgrid[0:512, 0:512] / 512 * 2 * np.pi
+    for _ in range(46): kx, ky = rng.integers(-11, 12, 2); kk = math.hypot(kx, ky) + .5; h += np.sin(kx * xx + ky * yy + rng.uniform(0, 6.28)).astype(np.float32) / kk ** 1.1
+    wr('patterns/water_nor.png', normal_from(h, 6.))
+    # Caustics: bright filaments where refracted wavefronts cross
+    c = np.zeros((512, 512)); pts = rng.random((46, 2)) * 512; yy, xx = np.mgrid[0:512, 0:512]; D = []
+    wx, wy = xx + 14 * np.sin(yy / 512 * 4 * np.pi), yy + 14 * np.sin(xx / 512 * 6 * np.pi)
+    for p in pts: dx, dy = np.abs((wx - p[0]) % 512), np.abs((wy - p[1]) % 512); D.append(np.hypot(np.minimum(dx, 512 - dx), np.minimum(dy, 512 - dy)))
+    D = np.sort(np.array(D), 0); e = D[1] - D[0]; wr('patterns/caustics.png', ndi.gaussian_filter(np.exp(-e / 5.5) + .35 * np.exp(-e / 16), 1.0, mode='wrap') / 1.35)
+
+def sky():
+    """Dusk panorama: photographed clouds regraded over a navy to rose gradient.
+    Longitude 0 (image centre) is -Z, east (+X) is to the right."""
+    a = cv2.imread(f'{SRC}/hdri/evening_road_01_puresky_4k.hdr', -1); H, W = a.shape[:2]; b, g, r = a[..., 0], a[..., 1], a[..., 2]; lum = a.mean(2) + 1e-4
+    ratio = r / (b + 1e-4); cloud = np.clip((ratio - .55) / .42, 0, 1); yy = (np.arange(H) + .5) / H; el = (0.5 - yy) * math.pi   # elevation
+    big = cv2.GaussianBlur(lum, (0, 0), 90); detail = np.clip(lum / big, .3, 2.2)
+    sun = 980 / 1500 * W                      # column of the source sun
+    shift = int(W * (.5 + 46 / 360) - sun); roll = lambda q: np.roll(q, shift, 1); cloud, detail = roll(cloud), roll(detail)
+    lon = (np.arange(W) + .5) / W * 2 * math.pi - math.pi; LON, EL = np.meshgrid(lon, el); glow_az = math.radians(48); azd = np.angle(np.exp(1j * (LON - glow_az)))
+    t = np.clip(EL / (math.pi / 2), 0, 1)[..., None]; zen, mid, low = np.array([.110, .050, .024]), np.array([.225, .115, .062]), np.array([.30, .20, .145])   # BGR linear
+    base = np.where(t < .28, low + (mid - low) * (t / .28), mid + (zen - mid) * ((t - .28) / .72)); g1 = (np.exp(-(azd / 1.0) ** 2) * np.exp(-np.clip(EL, 0, 9) / .105))[..., None]; base = base + g1 * np.array([.20, .30, .62]) * 1.15 + (np.exp(-(azd / 1.7) ** 2) * np.exp(-np.clip(EL, 0, 9) / .25))[..., None] * np.array([.10, .05, .14])
+    moon_az, moon_el = math.radians(25), math.radians(23); md = np.arccos(np.clip(np.sin(EL) * math.sin(moon_el) + np.cos(EL) * math.cos(moon_el) * np.cos(LON - moon_az), -1, 1))
+    lit = np.array([.215, .145, .115]) + np.exp(-md / .22)[..., None] * np.array([.36, .36, .34]) + (np.exp(-(azd / .9) ** 2) * np.exp(-np.clip(EL, 0, 9) / .14))[..., None] * np.array([.24, .30, .62]); lit = lit * (.45 + .62 * detail[..., None] ** 1.5)
+    haze = np.clip(EL / .05, 0, 1)[..., None]; k = (cloud ** .8)[..., None] * .86 * haze; out = base * (1 - k) + lit * k * .82
+    stars = np.zeros((H, W)); n = 2600; z = rng.uniform(0.05, 1, n); th = rng.uniform(0, 2 * math.pi, n); sy = ((.5 - np.arcsin(z) / math.pi) * H).astype(int); stars[np.clip(sy, 0, H - 1), (th / 2 / math.pi * W).astype(int) % W] = rng.random(n) ** 5 * 2.2 + .12; stars = cv2.GaussianBlur(stars, (0, 0), .75) * 2.4
+    out += (stars * (1 - np.clip(cloud * 1.8, 0, 1)) * np.clip(EL / .5, 0, 1))[..., None] * np.array([1, .95, .9]); out[EL < 0] = 0; below = EL < 0; hor = out[H // 2 - 3]; out = np.where(below[..., None], hor[None] * np.clip(1 + EL * 2.2, .10, 1)[..., None], out)
+    out = cv2.resize(out.astype(np.float32), (4096, 2048)) if W != 4096 else out; enc = np.sqrt(np.clip(out / 1.0, 0, 1)); enc += rng.normal(0, .5 / 255, enc.shape); wr('sky/dusk_panorama.png', enc)
+    # Moon disc with maria and rayed craters
+    n = 512; y, x = np.mgrid[-1:1:n * 1j, -1:1:n * 1j]; rr = np.hypot(x, y); f = fbm(n, 6, 11, 3); f = (f - f.mean()) / f.std(); m = .93 - .24 * np.clip(ndi.gaussian_filter(f, 9) * 1.5 + .1, 0, 1) - .035 * f
+    for _ in range(150):
+        cx, cy = rng.uniform(-.95, .95, 2); s = rng.uniform(.008, .045) * (1 if rng.random() < .93 else 2.2); d = np.hypot(x - cx, y - cy) / s; m += .10 * np.exp(-((d - 1) / .22) ** 2) - .05 * np.exp(-d ** 2) + (.05 * np.exp(-d / 3) if s > .04 else 0)
+    wr('sky/moon.png', np.dstack([m * .93, m * .98, m, np.clip((.985 - rr) * 90, 0, 1)]))
+
+if __name__ == '__main__':
+    os.chdir(os.path.dirname(os.path.abspath(__file__)))
+    for f in (sys.argv[1:] or ['pbr', 'fir', 'leaves', 'grass', 'lavender', 'patterns', 'sky']): globals()[f](); print(f, 'done', flush=True)
