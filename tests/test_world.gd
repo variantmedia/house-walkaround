@@ -78,7 +78,7 @@ func test_path_to_front_door_and_inside() -> void:
 
 func test_living_room_kitchen_dining_loop() -> void:
 	p.teleport(Vector3(0.1, 0.65, -1.7), 0.0)
-	await _walk([Vector3(2.7, 0, -1.9), Vector3(2.75, 0, -3.2), Vector3(2.1, 0, -4.9), Vector3(0.6, 0, -5.4), Vector3(-1.4, 0, -5.4), Vector3(-1.5, 0, -3.4), Vector3(-0.9, 0, -2.0)], false)
+	await _walk([Vector3(1.0, 0, -1.9), Vector3(2.75, 0, -1.7), Vector3(1.0, 0, -1.9), Vector3(0.45, 0, -2.6), Vector3(0.6, 0, -3.2), Vector3(1.75, 0, -3.35), Vector3(1.8, 0, -5.2), Vector3(0.6, 0, -5.55), Vector3(-1.5, 0, -5.55), Vector3(-1.6, 0, -3.4), Vector3(-0.9, 0, -2.0)], false)
 
 func test_attic_by_the_stairs() -> void:
 	p.teleport(Vector3(-1.5, 0.65, -5.6), 0.0)

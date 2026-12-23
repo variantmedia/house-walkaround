@@ -4,7 +4,7 @@ extends Node3D
 
 const INDOOR_LAYER: int = 4
 
-@export var skip: PackedStringArray = ["Structure", "Climbers", "ShadowShell"]
+@export var skip: PackedStringArray = ["Structure", "Climbers", "ShadowShell", "Hearth"]
 
 var _limits: Dictionary = {}
 
@@ -19,6 +19,10 @@ func _ready() -> void:
 			mesh.layers = INDOOR_LAYER
 			if hanging:
 				# The bulb is inside the frame, which would throw blotches on the ceiling.
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var box: Vector3 = mesh.get_aabb().size
+			if minf(box.x, minf(box.y, box.z)) < 0.03:
+				# Rugs and prints lie flat against a surface: their shadow is never seen.
 				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var size: float = (mesh.global_transform.basis * mesh.get_aabb().size).abs().length()
 			_limits[mesh] = 60.0 if lamp else 15.0 if size < 0.6 else 30.0 if size < 1.0 else 90.0

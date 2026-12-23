@@ -117,32 +117,41 @@ def cottage():
     s.put('kitchen', (-2.3, f, -6.65)); s.put('electric_stove', (.175, f, -6.3)); s.put('vintage_electric_kettle', (.05, f + .86, -6.42), 150); s.put('pot_enamel_01', (.30, f + .87, -6.2), 20)
     for n, x, z, y, k in (('wooden_cutting_board', -1.75, -6.42, 12, 1), ('wooden_bowl_01', -.35, -6.35, 0, 1), ('carrot_cake', 1.05, -6.38, 0, 1), ('wicker_basket_01', 1.42, -6.4, 25, 1), ('ceramic_vase_01', -2.12, -6.48, 0, .8), ('coffee_maker', -.78, -6.42, 0, 1)): s.put(n, (x, f + .902, z), y, k, solid=False)
     for x, z, h in ((-.38, -6.33, .03), (-.30, -6.36, .03), (-.35, -6.40, .035), (-.34, -6.34, .085)): s.put('food_apple_01', (x, f + .902 + h, z), x * 900)
-    s.put('vintage_cabinet_01', (-2.60, f, -3.62), 90, .9)
-    # Dining nook
-    s.put('round_wooden_table_01', (-2.5, f, -1.65), 0, .76); [s.put('dining_chair_02', (-2.5 + .78 * math.sin(math.radians(a)), f, -1.65 + .78 * math.cos(math.radians(a))), a + 180, solid=.46) for a in (95, 215, 335)]
-    for a in (95, 215): s.seat((-2.5 + .74 * math.sin(math.radians(a)), f + 1.18, -1.65 + .74 * math.cos(math.radians(a))), a + 180, (.6, 1.1, .6), (0, -.55, 0))
-    s.put('tea_set_01', (-2.5, f + .765, -1.65), 30, .85); s.put('lantern_chandelier_01', (-2.5, CEIL - .88, -1.65), 0, 1.0, solid=False); s.omni('DiningLight', (-2.5, CEIL - .72, -1.65), 2.6, 5.0, WARM, shadow=5, mask=INSIDE)
-    # Living room
-    s.put('rug_large', (1.0, f + .004, -4.2), 90, 1.12); s.put('sofa_03', (-.35, f, -4.15), 90, .8, solid=.4); [s.seat((-.28, f + 1.14, z), 90, (.75, 1.1, .75), (0, -.55, 0)) for z in (-4.6, -3.7)]
-    s.put('throw_pillows_01', (-.36, f + .42, -3.5), 95, .7, pitch=0); s.put('coffee_table', (1.15, f, -4.2), 90); s.put('brass_candleholders', (1.15, f + .42, -4.0), 80, .33)
-    s.put('armchair_01', (1.75, f, -2.5), 205, solid=.45); s.seat((1.73, f + 1.12, -2.55), 205, (.75, 1.1, .75), (0, -.55, 0));
-    for z in (-2.62, -1.45): s.put('tall_shelf', (3.9, f, z), -90)
-    s.put('side_table_01', (3.35, f, -.72), 180); s.lamp((3.35, f + .55, -.72), shadow=7, energy=1.6, reach=4.5, mask=INSIDE); s.put('side_table_tall_01', (-3.55, f, -.66)); s.lamp((-3.55, f + .76, -.66), energy=1.5, reach=4.0, mask=INSIDE)
-    s.put('vintage_grandfather_clock_01', (1.18, f, -.60), 180); s.put('potted_plant_01', (-1.05, f, -.72), 40, .8); s.put('potted_plant_02', (1.6, f, -6.05), 0, .8)
-    m = FLOOR + 1.68; s.put('fancy_picture_frame_02', (2.84, m + .06, -4.3), -90, .95); s.put('mantel_clock_01', (2.66, m, -4.3), -90, 1); s.put('brass_candleholders', (2.66, m, -4.98), -90, .42); s.put('ceramic_vase_01', (2.66, m, -3.62), 0, .6)
-    s.put('fancy_picture_frame_01', (-1.35, 1.75, -.36), 180, 1); s.put('wicker_basket_01', (3.05, f, -2.86), 30, 1.2)
+    s.put('potted_plant_04', (-2.02, f + .902, -6.44), 0, .9, solid=False); s.put('rug_runner', (-1.0, f, -5.68))
+    s.inst('Joinery', 'models/joinery.glb')
+    # Dining corner: open floor round the table, with the low sideboard where a tall dresser used to loom
+    dx, dz = -2.45, -1.62; s.put('rug_round', (dx, f, dz)); s.put('round_wooden_table_01', (dx, f, dz), 0, .76); [s.put('dining_chair_02', (dx + .80 * math.sin(math.radians(a)), f, dz + .80 * math.cos(math.radians(a))), a + 180, solid=.46) for a in (50, 140, 230, 320)]
+    for a in (50, 140): s.seat((dx + .76 * math.sin(math.radians(a)), f + 1.18, dz + .76 * math.cos(math.radians(a))), a + 180, (.6, 1.1, .6), (0, -.55, 0))
+    s.put('vase_stems', (dx, f + .765, dz)); s.put('lantern_chandelier_01', (dx, CEIL - .88, dz), 0, 1.0, solid=False); s.omni('DiningLight', (dx, CEIL - .72, dz), 2.2, 5.0, WARM, shadow=5, mask=INSIDE)
+    s.put('sideboard', (-2.75, f, -3.52), 90); s.put('print_hills', (-2.965, f + 1.02, -3.18), 90); s.lamp((-2.76, f + .815, -4.12), energy=1.3, reach=4.0, mask=INSIDE); s.put('tea_set_01', (-2.72, f + .815, -3.35), 100, .7); s.put('book_stack', (-2.76, f + .815, -2.84), 80)
+    s.put('potted_plant_01', (-3.5, f, -.74), 40, .95)
+    # Hall: somewhere to sit and hang a coat, a mirror and a lamp by the door
+    s.put('rug_runner', (0, f, -1.55), 90, .9); s.put('entry_bench', (1.12, f, -.352), 180); s.put('wicker_basket_01', (.94, f + .06, -.53), 180, .8); s.put('blanket', (1.36, f + .53, -.54), 170, .62)
+    s.put('side_table_tall_01', (-1.18, f, -.58)); s.lamp((-1.18, f + .76, -.58), energy=1.1, reach=3.6, mask=INSIDE); s.put('mirror_round', (-1.18, f + 1.32, -.355), 180)
+    # Living room, gathered round the fire
+    s.put('rug_wool', (.98, f, -4.2), 90); s.put('sofa_03', (-.25, f, -4.2), 90, .8, solid=.4); [s.seat((-.18, f + 1.14, z), 90, (.75, 1.1, .75), (0, -.55, 0)) for z in (-4.65, -3.75)]
+    s.put('throw_pillows_01', (-.26, f + .42, -3.55), 95, .7, pitch=0); s.put('pillow_sage', (-.33, f + .40, -5.02), 78, .95, pitch=-14)
+    s.put('console', (-.86, f, -4.2), 90); s.lamp((-.86, f + .74, -4.72), shadow=7, energy=1.5, reach=4.5, mask=INSIDE); s.put('vase_stems', (-.86, f + .74, -3.66), 70, .85); s.put('book_stack', (-.86, f + .74, -4.18), 90); [s.put('wicker_basket_01', (-.86, f + .185, z), 90, 1.25) for z in (-4.5, -3.9)]
+    s.put('coffee_table', (1.12, f, -4.2), 90); s.put('tray', (1.12, f + .42, -4.02)); s.put('book_stack', (1.14, f + .42, -4.52), 75)
+    s.put('armchair_01', (1.98, f, -2.42), 222, solid=.45); s.seat((1.96, f + 1.12, -2.45), 222, (.75, 1.1, .75), (0, -.55, 0)); s.put('pouf', (1.0, f, -2.72)); s.put('blanket', (1.0, f + .39, -2.72), 20, .85)
+    for z in (-2.0, -1.2): s.seat((3.30, f + 1.18, z), -90, (.7, .9, .75), (.1, -.5, 0))
+    s.put('vintage_grandfather_clock_01', (2.32, f, -6.42))
+    m = FLOOR + 1.68; s.put('print_moon', (2.835, m + .02, -4.3), -90, 1.05); s.put('mantel_clock_01', (2.66, m, -3.86), -90, 1); s.put('brass_candleholders', (2.66, m, -4.98), -90, .42); s.put('vase_stems', (2.66, m, -3.42), 0, .72)
+    s.put('print_cottage', (3.42, f + 1.25, -6.648)); s.put('print_lavender', (3.33, f + 1.22, -2.555)); s.omni('PassageLight', (3.42, f + 1.95, -6.0), .7, 2.4, AMBER, mask=INSIDE, fade=20); s.omni('DaybedLight', (3.36, f + 1.22, -1.55), .75, 2.3, WARM, mask=INSIDE, fade=20)
     s.inst('Hearth', 'scenes/world/hearth.tscn', transform=xf(HEARTH))
     h = STEAM['smoke_chimney']['half_size']; s.node('ChimneySmoke', 'MeshInstance3D', transform=xf((3.575, 9.72 + h[1], -4.3)), mesh=s.make('BoxMesh', size=V3(*[2 * q for q in h]), material=s.res('materials/smoke_chimney.tres')), cast_shadow=0, gi_mode=0, visibility_range_end=60.0)
-    s.omni('LivingLight', (1.1, CEIL - .5, -3.3), 2.5, 6.0, WARM, shadow=0, mask=INSIDE); s.omni('KitchenLight', (-.6, CEIL - .55, -5.6), 2.2, 5.2, WARM, shadow=8, mask=INSIDE)
+    s.omni('LivingLight', (1.1, CEIL - .5, -3.3), 1.9, 6.0, WARM, shadow=0, mask=INSIDE); s.omni('KitchenLight', (-.6, CEIL - .55, -5.6), 2.0, 5.2, WARM, shadow=8, mask=INSIDE)
     s.put('lantern_chandelier_01', (1.1, CEIL - .88, -3.3), 45, 1, solid=False); s.put('lantern_chandelier_01', (-.6, CEIL - .8, -5.6), 20, .9, solid=False)
     # Attic reading nook, seen from outside through the gable window
     a = ATTIC; q = a + .34; s.put('armchair_01', (.42, q, -1.25), -28, solid=.45); s.put('throw', (.73, q + .66, -1.02), -28); s.seat((.42, q + 1.12, -1.23), -14, (.75, 1.1, .75), (0, -.55, 0))
     s.put('side_table_01', (-.42, q, -1.45), 0, .95); s.lamp((-.42, q + .53, -1.45), shadow=1, energy=3.2, reach=5.6, mask=INSIDE); s.put('attic_shelves', (-1.75, a, -1.3), 90); s.put('attic_shelves', (1.75, a, -2.45), -90); s.put('rug_small', (.05, q + .004, -1.25), 0, 1.0)
-    s.put('beanbag', (1.05, a, -3.5), -20); s.seat((1.05, a + .95, -3.5), -20, (.8, .9, .8), (0, -.45, 0)); s.put('coffee_table', (.0, a, -3.15), 0, .7); s.put('tea_set_01', (.05, a + .295, -3.12), 0, .4)
-    s.put('side_table_tall_01', (-1.1, a, -4.9), 0, 1); s.put('coffee_maker', (-1.1, a + .76, -4.9), 10, .9); s.put('potted_plant_04', (-1.22, a, -.72), 0, 1.6); s.put('potted_plant_02', (1.15, a, -.75), 30, .55); s.put('fancy_picture_frame_01', (.0, a + 1.35, -6.6), 0, 1)
-    s.lamp((1.3, a, -4.7), 'floor_lamp', energy=1.2, reach=4.4, mask=INSIDE); s.omni('AtticLantern', (0, a + 2.35, -1.0), 2.4, 4.8, WARM, mask=INSIDE); s.put('hanging_lantern', (0, a + 2.85, -1.0), 0, .8); s.omni('StairLight', (-3.4, a + 1.6, -3.4), .7, 3.6, WARM, mask=INSIDE)
-    s.put('rockingchair_01', (.35, a, -5.75), 8, solid=.45); s.seat((.35, a + 1.12, -5.75), 8, (.7, 1.1, .7), (0, -.55, 0))
-    s.probe('GroundProbe', (0, 1.95, -3.5), (8.0, 2.75, 6.5)); s.probe('AtticProbe', (0, 5.3, -3.5), (7.6, 3.7, 6.6))
+    s.put('potted_plant_04', (-1.22, a, -.72), 0, 1.6); s.put('potted_plant_02', (1.15, a, -.75), 30, .55); s.omni('AtticLantern', (0, a + 2.35, -1.0), 2.4, 4.8, WARM, mask=INSIDE); s.put('hanging_lantern', (0, a + 2.85, -1.0), 0, .8); s.omni('StairLight', (-3.4, a + 1.6, -3.4), .7, 3.6, WARM, mask=INSIDE)
+    # Sleeping loft under the back slope, with a warm corner against the chimney
+    s.put('rug_large', (-.35, a, -4.35), 0, 1.0); s.put('bed', (-.35, a, -4.98)); s.put('side_table_01', (-1.50, a, -5.68)); s.put('side_table_01', (.80, a, -5.68)); s.lamp((-1.50, a + .55, -5.70), energy=1.2, reach=3.8, mask=INSIDE); s.put('book_stack', (.72, a + .55, -5.68), 20, .9); s.put('ceramic_vase_01', (.92, a + .55, -5.72), 0, .6)
+    s.put('console', (2.12, a, -5.84)); s.put('coffee_maker', (1.72, a + .74, -5.86), 8, .9); s.put('tea_set_01', (2.35, a + .74, -5.83), 0, .7); [s.put('wicker_basket_01', (x, a + .185, -5.84), 0, 1.25) for x in (1.8, 2.42)]
+    s.put('rug_round', (2.05, a, -3.95), 0, .82); s.put('rockingchair_01', (2.35, a, -4.72), -32, solid=.45); s.seat((2.35, a + 1.12, -4.72), -32, (.7, 1.1, .7), (0, -.55, 0)); s.put('beanbag', (2.35, a, -3.28), -118); s.seat((2.35, a + .95, -3.28), -118, (.8, .9, .8), (0, -.45, 0))
+    s.put('coffee_table', (1.62, a, -4.0), 90, .62); s.put('tray', (1.62, a + .26, -4.0), 0, .8); s.lamp((2.85, a, -3.55), 'floor_lamp', energy=1.3, reach=4.2, mask=INSIDE)
+    s.probe('GroundProbe', (0, 1.95, -3.5), (8.0, 2.75, 7.1)); s.probe('AtticProbe', (0, 5.3, -3.5), (7.6, 3.7, 6.6))
     # Porch
     s.put('hanging_lantern', (0, 3.10, .75)); s.omni('PorchLight', (0, 2.72, .75), 1.9, 5.5, AMBER, shadow=2)
     cottage_occluders(s)
@@ -173,15 +182,19 @@ def annex():
     # Library patio
     s.put('library_shelves', (5.5, 0, -8.8)); s.put('rug_large', (8.15, .012, -5.0), 0, 1.35); s.put('beanbag', (6.95, 0, -5.0), 40, 1.12); s.put('beanbag', (9.4, 0, -4.95), -38, 1.12); s.seat((6.95, 1.0, -5.0), 40, (.95, .95, .95), (0, -.5, 0)); s.seat((9.4, 1.0, -4.95), -38, (.95, .95, .95), (0, -.5, 0))
     s.put('drum_table', (8.15, 0, -4.6)); s.put('table_lantern', (8.05, .43, -4.65)); s.omni('DrumLight', (8.05, .75, -4.62), .55, 2.6, AMBER, fade=26)
-    s.put('armchair_01', (10.0, 0, -7.3), -30, solid=.45); s.seat((10.0, 1.12, -7.3), -30, (.75, 1.1, .75), (0, -.55, 0)); s.put('side_table_01', (9.25, 0, -8.05), 0, .9); s.lamp((9.25, .5, -8.05), energy=1.1, reach=3.4)
+    s.put('rug_round', (9.25, .004, -7.2), 0, 1.0); s.put('side_table_01', (9.25, 0, -8.0), 0, .9); s.lamp((9.25, .5, -8.0), energy=1.1, reach=3.4)
+    for x, y in ((10.05, -35), (8.45, 35)): s.put('armchair_01', (x, 0, -7.45), y, solid=.45); s.seat((x, 1.12, -7.45), y, (.75, 1.1, .75), (0, -.55, 0))
+    s.put('pouf', (9.25, 0, -6.75)); s.put('console', (10.50, 0, -5.75), -90); s.put('table_lantern', (10.50, .74, -6.2)); s.put('vase_stems', (10.50, .74, -5.3)); s.put('book_stack', (10.50, .74, -5.75), 90); [s.put('wicker_basket_01', (10.50, .185, z), 90, 1.25) for z in (-6.05, -5.45)]
+    for n, z, y in (('print_fern', -6.32, 1.12), ('print_moon', -5.65, 1.02), ('print_water', -4.98, 1.12)): s.put(n, (10.685, y, z), -90)
     s.lamp((8.15, .60, -8.62), energy=.8, reach=2.6); s.put('fancy_picture_frame_01', (8.45, 1.45, -8.76)); s.put('lantern_chandelier_01', (8.15, 1.72, -5.5), 0, 1.25, solid=False); s.omni('LibraryLight', (8.15, 2.1, -5.5), 2.8, 6.0, WARM, shadow=4); s.omni('ShelfLight', (6.9, 2.2, -8.0), .9, 3.4, WARM)
-    s.put('potted_plant_01', (5.0, 0, -3.5), 0, .85); s.put('potted_plant_02', (10.35, 0, -8.3), 30, 1); [s.put('floor_lantern', (x, 0, -2.15)) for x in (4.75, 10.55)]; [s.omni('PlinthLight', (x, .28, -1.95), .8, 2.8, AMBER, fade=30) for x in (4.75, 10.55)]
+    s.put('potted_plant_01', (5.0, 0, -3.5), 0, .85); s.put('potted_plant_02', (10.42, 0, -8.42), 30, .85); [s.put('floor_lantern', (x, 0, -2.15)) for x in (4.75, 10.55)]; [s.omni('PlinthLight', (x, .28, -1.95), .8, 2.8, AMBER, fade=30) for x in (4.75, 10.55)]
     # Game room
     g = GAME; s.put('pool_table', (8.0, g, -4.45)); s.put('tv_shelves', (7.46, g, -8.8)); s.put('television', (7.46, g + .62, -8.55)); s.omni('ScreenGlow', (7.46, g + 1.1, -7.9), .35, 2.6, col(.55, .62, 1), fade=20)
     s.put('sofa_02', (7.46, g, -6.75), 180, solid=.4); [s.seat((x, g + 1.12, -6.8), 180, (.8, 1.1, .8), (0, -.55, 0)) for x in (7.0, 7.9)]; s.put('armchair_01', (9.35, g, -6.95), 200, solid=.45); s.seat((9.35, g + 1.12, -7.0), 200, (.75, 1.1, .75), (0, -.55, 0)); s.put('coffee_table', (7.46, g, -7.65), 0, .85); s.put('chess_set', (7.46, g + .36, -7.65), 15, .75)
     s.put('bar', (5.15, g, -5.0), 90); s.put('bar_shelf', (4.30, g, -5.0), 90); s.put('wine_bottles_01', (4.41, g + 1.225, -5.25), 90); s.put('wine_bottles_01', (4.41, g + 1.225, -4.55), 90); [s.put('bar_chair_round_01', (5.95, g, z), 0) for z in (-5.7, -5.0, -4.3)]; s.seat((5.95, g + 1.45, -5.0), -90, (.5, 1.4, .5), (0, -.75, 0)); s.put('wooden_bowl_01', (5.15, g + 1.082, -5.6)); s.put('table_lantern', (5.12, g + 1.082, -4.2))
-    s.put('dartboard', (4.33, g + 1.5, -3.2), 90); s.put('cue_rack', (10.76, g, -7.45), -90); s.put('lantern_chandelier_01', (8.0, g + 1.86, -4.45), 0, 1.05, solid=False); s.omni('TableLight', (8.0, g + 2.15, -4.45), 3.4, 5.4, WARM, shadow=6); s.omni('LoungeLight', (7.4, g + 2.35, -7.2), 2.2, 5.0, WARM); s.omni('BarLight', (4.95, g + 2.2, -5.0), .8, 3.0, AMBER); s.lamp((9.15, g + 1.18, -8.62), energy=.6, reach=2.4)
+    s.put('dartboard', (4.33, g + 1.5, -3.2), 90); s.put('cue_rack', (10.76, g, -7.45), -90); s.put('lantern_chandelier_01', (8.0, g + 1.86, -4.45), 0, 1.05, solid=False); s.omni('TableLight', (8.0, g + 2.15, -4.45), 3.4, 5.4, WARM, shadow=6); s.omni('LoungeLight', (7.4, g + 2.35, -7.2), 2.2, 5.0, WARM); s.omni('BarLight', (4.95, g + 2.2, -5.0), .8, 3.0, AMBER); s.put('ceramic_vase_01', (9.05, g + 1.09, -8.62), 0, .75)
     s.put('potted_plant_02', (10.4, g, -8.2), 0, .9)
+    s.put('rug_wool', (7.6, g, -7.35), 0, .84); s.put('pillow_rust', (6.82, g + .40, -6.68), 160, .9, pitch=-14); s.put('pillow_sage', (8.10, g + .40, -6.68), 200, .9, pitch=-14); s.put('console', (7.46, g, -6.10), 0, .95); s.lamp((6.95, g + .703, -6.10), energy=.9, reach=3.0); s.put('book_stack', (7.42, g + .703, -6.10), 10); s.put('vase_stems', (7.95, g + .703, -6.10), 0, .8); [s.put('hanging_lantern', (5.15, g + 2.5, z), 0, .9) for z in (-5.55, -4.45)]
     e = s.node('SlideEntry', 'Area3D', transform=xf((11.3, g + .85, -4.6)), collision_layer=2, collision_mask=4, script=s.res('scripts/world/slide_entry.gd'), slide_path=path('../../Pool/Waterslide')); s.node('Shape', 'CollisionShape3D', e, shape=s.make('BoxShape3D', size=V3(.55, 1.7, 1.2)))
     # Terrace
     t = TERR; s.put('dining_terrace', (8.6, t, -4.8), 0, 1.0); s.put('umbrella', (8.6, t, -4.8))

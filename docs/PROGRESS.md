@@ -14,10 +14,11 @@ Everything here was built and checked in a cloud container with no graphics card
 2. Walk from the start to the front door, past the Mimi's House sign.
 3. Stand by the hot tub and watch the steam, the jets and the overflow into the pool for a minute.
 4. Stand at the fireplace in the living room for a minute with the sound on, then press E to stir it. Open and close the front door and watch the fire catch the draught.
-5. Ride the slide from the game room. Is the camera comfortable? Does the splash feel right?
-6. Swim: watch your wake reach the walls and bounce back, then dive and look up.
-7. Sit in the hot tub (E), then get out.
-8. Try **Escape → Graphics → Water detail** and **Fire detail** on each setting.
+5. Look around the redesigned rooms: sit on the daybed by the fire, walk through the panelled passage to the library, and climb to the sleeping loft.
+6. Ride the slide from the game room. Is the camera comfortable? Does the splash feel right?
+7. Swim: watch your wake reach the walls and bounce back, then dive and look up.
+8. Sit in the hot tub (E), then get out.
+9. Try **Escape → Graphics → Water detail** and **Fire detail** on each setting.
 
 ## Features
 
@@ -26,6 +27,7 @@ Everything here was built and checked in a cloud container with no graphics card
 | Path, garden, forest, mountains, night sky | yes | yes | |
 | Mimi's House sign | | yes | |
 | Cottage rooms, doors, attic stairs and reading nook | yes | yes | |
+| Interior design: layout, built-ins, furniture | walking routes, seats, lamps | yes | does it feel cozy? |
 | Library patio, game room, dining terrace | yes | yes | |
 | Walking, running, jumping, stairs, seats, lamps | yes | | feel |
 | Swimming, diving, climbing out | yes | | feel |
@@ -71,6 +73,19 @@ What's simplified: logs never burn away, the gas chemistry is one fuel rather th
 
 `scenes/world/hearth.tscn` is a scene of its own, so other houses in the neighborhood can have one.
 
+## Interior design
+
+The aim is an open, inviting plan: clear sightlines from the front door to the fire, one focal point in each room, and pools of low lamp light instead of bright ceilings. The palette is honey stone, oak, sage green, cream wool and small touches of rust.
+
+- **Fireplace wall**: the fireplace stands 1.28 m into the room and used to leave a dead alley on one side and a deep gap on the other. The wall now comes out to meet it, with a cased, panelled passage to the library on the left and a log store and window daybed under bookshelves on the right. It's one model, `joinery()` in `tools/pipeline/cottage.py`.
+- **Living room**: sofa, armchair, pouf and coffee table on one large wool rug, with a console table and lamp behind the sofa.
+- **Dining corner**: a low sideboard replaced the tall dark dresser, with four chairs on a round jute rug.
+- **Hall**: bench with hooks and cubbies, runner, mirror and lamp beside the front door.
+- **Attic**: a sleeping loft with a patchwork quilt, a coffee table and chairs by the chimney, and a coffee bar. The reading nook in the gable window is as it was, because it shows in the reference view.
+- **Library and game room**: a proper armchair group, rugs, prints, console tables and lamps.
+
+Positions are in `cottage()` and `annex()` in `tools/pipeline/assemble.py`. The new furniture is at the end of `tools/pipeline/props.py`.
+
 ## Key features taken from the reference
 
 Steep stone cottage gable with a small hooded porch and rose climbers; three-level annex on the right with library, game room and terrace; string lights and umbrella; raised round stone tub spilling into a curved turquoise pool; spiral slide from the game room; lantern path with lavender; large tree framing the left; dark firs, misty mountains and a full moon.
@@ -79,11 +94,12 @@ Steep stone cottage gable with a small hooded porch and rose climbers; three-lev
 
 | Balanced preset | Draw calls | Triangles |
 | --- | --- | --- |
-| Reference view | about 1,800 | 3.0 million |
+| Reference view | about 2,050 | 3.3 million |
+| Living room from the front door | about 2,100 | 3.7 million |
 | Hot tub | about 1,700 | 3.0 million |
-| Fireplace | about 1,600 | 2.8 million |
+| Fireplace | about 1,800 | 3.0 million |
 
-The hot tub needed about 3,300 draw calls on High Quality and 330 on Mobile, and the game's own logic took 0.6 ms a frame and physics 1.6 ms a tick; these were measured before the fireplace was added. The full benchmark was too slow to finish here.
+The hot tub needed about 3,300 draw calls on High Quality and 330 on Mobile, and the game's own logic took 0.6 ms a frame and physics 1.6 ms a tick; these were measured before the fireplace and the interior redesign. The hot tub row also predates the redesign. The indoor screenshots use High Quality. The full benchmark was too slow to finish here.
 
 The container draws on the processor, so its frame rate says nothing about your Mac.
 

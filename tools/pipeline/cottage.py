@@ -136,8 +136,11 @@ def roofs(k):
 def chimney(k):
     k.node = 'Stones'; x0, z0, x1, z1 = CHIM; top = 9.05
     k.box('mortar', (x0, FLOOR, z0), (x1, top, z1), 0, col='stone')
+    # Below the roof the stones belong to the attic, so that its lamps light them
     for o, u, w in (((x0, 0, z1), X, x1 - x0), ((x1, 0, z0), -X, x1 - x0), ((x1, 0, z1), -Z, z1 - z0), ((x0, 0, z0), Z, z1 - z0)):
-        k.stones(Frame(o, u, Y), sbox(0, 3.5, w, top), proud=(.02, .05), widths=(.2, .45))
+        a, b = (main_roof(o[2] + u[2] * q) - .12 for q in (0, w)); f = Frame(o, u, Y)
+        k.stones(f, Polygon([(0, a), (w, b), (w, top), (0, top)]), proud=(.02, .05), widths=(.2, .45))
+        k.node = 'Interior'; k.stones(f, Polygon([(0, 3.5), (w, 3.5), (w, b), (0, a)]), proud=(.02, .05), widths=(.2, .45)); k.node = 'Stones'
     k.box('stone', (x0 - .1, top - .02, z0 - .1), (x1 + .1, top + .12, z1 + .1), .02, (.8, .72, .6))
     cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
     k.lathe('iron', [(.17, 0), (.17, .42), (.19, .42), (.19, .45), (0, .45)], (cx, top + .12, cz), 18)
@@ -253,6 +256,52 @@ def interior(k):
     for q in (-1, 1): k.box('timber', (xi - .02, FLOOR, z + q * .5), (CX + .04, FLOOR + 2.12, z + q * .42), .01, T_INT)
     k.box('timber', (xi - .02, FLOOR + 2.05, z - .52), (CX + .04, FLOOR + 2.15, z + .52), .01, T_INT)
 
+def joinery(k):
+    """Built-ins that carry the wall out to the face of the fireplace: a cased passage
+    to the library on one side, a log store and a window-side daybed on the other."""
+    from props import shelf, cushion, SAGE, N_
+    k.node = 'Mesh'; f = FLOOR; xi, xf_ = CX - WALL, 2.93; oak = (.62, .47, .36); up = CEIL - f
+    b = lambda m, x0, y0, z0, x1, y1, z1, bv=.004, t=None, col=None: k.box(m, (x0, f + y0, z0), (x1, f + y1, z1), bv, t, col)
+    # Library passage: the wall above it is as deep as the chimney breast
+    zl, zr = -CZ + WALL, -5.425
+    b('plaster', xf_, 2.17, zl, xi, up, -5.08, 0, None, 'wood'); b('plaster', xf_, 1.64, -5.415, xi, 2.17, -5.08, 0); b('oak', xf_ + .09, 1.62, zr - .012, xi, 1.655, zr + .05, .005, N_)
+    b('boards', xf_ - .01, 2.155, zl, xi, 2.172, zr, 0, T_INT)
+    b('timber', xf_ - .05, 0, zl, xf_ + .09, 2.14, zl + .11, .01, oak, 'wood'); b('timber', xf_ - .05, 0, zr - .075, xf_ + .09, 2.14, zr + .06, .01, oak); b('timber', xf_ - .07, 2.12, zl, xf_ + .10, 2.32, zr + .08, .014, oak)
+    b('paint', xf_ + .05, 0, zr + .006, xi, 1.63, zr + .05, 0, (.20, .25, .18))
+    for i in range(6): a = xf_ + .09 + (xi - xf_ - .09) * i / 6; e = a + (xi - xf_ - .09) / 6 - .004; b('paint', a, 0, zr, e, 1.63, zr + .05, .004, k.tint(.03, SAGE)); b('paint', a, 0, zl, e, 1.05, zl + .018, .004, k.tint(.03, SAGE))
+    b('oak', xf_ + .09, 1.05, zl, xi, 1.085, zl + .045, .006, N_)
+    # Log store beside the fire, with shelves over it
+    z0, z1 = -3.175, -2.60; xb = 3.46
+    b('paint', xf_, 1.64, -3.47, xi, up, z0, 0, SAGE); b('paint', xf_ + .02, 0, -3.215, xi, 1.66, z0, .004, SAGE); b('paint', xf_, 0, z1, xi, up, z1 + .045, .004, SAGE); b('paint', xb, 0, z0, xb + .02, up, z1, 0, (.20, .25, .18))
+    b('paint', xf_, 0, z0, xb, .09, z1, .004, SAGE); [b('oak', xf_, y, z0, xb, y + .035, z1, .005, N_) for y in (.09, 1.42, 1.80, 2.14)]; b('paint', xf_ - .03, 2.52, -3.47, xi, up, z1 + .075, .012, SAGE); b('paint', xf_ - .012, 0, -3.33, xf_, 2.52, z0 + .012, .004, SAGE); b('paint', xf_ - .012, 0, z1 - .012, xf_, 2.52, z1 + .055, .004, SAGE)
+    r = k.rng; y = .127; row = 0; A = np.array([Z, -X, -Y])
+    while y < 1.30:
+        z = z0 + .012 + (.035 if row % 2 else 0); hi = 0
+        while z < z1 - .085:
+            R = r.uniform(.044, .066); R = min(R, (z1 - z - .012) / 2); L = r.uniform(.42, .47); c = (xb - .01, f + y + R - .008 * (row > 0), z + R); T = k.tint(.2, (1, .92, .8))
+            k.lathe('bark', [(R, 0), (R * r.uniform(.94, 1.04), L * .5), (R, L)], c, 11, T, axis=A); k.lathe('oak', [(R, L), (R * .55, L + .002), (0, L + .003)], c, 11, k.tint(.16, (1.15, .92, .66)), axis=A, uvs=2.); z += 2 * R + .003; hi = max(hi, R)
+        y += 2 * hi * .93; row += 1
+    k.colbox('wood', (3.2, f + .75, (z0 + z1) / 2), np.eye(3), (.27, .75, .3))
+    for yy, n0, n1 in ((1.455, z0 + .02, z0 + .40), (1.835, z0 + .18, z1 - .02)): _books_row(k, xb, f + yy, n0, n1)
+    k.lathe('ceramic', [(0, 0), (.05, 0), (.075, .07), (.06, .15), (.03, .19), (.036, .21)], (3.2, f + 1.455, z1 - .11), 24, (.60, .44, .32)); k.lathe('ceramic', [(0, 0), (.05, 0), (.07, .10), (.04, .17), (.045, .18)], (3.2, f + 1.835, z0 + .1), 24, (.95, .92, .84)); k.lathe('ceramic', [(0, 0), (.09, 0), (.14, .07), (.135, .072), (.08, .012)], (3.2, f + 2.175, (z0 + z1) / 2), 28, (.42, .48, .42))
+    # Daybed under the bookshelves, long enough to lie down and read by the fire
+    za, zb_, x0 = z1 + .045, -.50, 3.07
+    b('paint', x0 + .05, 0, za, xi, .07, zb_, 0, (.20, .25, .18)); b('paint', x0 + .015, .07, za, xi, .39, zb_, 0, SAGE); b('oak', x0 - .015, .39, za, xi, .42, zb_ + .012, .008, N_); n = 3; w = (zb_ - za) / n
+    for i in range(n):
+        a = za + w * i; b('paint', x0, .085, a + .006, x0 + .016, .38, a + w - .006, .005, SAGE); b('paint', x0 - .004, .13, a + .05, x0 + .002, .335, a + w - .05, .003, (.37, .44, .34))
+        k.lathe('brass', [(0, 0), (.007, 0), (.007, .014), (.015, .022), (0, .03)], (x0 - .003, f + .235, a + w / 2), 12, axis=A)
+    cushion(k, 'canvas', (3.49, f + .485, (za + zb_) / 2), (.80, .13, zb_ - za - .02), (1.02, .95, .82), .10, n=18); k.colbox('wood', (3.49, f + .26, (za + zb_) / 2), np.eye(3), (.41, .26, (zb_ - za) / 2))
+    for i in range(16): z = za + (zb_ - za) * i / 16; b('paint', xi - .016, .5, z, xi, 1.29, z + (zb_ - za) / 16 - .003, .003, k.tint(.03, SAGE))
+    tilt = lambda a: [Z, (-math.sin(-a), math.cos(a), 0), (-math.cos(a), math.sin(a), 0)]
+    for z, w_, h, c, m in ((-2.24, .56, .50, (.98, .90, .76), 'linen'), (-1.66, .56, .50, (.27, .34, .21), 'linen'), (-1.08, .56, .50, (.98, .90, .76), 'linen'), (-1.98, .42, .36, (.50, .15, .07), 'linen'), (-1.36, .42, .34, (1.05, .98, .88), 'wool')): d = .15 if w_ > .5 else .30; cushion(k, m, (xi - d, f + .55 + h / 2, z), (w_, h, .17), c, .66, axes=tilt(.22))
+    for i in range(2): cushion(k, 'wool', (3.42, f + .572 + .04 * i, -.76), (.42, .046, .34), (.46, .14, .07) if i else (1.05, .98, .88), .3, n=10)
+    shelf(k, Frame((xi, f, za), Z, Y), zb_ - za, 2.47, .28, 3, 3, base=1.29, tint=SAGE, mat='paint', skip_books=((1, 1),)); b('paint', xi - .30, 2.52, za, xi, up, zb_ + .02, .012, SAGE)
+    b('lamp_small', xi - .22, 1.284, za + .1, xi - .20, 1.291, zb_ - .1, 0); k.lathe('ceramic', [(0, 0), (.05, 0), (.08, .08), (.05, .17), (.03, .2), (.036, .22)], (xi - .14, f + 1.76, (za + zb_) / 2 - .14), 24, (.55, .62, .58)); k.lathe('ceramic', [(0, 0), (.06, 0), (.10, .05), (.096, .052), (.05, .012)], (xi - .14, f + 1.76, (za + zb_) / 2 + .14), 24, (.95, .9, .8))
+
+def _books_row(k, x, y, z0, z1):
+    from props import books
+    books(k, Frame((x, y, z0), Z, Y), 0, z1 - z0, 0, .05, .28, .2)
+
 def railing(k, pts, mat='timber', tint=T_DARK, h=1.02, simple=False, posts=True, baluster='timber', gap=.115):
     """Posts, rails and balusters along a horizontal polyline, with one thin collider per run."""
     for a, b in zip(pts[:-1], pts[1:]):
@@ -275,4 +324,5 @@ def flower_boxes(k):
 
 if __name__ == '__main__':
     k = Kit(11); shell(k); roofs(k); chimney(k); porch(k); door_frame(k); interior(k); flower_boxes(k); k.write('../../models/cottage.glb')
+    k = Kit(12); joinery(k); k.write('../../models/joinery.glb')
     door_leaf('../../models/door_front.glb', DOOR_W); door_leaf('../../models/door_side.glb', .84, False, (.95, .72, .5))

@@ -136,6 +136,59 @@ def patterns():
     for p in pts: dx, dy = np.abs((wx - p[0]) % 512), np.abs((wy - p[1]) % 512); D.append(np.hypot(np.minimum(dx, 512 - dx), np.minimum(dy, 512 - dy)))
     D = np.sort(np.array(D), 0); e = D[1] - D[0]; wr('patterns/caustics.png', ndi.gaussian_filter(np.exp(-e / 5.5) + .35 * np.exp(-e / 16), 1.0, mode='wrap') / 1.35)
 
+def interiors():
+    """Rugs, the patchwork quilt and the framed prints. Its own random stream, so nothing else shifts."""
+    r = np.random.default_rng(77); bgr = lambda *c: np.array(c, float)[::-1]
+    # Living room rug: undyed wool with a hand-drawn charcoal diamond lattice
+    H, W = 768, 1024; yy, xx = np.mgrid[0:H, 0:W].astype(float); wob = ndi.gaussian_filter(r.normal(size=(H, W)), 14); wob = wob / np.abs(wob).max() * 9
+    u, v = (xx + wob) / 128, (yy + np.roll(wob, 90, 1)) / 128; a, b = np.abs((u + v / 1.0) % 2 - 1), np.abs((u - v / 1.0) % 2 - 1); line = np.clip(1 - np.minimum(a, b) / .045, 0, 1); dot = np.clip(1 - np.hypot((u % 2) - 1, (v % 2) - 1) / .13, 0, 1) ** .5
+    e = np.minimum(np.minimum(xx, W - xx), np.minimum(yy, H - yy)); bar = ((e > 26) & (e < 32)) | ((e > 40) & (e < 52)); ink = np.maximum(np.where(e > 60, np.maximum(line, dot * .8), 0), bar * .9)
+    pile = ndi.gaussian_filter(r.normal(size=(H, W)), .8); pile /= pile.std(); im = (bgr(.80, .73, .61) * (1 - ink[..., None] * .85) + bgr(.20, .16, .14) * ink[..., None] * .85) * (1 + .055 * pile)[..., None]; wr('patterns/rug_wool_diff.jpg', im, 90)
+    # Runner: the red kilim's palette on a long format
+    H, W = 256, 768; yy, xx = np.mgrid[0:H, 0:W]; X, Y = np.floor(xx / 6) * 6, np.floor(yy / 6) * 6; e = np.minimum(np.minimum(X, W - 6 - X), np.minimum(Y, H - 6 - Y)); red, navy, cream, gold = bgr(.34, .11, .09), bgr(.09, .12, .19), bgr(.70, .61, .47), bgr(.55, .37, .17)
+    im = np.tile(red, (H, W, 1)); d = np.abs((X - 309) % 144 - 72) / 72 + np.abs(Y - 125) / 84
+    for lo, hi, c in ((.0, .22, gold), (.22, .4, navy), (.4, .72, cream), (.72, .84, navy)): im[(d >= lo) & (d < hi)] = c
+    for lo, hi, c in ((0, 10, navy), (10, 16, cream), (16, 30, navy), (30, 36, gold)): im[(e >= lo) & (e < hi)] = c
+    wr('patterns/rug_runner_diff.jpg', cv2.GaussianBlur((im * (.86 + .28 * r.random((H, W)))[..., None]).astype(np.float32), (3, 3), .6), 90)
+    # Jute: braided rings on a unit disc
+    n = 1024; yy, xx = np.mgrid[0:n, 0:n] / n * 2 - 1; R, A = np.hypot(xx, yy), np.arctan2(yy, xx); k = R * 26; ring = np.floor(k); braid = np.sin(A * np.maximum(ring, 1) * 7 + (k % 1) * 5 + ring * 2.1); shade = .62 + .38 * np.sin((k % 1) * math.pi) ** .6
+    im = bgr(.62, .47, .30) * (shade * (1 + .14 * braid) * (1 + .1 * r.random((n, n))))[..., None]; im[(ring >= 21) & (ring < 23)] *= .45; wr('patterns/jute_diff.jpg', im, 90)
+    # Patchwork quilt: nine-patch blocks beside pinwheels, with quilting lines
+    n = 1024; m = 8; c = n // m; im = np.zeros((n, n, 3)); pal = [bgr(.80, .74, .63), bgr(.56, .27, .22), bgr(.40, .47, .38), bgr(.24, .30, .40), bgr(.72, .52, .27), bgr(.74, .52, .47)]; yy, xx = np.mgrid[0:c, 0:c] / c
+    for i in range(m):
+        for j in range(m):
+            base, acc = pal[0], pal[1 + int(r.integers(5))]
+            if (i + j) % 2: q = (np.floor(xx * 3) + np.floor(yy * 3)) % 2 == 0
+            else: p, s = xx * 2 % 1, yy * 2 % 1; qx, qy = xx > .5, yy > .5; q = np.where(qx ^ qy, p > s, p < 1 - s)
+            t = np.where(q[..., None], acc, base); sprig = (np.hypot((xx * 12) % 1 - .5, (yy * 12) % 1 - .5) < .17); t = np.where((sprig & q)[..., None], t * .6 + pal[0] * .4, t); im[i * c:(i + 1) * c, j * c:(j + 1) * c] = t
+    yy, xx = np.mgrid[0:n, 0:n]; g = n // 24; st = np.minimum(np.abs((xx + yy) % (2 * g) - g), np.abs((xx - yy) % (2 * g) - g)); puff = ndi.gaussian_filter(np.clip(st / 9, 0, 1), 1.5); wr('patterns/quilt_diff.jpg', im * (.72 + .28 * puff)[..., None] * (1 + .05 * r.normal(size=(n, n)))[..., None], 90); wr('patterns/quilt_nor.jpg', normal_from((puff * .5).astype(np.float32), 5.), 90)
+    # Six prints, side by side: moon over pines, fern, water, hills, the cottage, lavender
+    S = 512; out = []; yy, xx = np.mgrid[0:S, 0:S] / S; paper = bgr(.86, .81, .71)
+    t = yy[..., None]; im = bgr(.07, .11, .20) * (1 - t) + bgr(.42, .36, .42) * t; d = np.hypot(xx - .64, yy - .28); im += (np.exp(-d * 7) * .35)[..., None]; im[d < .085] = bgr(.95, .90, .76); im = im.copy()
+    for lay, (y0, sh) in enumerate(((.62, .30), (.74, .17), (.88, .07))):
+        for x in np.arange(-.02, 1.05, .075 + lay * .035): x += r.uniform(-.02, .02); h = r.uniform(.14, .26) * (1 + lay * .4); inside = (np.abs(xx - x) < (yy - (y0 - h)) * .26 * (.72 + .28 * np.abs(np.sin((yy - y0) * 60)))) & (yy > y0 - h); im[inside | (yy > y0)] = bgr(.35, .42, .48) * sh * 2
+    out.append(im)
+    im = np.tile(paper, (S, S, 1)).copy(); ink = tuple(bgr(.20, .30, .20))
+    for q in np.linspace(0, 1, 26):
+        x, y = 256 + 60 * math.sin(q * 1.5) - 30, 470 - 400 * q; L = 125 * math.sin(math.pi * min(1, .16 + q * .84)) ** .8
+        for sg in (-1, 1): cv2.ellipse(im, ((x + sg * L * .5, y - L * .22), (L, 13 * (1 - q * .5))[::1], sg * -24.), ink, -1, cv2.LINE_AA)
+    P = np.array([(256 + 60 * math.sin(q * 1.5) - 30, 470 - 400 * q) for q in np.linspace(0, 1, 30)], int); cv2.polylines(im, [P], False, ink, 3, cv2.LINE_AA); out.append(im)
+    f = np.sin(yy * 42 + 3 * np.sin(xx * 5) + 2 * np.sin(xx * 11 + yy * 6)); im = bgr(.12, .40, .42) * (1 - t) + bgr(.05, .20, .27) * t; im = np.where((f > .72)[..., None], paper * .9, im); im = np.where(((f > .2) & (f < .32))[..., None], bgr(.45, .68, .64), im); im[yy < .2] = paper; out.append(im)
+    im = np.tile(bgr(.88, .74, .56), (S, S, 1)).copy(); im[np.hypot(xx - .36, yy - .40) < .13] = bgr(.74, .33, .18)
+    for i, cc in enumerate(((.66, .52, .42), (.47, .47, .38), (.30, .36, .30), (.17, .22, .20))): im[yy > .5 + .12 * i + .06 * np.sin(xx * (4 + i * 1.7) + i * 2.2)] = bgr(*cc)
+    out.append(im)
+    im = np.tile(bgr(.13, .17, .27), (S, S, 1)).copy(); im += (yy[..., None] * bgr(.30, .22, .22)); im = im.copy(); [cv2.circle(im, (int(x * S), int(y * S)), 1, tuple(bgr(.95, .9, .75)), -1, cv2.LINE_AA) for x, y in r.random((60, 2)) * [1, .55]]
+    pt = lambda *q: np.array([(int(x * S), int(y * S)) for x, y in q]); dark, warm = tuple(bgr(.05, .06, .09)), tuple(bgr(.96, .70, .30)); im[yy > .76 + .03 * np.sin(xx * 7)] = dark
+    cv2.fillPoly(im, [pt((.22, .78), (.22, .56), (.16, .57), (.34, .34), (.70, .34), (.86, .57), (.80, .56), (.80, .78))], tuple(bgr(.16, .12, .12)), cv2.LINE_AA); cv2.fillPoly(im, [pt((.36, .60), (.50, .30), (.64, .60))], tuple(bgr(.24, .17, .14)), cv2.LINE_AA); cv2.fillPoly(im, [pt((.72, .42), (.72, .22), (.78, .22), (.78, .48))], tuple(bgr(.16, .12, .12)), cv2.LINE_AA)
+    for x0, y0, x1, y1 in ((.28, .62, .38, .71), (.64, .62, .74, .71), (.47, .60, .55, .77), (.46, .43, .54, .51)): cv2.rectangle(im, (int(x0 * S), int(y0 * S)), (int(x1 * S), int(y1 * S)), warm, -1); cv2.line(im, (int((x0 + x1) / 2 * S), int(y0 * S)), (int((x0 + x1) / 2 * S), int(y1 * S)), dark, 3)
+    out.append(im)
+    im = np.tile(paper, (S, S, 1)).copy()
+    for i, x in enumerate((-70, -32, 4, 42, 78)):
+        P = [(256 + x * (.35 + 1.0 * q) , 470 - (300 + 40 * math.sin(i * 2.1)) * q) for q in np.linspace(0, 1, 24)]; cv2.polylines(im, [np.array(P, int)], False, tuple(bgr(.28, .36, .22)), 3, cv2.LINE_AA)
+        for q in range(12, 24):
+            for sg in (-1, 1): cv2.ellipse(im, ((P[q][0] + sg * 7, P[q][1] - 4), (9, 17), sg * 28.), tuple(bgr(.42, .34, .58) * r.uniform(.8, 1.25)), -1, cv2.LINE_AA)
+    out.append(im); wr('patterns/prints_diff.jpg', np.hstack(out) * (1 + .03 * r.normal(size=(S, S * 6)))[..., None], 92)
+
 def sky():
     """Dusk panorama: photographed clouds regraded over a navy to rose gradient.
     Longitude 0 (image centre) is -Z, east (+X) is to the right."""
