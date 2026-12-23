@@ -7,7 +7,9 @@ rng = np.random.default_rng(77); PL = {}; SOLID = []
 AVOID = unary_union([sbox(-CX - .3, -CZ - .3, CX + .3, .1), DECK, path_line.buffer(PATH_W + .1), sbox(-1.9, 0, 1.9, 2.1)])
 def put(sp, x, y, z, s=1., yaw=None, pitch=0., roll=0., nrm=None, c=None):
     """nrm orients local +Z (sprigs) or +Y (roses use up=nrm) along a direction."""
-    yaw = rng.uniform(0, 2 * np.pi) if yaw is None else yaw; cy, sy = math.cos(yaw), math.sin(yaw); M = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
+    yaw = rng.uniform(0, 2 * np.pi) if yaw is None else yaw
+    if not sp.startswith('lawn') and abs(x - SIGN[0]) < 1.0 and -.35 < z - SIGN[1] < 1.5: return   # keep the name board readable
+    cy, sy = math.cos(yaw), math.sin(yaw); M = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
     if nrm is not None:
         n = norm(nrm)
         if sp.startswith('rose_'): s1 = norm(np.cross(n, [.3, .1, .9])); M = np.array([s1, n, np.cross(s1, n)]).T @ M
@@ -62,6 +64,7 @@ def garden():
         put(sp, x, y - .02, z, s)
     for x, y, z in rose_beds: s = rng.uniform(.75, 1.2); put('bush_a', x, y - .02, z, s); roses_on(x, y, z, .42 * s, .52 * s, rng.integers(5, 10), 1.15)
     for x, z, s in ((.55, 13.1, 1.15), (1.0, 14.0, 1.0), (.2, 14.3, 1.2)): put('bush_b', x, G(x, z) - .1, z, s); roses_on(x, G(x, z) + .1, z, .55 * s, .72 * s, 16, 1.35)
+    for i in range(9): x = SIGN[0] + (i - 4) * .17; z = SIGN[1] - .42 - .06 * (i % 2); put(['lavender_a', 'wildflower', 'lavender_b'][i % 3], x, G(x, z) - .02, z, .62)
     # Lavender drifts left of the front door, as in the reference
     for x, z in scatter(46, sbox(-6.2, .5, -2.0, 3.6).difference(AVOID), .34): put(['lavender_a', 'lavender_b'][rng.integers(2)], x, G(x, z) - .02, z, rng.uniform(.9, 1.3))
     for x, z, s in ((-3.9, .55, 1), (-3.2, .5, .9), (-2.3, .55, .85), (2.2, .5, .9), (2.9, .55, 1), (3.4, .8, .9)): put('bush_a', x, G(x, z), z, s)

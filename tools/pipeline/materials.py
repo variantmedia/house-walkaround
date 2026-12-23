@@ -33,6 +33,7 @@ pbr('linen', 'rough_linen', .5, (.95, .84, .70), .8); pbr('canvas', 'caban', .5,
 pbr('leather', 'brown_leather', .6, (.7, .5, .4)); pbr('bark', 'bark_brown_02', .5, (.8, .6, .45)); pbr('bark_oak', 'bark_brown_02', 1.0, (.72, .62, .54), 1.5); pbr('bark_pine', 'pine_bark', 1.0, (.72, .60, .54), 1.2); pbr('soil', 'forest_ground_04', .8, (.42, .34, .28))
 plain('iron', (.028, .026, .025), .48, .75); plain('steel', (.32, .33, .34), .38, .9); plain('steel_brushed', (.46, .46, .47), .3, .95); plain('chrome', (.7, .7, .72), .1, 1.); plain('brass', (.62, .42, .17), .28, 1.); plain('copper', (.30, .17, .11), .45, .85); plain('lead', (.16, .17, .19), .55, .6)
 plain('paint', (1, 1, 1), .42); plain('plastic', (.012, .012, .014), .35); plain('ceramic', (.86, .83, .77), .16); plain('ball', (.95, .95, .95), .06); plain('soot', (.022, .019, .017), .95); plain('book', (1, 1, 1), .62); plain('gilt', (.75, .55, .22), .35, .9); plain('wax', (.95, .88, .72), .5); plain('felt', (.035, .20, .10), .95); plain('rose_stem', (1, 1, 1), .7)
+plain('sign_gilt', (.95, .74, .40), .38, metallic=.35, emission_enabled='true', emission=col((1., .66, .28)), emission_energy_multiplier=.10)
 plain('flume', (.74, .60, .43), .14, clearcoat_enabled='true', clearcoat=.6, clearcoat_roughness=.06, cull_mode=2)
 A = dict(transparency=1); plain('glass', (.55, .62, .66), .03, 0, False, **A); 
 def alpha(name, c, a, **kw): p = {'albedo_color': col(c, a), 'transparency': 1, **kw}; tres(name, 'StandardMaterial3D', {}, p)

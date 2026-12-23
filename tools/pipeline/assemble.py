@@ -207,6 +207,8 @@ def garden():
     for i, (z, o) in enumerate(((2.45, left), (2.45, right), (5.3, left), (7.0, right), (8.4, left), (10.4, right), (12.3, left), (15.2, right), (18.2, left), (21.4, right), (24.6, left), (27.8, right), (31.0, left))):
         x, zz = side_of_path(z, o); y = float(height(x, zz)); s.put('path_lantern', (x, y, zz), i * 23); s.omni('PathLight', (x, y + .74, zz), 1.15, 4.2, AMBER, shadow=9 if i == 6 else None, fade=38)
     for x, z, y in ((2.45, 5.35, 58), (3.35, 4.45, 58)): s.put('lounger', (x, 0, z), y); s.put('pillow', (x - .50, .47, z - .32), y, pitch=-24); s.seat((x + .12, 1.02, z + .08), y, (.8, .8, 1.5), (0, -.45, -.2), 'Lie back')
+    sx, sz, sa = SIGN; sy = float(height(sx, sz)); s.put('house_sign', (sx, sy, sz), sa)
+    for d in (1, -1): q = math.radians(sa); s.omni('SignLight', (sx + .24 * d * math.sin(q), sy + 1.10, sz + .24 * d * math.cos(q)), .55, 1.5, AMBER, spec=.2, fade=32)
     # Lantern light caught in the old tree over the path
     s.omni('TreeGlow', (1.5, 3.7, 11.0), .55, 5.0, AMBER, spec=.1, fade=45); s.omni('TreeGlowHigh', (3.6, 4.3, 11.2), .9, 5.0, AMBER, spec=.1, fade=45)
     s.put('side_table', (3.35, 0, 5.62)); s.put('table_lantern', (3.35, .46, 5.62)); s.omni('LoungeLight', (3.35, .85, 5.62), .8, 3.4, AMBER); s.put('folded_towels', (3.0, 0, 3.55), 30)

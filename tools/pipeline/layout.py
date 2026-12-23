@@ -47,6 +47,7 @@ SLIDE_R = 0.52
 PATH = catmull([(0, 1.7), (-.15, 3.2), (.4, 5.2), (1.7, 8), (2.7, 11), (2.9, 15), (3.3, 19), (4.6, 24), (5.4, 29), (4.6, 34), (3.6, 40)], 10)
 PATH_W = 0.95                 # half width
 SPAWN = (4.6, 33.5)
+SIGN = (1.72, 2.95, -10)      # name board beside the front steps: x, z, yaw
 VIEW = ((2.7, 2.35, 16.0), 45.6)   # reference camera, vertical FOV
 path_line = LineString(PATH)
 

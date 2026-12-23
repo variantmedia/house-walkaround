@@ -18,6 +18,7 @@ const VIEWS: Dictionary = {
 	"slide": [Vector3(17.6, 2.2, 5.4), Vector3(12.6, 1.7, -2.6), 62.0],
 	"mid_slide": [Vector3(13.9, 3.62, -4.6), Vector3(15.7, 2.35, -2.6), 75.0],
 	"underwater": [Vector3(15.6, -1.25, 3.0), Vector3(7.5, -1.0, 3.6), 75.0],
+	"sign": [Vector3(0.7, 1.65, 6.0), Vector3(1.5, 0.95, 2.95), 50.0],
 	"side_door": [Vector3(7.2, 1.6, -4.6), Vector3(4.25, 1.3, -5.9), 66.0],
 	"attic_stairs": [Vector3(-1.4, 5.1, -4.4), Vector3(-3.6, 3.6, -3.4), 72.0],
 	"night_sky": [Vector3(9.0, 7.7, -7.5), Vector3(15.0, 9.6, -19.0), 62.0],

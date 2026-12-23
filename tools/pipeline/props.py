@@ -73,6 +73,15 @@ def lantern_body(k, y, r=.075, h=.17, glass='lantern_glass', iron='iron', scale=
         k.lathe('wax', [(0, y + .012), (.028 * s_, y + .012), (.028 * s_, y + .075 * s_), (0, y + .08 * s_)], (0, 0, 0), 12); k.lathe('flame', [(0, y + .08 * s_), (.011 * s_, y + .094 * s_), (.008 * s_, y + .112 * s_), (0, y + .135 * s_)], (0, 0, 0), 8)
     return y + h + .1 * s_
 
+def lettering(text, font, height):
+    """Outlines of a line of text as shapely polygons, centred on x, with the baseline at y = 0."""
+    import cv2
+    from PIL import Image, ImageDraw, ImageFont
+    f = ImageFont.truetype(font, 600); cap = -f.getbbox('H', anchor='ls')[1]; x0, y0, x1, y1 = f.getbbox(text, anchor='ls'); im = Image.new('L', (x1 - x0 + 40, y1 - y0 + 40)); ImageDraw.Draw(im).text((20 - x0, 20 - y0), text, 255, f, anchor='ls')
+    cs, tree = cv2.findContours((np.array(im) > 127).astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE); s = height / cap; W_ = im.width
+    ring = lambda c: [((p[0][0] - W_ / 2) * s, (20 - y0 - p[0][1]) * s) for p in cv2.approxPolyDP(c, 1.6, True)]
+    return [Polygon(ring(c), [ring(cs[j]) for j in range(len(cs)) if tree[0][j][3] == i and len(cs[j]) > 20]).buffer(0) for i, c in enumerate(cs) if tree[0][i][3] < 0 and len(c) > 20]
+
 P = {}
 def prop(fn): P[fn.__name__] = fn; return fn
 
@@ -88,6 +97,25 @@ def hanging_lantern(k):
     """Origin at the hook."""
     t = lantern_body(k, -.52, .085, .22, scale=1.15); 
     for i in range(6): y = -i * .038; k.tube('iron', [(.009 * math.cos(a) * (i % 2), y - .02 + .022 * math.sin(a), .009 * math.cos(a) * ((i + 1) % 2)) for a in np.linspace(0, 2 * math.pi, 9)], .0028, 4, cap=False)
+HOUSE_NAME = "Mimi's House"      # each house in the neighbourhood gets its own
+@prop
+def house_sign(k):
+    """Carved name board on two posts set in the ground, with a lamp over each face of the lettering."""
+    w, y0, y1 = .62, .58, .98; F = Frame((0, 0, 0), X, Y)
+    for s_ in (-1, 1):
+        x = s_ * (w + .07); k.box('timber', (x - .05, -.45, -.05), (x + .05, 1.20, .05), .010, (.62, .50, .40), col='wood'); k.box('timber', (x - .065, 1.20, -.065), (x + .065, 1.225, .065), .008, (.55, .44, .35))
+        k.lathe('iron', [(0, 1.30), (.022, 1.282), (.030, 1.262), (.018, 1.236), (.028, 1.225)][::-1], (x, 0, 0), 14)
+        k.lathe('stone', [(.15, -.10), (.145, .02), (.115, .045), (.05, .05)], (x, 0, 0), 11, (.9, .82, .7))
+        for y in (y0 + .07, y1 - .07): k.box('iron', (x - s_ * .055 - .03, y - .016, -.034), (x - s_ * .055 + .03, y + .016, .034), .003)
+    t = np.linspace(-1, 1, 25); top = [(q * w, y1 + .085 * math.cos(q * math.pi / 2) ** 1.4 + .012) for q in t]; board = Polygon([(-w, y0), (w, y0), *top[::-1]])
+    k.prism(F, board, -.026, .020, 'oak', 'oak', 'oak', (.62, .47, .34), col='wood'); rim = board.difference(board.buffer(-.028)); k.prism(F, rim, .020, .031, 'timber', None, 'timber', (.60, .47, .37)); k.prism(Frame((0, 0, 0), -X, Y), rim, .026, .037, 'timber', None, 'timber', (.60, .47, .37))
+    font = '/usr/share/fonts/truetype/crosextra/Caladea-BoldItalic.ttf'
+    for f, d in ((F, .020), (Frame((0, 0, 0), -X, Y), .026)):   # readable from the path and from the door
+        for g in lettering(HOUSE_NAME, font, .135): k.prism(Frame(f.p(0, y0 + .175, 0), f.u, f.v), g, d, d + .013, 'sign_gilt', None, 'sign_gilt')
+        k.prism(f, sbox(-.27, y0 + .098, .27, y0 + .104), d, d + .006, 'sign_gilt', None, 'sign_gilt'); k.prism(f, Polygon([(-.022, y0 + .101), (0, y0 + .083), (.022, y0 + .101), (0, y0 + .119)]), d, d + .009, 'sign_gilt', None, 'sign_gilt')
+        # Small hooded lamp on a bracket
+        n = f.n; k.tube('iron', [np.array([0, y1 + .09, 0]), np.array([0, y1 + .19, 0]) + n * .02, np.array([0, y1 + .215, 0]) + n * .10, np.array([0, y1 + .18, 0]) + n * .17], .008, 8)
+        k.lathe('iron', [(.056, -.047), (.054, -.045), (.032, .0), (.012, .014), (0, .016)], np.array([0, y1 + .18, 0]) + n * .17, 16); k.lathe('bulb', [(0, -.045), (.018, -.036), (.016, -.012), (0, -.006)], np.array([0, y1 + .18, 0]) + n * .17, 10)
 @prop
 def post_lantern(k): lantern_body(k, 0, .075, .19)
 @prop
