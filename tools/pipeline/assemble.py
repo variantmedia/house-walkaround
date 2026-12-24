@@ -98,21 +98,31 @@ def lights_mesh():
     k.write('../../models/string_lights.glb'); return at
 
 def cottage_occluders(s):
-    """One occluder mesh for the shell, with the real window and door openings cut out."""
+    """The shell of the house with the real window and door openings cut out: once, set well inside the roof, to hide what
+    lies behind it, and once within the thickness of the roof boards, to cast its shadow."""
+    V, I = shell_mesh(.3, .1); s.node('Occluder', 'OccluderInstance3D', occluder=s.make('ArrayOccluder3D', vertices=Raw('PackedVector3Array(%s)' % ', '.join('%.3f, %.3f, %.3f' % tuple(v) for v in V)), indices=Raw('PackedInt32Array(%s)' % ', '.join(map(str, I)))))
+    V, I = shell_mesh(-.09, .0); k = Kit(1); k.node = 'Shell'; k.add('mortar', V, I); k.add('mortar', V, np.array(I).reshape(-1, 3)[:, ::-1]); k.write('../../models/cottage_shadow.glb')
+    c = s.inst('ShadowShell', 'models/cottage_shadow.glb'); s.tweak('Shell', c, cast_shadow=3, layers=7)
+def shell_mesh(o, e):
+    """o: how far the roof lies below the real one; e: how far the walls stop short of it."""
     from kit import Frame, earcut
     F = Frame((0, 0, 0), X, Y); B = Frame((CX, 0, -CZ), -X, Y); R = Frame((CX, 0, 0), -Z, Y); L = Frame((-CX, 0, -CZ), Z, Y); xb = (GPEAK - .12 - EAVE) / GPITCH; V, I = [], []
     def add(f, poly, d):
         for g in getattr(poly, 'geoms', [poly]):
             rings = [np.array(r.coords)[:-1] for r in [g.exterior, *g.interiors]]; P = np.concatenate(rings); T = earcut.triangulate_float64(P, np.cumsum([len(r) for r in rings]).astype(np.uint32)); I.extend((T + len(V)).tolist()); V.extend(f.p(P[:, 0], P[:, 1], d).tolist())
     m = .04; w = lambda x: sbox(x - WIN_W / 2 - m, WIN_Y0 - m, x + WIN_W / 2 + m, WIN_Y1 + m); gable = Polygon([(-.99, 4.28), (.99, 4.28), (.99, 5.54), (0, 6.84), (-.99, 5.54)])
-    front = Polygon([(-CX, 0), (CX, 0), (CX, EAVE - .1), (xb, EAVE - .1), (0, GPEAK - .3), (-xb, EAVE - .1), (-CX, EAVE - .1)]).difference(unary_union([w(-WIN_X), w(WIN_X), sbox(-DOOR_W / 2 - .12, .5, DOOR_W / 2 + .12, FLOOR + DOOR_H + .12), gable]))
-    side = Polygon([(0, 0), (CZ, 0), (CZ, EAVE - .2), (3.5, RIDGE - .3), (0, EAVE - .2)]); a = -SIDE_DOOR_Z
-    add(F, front, -.17); add(B, sbox(0, 0, 2 * CX, EAVE - .2).difference(sbox(CX + .46, 1.6, CX + 1.84, 2.8)), -.17); add(R, side.difference(sbox(a - .54, .5, a + .54, FLOOR + 2.1)), -.17); add(L, side.difference(unary_union([sbox(4.96, 1.4, 6.24, 2.8), sbox(2.96, 4.55, 4.04, 5.85)])), -.17)
+    front = Polygon([(-CX, 0), (CX, 0), (CX, EAVE - e), (xb, EAVE - e), (0, GPEAK - o), (-xb, EAVE - e), (-CX, EAVE - e)]).difference(unary_union([w(-WIN_X), w(WIN_X), sbox(-DOOR_W / 2 - .12, .5, DOOR_W / 2 + .12, FLOOR + DOOR_H + .12), gable]))
+    side = Polygon([(0, 0), (CZ, 0), (CZ, EAVE - 2 * e), (3.5, RIDGE - o), (0, EAVE - 2 * e)]); a = -SIDE_DOOR_Z
+    add(F, front, -.17); add(B, sbox(0, 0, 2 * CX, EAVE - 2 * e).difference(sbox(CX + .46, 1.6, CX + 1.84, 2.8)), -.17); add(R, side.difference(sbox(a - .54, .5, a + .54, FLOOR + 2.1)), -.17); add(L, side.difference(unary_union([sbox(4.96, 1.4, 6.24, 2.8), sbox(2.96, 4.55, 4.04, 5.85)])), -.17)
     q = lambda *p: (I.extend([len(V) + i for i in (0, 1, 2, 0, 2, 3)]), V.extend(p))
-    yr = RIDGE - .3; q((-CX, EAVE - .3, -7), (CX, EAVE - .3, -7), (CX, yr, -3.5), (-CX, yr, -3.5)); q((-CX, EAVE - .3, 0), (-xb, EAVE - .3, 0), (-xb, yr, -3.5), (-CX, yr, -3.5)); q((xb, EAVE - .3, 0), (CX, EAVE - .3, 0), (CX, yr, -3.5), (xb, yr, -3.5)); q((-2.9, 3.4, -6.7), (3.9, 3.4, -6.7), (3.9, 3.4, -.3), (-2.9, 3.4, -.3))
-    k = Kit(1); k.node = 'Shell'; k.add('mortar', V, I); k.add('mortar', V, np.array(I).reshape(-1, 3)[:, ::-1]); k.write('../../models/cottage_shadow.glb')
-    c = s.inst('ShadowShell', 'models/cottage_shadow.glb'); s.tweak('Shell', c, cast_shadow=3, layers=7)
-    s.node('Occluder', 'OccluderInstance3D', occluder=s.make('ArrayOccluder3D', vertices=Raw('PackedVector3Array(%s)' % ', '.join('%.3f, %.3f, %.3f' % tuple(v) for v in V)), indices=Raw('PackedInt32Array(%s)' % ', '.join(map(str, I)))))
+    yr, ye = RIDGE - o, EAVE - o; q((-CX, ye, -7), (CX, ye, -7), (CX, yr, -3.5), (-CX, yr, -3.5)); q((-2.9, 3.4, -6.7), (3.9, 3.4, -6.7), (3.9, 3.4, -.3), (-2.9, 3.4, -.3))
+    if o > 0:
+        q((-CX, ye, 0), (-xb, ye, 0), (-xb, yr, -3.5), (-CX, yr, -3.5)); q((xb, ye, 0), (CX, ye, 0), (CX, yr, -3.5), (xb, yr, -3.5))
+    else:       # the whole front slope, with the front gable's own roof running back into it
+        t = lambda *p: (I.extend([len(V) + i for i in range(3)]), V.extend(p)); zv = -(GPEAK - EAVE) / PITCH; xg = (GPEAK - EAVE) / GPITCH; yp = GPEAK - o
+        for g in (-1, 1): q((g * CX, ye, 0), (g * xg, ye, 0), (0, yp, zv), (g * CX, yp, zv)); t((g * xg, ye, 0), (0, yp, 0), (0, yp, zv))
+        q((-CX, yp, zv), (CX, yp, zv), (CX, yr, -3.5), (-CX, yr, -3.5))
+    return V, I
 
 def cottage():
     s = Set('Cottage'); s.nodes[0][1]['script'] = s.res('scripts/world/furnished.gd'); b = s.inst('Structure', 'models/cottage.glb'); [s.tweak(n, b, layers=2, cast_shadow=0) for n in tiles('models/cottage.glb', 'Stones')]; [s.tweak(n, b, cast_shadow=0) for n in (*tiles('models/cottage.glb', 'Walls'), 'Roof')]; [s.tweak(n, b, layers=4, **({'cast_shadow': 0} if m.startswith('Boards') else {})) for m in ('Interior', 'Stairs', 'BoardsGround', 'BoardsAttic') for n in tiles('models/cottage.glb', m)]; s.inst('Climbers', 'models/climbers.glb')
@@ -124,22 +134,25 @@ def cottage():
     s.put('kitchen', (-2.3, f, -6.65)); s.put('electric_stove', (.175, f, -6.3)); s.put('vintage_electric_kettle', (.05, f + .86, -6.42), 150); s.put('pot_enamel_01', (.30, f + .87, -6.2), 20)
     for n, x, z, y, k in (('wooden_cutting_board', -1.75, -6.42, 12, 1), ('wooden_bowl_01', -.35, -6.35, 0, 1), ('carrot_cake', 1.05, -6.38, 0, 1), ('wicker_basket_01', 1.42, -6.4, 25, 1), ('ceramic_vase_01', -2.12, -6.48, 0, .8), ('coffee_maker', -.78, -6.42, 0, 1)): s.put(n, (x, f + .902, z), y, k, solid=False)
     for x, z, h in ((-.38, -6.33, .03), (-.30, -6.36, .03), (-.35, -6.40, .035), (-.34, -6.34, .085)): s.put('food_apple_01', (x, f + .902 + h, z), x * 900)
+    s.put('kitchen_touches', (-2.3, f, -6.65), solid=False); s.put('yarn', (-.86, f + .20, -3.9), 90, 1.25); s.put('steam_wisp', (.19, f + 1.085, -6.34), 0, .8); s.omni('ShelfStrip', (1.17, f + 1.52, -6.52), .38, 1.5, WARM, mask=INSIDE, fade=14)
     s.put('potted_plant_04', (-2.02, f + .902, -6.44), 0, .9, solid=False); s.put('rug_runner', (-1.0, f, -5.68))
     s.inst('Joinery', 'models/joinery.glb')
     # Dining corner: open floor round the table, with the low sideboard where a tall dresser used to loom
     dx, dz = -2.45, -1.62; s.put('rug_round', (dx, f, dz)); s.put('round_wooden_table_01', (dx, f, dz), 0, .76); [s.put('dining_chair_02', (dx + .80 * math.sin(math.radians(a)), f, dz + .80 * math.cos(math.radians(a))), a + 180, solid=.46) for a in (50, 140, 230, 320)]
     for a in (50, 140): s.seat((dx + .76 * math.sin(math.radians(a)), f + 1.18, dz + .76 * math.cos(math.radians(a))), a + 180, (.6, 1.1, .6), (0, -.55, 0))
     s.put('vase_stems', (dx, f + .765, dz)); s.put('lantern_chandelier_01', (dx, CEIL - .88, dz), 0, 1.0, solid=False); s.omni('DiningLight', (dx, CEIL - .72, dz), 2.2, 5.0, WARM, shadow=5, mask=INSIDE)
+    s.put('dining_touches', (dx, f + .762, dz)); s.put('steam_wisp', (-2.72, f + .94, -3.35), 0, .8)
+    for n, z, y in (('print_robin', -5.05, 2.48), ('print_lake', -4.38, 3.18), ('print_poppies', -3.72, 3.66)): s.put(n, (-3.898, y, z), 90)
     s.put('sideboard', (-2.75, f, -3.52), 90); s.put('print_hills', (-2.965, f + 1.02, -3.18), 90); s.lamp((-2.76, f + .815, -4.12), energy=1.3, reach=4.0, mask=INSIDE); s.put('tea_set_01', (-2.72, f + .815, -3.35), 100, .7); s.put('book_stack', (-2.76, f + .815, -2.84), 80)
     s.put('potted_plant_01', (-3.5, f, -.74), 40, .95)
     # Hall: somewhere to sit and hang a coat, a mirror and a lamp by the door
     s.put('rug_runner', (0, f, -1.55), 90, .9); s.put('entry_bench', (1.12, f, -.352), 180); s.put('wicker_basket_01', (.94, f + .06, -.53), 180, .8); s.put('blanket', (1.36, f + .53, -.54), 170, .62)
-    s.put('side_table_tall_01', (-1.18, f, -.58)); s.lamp((-1.18, f + .76, -.58), energy=1.1, reach=3.6, mask=INSIDE); s.put('mirror_round', (-1.18, f + 1.32, -.355), 180)
+    s.put('side_table_tall_01', (-1.18, f, -.58)); s.lamp((-1.18, f + .76, -.58), energy=1.1, reach=3.6, mask=INSIDE); s.put('mirror_round', (-1.18, f + 1.32, -.355), 180); s.put('hall_touches', (1.12, f, -.352), 180)
     # Living room, gathered round the fire
     s.put('rug_wool', (.98, f, -4.2), 90); s.put('sofa_03', (-.25, f, -4.2), 90, .8, solid=.4); [s.seat((-.18, f + 1.14, z), 90, (.75, 1.1, .75), (0, -.55, 0)) for z in (-4.65, -3.75)]
     s.put('throw_pillows_01', (-.26, f + .42, -3.55), 95, .7, pitch=0); s.put('pillow_sage', (-.33, f + .40, -5.02), 78, .95, pitch=-14)
     s.put('console', (-.86, f, -4.2), 90); s.lamp((-.86, f + .74, -4.72), shadow=7, energy=1.5, reach=4.5, mask=INSIDE); s.put('vase_stems', (-.86, f + .74, -3.66), 70, .85); s.put('book_stack_d', (-.86, f + .74, -4.18), 90); [s.put('wicker_basket_01', (-.86, f + .185, z), 90, 1.25) for z in (-4.5, -3.9)]
-    s.put('coffee_table', (1.12, f, -4.2), 90); s.put('tray', (1.12, f + .42, -4.02)); s.put('book_stack_b', (1.14, f + .42, -4.52), 75)
+    s.put('coffee_table', (1.12, f, -4.2), 90); s.put('tray', (1.12, f + .42, -4.02)); s.put('book_stack_b', (1.14, f + .42, -4.52), 75); s.put('cocoa', (1.30, f + .42, -4.26), 10); s.put('steam_wisp', (1.30, f + .505, -4.26), 0, .55)
     s.put('armchair_01', (1.98, f, -2.42), 222, solid=.45); s.seat((1.96, f + 1.12, -2.45), 222, (.75, 1.1, .75), (0, -.55, 0)); s.put('pouf', (1.0, f, -2.72)); s.put('blanket', (1.0, f + .39, -2.72), 20, .85)
     for z in (-2.0, -1.2): s.seat((3.30, f + 1.18, z), -90, (.7, .9, .75), (.1, -.5, 0))
     s.put('vintage_grandfather_clock_01', (2.32, f, -6.42))
@@ -158,6 +171,9 @@ def cottage():
     s.put('console', (2.12, a, -5.84)); s.put('coffee_maker', (1.72, a + .74, -5.86), 8, .9); s.put('tea_set_01', (2.35, a + .74, -5.83), 0, .7); [s.put('wicker_basket_01', (x, a + .185, -5.84), 0, 1.25) for x in (1.8, 2.42)]
     s.put('rug_round', (2.05, a, -3.95), 0, .82); s.put('rockingchair_01', (2.35, a, -4.72), -32, solid=.45); s.seat((2.35, a + 1.12, -4.72), -32, (.7, 1.1, .7), (0, -.55, 0)); s.put('beanbag', (2.35, a, -3.28), -118); s.seat((2.35, a + .95, -3.28), -118, (.8, .9, .8), (0, -.45, 0))
     s.put('coffee_table', (1.62, a, -4.0), 90, .62); s.put('tray_b', (1.62, a + .26, -4.0), 0, .8); s.lamp((2.85, a, -3.55), 'floor_lamp', energy=1.3, reach=4.2, mask=INSIDE)
+    s.put('fairy_lights', (0, 0, 0)); s.put('slippers', (.62, a, -4.32), 205); s.put('steam_wisp', (2.35, a + .87, -5.83), 0, .7)
+    for n, z, y in (('print_stars', -2.72, 1.30), ('print_toadstools', -2.12, 1.30), ('print_balloon', -1.52, 1.30)): s.put(n, (3.898, a + y, z), -90)
+    s.put('motes_living', (0, 0, 0)); s.put('motes_attic', (0, 0, 0))
     s.probe('GroundProbe', (0, 1.95, -3.5), (8.0, 2.75, 7.1)); s.probe('AtticProbe', (0, 5.3, -3.5), (7.6, 3.7, 6.6))
     # Porch
     s.put('hanging_lantern', (0, 3.10, .75)); s.omni('PorchLight', (0, 2.72, .75), 1.9, 5.5, AMBER, shadow=2)
@@ -204,8 +220,9 @@ def annex():
     for n, z, y in (('print_fern', -6.32, 1.12), ('print_moon', -5.65, 1.02), ('print_water', -4.98, 1.12)): s.put(n, (10.685, y, z), -90)
     s.lamp((8.15, .60, -8.62), energy=.8, reach=2.6); s.put('fancy_picture_frame_01', (8.45, 1.45, -8.76)); s.put('lantern_chandelier_01', (8.15, 1.72, -5.5), 0, 1.25, solid=False); s.omni('LibraryLight', (8.15, 2.1, -5.5), 2.8, 6.0, WARM, shadow=4); s.omni('ShelfLight', (6.9, 2.2, -8.0), .9, 3.4, WARM)
     s.put('potted_plant_01', (5.0, 0, -3.5), 0, .85); s.put('potted_plant_02', (10.42, 0, -8.42), 30, .85); [s.put('floor_lantern', (x, 0, -2.15)) for x in (4.75, 10.55)]; [s.omni('PlinthLight', (x, .28, -1.95), .8, 2.8, AMBER, fade=30) for x in (4.75, 10.55)]
+    s.put('library_ladder', (5.5, 0, -8.8)); s.put('motes_library', (0, 0, 0)); s.put('motes_game', (0, 0, 0))
     # Game room
-    g = GAME; s.put('pool_table', (8.35, g, -4.45)); s.put('tv_shelves', (7.46, g, -8.8)); s.put('television', (7.46, g + .62, -8.55)); s.omni('ScreenGlow', (7.46, g + 1.1, -7.9), .35, 2.6, col(.55, .62, 1), fade=20)
+    g = GAME; s.put('games', (8.35, g, -4.45)); s.put('darts', (4.31, g + 1.725, -3.2), 90); s.omni('DartLight', (4.62, g + 2.18, -3.2), .42, 1.7, WARM, fade=16); s.put('pool_table', (8.35, g, -4.45)); s.put('tv_shelves', (7.46, g, -8.8)); s.put('television', (7.46, g + .62, -8.55)); s.omni('ScreenGlow', (7.46, g + 1.1, -7.9), .35, 2.6, col(.55, .62, 1), fade=20)
     s.put('sofa_02', (7.46, g, -6.75), 180, solid=.4); [s.seat((x, g + 1.12, -6.8), 180, (.8, 1.1, .8), (0, -.55, 0)) for x in (7.0, 7.9)]; s.put('armchair_01', (9.35, g, -6.95), 200, solid=.45); s.seat((9.35, g + 1.12, -7.0), 200, (.75, 1.1, .75), (0, -.55, 0)); s.put('coffee_table', (7.46, g, -7.65), 0, .85); s.put('chess_set', (7.46, g + .36, -7.65), 15, .75)
     bz = -4.98; s.put('bar', (5.66, g, bz), 90); s.put('bar_shelf', (4.302, g, bz), 90); s.put('table_lantern', (5.76, g + 1.082, bz - .98), 20)
     for z in (bz - .62, bz, bz + .62): s.put('bar_chair_round_01', (6.29, g, z), 0); s.seat((6.29, g + 1.45, z), -90, (.5, 1.4, .5), (0, -.75, 0))

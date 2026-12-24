@@ -122,6 +122,17 @@ Positions are in the grounds section of `tools/pipeline/layout.py`; the stonewor
 - **Bar**: panelled counter, mirrored back bar, taps, sink and tools, in `bar.py`. The mirror shows a stored picture of the room, so it doesn't show you or anything you move. The pool table moved 35 cm and the console table behind the sofa is a little shorter, to leave room to walk past the stools.
 - **Lamps on the Mobile preset**: that renderer uses at most eight lamps on each surface. `light_zones.gd` ties each lamp to its room and drops the faintest, and large floors and walls are cut into pieces.
 
+### Room by room
+
+A finishing layer over every room, made of small shared pieces. The props are in `touches.py`, and each shader below is used wherever its kind of thing appears.
+
+- **Everywhere**: lampshades are linen with the bulb glowing through (`lampshade.gdshader`). Candle and lantern flames lean and flicker, each to its own time (`flame.gdshader`). Dust drifts in the lamplight (`motes.gdshader`): how brightly each mote is lit is worked out at build time, so a room of dust is one draw and no lights. Steam rises from the kettle, teapots and cocoa (`wisp.gdshader`).
+- **Living room and kitchen**: copper pans and tools on a brass rail with a light above, bread, oil and wooden spoons, a tea towel on the sink, cocoa on the table and a basket of wool.
+- **Hall and dining corner**: floor-length linen curtains on brass rings with tiebacks, which stir slightly. A hat, scarf, bag and boots on the bench. Supper laid for four. The round mirror now shows the room; like the bar mirror it holds a stored picture, so it doesn't show you.
+- **Stairs and attic**: six new prints, fairy lights along the beams and slippers by the bed. Shingles no longer poke through the ceiling beside the window, and moonlight no longer leaks onto the rafters.
+- **Library**: a rolling ladder on a brass rail.
+- **Game room**: the television shows a drive through the hills. The dartboard has a cork surround, darts and a picture lamp, and there is chalk on the pool table.
+
 ## The outdoor fire pit
 
 The pit uses the fireplace's simulation, opened to the sky. Everything in the fireplace section above applies: gas driven out of hot wood, flames only where there is heat and oxygen, smoke where there isn't, embers that glow with the airflow, air spiralling into the seams between logs, and pressure that builds under the bark until it pops. What is different:

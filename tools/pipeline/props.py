@@ -215,7 +215,7 @@ def kitchen(k):
     k.box('oak', (-.02, H - .04, 0), (.8, H, .63), .008, N_); k.box('oak', (1.42, H - .04, 0), (2.2, H, .63), .008, N_); k.box('oak', (.8, H - .04, 0), (1.42, H, .13), .004, N_); k.box('oak', (2.78, H - .04, 0), (4.02, H, .63), .008, N_)
     k.box('ceramic', (.8, H - .25, .13), (.84, H + .01, .65), .008); k.box('ceramic', (1.38, H - .25, .13), (1.42, H + .01, .65), .008); k.box('ceramic', (.84, H - .25, .61), (1.38, H + .01, .65), .008); k.box('ceramic', (.84, H - .25, .13), (1.38, H + .01, .16), .008); k.box('ceramic', (.84, H - .25, .16), (1.38, H - .2, .61), 0)
     k.tube('brass', [(1.11, H, .08), (1.11, H + .24, .08)] + [(1.11, H + .24 + .09 * math.sin(a), .17 - .09 * math.cos(a)) for a in np.linspace(.2, math.pi, 8)] + [(1.11, H + .2, .26)], .011, 10); [k.lathe('brass', [(.02, H), (.012, H + .02), (.012, H + .05), (.02, H + .06), (0, H + .065)], (x, 0, .08), 10) for x in (.98, 1.24)]
-    k.box('tiles', (0, H, 0), (4.0, H + .16, .012), 0); k.box('tiles', (1.95, H, 0), (4.0, 1.5, .012), 0)
+    k.box('tiles', (0, H, 0), (1.95, H + .16, .012), 0); k.box('tiles', (1.95, H, 0), (4.0, 1.5, .012), 0)
     for y in (1.6, 1.95):
         k.box('oak', (2.95, y, 0), (4.0, y + .035, .24), .006, N_); [k.beam('iron', (x, y - .16, .01), (x, y, .2), .016, .016, 0) for x in (3.1, 3.85)]
     for i in range(6): k.lathe('ceramic', [(0, 1.985), (.05, 1.985), (.085, 2.0), (.082, 2.002)], (3.12, .012 * i, .13), 18, (.95, .9, .8)); 
@@ -310,7 +310,7 @@ def entry_bench(k):
     cushion(k, 'canvas', (0, .49, .2), (1.0, .075, .36), (1.0, .92, .78), .25); k.colbox('wood', (0, .25, .19), np.eye(3), (.54, .25, .2)); k.colbox('wood', (0, 1.1, .02), np.eye(3), (.54, .7, .03))
 @prop
 def mirror_round(k):
-    a = np.linspace(0, 2 * np.pi, 49); k.tube('brass', [(.36 * math.cos(t), .36 + .36 * math.sin(t), .014) for t in a], .014, 10, cap=False); k.lathe('mirror', [(.355, 0), (0, .001)], (0, .36, .012), 48, axis=[X, Z, -Y])
+    a = np.linspace(0, 2 * np.pi, 49); k.tube('brass', [(.36 * math.cos(t), .36 + .36 * math.sin(t), .014) for t in a], .014, 10, cap=False); k.lathe('hall_mirror', [(.355, 0), (0, .001)], (0, .36, .012), 48, axis=[X, Z, -Y])
 @prop
 def pouf(k):
     cushion(k, 'leather', (0, .2, 0), (.62, .40, .62), (1.05, .82, .62), .55, n=18)
@@ -472,6 +472,13 @@ def terrace_setting(k): import terrace; k.node = 'Fine'; terrace.setting(k)
 def loveseat(k): import terrace; terrace.loveseat(k)
 @prop
 def planting(k): import terrace; terrace.planting(k)
+
+# The lived-in layer; see touches.py
+def _touch(name, fn): P[name] = fn
+import touches
+for _n, _f in dict(kitchen_touches=touches.kitchen, hall_touches=touches.hall, dining_touches=touches.dining, cocoa=touches.cocoa, yarn=touches.yarn, fairy_lights=touches.fairy_lights, slippers=touches.slippers, library_ladder=touches.ladder, games=touches.games, darts=touches.darts, steam_wisp=touches.wisp).items(): _touch(_n, _f)
+for _r in touches.ROOMS: _touch('motes_' + _r, lambda k, r=_r: touches.motes(k, r))
+for _n, _i, _w, _h in (('print_stars', 0, .42, .54), ('print_lake', 1, .60, .46), ('print_robin', 2, .42, .54), ('print_poppies', 3, .42, .54), ('print_toadstools', 4, .42, .54), ('print_balloon', 5, .42, .54)): _touch(_n, lambda k, i=_i, w=_w, h=_h: touches.frame(k, i, w, h))
 
 if __name__ == '__main__':
     import os; os.makedirs(OUT, exist_ok=True)

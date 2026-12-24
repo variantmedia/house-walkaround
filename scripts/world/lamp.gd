@@ -4,7 +4,6 @@ extends Area3D
 
 @export var light_path: NodePath
 @export var shade_path: NodePath
-@export var shade_surface: int = 0
 @export var lit: bool = true
 
 @onready var _light: Light3D = get_node_or_null(light_path)
@@ -27,8 +26,4 @@ func _apply() -> void:
 	if _light != null:
 		_light.visible = lit
 	if _shade != null:
-		var mat: BaseMaterial3D = _shade.get_active_material(shade_surface) as BaseMaterial3D
-		if mat != null:
-			var own: BaseMaterial3D = mat.duplicate()
-			own.emission_enabled = lit
-			_shade.set_surface_override_material(shade_surface, own)
+		_shade.set_instance_shader_parameter(&"lit", 1.0 if lit else 0.0)

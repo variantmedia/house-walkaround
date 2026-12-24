@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://shaders/bar_mirror.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://textures/patterns/hall_mirror.jpg" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/patterns/noise.png" id="t1"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/room_tex = ExtResource("t0")
+shader_parameter/noise_tex = ExtResource("t1")
+shader_parameter/eye = Vector3(-1.18, 2.28, -0.4)
+shader_parameter/room_depth = 4.6
+shader_parameter/brightness = 0.8
+shader_parameter/foxing = 0.35

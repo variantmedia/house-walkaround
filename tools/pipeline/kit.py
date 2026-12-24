@@ -297,6 +297,9 @@ class Kit:
     def shingles(s, frame, poly, mat='shingle', expose=0.17, widths=(0.11, 0.24), thick=0.022, overhang=0.03, base=(1, 1, 1)):
         """Individual shingles in courses up the slope (frame v points uphill)."""
         x0, y0, x1, y1 = poly.bounds; row = 0; y = y0 - overhang
+        def across(h, m):
+            """How far the roof reaches to each side of x = m at height h."""
+            c = poly.intersection(sbox(x0 - 1, min(max(h, y0 + .002), y1 - .004), x1 + 1, min(max(h, y0 + .002), y1 - .004) + .001)); g = min(getattr(c, 'geoms', [c]), key=lambda q: max(q.bounds[0] - m, m - q.bounds[2]) if len(q.bounds) else 1e9); return (g.bounds[0], g.bounds[2]) if len(g.bounds) else (x0, x1)
         while y < y1:
             strip = poly.intersection(sbox(x0 - 1, max(y, y0) + .002, x1 + 1, max(y, y0) + expose * .5))
             for g in (strip.geoms if hasattr(strip, 'geoms') else [strip]):
@@ -306,7 +309,10 @@ class Kit:
                     w = s.rng.uniform(*widths); l, r = max(x + .003, a), min(x + w - .003, b); x += w
                     if r - l < .02: continue
                     dy = s.rng.normal(0, .007); L = min(expose * 1.75, y1 - y + .02); t = thick * s.rng.uniform(.8, 1.35); ti = s.tint(.28, base)
-                    V = frame.p([l, r, r, l, l, r], [y + dy, y + dy, y + L, y + L, y + dy, y + dy], [t + .022, t + .022 + s.rng.normal(0, .002), .004, .004, .0, .0])
+                    l0, r0, l1, r1 = l, r, l, r
+                    if l < a + .30 or r > b - .30:      # along a valley or hip the shingle is cut to the line
+                        m = (l + r) / 2; (p0, p1), (q0, q1) = across(y, m), across(y + L, m); l0, r0 = np.clip((l, r), p0, max(p1, p0 + .001)); l1, r1 = np.clip((l, r), q0, max(q1, q0 + .001))
+                    V = frame.p([l0, r0, r1, l1, l0, r0], [y + dy, y + dy, y + L, y + L, y + dy, y + dy], [t + .022, t + .022 + s.rng.normal(0, .002), .004, .004, .0, .0])
                     n = frame.n; f = norm(-frame.v + .2 * n); o = s.rng.uniform(0, 5, 2)
                     uv = np.array([(l, 0), (r, 0), (r, L), (l, L)]) + o
                     s.add(mat, V[:4], [0, 1, 2, 0, 2, 3], np.broadcast_to(n, (4, 3)), uv, ti)

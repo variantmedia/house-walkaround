@@ -189,6 +189,57 @@ def interiors():
             for sg in (-1, 1): cv2.ellipse(im, ((P[q][0] + sg * 7, P[q][1] - 4), (9, 17), sg * 28.), tuple(bgr(.42, .34, .58) * r.uniform(.8, 1.25)), -1, cv2.LINE_AA)
     out.append(im); wr('patterns/prints_diff.jpg', np.hstack(out) * (1 + .03 * r.normal(size=(S, S * 6)))[..., None], 92)
 
+def gallery():
+    """Six more prints for the stairs and the attic: a constellation, a lake, a robin, poppies, toadstools and a balloon. All drawn here."""
+    r = np.random.default_rng(88); bgr = lambda *c: np.array(c, float)[::-1]; S = 512; K = 2; n = S * K; yy, xx = np.mgrid[0:n, 0:n] / n; t = yy[..., None]; out = []; paper = bgr(.88, .83, .73)
+    pt = lambda q: (np.array(q, float) * n * 16).astype(int); C = lambda *c: tuple(float(v) for v in bgr(*c)); AA = cv2.LINE_AA
+    def poly(im, q, c): cv2.fillPoly(im, [pt(q)], C(*c), AA, 4)
+    def line(im, q, c, w): cv2.polylines(im, [pt(q)], False, C(*c), max(1, int(w * n)), AA, 4)
+    def dot(im, x, y, a, c): cv2.circle(im, tuple(pt((x, y))), int(a * n * 16), C(*c), -1, AA, 4)
+    def blob(im, x, y, a, b, ang, c, a0=0, a1=360): cv2.ellipse(im, tuple(pt((x, y))), tuple(pt((a, b))), ang, a0, a1, C(*c), -1, AA, 4)
+    done = lambda im: out.append(cv2.resize(np.clip(im, 0, 1).astype(np.float32), (S, S), interpolation=cv2.INTER_AREA))
+    wash = lambda im, a: im * (1 + a * np.dstack([ndi.zoom(ndi.gaussian_filter(r.normal(size=(64, 64)), 3) * 3, n / 64, order=1)] * 3))
+    # The Great Bear over a dark ridge
+    im = (bgr(.05, .08, .18) * (1 - t) + bgr(.16, .20, .34) * t).copy(); im = wash(im, .25)
+    for x, y, m in r.random((230, 3)): dot(im, x, y * .82, .0010 + .0016 * m ** 4, (.55 + .3 * m, .55 + .28 * m, .52 + .2 * m))
+    B = [(.14, .26), (.30, .22), (.41, .29), (.53, .36), (.58, .52), (.80, .50), (.82, .32)]; line(im, B + [B[3]], (.62, .50, .28), .003); [(dot(im, x, y, .014, (.40, .33, .22)), dot(im, x, y, .008, (.98, .88, .62))) for x, y in B]
+    poly(im, [(0, 1), (0, .86)] + [(x, .84 - .05 * math.sin(x * 5 + .6) - .016 * math.sin(x * 23)) for x in np.linspace(0, 1, 60)] + [(1, 1)], (.03, .05, .09)); done(im)
+    # A lake at first light, with the hills upside down in it
+    im = (bgr(.70, .76, .78) * (1 - t * 2).clip(0, 1) + bgr(.96, .80, .62) * (t * 2).clip(0, 1)).copy(); H_ = .52
+    for i, (y0, a, c) in enumerate(((.36, .10, (.62, .66, .70)), (.42, .08, (.42, .50, .56)), (.475, .05, (.22, .32, .36)))):
+        ridge = y0 + a * (np.sin(xx[0] * (4 + i * 2) + i * 2.4) * .5 + np.sin(xx[0] * 11 + i) * .22 + .10 * np.abs(np.sin(xx[0] * (31 + i * 9)))); im[(yy > ridge) & (yy < H_)] = bgr(*c)
+    m = int(H_ * n); L = im[:m][::-1][: n - m]; rip = np.array([np.roll(q, int(3 * K * math.sin(j / K * .23) * (.3 + j / m))) for j, q in enumerate(L)]) if False else L; im[m:m + len(L)] = rip * .80 + bgr(.10, .16, .20) * .20; im[m + len(L):] = im[m + len(L) - 1]; im[m:] *= (1 - .10 * (np.sin(yy[m:] * 260 + np.sin(xx[m:] * 9) * 2) > .82))[..., None]; im = wash(im, .06)
+    poly(im, [(.18, .80), (.44, .80), (.41, .835), (.215, .835)], (.33, .13, .09)); line(im, [(.18, .80), (.44, .80)], (.60, .34, .20), .006); line(im, [(.25, .77), (.40, .86)], (.55, .42, .28), .005); done(im)
+    # Robin on a winter twig
+    im = wash(np.tile(paper, (n, n, 1)).copy(), .04); line(im, [(.04, .74), (.26, .70), (.52, .715), (.78, .66), (.97, .69)], (.28, .20, .15), .013); line(im, [(.60, .70), (.72, .56), (.84, .50)], (.28, .20, .15), .008); line(im, [(.24, .70), (.17, .58)], (.28, .20, .15), .007)
+    for x, y in ((.85, .49), (.80, .53), (.17, .57), (.20, .61), (.92, .68)): dot(im, x, y, .018, (.62, .13, .10)); dot(im, x - .005, y - .006, .005, (.92, .60, .52))
+    poly(im, [(.62, .52), (.84, .63), (.82, .66), (.60, .60)], (.34, .27, .21)); blob(im, .50, .53, .160, .125, 24, (.44, .35, .27)); blob(im, .455, .575, .110, .085, 24, (.90, .87, .80)); blob(im, .405, .505, .098, .098, 0, (.80, .33, .13)); blob(im, .425, .385, .082, .078, 0, (.44, .35, .27)); blob(im, .388, .405, .058, .060, 0, (.80, .33, .13))
+    blob(im, .565, .52, .125, .060, 32, (.33, .26, .20)); [line(im, [(.53 + .03 * i, .50 + .02 * i), (.66 + .02 * i, .60 + .012 * i)], (.24, .18, .14), .004) for i in range(3)]; poly(im, [(.345, .375), (.285, .392), (.347, .402)], (.22, .17, .14)); dot(im, .397, .375, .0125, (.06, .05, .05)); dot(im, .393, .371, .0035, (.95, .95, .95)); [line(im, [(x, .64), (x - .008, .705)], (.40, .26, .18), .006) for x in (.46, .52)]; done(im)
+    # Poppies
+    im = wash(np.tile(bgr(.90, .86, .76), (n, n, 1)).copy(), .05)
+    for x0, x, y, a in ((.44, .30, .34, .110), (.50, .56, .22, .120), (.54, .74, .44, .095), (.47, .44, .55, .080)):
+        line(im, [(x0 + (x - x0) * q ** 1.4, 1.0 - (1.0 - y) * q) for q in np.linspace(0, 1, 20)], (.34, .42, .26), .006)
+        for i in range(5): b = i * 1.257 + x * 9; blob(im, x + a * .46 * math.cos(b), y + a * .38 * math.sin(b), a * .66, a * .54, math.degrees(b), (.72 + .10 * (i % 2), .17 + .06 * (i % 3), .10))
+        dot(im, x, y, a * .20, (.10, .10, .12)); [dot(im, x + a * .33 * math.cos(b), y + a * .30 * math.sin(b), a * .035, (.12, .10, .13)) for b in np.linspace(0, 6.28, 17)]; dot(im, x, y, a * .09, (.50, .56, .36))
+    for x, y, d in ((.30, .82, -1), (.68, .80, 1), (.40, .90, -1), (.60, .92, 1)): [blob(im, x + d * .024 * j, y - .032 * j, .060 - .007 * j, .011, -52 * d if d > 0 else 52, (.38, .46, .29)) for j in range(5)]
+    done(im)
+    # Toadstools in moss
+    im = wash((bgr(.80, .80, .70) * (1 - t) + bgr(.52, .60, .48) * t).copy(), .06)
+    for i in range(7): x = .05 + .15 * i + .02 * math.sin(i * 5); im[(np.abs(xx - x) < .016 + .010 * (i % 3)) & (yy < .80)] *= bgr(.80, .84, .80)
+    for x, y, a in ((.36, .42, .20), (.66, .56, .145), (.50, .72, .085)):
+        poly(im, [(x - a * .20, y), (x + a * .20, y), (x + a * .30, .90), (x - a * .30, .90)], (.93, .89, .78)); blob(im, x, y + a * .02, a * .96, a * .19, 0, (.80, .72, .58)); [line(im, [(x + a * .16 * j, y - .004), (x + a * .20 * j, y + a * .18 * math.sqrt(max(0, 1 - (j / 5) ** 2)))], (.66, .56, .44), .002) for j in range(-4, 5)]; blob(im, x, y + a * .04, a, a * .80, 0, (.72, .16, .10), 180, 360); blob(im, x - a * .30, y - a * .45, a * .36, a * .16, -32, (.84, .32, .22))
+        for u, v, q in ((-.55, -.24, .10), (-.12, -.56, .13), (.30, -.28, .11), (.58, -.42, .07), (.02, -.16, .07), (-.80, -.08, .05), (.78, -.10, .06), (-.42, -.58, .06)): blob(im, x + u * a, y + v * a, q * a * 1.15, q * a * .85, 0, (.95, .91, .82))
+    for x in r.random(420): h = r.uniform(.03, .11); line(im, [(x, 1), (x + r.uniform(-.03, .03), .94 - h)], tuple(np.array((.26, .36, .18)) * r.uniform(.7, 1.5)), .003)
+    done(im)
+    # A striped balloon over rolling country
+    im = wash((bgr(.52, .68, .74) * (1 - t) + bgr(.95, .86, .68) * t).copy(), .05); [blob(im, x, y, a, a * .20, 0, (.96, .93, .86)) for x, y, a in ((.20, .24, .13), (.27, .215, .09), (.80, .44, .12), (.74, .42, .08))]
+    for i, c in enumerate(((.62, .68, .50), (.46, .56, .36), (.30, .42, .26))): poly(im, [(0, 1)] + [(x, .72 + .09 * i + .04 * math.sin(x * (5 + i * 2) + i * 2)) for x in np.linspace(0, 1, 50)] + [(1, 1)], c)
+    cx, cy, a = .54, .33, .195; cols = ((.72, .22, .14), (.93, .86, .70), (.86, .58, .22), (.93, .86, .70))
+    for i in range(9):
+        f = lambda e, v: cx + a * math.sin(math.radians(-90 + 20 * e)) * (math.cos(v) if v < 0 else math.cos(v) ** 1.0 * (1 - .10 * v)); V = np.linspace(-math.pi / 2, 1.18, 26); poly(im, [(f(i, v), cy + a * 1.12 * math.sin(v)) for v in V] + [(f(i + 1, v), cy + a * 1.12 * math.sin(v)) for v in V[::-1]], np.array(cols[i % 4]) * (1.06 - .05 * i))
+    yb = cy + a * 1.12 * math.sin(1.18); [line(im, [(cx + s * a * .33, yb), (cx + s * .030, yb + .085)], (.25, .18, .13), .002) for s in (-1, -.35, .35, 1)]; poly(im, [(cx - .036, yb + .085), (cx + .036, yb + .085), (cx + .028, yb + .140), (cx - .028, yb + .140)], (.50, .32, .16)); done(im)
+    wr('patterns/prints_b_diff.jpg', np.hstack(out) * (1 + .025 * r.normal(size=(S, S * 6)))[..., None], 92)
+
 def outdoors():
     """Pea gravel for the kitchen garden: round stones packed by nearest neighbour, tileable."""
     r = np.random.default_rng(78); n = 768; m = 26; g = n / m; gx, gy = np.meshgrid(np.arange(m), np.arange(m)); pts = np.stack([(gx + .5 + r.uniform(-.38, .38, gx.shape)) * g, (gy + .5 + r.uniform(-.38, .38, gx.shape)) * g], -1).reshape(-1, 2)
@@ -221,4 +272,4 @@ def sky():
 
 if __name__ == '__main__':
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    for f in (sys.argv[1:] or ['pbr', 'fir', 'leaves', 'lavender', 'patterns', 'outdoors', 'sky']): globals()[f](); print(f, 'done', flush=True)
+    for f in (sys.argv[1:] or ['pbr', 'fir', 'leaves', 'lavender', 'patterns', 'interiors', 'gallery', 'outdoors', 'sky']): globals()[f](); print(f, 'done', flush=True)

@@ -375,7 +375,28 @@ func test_lamps_switch() -> void:
 		var before: bool = light.visible
 		lamp.interact(p)
 		check(light.visible != before, "%s did not switch" % lamp.get_path())
+		var shade: MeshInstance3D = lamp.get_node(lamp.shade_path) as MeshInstance3D
+		check(is_equal_approx(float(shade.get_instance_shader_parameter(&"lit")), 1.0 if light.visible else 0.0), "%s: the shade doesn't match its light" % lamp.get_path())
 		lamp.interact(p)
+
+## The small things that make the rooms look lived in stay cheap, and stay on the furniture.
+func test_lived_in_touches() -> void:
+	for n: String in ["KitchenTouches", "HallTouches", "DiningTouches", "Cocoa", "Yarn", "FairyLights", "MotesLiving", "MotesAttic", "MotesLibrary", "MotesGame", "LibraryLadder", "Darts", "PrintRobin", "PrintBalloon"]:
+		var prop: Node = world.find_child(n, true, false)
+		check(prop != null, "%s is missing" % n)
+		if prop == null:
+			continue
+		for m: Node in prop.find_children("*", "MeshInstance3D", true, false):
+			var mesh: MeshInstance3D = m as MeshInstance3D
+			if String(mesh.name).begins_with("Fine"):
+				check(mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "%s casts shadows" % mesh.get_path())
+				check(mesh.visibility_range_end > 0.0 and mesh.visibility_range_end < 30.0, "%s never fades out" % mesh.get_path())
+	# The cups and plates stand on the tables: something solid lies just below each.
+	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
+	for n: String in ["Cocoa", "DiningTouches", "SteamWisp"]:
+		var at: Vector3 = (world.find_child(n, true, false) as Node3D).global_position
+		var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.2, at + Vector3.DOWN * 0.6, 1))
+		check(not hit.is_empty(), "%s has nothing under it" % n)
 
 func test_no_holes_in_the_ground() -> void:
 	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state

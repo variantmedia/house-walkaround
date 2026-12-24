@@ -25,13 +25,16 @@ def window(k, f, uc, y0, w, h, cols=3, rows=3, casements=2, t=0.06, tint=T_DARK,
 def _fb(k, f, mat, u0, y0, u1, y1, d0, d1, bv, tint, col=None):
     k.obox(mat, f.p((u0 + u1) / 2, (y0 + y1) / 2, (d0 + d1) / 2), [f.u, f.v, f.n], [(u1 - u0) / 2, (y1 - y0) / 2, (d1 - d0) / 2], bv, k.tint(.08, tint), col)
 
-def curtain(k, f, u0, u1, y0, y1, d, gather=.5, mat='curtain'):
-    """Pleated curtain panel, slightly gathered towards the bottom."""
-    n = 40; u = np.linspace(0, 1, n); P = []
-    for v in np.linspace(0, 1, 9):
-        s = 1 - .22 * gather * np.sin(v * np.pi) ; x = u0 + (u1 - u0) * (u * s)
-        P.append(f.p(x, np.full(n, y1 + (y0 - y1) * v), d + .025 * np.sin(u * 7 * 2 * np.pi + v) * (.6 + .4 * v)))
-    k.sheet(mat, np.array(P), two_sided=True)
+def curtain(k, x0, x1, y0, y1, z):
+    """Linen panel on rings, from its outer edge x0 to its inner edge x1, drawn back to a tieback and falling to the floor."""
+    m, n = 26, 72; H = y1 - y0; sd = np.sign(x1 - x0); u = np.linspace(0, 1, n); G, U, C = [], [], []; pl = 6; tie = .56
+    for v in np.linspace(0, 1, m):
+        g = np.exp(-((v - tie) / .13) ** 2) if v < tie else np.exp(-((v - tie) / .20) ** 2); w = 1 - .50 * g - .10 * (v > tie) * min(1, (v - tie) * 4); a = .021 * (.55 + .45 * min(1, v * 9)) * (1 - .25 * g)
+        t = u * pl * 2 * np.pi; fold = np.sin(t + .25 * np.sin(v * 4)) + .30 * np.sin(2 * t + v * 3) * (1 - g) + .12 * np.sin(3 * t - v * 7); d = z + a * fold + .004 * math.sin(v * 9)
+        G.append(np.stack([x0 + (x1 - x0) * u * w, np.full(n, y1 - H * v), d], -1)); U.append(np.stack([u * abs(x1 - x0) * 2.2, np.full(n, v)], -1)); C.append(np.clip(.72 + .28 * fold, .25, 1.))
+    k.sheet('curtain', np.array(G), None, np.array(U), two_sided=False); L = k.parts[(k.node, 'curtain')]; V, N, UV, _, F = L.pop(); c = np.array(C).reshape(-1, 1); L.append((V, N, UV, np.repeat(c, 3, 1) if len(V) == len(c) else np.ones((len(V), 3)), F))
+    yt = y1 - H * tie; xe = x0 + (x1 - x0) * .50; q = np.linspace(0, 2 * np.pi, 25); xm, hw = (x0 + xe) / 2, abs(xe - x0) / 2 + .006; k.sheet('linen', [[(xm + hw * math.cos(a), yt + h + .030 * (math.cos(a) * -sd), z + .030 * math.sin(a)) for a in q] for h in (-.022, .022)], (.27, .34, .21), two_sided=True)
+    for i in range(pl + 1): a = x0 + (x1 - x0) * i / pl * .99; k.lathe('brass', [(.0165 + .0024 * math.cos(b), .0024 * math.sin(b)) for b in np.linspace(0, 2 * math.pi, 7)], (a, y1 + .022, z), 14, axis=np.array([Y, X, -Z]))
 
 def shell(k):
     F = Frame((0, 0, 0), X, Y); B = Frame((CX, 0, -CZ), -X, Y); R = Frame((CX, 0, 0), -Z, Y); L = Frame((-CX, 0, -CZ), Z, Y)
@@ -66,8 +69,8 @@ def shell(k):
         k.box('timber', (x - w / 2 - .16, y + .02, -.1), (x + w / 2 + .16, y + .2, .085), .015, T_DARK)
     for x in (-WIN_X, WIN_X):
         window(k, F, x, WIN_Y0, WIN_W, WIN_Y1 - WIN_Y0)
-        for sd in (-1, 1): curtain(k, F, x + sd * .82, x + sd * .42, WIN_Y0 - .55, WIN_Y1 + .12, -WALL - .08)
-        k.tube('iron', [(x - 1.0, WIN_Y1 + .16, -WALL - .08), (x + 1.0, WIN_Y1 + .16, -WALL - .08)], .012)
+        for sd in (-1, 1): curtain(k, x + sd * .81, x + sd * .42, FLOOR + .015, WIN_Y1 + .125, -WALL - .082)
+        k.tube('brass', [(x - .93, WIN_Y1 + .16, -WALL - .082), (x + .93, WIN_Y1 + .16, -WALL - .082)], .0095, 12); [k.lathe('brass', [(.0095, 0), (.014, .004), (.010, .010), (.019, .024), (.019, .034), (.008, .047), (0, .049)], (x + sd * .93, WIN_Y1 + .16, -WALL - .082), 16, axis=np.array([Y, X * sd, -Z * sd])) for sd in (-1, 1)]; [k.tube('brass', [(x + sd * .86, WIN_Y1 + .16, -WALL), (x + sd * .86, WIN_Y1 + .16, -WALL - .082)], .006, 8) for sd in (-1, 1)]
     window(k, L, 5.6, 1.45, 1.2, 1.3); window(k, L, 3.5, 4.6, 1.0, 1.2, 2, 3); window(k, B, CX + 1.15, 1.65, 1.3, 1.1, 2, 3)
     # Attic gable window: posts, mullions and a small triangular light
     G = lambda a, b, w=.13, d=.16, z=.02: k.beam('timber', (a[0], a[1], z - d / 2 + .06), (b[0], b[1], z - d / 2 + .06), w, d, .012, k.tint(.08, T_DARK), up=(0, 0, 1))
