@@ -183,6 +183,7 @@ The container draws on the processor, so its frame rate says nothing about your 
 - Sounds are synthesised, not recorded.
 - The bar and hall mirrors don't reflect you.
 - On the Mobile preset, a few accent lights are off.
+- On the Mobile preset, some surfaces look dark the first time you see a room, until their shaders finish compiling. In the container that took up to 100 frames; on a second visit they're right at once. How long it takes on an iPhone is unknown.
 
 ## Installed in the container, and why
 
