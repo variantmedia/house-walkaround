@@ -123,27 +123,27 @@ script = ExtResource("1")
 
 [node name="Structure" parent="." instance=ExtResource("2")]
 
-[node name="Stones_2_m2" parent="Structure"]
+[node name="Stones_2_m2_0" parent="Structure"]
 layers = 2
 cast_shadow = 0
 
-[node name="Stones_2_m3" parent="Structure"]
+[node name="Stones_2_m3_0" parent="Structure"]
 layers = 2
 cast_shadow = 0
 
-[node name="Stones_1_m3" parent="Structure"]
+[node name="Stones_1_m3_0" parent="Structure"]
 layers = 2
 cast_shadow = 0
 
-[node name="Stones_1_m2" parent="Structure"]
+[node name="Stones_1_m2_0" parent="Structure"]
 layers = 2
 cast_shadow = 0
 
-[node name="Stones_1_m1" parent="Structure"]
+[node name="Stones_1_m1_0" parent="Structure"]
 layers = 2
 cast_shadow = 0
 
-[node name="Stones_2_m1" parent="Structure"]
+[node name="Stones_2_m1_0" parent="Structure"]
 layers = 2
 cast_shadow = 0
 

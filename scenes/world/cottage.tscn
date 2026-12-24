@@ -200,11 +200,11 @@ cast_shadow = 0
 layers = 2
 cast_shadow = 0
 
-[node name="Stones_0_0_1" parent="Structure"]
+[node name="Stones_0_m1_1" parent="Structure"]
 layers = 2
 cast_shadow = 0
 
-[node name="Stones_0_m1_1" parent="Structure"]
+[node name="Stones_0_0_1" parent="Structure"]
 layers = 2
 cast_shadow = 0
 

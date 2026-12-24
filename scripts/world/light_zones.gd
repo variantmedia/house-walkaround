@@ -6,14 +6,11 @@ extends Node
 
 const FIRST_BIT: int = 8
 const MOST: int = 8
-## Lamps weaker than this (energy times reach) are accents that can be spared.
-const MINOR: float = 4.0
+const REACH: Vector3 = Vector3(0.12, 0.02, 0.12)
 
 ## One box for each room or storey. Everything outside them shares the last zone.
 @export var zones: Array[AABB] = []
 @export var on_every_renderer: bool = false
-
-var _crowded: Dictionary = {}
 
 func _ready() -> void:
 	if on_every_renderer or RenderingServer.get_current_rendering_method() == "mobile":
@@ -29,40 +26,24 @@ func apply(root: Node) -> void:
 		var light: Light3D = node as Light3D
 		light.light_cull_mask = zone_bit(light.global_position)
 	_thin_out(root)
+	# There, a room's own soft light fades to night sky at the edges of its probe, which left the floors blue.
+	for node: Node in root.find_children("*", "ReflectionProbe", true, false):
+		var probe: ReflectionProbe = node as ReflectionProbe
+		probe.blend_distance = 0.01
+		probe.size.y += 0.12
 
-## Where more lamps reach a mesh than it can use, the renderer drops some of them blindly. This turns
-## off the lamps indoors that are never among the strongest on anything, starting with the weakest.
+## Keeps the strongest lamps of each room and drops the faint accents. With more than a mesh can use,
+## neighbouring floor pieces would pick different ones and show a hard edge where they meet.
 func _thin_out(root: Node) -> void:
-	var lamps: Array[OmniLight3D] = []
-	for node: Node in root.find_children("*", "OmniLight3D", true, false):
-		var lamp: OmniLight3D = node as OmniLight3D
-		if lamp.light_cull_mask != 1 << (FIRST_BIT + zones.size()):
-			lamps.append(lamp)
-	lamps.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool: return a.light_energy * a.omni_range < b.light_energy * b.omni_range)
-	var spare: Dictionary = {}
-	for lamp: OmniLight3D in lamps:
-		spare[lamp] = lamp.light_energy * lamp.omni_range < MINOR
-	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
-		var mesh: MeshInstance3D = node as MeshInstance3D
-		var box: AABB = mesh.global_transform * mesh.get_aabb()
+	for i: int in zones.size():
 		var here: Array[OmniLight3D] = []
-		for lamp: OmniLight3D in lamps:
-			if lamp.light_cull_mask & mesh.layers and _strength(lamp, box) > 0.0:
+		for node: Node in root.find_children("*", "OmniLight3D", true, false):
+			var lamp: OmniLight3D = node as OmniLight3D
+			if lamp.light_cull_mask == 1 << (FIRST_BIT + i):
 				here.append(lamp)
-		if here.size() <= MOST:
-			continue
-		here.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool: return _strength(a, box) > _strength(b, box))
-		for i: int in MOST:
-			spare[here[i]] = false
-		for i: int in range(MOST, here.size()):
-			_crowded[here[i]] = true
-	for lamp: OmniLight3D in lamps:
-		if spare[lamp] and _crowded.has(lamp):
+		here.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool: return a.light_energy * a.omni_range > b.light_energy * b.omni_range)
+		for lamp: OmniLight3D in here.slice(MOST):
 			lamp.light_cull_mask = 0
-
-static func _strength(lamp: OmniLight3D, box: AABB) -> float:
-	var away: float = lamp.global_position.distance_to(lamp.global_position.clamp(box.position, box.end)) / lamp.omni_range
-	return lamp.light_energy * pow(maxf(1.0 - away * away, 0.0), 2.0)
 
 func zone_bit(at: Vector3) -> int:
 	for i: int in zones.size():
@@ -70,14 +51,16 @@ func zone_bit(at: Vector3) -> int:
 			return 1 << (FIRST_BIT + i)
 	return 1 << (FIRST_BIT + zones.size())
 
-## Every zone a box reaches into by more than a hand's width.
+## Every zone a box reaches into by more than a hand's width, or for floors and rugs a finger's.
 func bits_of(box: AABB) -> int:
 	var bits: int = 0
 	var inside: bool = false
 	for i: int in zones.size():
-		if zones[i].grow(-0.12).intersects(box):
+		var inner: AABB = AABB(zones[i].position + REACH, zones[i].size - REACH * 2.0)
+		if inner.intersects(box):
 			bits |= 1 << (FIRST_BIT + i)
-		inside = inside or zones[i].grow(0.05).encloses(box)
+		# A floor may run a little past its room: its lamps still come from inside.
+		inside = inside or zones[i].grow(0.6 if box.size.y < 0.5 and bits != 0 else 0.05).encloses(box)
 	if not inside:
 		bits |= 1 << (FIRST_BIT + zones.size())
 	return bits

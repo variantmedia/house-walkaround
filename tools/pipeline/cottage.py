@@ -313,6 +313,6 @@ def flower_boxes(k):
         for q in (-.7, .7): k.beam('timber', (x + q, .78, .06), (x + q, 1.04, .32), .07, .07, .01, T_DARK)
 
 if __name__ == '__main__':
-    k = Kit(11); shell(k); roofs(k); chimney(k); porch(k); door_frame(k); interior(k); flower_boxes(k); k.split('Stones', 4.0, (2.94, 5.94)); k.split('BoardsGround', 4.0); k.split('BoardsAttic', 4.0); [k.split(n, 4.0, 3.42, True) for n in ('Interior', 'Walls')]; k.split('Stairs', 20., 3.42); k.write('../../models/cottage.glb')
+    k = Kit(11); shell(k); roofs(k); chimney(k); porch(k); door_frame(k); interior(k); flower_boxes(k); k.split('Stones', 4.0, (2.94, 5.94), True); k.split('BoardsGround', 4.0); k.split('BoardsAttic', 4.0); [k.split(n, 4.0, 3.42, True) for n in ('Interior', 'Walls')]; k.split('Stairs', 20., 3.42); k.write('../../models/cottage.glb')
     k = Kit(12); joinery(k); [k.split(q, 2.0) for q in ('BooksNear', 'BooksFar')]; k.write('../../models/joinery.glb')
     door_leaf('../../models/door_front.glb', DOOR_W); door_leaf('../../models/door_side.glb', .84, False, (.95, .72, .5))

@@ -16,10 +16,12 @@ Everything here was built and checked in a cloud container with no graphics card
 4. Stand at the fireplace in the living room for a minute with the sound on, then press E to stir it. Open and close the front door and watch the fire catch the draught.
 5. Look around the redesigned rooms: sit on the daybed by the fire, walk through the panelled passage to the library, and climb to the sleeping loft.
 6. Go outside: sit by the fire pit over the valley for a minute with the sound on, press E at the pit to stir it, then follow the stepping stones from the front path through the kitchen garden and all the way round the house. Is anything too dark to find your way?
-7. Ride the slide from the game room. Is the camera comfortable? Does the splash feel right?
+7. Ride the slide from the game room. Stand at the start tub first and listen to the jets. Is the camera comfortable? Does the splash feel right?
 8. Swim: watch your wake reach the walls and bounce back, then dive and look up.
 9. Sit in the hot tub (E), then get out.
-10. Try **Escape → Graphics → Water detail** and **Fire detail** on each setting.
+10. Climb the cottage stairs slowly with a hand on the rail, then read a few spines in the attic.
+11. Stand at the game room bar, then sit down to dinner on the terrace. Does the glass look like glass?
+12. Try **Escape → Graphics → Water detail** and **Fire detail** on each setting.
 
 ## Features
 
@@ -31,8 +33,14 @@ Everything here was built and checked in a cloud container with no graphics card
 | Interior design: layout, built-ins, furniture | walking routes, seats, lamps | yes | does it feel cozy? |
 | Exterior design: paving, fire terrace, gardens, night lighting | walking routes, seats, fire pit collision | yes | does it feel inviting? |
 | Library patio, game room, dining terrace | yes | yes | |
+| Cottage stairs, balustrade and oak floors | full climb, smoothness, rails | yes | feel |
+| Books: 535 real titles | each has a title and author, none repeats in a room | yes, spines read up close | shimmer |
+| Garden lamps behind the house | no dark gaps on the path | yes, also on the Mobile renderer | does it feel inviting? |
+| Terrace table for ten | seats, collision, 0.9 m clearance | yes | does it fill the space well? |
+| Game room bar | walking behind it, stools | yes | glass, brass, mirror |
 | Walking, running, jumping, stairs, seats, lamps | yes | | feel |
 | Swimming, diving, climbing out | yes | | feel |
+| Slide start tub: jets, water, sound | on foot, with E, joins to deck and flume | yes | motion, sound |
 | Slide ride into the pool | yes | yes | comfort |
 | Pool waves, currents, foam, reflections, light on the floor | partly: sources, stability, player's wake | yes | speed, motion |
 | Waterfall, slide water, spray | partly: spray lands in the pool | yes | speed, motion |
@@ -104,6 +112,16 @@ The aim is the same as indoors: a clear way in, a few places worth walking to, a
 
 Positions are in the grounds section of `tools/pipeline/layout.py`; the stonework is built by `tools/pipeline/grounds.py`, the planting by `place.py`, and the furniture and lights by `grounds()` in `assemble.py`.
 
+## Detail pass
+
+- **Stairs and floors**: one balustrade runs from a newel at the foot, through the ceiling opening, to a landing newel and the attic guard rail. The flight has nosed treads, risers, strings and trim. The floors are laid board by board, so no pattern repeats, and wear follows the walking routes. See `tools/pipeline/cottage.py` and `boards.py`.
+- **Back garden**: crook lamps, lanterns, wall brackets and low lights on plants, trees and stone, all in `grounds()` in `assemble.py`.
+- **Books**: `books.txt` holds the titles, one per line. `library.py` draws the spines on one shared sheet and models each book. Close up you see the detailed version; further off a simple one takes over. To change the list, edit it, then run `library.py`, `props.py` and `cottage.py`.
+- **Terrace**: a trestle table for ten with matching chairs, a larger umbrella and a small lounge corner. See `terrace.py`.
+- **Slide start**: a moulded tub fed by two jets. The supply pipe climbs from the ground beside it. A grate at the threshold catches splashes. See `slidestart.py`.
+- **Bar**: panelled counter, mirrored back bar, taps, sink and tools, in `bar.py`. The mirror shows a stored picture of the room, so it doesn't show you or anything you move. The pool table moved 35 cm and the console table behind the sofa is a little shorter, to leave room to walk past the stools.
+- **Lamps on the Mobile preset**: that renderer uses at most eight lamps on each surface. `light_zones.gd` ties each lamp to its room and drops the faintest, and large floors and walls are cut into pieces.
+
 ## The outdoor fire pit
 
 The pit uses the fireplace's simulation, opened to the sky. Everything in the fireplace section above applies: gas driven out of hot wood, flames only where there is heat and oxygen, smoke where there isn't, embers that glow with the airflow, air spiralling into the seams between logs, and pressure that builds under the bark until it pops. What is different:
@@ -142,9 +160,11 @@ The container draws on the processor, so its frame rate says nothing about your 
 - Steam can look slightly grainy up close on the lower water settings.
 - Small bright reflections can break up at the edge of the screen, because reflections only know what's in view.
 - Sounds are synthesised, not recorded.
+- The bar mirror doesn't reflect you.
+- On the Mobile preset, a few accent lights are off and some large walls are darker than on Balanced.
 
 ## Installed in the container, and why
 
 - **Godot 4.8 stable**: the engine.
 - **mesa-vulkan-drivers, vulkan-tools, Xvfb**: draw pictures without a graphics card or screen.
-- **Python: bpy, numpy, scipy, pillow, opencv-python-headless, shapely, mapbox_earcut, trimesh**: build the models, textures and sounds. You only need these to rebuild assets, not to play.
+- **Python: bpy, numpy, scipy, pillow, opencv-python-headless, shapely, mapbox_earcut, trimesh, fonttools**: build the models, textures and sounds. You only need these to rebuild assets, not to play.

@@ -570,8 +570,19 @@ func test_terrace_clearance() -> void:
 ## On the Mobile renderer each lamp belongs to one room, so no room loses its own lamps to the neighbours'.
 func test_light_zones() -> void:
 	var zones: LightZones = world.get_node(^"LightZones") as LightZones
+	var outdoors: int = 1 << (LightZones.FIRST_BIT + zones.zones.size())
 	var attic: int = zones.zone_bit(Vector3(0, 5.0, -3))
 	check(attic != zones.zone_bit(Vector3(0, 2.0, -3)), "attic and living room share a zone")
 	check(zones.zone_bit(Vector3(0, 1.0, 20)) == 1 << (LightZones.FIRST_BIT + zones.zones.size()), "the garden is a room")
 	check(zones.bits_of(AABB(Vector3(-1, 3.5, -4), Vector3(2, 1, 2))) == attic, "a thing in the attic is lit from elsewhere")
+	for zone: AABB in zones.zones:
+		check(zones.zone_bit(zone.get_center()) != outdoors, "a room counts as outdoors")
+	var terrace: int = zones.zone_bit(Vector3(8, 7.0, -5))
+	for part: String in ["Cottage/Structure:BoardsAttic:%d" % attic, "Annex/Structure:Floors:%d" % terrace]:
+		var want: PackedStringArray = part.split(":")
+		var lit: bool = false
+		for floor_part: Node in world.get_node(want[0]).find_children(want[1] + "*", "MeshInstance3D", true, false):
+			var tile: MeshInstance3D = floor_part as MeshInstance3D
+			lit = lit or zones.bits_of(tile.global_transform * tile.get_aabb()) & int(want[2]) != 0
+		check(lit, "%s isn't lit by the lamps standing on it" % want[1])
 	check(zones.bits_of(AABB(Vector3(-1, 1, -4), Vector3(2, 4, 2))) & attic != 0, "a thing through two floors isn't lit upstairs")
