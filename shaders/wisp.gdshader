@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+global uniform float game_time;       // the built-in TIME would make every lamp nearby redraw its shadows each frame
 // A thread of steam over something hot: one small card that turns to face you, with rising noise in it.
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 color = vec3(1.05, 0.72, 0.46);
@@ -16,7 +17,7 @@ void vertex() {
 
 void fragment() {
 	float up = clamp(1.0 - UV.y, 0.0, 1.0);
-	float t = TIME;
+	float t = game_time;
 	// The thread wanders more the higher it gets, and frays as it cools.
 	float bend = (texture(noise_tex, vec2(own, up * 0.22 - t * 0.055)).r - 0.5) * 0.9 * up + 0.10 * sin(t * 0.8 + up * 5.0 + own * 6.0) * up;
 	float x = (UV.x - 0.5) * 2.0 - bend;

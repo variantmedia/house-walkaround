@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley;
+global uniform float game_time;       // the built-in TIME would make every lamp nearby redraw its shadows each frame
 // The television: a slow drive through the hills at dusk. The hills come from the picture; the road is drawn
 // here, so it can roll towards you.
 uniform sampler2D view_tex : source_color, filter_linear_mipmap, repeat_disable;
@@ -7,7 +8,7 @@ uniform float brightness = 1.5;
 const float HORIZON = 0.70;
 
 void fragment() {
-	float t = TIME;
+	float t = game_time;
 	vec2 uv = UV;
 	float turn = 0.16 * sin(t * 0.11) + 0.07 * sin(t * 0.23 + 1.0);
 	// Sky and hills slide a little as the road bends; the picture is shown slightly enlarged to leave room.

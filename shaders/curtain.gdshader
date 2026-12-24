@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
+global uniform float game_time;       // the built-in TIME would make every lamp nearby redraw its shadows each frame
 // Linen curtains that breathe a little below the tieback. From outside they glow with the room behind them.
 uniform sampler2D diff_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D nor_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -12,8 +13,8 @@ void vertex() {
 	cloth = UV;
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float free = smoothstep(0.62, 1.0, UV.y) + 0.35 * smoothstep(0.05, 0.30, UV.y) * smoothstep(0.58, 0.40, UV.y);
-	float t = TIME * 0.55 + at.x * 1.4;
-	VERTEX.z += free * (0.010 * sin(t + UV.x * 3.0) + 0.004 * sin(t * 2.7 + UV.x * 9.0)) * (0.6 + 0.4 * sin(TIME * 0.13));
+	float t = game_time * 0.55 + at.x * 1.4;
+	VERTEX.z += free * (0.010 * sin(t + UV.x * 3.0) + 0.004 * sin(t * 2.7 + UV.x * 9.0)) * (0.6 + 0.4 * sin(game_time * 0.13));
 	place = at;
 }
 

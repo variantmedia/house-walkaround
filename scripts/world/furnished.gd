@@ -5,6 +5,8 @@ extends Node3D
 
 const INDOOR_LAYER: int = 4
 const BOOK_REACH: float = 5.5
+## Nodes with these names sit on or inside something that casts for them, or are only light and air.
+const NO_SHADOW: PackedStringArray = ["Books", "Fine", "Motes", "Lights"]
 
 @export var skip: PackedStringArray = ["Structure", "Climbers", "ShadowShell", "Hearth"]
 
@@ -26,11 +28,11 @@ func _ready() -> void:
 			if minf(box.x, minf(box.y, box.z)) < 0.03:
 				# Rugs and prints lie flat against a surface: their shadow is never seen.
 				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if String(mesh.name).begins_with("Books") or String(mesh.name).begins_with("Fine"):
-				# Books and small things sit inside their case or on a tabletop, which casts for them.
-				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for kind: String in NO_SHADOW:
+				if String(mesh.name).begins_with(kind):
+					mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var size: float = (mesh.global_transform.basis * mesh.get_aabb().size).abs().length()
-			_limits[mesh] = 60.0 if lamp else 18.0 if String(mesh.name).begins_with("Fine") else 15.0 if size < 0.6 else 30.0 if size < 1.0 else 90.0
+			_limits[mesh] = 60.0 if lamp else 12.0 if String(mesh.name).begins_with("Fine") or String(mesh.name).begins_with("Motes") else 15.0 if size < 0.6 else 30.0 if size < 1.0 else 90.0
 	Settings.changed.connect(_apply)
 	_apply()
 
