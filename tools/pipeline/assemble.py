@@ -36,7 +36,11 @@ class Set(Scene):
         if fade: k |= dict(distance_fade_enabled=True, distance_fade_begin=float(fade), distance_fade_length=8.0)
         if mask: k['light_cull_mask'] = mask
         if script: k['script'] = s.res(script)
-        if shadow is not None: k |= {'shadow_bias': .06, 'shadow_blur': 1.6, 'metadata/rank': shadow}
+        if shadow is not None:
+            k |= {'shadow_bias': .06, 'shadow_blur': 1.6, 'metadata/rank': shadow}
+            # From the next room nobody sees a lamp's shadows, so they stop being drawn there
+            k = dict(distance_fade_enabled=True, distance_fade_begin=90.0, distance_fade_length=2.0, distance_fade_shadow=6.0) | k
+            if mask == INSIDE: k['shadow_caster_mask'] = 4      # the furniture and the shell of the house, not the garden
         return s.node(n, 'OmniLight3D', parent, ['shadow_lamp'] if shadow is not None else None, **k)
     def spot(s, n, pos, energy, reach, angle, pitch=-90, yaw=0, color=WARM, shadow=None, parent='.', mask=None, atten=1.0):
         k = dict(transform=xf(pos, yaw, pitch), light_color=color, light_energy=float(energy), light_specular=.4, spot_range=float(reach), spot_attenuation=float(atten), spot_angle=float(angle), spot_angle_attenuation=.7)
@@ -107,11 +111,11 @@ def cottage_occluders(s):
     q = lambda *p: (I.extend([len(V) + i for i in (0, 1, 2, 0, 2, 3)]), V.extend(p))
     yr = RIDGE - .3; q((-CX, EAVE - .3, -7), (CX, EAVE - .3, -7), (CX, yr, -3.5), (-CX, yr, -3.5)); q((-CX, EAVE - .3, 0), (-xb, EAVE - .3, 0), (-xb, yr, -3.5), (-CX, yr, -3.5)); q((xb, EAVE - .3, 0), (CX, EAVE - .3, 0), (CX, yr, -3.5), (xb, yr, -3.5)); q((-2.9, 3.4, -6.7), (3.9, 3.4, -6.7), (3.9, 3.4, -.3), (-2.9, 3.4, -.3))
     k = Kit(1); k.node = 'Shell'; k.add('mortar', V, I); k.add('mortar', V, np.array(I).reshape(-1, 3)[:, ::-1]); k.write('../../models/cottage_shadow.glb')
-    c = s.inst('ShadowShell', 'models/cottage_shadow.glb'); s.tweak('Shell', c, cast_shadow=3)
+    c = s.inst('ShadowShell', 'models/cottage_shadow.glb'); s.tweak('Shell', c, cast_shadow=3, layers=7)
     s.node('Occluder', 'OccluderInstance3D', occluder=s.make('ArrayOccluder3D', vertices=Raw('PackedVector3Array(%s)' % ', '.join('%.3f, %.3f, %.3f' % tuple(v) for v in V)), indices=Raw('PackedInt32Array(%s)' % ', '.join(map(str, I)))))
 
 def cottage():
-    s = Set('Cottage'); s.nodes[0][1]['script'] = s.res('scripts/world/furnished.gd'); b = s.inst('Structure', 'models/cottage.glb'); [s.tweak(n, b, layers=2, cast_shadow=0) for n in tiles('models/cottage.glb', 'Stones')]; [s.tweak(n, b, cast_shadow=0) for n in (*tiles('models/cottage.glb', 'Walls'), 'Roof')]; s.inst('Climbers', 'models/climbers.glb')
+    s = Set('Cottage'); s.nodes[0][1]['script'] = s.res('scripts/world/furnished.gd'); b = s.inst('Structure', 'models/cottage.glb'); [s.tweak(n, b, layers=2, cast_shadow=0) for n in tiles('models/cottage.glb', 'Stones')]; [s.tweak(n, b, cast_shadow=0) for n in (*tiles('models/cottage.glb', 'Walls'), 'Roof')]; [s.tweak(n, b, layers=4, **({'cast_shadow': 0} if m.startswith('Boards') else {})) for m in ('Interior', 'Stairs', 'BoardsGround', 'BoardsAttic') for n in tiles('models/cottage.glb', m)]; s.inst('Climbers', 'models/climbers.glb')
     for n, g, pos, w, ang, yaw in (('FrontDoor', 'door_front', (-.55, FLOOR, -.17), 1.1, 1.75, 0), ('SideDoor', 'door_side', (4.10, FLOOR, -5.48), .84, 1.6, 90)):
         d = s.node(n, 'AnimatableBody3D', transform=xf(pos, yaw), script=s.res('scripts/world/door.gd'), open_angle=ang); s.nodes[-1][1]['metadata/surface'] = Raw('&"wood"'); s.nodes[-1][1]['is_open'] = n == 'SideDoor'
         s.inst('Leaf', f'models/{g}.glb', d); s.node('Shape', 'CollisionShape3D', d, transform=xf((w / 2, 1.04, 0)), shape=s.make('BoxShape3D', size=V3(w - .02, 2.08, .06))); s.sound('Sound', 'audio/door.wav', (w / 2, 1, 0), -4, 14, parent=d, loop=False)

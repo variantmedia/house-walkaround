@@ -392,6 +392,10 @@ shape = SubResource("r5")
 transform = Transform3D(1.25, 0, 0, 0, 1.25, -0, 0, 0, 1.25, 8.15, 1.72, -5.5)
 
 [node name="LibraryLight" type="OmniLight3D" parent="." groups=["shadow_lamp"]]
+distance_fade_enabled = true
+distance_fade_begin = 90
+distance_fade_length = 2
+distance_fade_shadow = 6
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 8.15, 2.1, -5.5)
 light_color = Color(1, 0.8, 0.56, 1)
 light_energy = 2.8
@@ -679,6 +683,10 @@ transform = Transform3D(0, -0, -1, 0, 1, -0, 1, 0, 0, 10.76, 3, -7.45)
 transform = Transform3D(1.05, 0, 0, 0, 1.05, -0, 0, 0, 1.05, 8.35, 4.86, -4.45)
 
 [node name="TableLight" type="OmniLight3D" parent="." groups=["shadow_lamp"]]
+distance_fade_enabled = true
+distance_fade_begin = 90
+distance_fade_length = 2
+distance_fade_shadow = 6
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 8.35, 5.15, -4.45)
 light_color = Color(1, 0.8, 0.56, 1)
 light_energy = 3.4

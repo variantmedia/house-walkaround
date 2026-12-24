@@ -122,7 +122,8 @@ func _ready() -> void:
 	var out: String = "user://shots"
 	var only: PackedStringArray = PackedStringArray()
 	var preset: int = Settings.Preset.HIGH
-	var settle: int = 24
+	# A room's soft light and the Mobile renderer's shaders arrive over the first few dozen frames
+	var settle: int = 90 if RenderingServer.get_current_rendering_method() == "mobile" else 24
 	var stir: int = -1
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
