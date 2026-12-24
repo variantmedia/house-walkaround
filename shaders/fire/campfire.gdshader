@@ -25,6 +25,10 @@ vec2 fire(vec3 p) {
 	float tall = textureLod(noise_tex, vec3(c * 0.95, TIME * 0.22), 0.0).b;
 	float top = (0.62 + 1.25 * tall) * surge;
 	float r = length(c) / radius;
+	// Strongest in the middle; now and then the edge catches too
+	float brush = smoothstep(0.62, 0.78, textureLod(noise_tex, vec3(normalize(c + 1e-4) * 0.32, TIME * 0.10), 0.0).g);
+	r *= 1.35 - 0.5 * brush;
+	top *= 1.0 - 0.72 * smoothstep(0.05, 0.85, r);
 	float body = (1.0 - smoothstep(0.35, 1.05, r + h * 0.38 / max(top, 0.1))) * (1.0 - smoothstep(top * 0.45, top, h));
 	float d = smoothstep(0.34, 0.66, body * 1.05 + (n - 0.5) * 1.75 - 0.06) * smoothstep(0.0, 0.06, h) * smoothstep(0.02, 0.30, body);
 	return vec2(d, clamp(d * (1.10 - h * 1.05), 0.0, 1.0));

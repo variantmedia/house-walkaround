@@ -37,7 +37,7 @@ func _run() -> void:
 	var camera: Camera3D = Camera3D.new()
 	camera.near = 0.04
 	root.add_child(camera)
-	var views: Dictionary = {"pit": [Vector3(-2.3, 1.45, 0.9), Vector3(0, 0.95, 0), 52.0], "pit_close": [Vector3(-1.0, 1.15, 0.45), Vector3(0, 0.5, 0), 50.0], "front": [Vector3(-2.6, 1.15, 0.3), Vector3(0.5, 0.85, 0), 48.0], "close": [Vector3(-0.75, 0.95, 0.35), Vector3(0.45, 0.42, 0.0), 50.0], "side": [Vector3(-1.4, 1.3, 1.5), Vector3(0.5, 0.7, 0), 50.0]}
+	var views: Dictionary = {"pit_far": [Vector3(-13.6, 2.6, 5.0), Vector3(0, 0.95, 0), 10.0], "pit": [Vector3(-2.3, 1.45, 0.9), Vector3(0, 0.95, 0), 52.0], "pit_close": [Vector3(-1.0, 1.15, 0.45), Vector3(0, 0.5, 0), 50.0], "front": [Vector3(-2.6, 1.15, 0.3), Vector3(0.5, 0.85, 0), 48.0], "close": [Vector3(-0.75, 0.95, 0.35), Vector3(0.45, 0.42, 0.0), 50.0], "side": [Vector3(-1.4, 1.3, 1.5), Vector3(0.5, 0.7, 0), 50.0]}
 	var v: Array = views[opt["view"]]
 	camera.fov = v[2]
 	camera.position = v[0]
@@ -67,9 +67,33 @@ func _run() -> void:
 						top[k] = maxf(top[k], f[c + k])
 						sum[k] += f[c + k]
 				line += "\n   %s max %s mean %s" % [t, "%.2f %.2f %.2f %.2f" % Array(top), "%.3f %.3f %.3f %.3f" % [sum[0] / many, sum[1] / many, sum[2] / many, sum[3] / many]]
+			if opt.has("rings"):
+				line += _rings(sim, cells, _halves(rd.texture_get_data((sim.get("fire_texture") as Texture3DRD).texture_rd_rid, 0)))
 			print(line)
 			n += 1
 	quit()
+
+## Visible flame by distance from the middle (a pit) and by height, as shares of all of it.
+func _rings(sim: Node, cells: Vector3i, f: PackedFloat32Array) -> String:
+	var origin: Vector3 = sim.get("origin")
+	var cell: float = sim.get("_cell")
+	var by_ring: PackedFloat32Array = [0, 0, 0, 0, 0, 0]
+	var by_height: PackedFloat32Array = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+	var all: float = 1e-6
+	for z: int in cells.z:
+		for y: int in cells.y:
+			for x: int in cells.x:
+				var e: float = smoothstep(0.44, 0.80, f[(x + cells.x * (y + cells.y * z)) * 4])
+				if e > 0.0:
+					var at: Vector3 = origin + (Vector3(x, y, z) + Vector3.ONE * 0.5) * cell
+					by_ring[mini(int(Vector2(at.x, at.z).length() / 0.1), 5)] += e
+					by_height[mini(int(at.y / 0.2), 8)] += e
+					all += e
+	for i: int in 6:
+		by_ring[i] = by_ring[i] / all * 100.0
+	for i: int in 9:
+		by_height[i] = by_height[i] / all * 100.0
+	return "\n   flame %.1f litres  by 10 cm ring %s  by 20 cm of height %s" % [all * pow(cell, 3.0) * 1000.0, "%.0f %.0f %.0f %.0f %.0f %.0f" % Array(by_ring), "%.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f" % Array(by_height)]
 
 func _halves(bytes: PackedByteArray) -> PackedFloat32Array:
 	var f: PackedFloat32Array = PackedFloat32Array()

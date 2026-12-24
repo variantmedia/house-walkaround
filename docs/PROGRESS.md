@@ -64,6 +64,7 @@ Without a graphics card (the automatic tests), the simulation switches itself of
 The fire isn't a looped effect. The inside of the firebox is a grid of 2 to 4 cm cells, solved 60 times a second on the graphics card (`shaders/fire/combustion.glsl`, `scripts/world/fire_sim.gd`).
 
 - **Gas, heat, oxygen and soot** are tracked in every cell. Hot wood gives off gas, and gas burns only where it's hot and has oxygen.
+- **Shape**: flames usually reach about two thirds of the opening. Under the iron grate there is only spent charcoal under ash: it glows but gives off no gas, so nothing flames there. `grate`, `flame_top` and `fullness` on the scene set this.
 - **Smoke pockets** are gas that couldn't burn yet. When air or a flame reaches one, it flares.
 - **Air** gets in only through the front opening, pulled by the hot gas climbing the flue. Changing wind over the chimney, the front door and the poker all change that pull.
 - **The wood** has its own surface heat, gas supply and ember glow. Moving air makes charcoal glow brighter, and spots run dry and recover, so the flames wander.
@@ -109,6 +110,7 @@ The pit uses the fireplace's simulation, opened to the sky. Everything in the fi
 
 - **Open air**: fresh air comes over the rim from every side (`RIM` in `combustion.glsl`), and there is no flue pulling the smoke away.
 - **Wind**: a breeze swings about, gusts and drops. It leans and tears the flames, feeds the embers, and carries the smoke and sparks off. See `scripts/world/campfire.gd`, which extends `fireplace.gd`.
+- **Strongest in the middle**: wood and coals give off less gas further out, flames there are cooled sooner, and the core draws air inwards and up through the coals. The rim is mostly ash and embers. Every so often a stretch of the edge catches and a brush of flame breaks out, then dies back (`heart` and `brush` in `combustion.glsl`, `spread` on the scene).
 - **Rising embers**: above the simulated part, sparks ride a modelled column of hot air that widens, slows and bends with the wind.
 - **Distance**: the simulation only runs within 13 m. Beyond that a cheap flame (`campfire.gdshader`) takes its place, and the living room fire slows down when nobody is near, so the two are never both working hard.
 

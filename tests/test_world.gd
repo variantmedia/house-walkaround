@@ -305,6 +305,7 @@ func test_fireplace_is_huge_and_alive() -> void:
 	var fire: Fireplace = world.get_node(^"Cottage/Hearth") as Fireplace
 	check(fire != null, "the cottage has a fireplace")
 	check(fire.sim.extent.z >= 1.5 and fire.sim.logs.size() >= 12, "it is over 1.5 m wide and stacked with logs")
+	check(fire.sim.grate > 0.2 and fire.sim.flame_top < 0.9, "only embers under the grate, flames well below the lintel")
 	p.global_position = Vector3(1.2, 0.65, -4.9)
 	p.velocity = Vector3.ZERO
 	var before: int = fire.crackles_heard + fire.pops_heard

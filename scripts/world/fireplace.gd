@@ -29,6 +29,8 @@ const WHIRLS: int = 6
 @export var inlet_across: Vector3 = Vector3(0.0, 0.0, 0.7)
 @export var light_home: Vector3 = Vector3(-0.10, 0.0, 0.0)
 @export var light_heights: Vector2 = Vector2(0.45, 1.1)
+## How much wood is burning at once; 1 fills the hearth with flame.
+@export var fullness: float = 0.8
 @export var middle: Vector3 = Vector3(0.4, 0.8, 0.0)
 
 ## Counted for tests and tuning.
@@ -176,7 +178,7 @@ func _process(delta: float) -> void:
 	_stirred = move_toward(_stirred, 0.0, delta * 0.22)
 	var wind: float = _noise.get_noise_1d(_time * 0.23) + 0.5 * _noise.get_noise_1d(_time * 0.9 + 80.0)
 	sim.draft = clampf(1.0 + 0.75 * wind + 0.9 * _gust, 0.35, 2.4)
-	sim.heartiness = clampf(1.0 + 0.85 * _noise.get_noise_1d(_time * 0.31 + 300.0) + 0.7 * _stirred, 0.45, 2.2)
+	sim.heartiness = fullness * clampf(1.0 + 0.85 * _noise.get_noise_1d(_time * 0.31 + 300.0) + 0.7 * _stirred, 0.45, 2.2)
 
 	_weather(delta, wind)
 	_spin_air(delta)

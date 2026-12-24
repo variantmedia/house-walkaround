@@ -68,7 +68,7 @@ def logs(k, LOGS=FIRE_LOGS, mat='fire_log', bow=.010, tip=1.):
 
 def coals(k):
     k.node = 'Coals'; r = k.rng
-    def h(x, z): m = np.hypot((x - .55) / .50, z / .76); e = np.clip((1.05 - m) / .8, 0, 1); return .062 + .125 * e * e * (3 - 2 * e)
+    def h(x, z): m = np.hypot((x - .55) / .50, z / .76); e = np.clip((1.05 - m) / .8, 0, 1); return .062 + .050 * e * e * (3 - 2 * e)
     gx, gz = np.meshgrid(np.linspace(.03, 1.12, 60), np.linspace(-.78, .78, 84), indexing='ij'); P = np.stack([gx, h(gx, gz) - .012 + .008 * grain(np.stack([gx, 0 * gx, gz], -1) * 40, 3), gz], -1)
     k.sheet('fire_coal', P, tint=(0, .3 * 1.6, .9 * 1.6), uv=np.stack([gx, gz], -1) / .3, flip=True)
     ball = trimesh_ball()

@@ -158,9 +158,9 @@ def cottage():
     s.write('scenes/world/cottage.tscn')
 
 HEARTH_FIRE = dict(name='Hearth', model='hearth', script='fireplace', pre='', brick='firebrick', log='fire_log', coal='fire_coal', logs=FIRE_LOGS, origin=(-.02, .06, -.8), size=(1.2, 1.7, 1.6), amounts=(220, 360, 130), weights=(7., 1.7), lives=(2.6, 2.2, 5.0), cooling=(.75, .85), heft=(1., 1., .16), sizes=(.0019, .0024, .0042), aabb='AABB(-2, -0.2, -1.8, 3.4, 2.6, 3.6)',
-    light=((-.10, .8, 0), 1.7, 7.5), low=((-.34, .30, 0), .35), mask=INSIDE, roar=-5, reach=14, poker=((-.05, .75, 0), (.5, 1.3, 1.6)), more={})
+    light=((-.10, .8, 0), 1.7, 7.5), low=((-.34, .30, 0), .35), mask=INSIDE, top=.80, roar=-5, reach=14, poker=((-.05, .75, 0), (.5, 1.3, 1.6)), more={})
 PIT_FIRE = dict(name='FirePit', model='firepit', script='campfire', pre='pit_', brick='pit_brick', log='pit_log', coal='pit_coal', logs=PIT_LOGS, origin=(-.7, .22, -.7), size=(1.4, 1.7, 1.4), amounts=(260, 360, 90), weights=(6., 1.7), lives=(4.2, 3.4, 6.0), cooling=(.34, .42), heft=(.10, .55, .60), sizes=(.0036, .0036, .0042), aabb='AABB(-3.5, -0.2, -3.5, 7, 7, 7)',
-    light=((0, .9, 0), 2.5, 8.5), low=((0, .55, 0), .5), mask=OUTSIDE - 16, roar=-7, reach=20, poker=((0, .55, 0), (1.75, 1.0, 1.75)), more=dict(vent_lean=V3(0, .55, 0), spark_floor=.27, inlet=V3(0, .36, 0), inlet_across=V3(.4, 0, 0), light_home=V3(0, 0, 0), light_heights=Raw('Vector2(0.75, 1.35)'), middle=V3(0, .7, 0)))
+    light=((0, .9, 0), 2.5, 8.5), low=((0, .55, 0), .5), mask=OUTSIDE - 16, top=1.25, roar=-7, reach=20, poker=((0, .55, 0), (1.75, 1.0, 1.75)), more=dict(vent_lean=V3(0, .55, 0), spark_floor=.27, inlet=V3(0, .36, 0), inlet_across=V3(.4, 0, 0), light_home=V3(0, 0, 0), light_heights=Raw('Vector2(0.75, 1.35)'), middle=V3(0, .7, 0), fullness=1.35))
 def fire_scene(c):
     """A simulated fire as a scene of its own, so other houses can have one."""
     s = Set(c['name']); mid = tuple(o + q / 2 for o, q in zip(c['origin'], c['size'])); refs = ('sim', 'flames', 'sparks', 'burst_sparks', 'ash', 'light', 'low_light', 'roar', 'pops', 'crackles', 'hiss', 'view_check')
@@ -170,7 +170,7 @@ def fire_scene(c):
     for n, amount, life, size, extra, mat in (('Sparks', c['amounts'][0], c['lives'][0], c['sizes'][0], dict(weight=c['weights'][0], cooling=c['cooling'][0], heft=c['heft'][0], survive=c['heft'][2]), 'ember'), ('BurstSparks', c['amounts'][1], c['lives'][1], c['sizes'][1], dict(weight=c['weights'][1], cooling=c['cooling'][1], manual=1., heft=c['heft'][1]), 'ember'), ('Ash', c['amounts'][2], c['lives'][2], c['sizes'][2], dict(weight=9., cooling=1.5, ash=1.), 'ash_flake')):
         parts[n] = s.make('ShaderMaterial', shader=s.res('shaders/fire/sparks.gdshader'), **{'shader_parameter/noise_tex': s.res('textures/water/noise3d.png'), 'shader_parameter/size': size, **{f'shader_parameter/{k}': v for k, v in extra.items()}})
         s.node(n, 'GPUParticles3D', amount=amount, lifetime=life, randomness=1.0, local_coords=False, interpolate=True, fixed_fps=60, visibility_aabb=Raw(c['aabb']), process_material=parts[n], draw_pass_1=s.make('QuadMesh', size=Raw('Vector2(2, 2)'), material=s.res(f'materials/{mat}.tres')), cast_shadow=0, gi_mode=0)
-    s.node('Sim', 'Node3D', script=s.res('scripts/world/fire_sim.gd'), origin=V3(*c['origin']), extent=V3(*c['size']), rim=PIT_RIM if c is PIT_FIRE else 0.0, logs=Raw('PackedVector4Array(%s)' % ', '.join('%g' % v for p, r in c['logs'] for v in (*p, r))), materials=Raw(str(mats)[:-2] + ', %s])' % ', '.join(str(m) for m in parts.values())))
+    s.node('Sim', 'Node3D', script=s.res('scripts/world/fire_sim.gd'), origin=V3(*c['origin']), extent=V3(*c['size']), rim=PIT_RIM if c is PIT_FIRE else 0.0, grate=0.0 if c is PIT_FIRE else .235, flame_top=c['top'], logs=Raw('PackedVector4Array(%s)' % ', '.join('%g' % v for p, r in c['logs'] for v in (*p, r))), materials=Raw(str(mats)[:-2] + ', %s])' % ', '.join(str(m) for m in parts.values())))
     s.node('Flames', 'MeshInstance3D', transform=xf(mid), mesh=s.make('BoxMesh', size=V3(*c['size']), material=s.res(f"materials/{c['pre']}flames.tres")), cast_shadow=0, gi_mode=0, visibility_range_end=26.0)
     s.omni('Light', *c['light'], col(1, .60, .28), mask=c['mask'], atten=1.1); s.nodes[-1][1].update(shadow_bias=.06, shadow_blur=2.2); s.omni('LowLight', *c['low'], 3.0, col(1, .50, .20), mask=c['mask'])
     s.sound('Roar', 'audio/fire.wav', (0, .5, 0) if c is PIT_FIRE else (.2, .5, 0), c['roar'], c['reach'], 'Ambience', unit=2.4)
@@ -182,7 +182,7 @@ def fire_scene(c):
     if c is PIT_FIRE:
         s.tweak('Logs', b, cast_shadow=0, layers=16); s.tweak('Coals', b, cast_shadow=0, layers=16)   # lit by the simulation, not by the lamp in their midst
         s.node('FarFlames', 'MeshInstance3D', transform=xf((0, 1.0, 0)), mesh=s.make('BoxMesh', size=V3(1.24, 1.5, 1.24), material=s.res('materials/campfire.tres')), cast_shadow=0, gi_mode=0, visibility_range_end=70.0)
-        q = STEAM['smoke_pit']['half_size']; s.node('Plume', 'MeshInstance3D', transform=xf((0, 1.05 + q[1], 0)), mesh=s.make('BoxMesh', size=V3(*[2 * a for a in q]), material=s.res('materials/smoke_pit.tres')), cast_shadow=0, gi_mode=0, sorting_offset=-1.0)
+        q = STEAM['smoke_pit']['half_size']; s.node('Plume', 'MeshInstance3D', transform=xf((0, 1.05 + q[1], 0)), mesh=s.make('BoxMesh', size=V3(*[2 * a for a in q]), material=s.res('materials/smoke_pit.tres')), cast_shadow=0, gi_mode=0, sorting_offset=1.0)   # after the flames, whose view of what lies behind has no smoke in it
         s.nodes[0][1].update(far_flames=path('FarFlames'), plume=path('Plume')); s.nodes[0] = (s.nodes[0][0].replace('"view_check"', '"view_check", "far_flames", "plume"'), s.nodes[0][1])
     s.write(f"scenes/world/{c['model']}.tscn")
 

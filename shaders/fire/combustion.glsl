@@ -26,8 +26,9 @@ layout(local_size_x = 64) in;
 #else
 layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
 #endif
-layout(push_constant, std430) uniform Params { vec4 origin; ivec4 size; vec4 a; vec4 b; } p;
-// origin.w = cell size, size.w = event count, a = time, dt, draft, heartiness, b = log count, height of a fire pit's rim (0 = fireplace), wind x, wind z
+layout(push_constant, std430) uniform Params { vec4 origin; ivec4 size; vec4 a; vec4 b; vec4 c; } p;
+// origin.w = cell size, size.w = event count, a = time, dt, draft, heartiness, b = log count, height of a fire pit's rim (0 = fireplace), wind x, wind z,
+// c = height of the grate (no flame below it), how high the flames reach, how far from the middle a pit burns well
 #define DX p.origin.w
 #define TIME p.a.x
 #define DT p.a.y
@@ -49,6 +50,14 @@ bool open_air(ivec3 c) {
 	if (RIM > 0.0) return outside(c) && c.y >= 0 && place(c).y > RIM;
 	return c.x < 0 || c.y >= p.size.y;
 }
+// How far out from the heart of a pit this is, 1 where it stops burning well. The heart leans with the
+// wind, and now and then a stretch of the edge catches and behaves as if it were nearer the middle.
+vec2 lean(vec3 q) { return q.xz - p.b.zw * 0.30 * max(q.y - RIM, 0.0); }
+float brush(vec3 q) { return smoothstep(0.58, 0.72, noise(vec3(normalize(lean(q) + 1e-4) * 1.6, TIME * 0.6) + 7.0)); }
+float ring(vec3 q) {
+	return length(lean(q)) / p.c.z * (1.0 - 0.66 * brush(q));
+}
+float heart(vec3 q) { float r = ring(q); return RIM > 0.0 ? exp(-r * r * 2.3) : 1.0; }
 #ifndef VOXELIZE
 layout(set = 0, binding = 0) uniform sampler3D mask;    // 0 air, 0.25 masonry, 0.5 coals, 1 wood | patchiness | seam between logs
 // Past the front and the top is open air; every other side is masonry.
@@ -81,7 +90,7 @@ void main() {
 	if (q.y > 1.34 && q.x < 0.34) k = 0.25;
 	if (q.x > 1.18 - max(q.y - 0.9, 0.0) * 0.55) k = 0.25;
 	vec2 m = (q.xz - vec2(0.55, 0.0)) / vec2(0.50, 0.76);
-	if (q.y < 0.06 + 0.13 * smoothstep(1.05, 0.25, length(m)) + 0.03 * noise(q * 14.0)) k = 0.5;
+	if (q.y < 0.06 + 0.055 * smoothstep(1.05, 0.25, length(m)) + 0.02 * noise(q * 14.0)) k = 0.5;
 	}
 	float first = 9.0, second = 9.0;
 	for (int i = 0; i < int(p.b.x); i++) {
@@ -162,7 +171,7 @@ void main() {
 		ivec3 o = c + SIDE[i]; float w = outside(o) ? 0.0 : kind(o);
 		if (w < 0.4) continue;
 		vec4 s = texelFetch(wood, o, 0); float patchy = texelFetch(mask, o, 0).g;
-		float out_gas = gives_off(s, w, patchy) * p.a.w * DT * 0.025 / DX;
+		float out_gas = gives_off(s, w, patchy) * heart(q) * (RIM > 0.0 && w < 0.75 ? 60.0 : 1.0) * p.a.w * DT * 0.025 / DX;
 		g.r += out_gas * 4.6;
 		v -= vec3(SIDE[i]) * out_gas * 5.0;
 		warm += s.r; touching += 1.0;
@@ -183,6 +192,8 @@ void main() {
 		}
 	}
 
+	if (RIM > 0.0) { float core = heart(q); g.b = mix(g.b, 1.0, min(DT * 5.0 * core * core * smoothstep(0.95, 0.40, q.y), 1.0)); }
+
 	// Burn: needs heat to start and oxygen to go on
 	float lit = smoothstep(0.17, 0.34, g.g);
 	float burn = min(g.r, g.b * 1.5) * lit * (1.0 - exp(-DT * 11.0));
@@ -195,6 +206,14 @@ void main() {
 	g.g -= DT * (5.0 * g.g * g.g * g.g * g.g + 2.1 * g.g);
 	g.a *= exp(-DT * (0.30 + 5.0 * lit * g.b));
 	g.r *= exp(-DT * 0.35);
+	// Cold air mixes in at the top and round the edge, so flames thin out there instead of ending in a line
+	float reach = p.c.y + 0.42 * (noise(vec3(q.xz * 5.0, TIME * 0.9)) - 0.5);
+	if (RIM > 0.0) reach = mix(RIM - 0.10, reach, heart(q));
+	float thin = smoothstep(-0.12, 0.30, q.y - reach);
+	g.g *= exp(-DT * 9.0 * thin); g.r *= exp(-DT * 7.0 * thin); g.a *= exp(-DT * 2.0 * thin);
+	// Under the grate only spent charcoal is left: it glows, but has no gas to make a flame
+	float under = smoothstep(0.02, -0.02, q.y - p.c.x);
+	g.r *= 1.0 - under; g.a *= 1.0 - under;
 	g = clamp(g, vec4(0.0), vec4(3.0, 1.6, 1.0, 3.0));
 
 	// Hot gas rises; eddies too small for the grid are given back
@@ -205,6 +224,9 @@ void main() {
 	vec3 n = q * 9.0 - vec3(0.0, TIME * 2.2, 0.0);
 	v += (vec3(noise(n), noise(n + 31.7), noise(n + 63.1)) - 0.5) * vec3(1.0, 0.5, 1.0) * DT * (2.0 + 16.0 * min(g.g, 0.8));
 	if (RIM > 0.0) {
+		// The rising core draws the rest in towards it, and air seeps up through the coals under it
+		float low = smoothstep(1.0, 0.45, q.y);
+		v.xz -= q.xz * DT * 34.0 * low * (1.0 - brush(q)) * smoothstep(0.02, 0.12, length(q.xz));
 		// Wind blows in from the edges and leans on everything above the wall
 		if (q.y > RIM) { ivec2 e = min(c.xz, p.size.xz - 1 - c.xz); v.xz = mix(v.xz, p.b.zw, min(e.x, e.y) < 2 ? 0.20 : DT * 0.9); }
 	} else if (c.y > p.size.y - 4) v.y = max(v.y, 0.9 * p.a.z);
@@ -242,7 +264,7 @@ void main() {
 		h += DT * 1.5 * embers * (1.05 - h);
 	}
 	h -= DT * (0.55 * h * h * h * h + 0.40 * given);
-	if (k < 0.75) h = max(h, 0.52 + 0.2 * m.g);
+	if (k < 0.75) h = max(h, (0.52 + 0.2 * m.g) * mix(0.55, 1.0, heart(place(c))));
 	else h = max(h, 0.10 + 0.22 * m.b);
 	// Gas works its way out from deeper in the wood, faster in some places than others
 	float supply = 0.012 + 0.42 * smoothstep(0.46, 0.74, noise(place(c) * 6.0 + vec3(TIME * 0.06, TIME * 0.13, TIME * 0.09)));

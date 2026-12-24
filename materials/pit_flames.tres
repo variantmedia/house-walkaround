@@ -8,5 +8,6 @@ shader = ExtResource("s")
 shader_parameter/noise_tex = ExtResource("t0")
 shader_parameter/half_size = Vector3(0.7, 0.85, 0.7)
 shader_parameter/open_edges = 1.0
+shader_parameter/brightness = 10.0
 shader_parameter/smoke_density = 7.0
 render_priority = 4

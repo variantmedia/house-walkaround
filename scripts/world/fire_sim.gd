@@ -21,6 +21,12 @@ const PASSES: PackedStringArray = ["voxelize", "advect", "curl", "react", "wood"
 @export var prewarm_steps: int = 260
 ## Height of the wall round an outdoor fire pit; 0 means a fireplace with a flue.
 @export var rim: float = 0.0
+## Nothing flames below the grate; only embers live there.
+@export var grate: float = 0.0
+## Height the flames usually reach.
+@export var flame_top: float = 0.80
+## Distance from the middle of a pit at which it burns only weakly.
+@export var spread: float = 0.35
 
 var fire_texture: Texture3DRD = Texture3DRD.new()
 var wood_texture: Texture3DRD = Texture3DRD.new()
@@ -238,7 +244,7 @@ func _send_sites() -> void:
 func _constants(time: float, events: int, pull: float, hearty: float) -> PackedByteArray:
 	var c: PackedByteArray = PackedFloat32Array([origin.x, origin.y, origin.z, _cell]).to_byte_array()
 	c.append_array(PackedInt32Array([_cells.x, _cells.y, _cells.z, events]).to_byte_array())
-	c.append_array(PackedFloat32Array([fmod(time, 600.0), STEP, pull, hearty, logs.size() / 2.0, rim, wind.x, wind.y]).to_byte_array())
+	c.append_array(PackedFloat32Array([fmod(time, 600.0), STEP, pull, hearty, logs.size() / 2.0, rim, wind.x, wind.y, grate, flame_top, spread, 0.0]).to_byte_array())
 	return c
 
 func _dispatch(pass_name: String, which: int, constants: PackedByteArray) -> void:
