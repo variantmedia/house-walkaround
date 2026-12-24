@@ -100,6 +100,8 @@ func _check() -> void:
 	# Beams, lamps and plants have no colliders of their own, so give every visible thing one.
 	# Trees can't be read back here: look at the pictures for those.
 	for node: Node in get_parent().find_children("*", "MeshInstance3D", true, false):
+		if String(node.name).begins_with("Motes"):
+			continue        # dust in the air
 		if (node as MeshInstance3D).mesh != null and not (node as MeshInstance3D).mesh is BoxMesh:
 			var body: StaticBody3D = StaticBody3D.new()
 			body.collision_layer = 1 << 19

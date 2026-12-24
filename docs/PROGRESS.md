@@ -171,7 +171,7 @@ The container draws on the processor, so its frame rate says nothing about your 
 - Steam can look slightly grainy up close on the lower water settings.
 - Small bright reflections can break up at the edge of the screen, because reflections only know what's in view.
 - Sounds are synthesised, not recorded.
-- The bar mirror doesn't reflect you.
+- The bar and hall mirrors don't reflect you.
 - On the Mobile preset, a few accent lights are off and some large walls are darker than on Balanced.
 
 ## Installed in the container, and why
