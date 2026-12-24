@@ -99,4 +99,4 @@ if __name__ == '__main__':
     k.node = 'Setts'; E = np.array(edge.coords); setts(k, E, 0, (.23, .115), .016, keep=lambda x, z: not (abs(x - CX) < .12 and z < .1) and DECK.buffer(-.02).distance(Point(x, z)) < .3, ground=lambda x, z: 0.)
     i = (PATH[:, 1] > 1.95) & (PATH[:, 1] < 34); clear = unary_union([DECK.buffer(-.02), WALKS.buffer(-.1)])
     for o in (-1, 1): setts(k, PATH[i], o * (PATH_W + .04), lift=.03, keep=lambda x, z: not clear.contains(Point(x, z)))
-    k.node = 'Steps'; stepping(k, LOOP); stepping(k, SPUR); stepping(k, SLIDE_WALK); k.node = 'FireFloor'; fire_terrace(k); kitchen_garden(k); urns(k); k.write('../../models/grounds.glb')
+    k.node = 'Steps'; stepping(k, LOOP); stepping(k, SPUR); stepping(k, SLIDE_WALK); k.node = 'FireFloor'; fire_terrace(k); kitchen_garden(k); urns(k); k.split('Steps', 4.0); k.write('../../models/grounds.glb')

@@ -91,4 +91,4 @@ def build(k):
     railing(k, [(x1, GAME, z0 + .02), (x1 + .0, GAME, z0 + .06)], posts=False)
 
 if __name__ == '__main__':
-    k = Kit(23); build(k); k.write('../../models/annex.glb')
+    k = Kit(23); build(k); k.split('Stones', 4.0); k.write('../../models/annex.glb')
