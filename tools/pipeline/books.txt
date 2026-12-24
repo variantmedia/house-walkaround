@@ -1,0 +1,538 @@
+# Every book in the house: kind | thickness (s, m, l, x) | title | author
+# Kinds: classic, child, mystery, poetry, cook, garden, nature, travel, fantasy, home (crafts, games, art, history)
+# Checked against Open Library by check_books.py. Keep one book per line.
+classic|m|Pride and Prejudice|Jane Austen
+classic|m|Sense and Sensibility|Jane Austen
+classic|l|Emma|Jane Austen
+classic|m|Persuasion|Jane Austen
+classic|m|Northanger Abbey|Jane Austen
+classic|l|Mansfield Park|Jane Austen
+classic|l|Jane Eyre|Charlotte Brontë
+classic|l|Villette|Charlotte Brontë
+classic|m|Wuthering Heights|Emily Brontë
+classic|m|The Tenant of Wildfell Hall|Anne Brontë
+classic|x|Middlemarch|George Eliot
+classic|m|Silas Marner|George Eliot
+classic|l|The Mill on the Floss|George Eliot
+classic|x|David Copperfield|Charles Dickens
+classic|l|Great Expectations|Charles Dickens
+classic|x|Bleak House|Charles Dickens
+classic|m|A Tale of Two Cities|Charles Dickens
+classic|l|Oliver Twist|Charles Dickens
+classic|s|A Christmas Carol|Charles Dickens
+classic|x|The Pickwick Papers|Charles Dickens
+classic|l|Tess of the d'Urbervilles|Thomas Hardy
+classic|m|Far from the Madding Crowd|Thomas Hardy
+classic|m|The Return of the Native|Thomas Hardy
+classic|l|Jude the Obscure|Thomas Hardy
+classic|x|Moby-Dick|Herman Melville
+classic|m|The Scarlet Letter|Nathaniel Hawthorne
+classic|m|The House of the Seven Gables|Nathaniel Hawthorne
+classic|m|Frankenstein|Mary Shelley
+classic|l|Dracula|Bram Stoker
+classic|m|The Picture of Dorian Gray|Oscar Wilde
+classic|s|The Importance of Being Earnest|Oscar Wilde
+classic|x|War and Peace|Leo Tolstoy
+classic|x|Anna Karenina|Leo Tolstoy
+classic|x|The Brothers Karamazov|Fyodor Dostoevsky
+classic|l|Crime and Punishment|Fyodor Dostoevsky
+classic|l|Fathers and Sons|Ivan Turgenev
+classic|x|Les Misérables|Victor Hugo
+classic|x|The Count of Monte Cristo|Alexandre Dumas
+classic|l|The Three Musketeers|Alexandre Dumas
+classic|m|Madame Bovary|Gustave Flaubert
+classic|x|Don Quixote|Miguel de Cervantes
+classic|l|The Adventures of Huckleberry Finn|Mark Twain
+classic|m|The Adventures of Tom Sawyer|Mark Twain
+classic|m|The Age of Innocence|Edith Wharton
+classic|s|Ethan Frome|Edith Wharton
+classic|m|The House of Mirth|Edith Wharton
+classic|l|The Portrait of a Lady|Henry James
+classic|s|The Turn of the Screw|Henry James
+classic|m|My Ántonia|Willa Cather
+classic|m|O Pioneers!|Willa Cather
+classic|m|Death Comes for the Archbishop|Willa Cather
+classic|m|The Great Gatsby|F. Scott Fitzgerald
+classic|m|Tender Is the Night|F. Scott Fitzgerald
+classic|m|The Sun Also Rises|Ernest Hemingway
+classic|s|The Old Man and the Sea|Ernest Hemingway
+classic|l|For Whom the Bell Tolls|Ernest Hemingway
+classic|x|The Grapes of Wrath|John Steinbeck
+classic|s|Of Mice and Men|John Steinbeck
+classic|x|East of Eden|John Steinbeck
+classic|m|Cannery Row|John Steinbeck
+classic|m|To Kill a Mockingbird|Harper Lee
+classic|m|Their Eyes Were Watching God|Zora Neale Hurston
+classic|m|Beloved|Toni Morrison
+classic|m|Song of Solomon|Toni Morrison
+classic|l|Invisible Man|Ralph Ellison
+classic|m|Mrs Dalloway|Virginia Woolf
+classic|m|To the Lighthouse|Virginia Woolf
+classic|s|A Room of One's Own|Virginia Woolf
+classic|m|Howards End|E. M. Forster
+classic|m|A Room with a View|E. M. Forster
+classic|m|A Passage to India|E. M. Forster
+classic|m|I Capture the Castle|Dodie Smith
+classic|m|Cold Comfort Farm|Stella Gibbons
+classic|l|Rebecca|Daphne du Maurier
+classic|m|Jamaica Inn|Daphne du Maurier
+classic|l|Brideshead Revisited|Evelyn Waugh
+classic|m|Nineteen Eighty-Four|George Orwell
+classic|s|Animal Farm|George Orwell
+classic|m|Lord of the Flies|William Golding
+classic|m|The Catcher in the Rye|J. D. Salinger
+classic|l|One Hundred Years of Solitude|Gabriel García Márquez
+classic|m|Love in the Time of Cholera|Gabriel García Márquez
+classic|m|Things Fall Apart|Chinua Achebe
+classic|x|Gone with the Wind|Margaret Mitchell
+classic|l|A Tree Grows in Brooklyn|Betty Smith
+classic|m|Lolly Willowes|Sylvia Townsend Warner
+classic|m|The Enchanted April|Elizabeth von Arnim
+classic|m|Cranford|Elizabeth Gaskell
+classic|l|North and South|Elizabeth Gaskell
+classic|m|Three Men in a Boat|Jerome K. Jerome
+classic|m|Right Ho, Jeeves|P. G. Wodehouse
+classic|m|The Code of the Woosters|P. G. Wodehouse
+classic|m|Leave It to Psmith|P. G. Wodehouse
+classic|x|Vanity Fair|William Makepeace Thackeray
+classic|l|Barchester Towers|Anthony Trollope
+classic|x|The Odyssey|Homer
+classic|x|The Iliad|Homer
+classic|m|Meditations|Marcus Aurelius
+classic|m|The Awakening|Kate Chopin
+classic|m|The Call of the Wild|Jack London
+classic|m|White Fang|Jack London
+classic|m|The Remains of the Day|Kazuo Ishiguro
+classic|l|A Gentleman in Moscow|Amor Towles
+classic|l|The Shell Seekers|Rosamunde Pilcher
+classic|s|84, Charing Cross Road|Helene Hanff
+child|l|Little Women|Louisa May Alcott
+child|m|Little Men|Louisa May Alcott
+child|m|Anne of Green Gables|L. M. Montgomery
+child|m|Anne of Avonlea|L. M. Montgomery
+child|m|Emily of New Moon|L. M. Montgomery
+child|m|The Secret Garden|Frances Hodgson Burnett
+child|m|A Little Princess|Frances Hodgson Burnett
+child|m|The Wind in the Willows|Kenneth Grahame
+child|m|Alice's Adventures in Wonderland|Lewis Carroll
+child|m|Through the Looking-Glass|Lewis Carroll
+child|m|Peter Pan|J. M. Barrie
+child|m|Winnie-the-Pooh|A. A. Milne
+child|m|The House at Pooh Corner|A. A. Milne
+child|s|The Tale of Peter Rabbit|Beatrix Potter
+child|s|The Tale of Squirrel Nutkin|Beatrix Potter
+child|s|The Tale of Mrs. Tiggy-Winkle|Beatrix Potter
+child|s|The Tale of Jemima Puddle-Duck|Beatrix Potter
+child|m|Charlotte's Web|E. B. White
+child|s|Stuart Little|E. B. White
+child|m|The Trumpet of the Swan|E. B. White
+child|m|The Lion, the Witch and the Wardrobe|C. S. Lewis
+child|m|Prince Caspian|C. S. Lewis
+child|m|The Voyage of the Dawn Treader|C. S. Lewis
+child|m|The Silver Chair|C. S. Lewis
+child|m|The Magician's Nephew|C. S. Lewis
+child|m|The Hobbit|J. R. R. Tolkien
+child|m|A Wrinkle in Time|Madeleine L'Engle
+child|m|Little House in the Big Woods|Laura Ingalls Wilder
+child|m|Little House on the Prairie|Laura Ingalls Wilder
+child|m|The Long Winter|Laura Ingalls Wilder
+child|m|Farmer Boy|Laura Ingalls Wilder
+child|m|The Wonderful Wizard of Oz|L. Frank Baum
+child|m|Pippi Longstocking|Astrid Lindgren
+child|m|Ronia, the Robber's Daughter|Astrid Lindgren
+child|m|Finn Family Moomintroll|Tove Jansson
+child|m|Moominland Midwinter|Tove Jansson
+child|m|Comet in Moominland|Tove Jansson
+child|s|The Little Prince|Antoine de Saint-Exupéry
+child|m|Treasure Island|Robert Louis Stevenson
+child|m|Kidnapped|Robert Louis Stevenson
+child|m|The Jungle Book|Rudyard Kipling
+child|m|Just So Stories|Rudyard Kipling
+child|m|Black Beauty|Anna Sewell
+child|m|Heidi|Johanna Spyri
+child|m|The Railway Children|E. Nesbit
+child|m|Five Children and It|E. Nesbit
+child|m|Swallows and Amazons|Arthur Ransome
+child|m|Watership Down|Richard Adams
+child|m|The Borrowers|Mary Norton
+child|m|Mary Poppins|P. L. Travers
+child|m|Ballet Shoes|Noel Streatfeild
+child|m|Tom's Midnight Garden|Philippa Pearce
+child|m|The Phantom Tollbooth|Norton Juster
+child|m|From the Mixed-Up Files of Mrs. Basil E. Frankweiler|E. L. Konigsburg
+child|m|Harriet the Spy|Louise Fitzhugh
+child|m|Bridge to Terabithia|Katherine Paterson
+child|m|Island of the Blue Dolphins|Scott O'Dell
+child|m|My Side of the Mountain|Jean Craighead George
+child|m|Hatchet|Gary Paulsen
+child|m|Number the Stars|Lois Lowry
+child|m|The Giver|Lois Lowry
+child|m|Matilda|Roald Dahl
+child|m|Charlie and the Chocolate Factory|Roald Dahl
+child|s|Fantastic Mr Fox|Roald Dahl
+child|m|The BFG|Roald Dahl
+child|m|James and the Giant Peach|Roald Dahl
+child|m|Danny, the Champion of the World|Roald Dahl
+child|s|Where the Wild Things Are|Maurice Sendak
+child|s|Goodnight Moon|Margaret Wise Brown
+child|s|The Very Hungry Caterpillar|Eric Carle
+child|s|Make Way for Ducklings|Robert McCloskey
+child|s|Blueberries for Sal|Robert McCloskey
+child|s|Madeline|Ludwig Bemelmans
+child|s|The Snowy Day|Ezra Jack Keats
+child|s|Owl Moon|Jane Yolen
+child|s|Miss Rumphius|Barbara Cooney
+child|s|The Velveteen Rabbit|Margery Williams
+child|s|The Story of Ferdinand|Munro Leaf
+child|s|Frog and Toad Are Friends|Arnold Lobel
+child|s|Mouse Soup|Arnold Lobel
+child|s|Corduroy|Don Freeman
+child|s|The Giving Tree|Shel Silverstein
+child|m|Paddington at Large|Michael Bond
+child|m|A Bear Called Paddington|Michael Bond
+child|m|Ramona the Pest|Beverly Cleary
+child|m|Howl's Moving Castle|Diana Wynne Jones
+child|m|The Dark Is Rising|Susan Cooper
+child|m|Because of Winn-Dixie|Kate DiCamillo
+child|m|The Tale of Despereaux|Kate DiCamillo
+child|m|Holes|Louis Sachar
+child|l|Harry Potter and the Philosopher's Stone|J. K. Rowling
+mystery|m|The Hound of the Baskervilles|Arthur Conan Doyle
+mystery|m|A Study in Scarlet|Arthur Conan Doyle
+mystery|m|The Sign of the Four|Arthur Conan Doyle
+mystery|l|The Adventures of Sherlock Holmes|Arthur Conan Doyle
+mystery|l|The Memoirs of Sherlock Holmes|Arthur Conan Doyle
+mystery|m|Murder on the Orient Express|Agatha Christie
+mystery|m|Death on the Nile|Agatha Christie
+mystery|m|The Murder of Roger Ackroyd|Agatha Christie
+mystery|m|And Then There Were None|Agatha Christie
+mystery|m|The Body in the Library|Agatha Christie
+mystery|m|The Murder at the Vicarage|Agatha Christie
+mystery|m|A Murder Is Announced|Agatha Christie
+mystery|m|Evil Under the Sun|Agatha Christie
+mystery|m|The Mysterious Affair at Styles|Agatha Christie
+mystery|m|4.50 from Paddington|Agatha Christie
+mystery|l|Gaudy Night|Dorothy L. Sayers
+mystery|m|Whose Body?|Dorothy L. Sayers
+mystery|m|Strong Poison|Dorothy L. Sayers
+mystery|m|The Nine Tailors|Dorothy L. Sayers
+mystery|m|Murder Must Advertise|Dorothy L. Sayers
+mystery|m|The Moonstone|Wilkie Collins
+mystery|x|The Woman in White|Wilkie Collins
+mystery|m|The Daughter of Time|Josephine Tey
+mystery|m|The Franchise Affair|Josephine Tey
+mystery|m|Brat Farrar|Josephine Tey
+mystery|m|A Man Lay Dead|Ngaio Marsh
+mystery|m|Artists in Crime|Ngaio Marsh
+mystery|m|The Tiger in the Smoke|Margery Allingham
+mystery|m|Sweet Danger|Margery Allingham
+mystery|m|The Big Sleep|Raymond Chandler
+mystery|m|Farewell, My Lovely|Raymond Chandler
+mystery|m|The Long Goodbye|Raymond Chandler
+mystery|m|The Maltese Falcon|Dashiell Hammett
+mystery|s|The Thin Man|Dashiell Hammett
+mystery|m|The Innocence of Father Brown|G. K. Chesterton
+mystery|m|The Moving Toyshop|Edmund Crispin
+mystery|x|The Name of the Rose|Umberto Eco
+mystery|m|A Morbid Taste for Bones|Ellis Peters
+mystery|m|The No. 1 Ladies' Detective Agency|Alexander McCall Smith
+mystery|l|Still Life|Louise Penny
+mystery|l|The Thursday Murder Club|Richard Osman
+mystery|m|The Thirty-Nine Steps|John Buchan
+mystery|m|Tinker Tailor Soldier Spy|John le Carré
+mystery|m|The Spy Who Came in from the Cold|John le Carré
+mystery|m|The Talented Mr. Ripley|Patricia Highsmith
+mystery|m|Rumpole of the Bailey|John Mortimer
+mystery|m|In the Woods|Tana French
+mystery|m|The Secret of the Old Clock|Carolyn Keene
+mystery|m|The Tower Treasure|Franklin W. Dixon
+poetry|m|Leaves of Grass|Walt Whitman
+poetry|x|The Complete Poems of Emily Dickinson|Emily Dickinson
+poetry|m|North of Boston|Robert Frost
+poetry|s|Mountain Interval|Robert Frost
+poetry|m|New Hampshire|Robert Frost
+poetry|s|A Boy's Will|Robert Frost
+poetry|m|Songs of Innocence and of Experience|William Blake
+poetry|m|Lyrical Ballads|Wordsworth & Coleridge
+poetry|l|Paradise Lost|John Milton
+poetry|x|The Canterbury Tales|Geoffrey Chaucer
+poetry|m|Sonnets from the Portuguese|Elizabeth Barrett Browning
+poetry|m|A Child's Garden of Verses|Robert Louis Stevenson
+poetry|m|When We Were Very Young|A. A. Milne
+poetry|m|Now We Are Six|A. A. Milne
+poetry|s|Old Possum's Book of Practical Cats|T. S. Eliot
+poetry|s|Four Quartets|T. S. Eliot
+poetry|s|The Waste Land|T. S. Eliot
+poetry|s|A Shropshire Lad|A. E. Housman
+poetry|m|The Prophet|Kahlil Gibran
+poetry|m|Ariel|Sylvia Plath
+poetry|m|Where the Sidewalk Ends|Shel Silverstein
+poetry|m|A Light in the Attic|Shel Silverstein
+poetry|s|American Primitive|Mary Oliver
+poetry|s|Dream Work|Mary Oliver
+poetry|m|Devotions|Mary Oliver
+poetry|m|A Thousand Mornings|Mary Oliver
+poetry|s|Death of a Naturalist|Seamus Heaney
+poetry|s|Field Work|Seamus Heaney
+poetry|m|Opened Ground|Seamus Heaney
+poetry|m|Beowulf|Seamus Heaney
+poetry|m|The Weary Blues|Langston Hughes
+poetry|m|And Still I Rise|Maya Angelou
+poetry|m|The Tower|W. B. Yeats
+poetry|m|The Wild Swans at Coole|W. B. Yeats
+poetry|m|Twenty Love Poems and a Song of Despair|Pablo Neruda
+poetry|m|The Rubáiyát of Omar Khayyám|Edward FitzGerald
+poetry|s|Goblin Market and Other Poems|Christina Rossetti
+poetry|m|Idylls of the King|Alfred Tennyson
+poetry|s|Crow|Ted Hughes
+poetry|l|The Divine Comedy|Dante Alighieri
+cook|x|Mastering the Art of French Cooking|Julia Child
+cook|x|The Joy of Cooking|Irma S. Rombauer
+cook|x|How to Cook Everything|Mark Bittman
+cook|l|Salt, Fat, Acid, Heat|Samin Nosrat
+cook|l|Plenty|Yotam Ottolenghi
+cook|l|Jerusalem|Yotam Ottolenghi
+cook|l|Simple|Yotam Ottolenghi
+cook|m|French Provincial Cooking|Elizabeth David
+cook|m|Italian Food|Elizabeth David
+cook|m|A Book of Mediterranean Food|Elizabeth David
+cook|m|English Bread and Yeast Cookery|Elizabeth David
+cook|x|Essentials of Classic Italian Cooking|Marcella Hazan
+cook|x|The Silver Palate Cookbook|Julee Rosso
+cook|m|Moosewood Cookbook|Mollie Katzen
+cook|l|The Art of Simple Food|Alice Waters
+cook|l|Tartine Bread|Chad Robertson
+cook|m|Flour Water Salt Yeast|Ken Forkish
+cook|l|The Bread Baker's Apprentice|Peter Reinhart
+cook|l|How to Be a Domestic Goddess|Nigella Lawson
+cook|l|How to Eat|Nigella Lawson
+cook|l|The Kitchen Diaries|Nigel Slater
+cook|l|Tender|Nigel Slater
+cook|m|Appetite|Nigel Slater
+cook|m|Home Cooking|Laurie Colwin
+cook|m|More Home Cooking|Laurie Colwin
+cook|m|The Art of Eating|M. F. K. Fisher
+cook|s|How to Cook a Wolf|M. F. K. Fisher
+cook|m|An Everlasting Meal|Tamar Adler
+cook|m|Madhur Jaffrey's Indian Cooking|Madhur Jaffrey
+cook|l|The Taste of Country Cooking|Edna Lewis
+cook|x|On Food and Cooking|Harold McGee
+cook|l|Baking with Julia|Dorie Greenspan
+cook|x|Baking: From My Home to Yours|Dorie Greenspan
+cook|l|The Smitten Kitchen Cookbook|Deb Perelman
+cook|l|Barefoot Contessa Family Style|Ina Garten
+cook|l|Vegetarian Cooking for Everyone|Deborah Madison
+cook|l|The Flavor Bible|Karen Page
+cook|m|The Physiology of Taste|Jean Anthelme Brillat-Savarin
+cook|m|The Savoy Cocktail Book|Harry Craddock
+cook|l|The Joy of Mixology|Gary Regan
+cook|m|Preserving the Taste|Edon Waycott
+garden|l|The Well-Tempered Garden|Christopher Lloyd
+garden|m|Succession Planting for Adventurous Gardeners|Christopher Lloyd
+garden|m|Down the Garden Path|Beverley Nichols
+garden|m|Merry Hall|Beverley Nichols
+garden|m|Colour Schemes for the Flower Garden|Gertrude Jekyll
+garden|m|Wood and Garden|Gertrude Jekyll
+garden|l|The English Flower Garden|William Robinson
+garden|m|The Wild Garden|William Robinson
+garden|m|The Dry Garden|Beth Chatto
+garden|m|The Damp Garden|Beth Chatto
+garden|m|Second Nature|Michael Pollan
+garden|m|The Botany of Desire|Michael Pollan
+garden|l|The New Organic Grower|Eliot Coleman
+garden|l|Four-Season Harvest|Eliot Coleman
+garden|m|Square Foot Gardening|Mel Bartholomew
+garden|x|Rodale's Ultimate Encyclopedia of Organic Gardening|Fern Marshall Bradley
+garden|m|Onward and Upward in the Garden|Katharine S. White
+garden|m|Elizabeth and Her German Garden|Elizabeth von Arnim
+garden|m|The Gardener's Year|Karel Čapek
+garden|m|Gaia's Garden|Toby Hemenway
+garden|m|We Made a Garden|Margery Fish
+garden|m|Cottage Garden Flowers|Margery Fish
+garden|l|The Education of a Gardener|Russell Page
+garden|m|A Southern Garden|Elizabeth Lawrence
+garden|m|The Essential Earthman|Henry Mitchell
+garden|m|One Man's Garden|Henry Mitchell
+garden|l|Seed to Seed|Suzanne Ashworth
+garden|m|Teaming with Microbes|Jeff Lowenfels
+garden|m|Lasagna Gardening|Patricia Lanza
+garden|m|Planting: A New Perspective|Piet Oudolf
+garden|l|The Complete Gardener|Monty Don
+garden|m|Bringing Nature Home|Douglas W. Tallamy
+garden|m|The Orchid Thief|Susan Orlean
+nature|m|Walden|Henry David Thoreau
+nature|m|The Maine Woods|Henry David Thoreau
+nature|m|A Sand County Almanac|Aldo Leopold
+nature|m|Silent Spring|Rachel Carson
+nature|m|The Sea Around Us|Rachel Carson
+nature|m|The Edge of the Sea|Rachel Carson
+nature|m|Pilgrim at Tinker Creek|Annie Dillard
+nature|m|Desert Solitaire|Edward Abbey
+nature|m|My First Summer in the Sierra|John Muir
+nature|m|The Mountains of California|John Muir
+nature|m|The Yosemite|John Muir
+nature|m|Braiding Sweetgrass|Robin Wall Kimmerer
+nature|s|Gathering Moss|Robin Wall Kimmerer
+nature|m|H Is for Hawk|Helen Macdonald
+nature|m|The Peregrine|J. A. Baker
+nature|m|The Living Mountain|Nan Shepherd
+nature|l|The Old Ways|Robert Macfarlane
+nature|m|The Wild Places|Robert Macfarlane
+nature|l|Underland|Robert Macfarlane
+nature|m|Landmarks|Robert Macfarlane
+nature|m|Waterlog|Roger Deakin
+nature|m|Wildwood|Roger Deakin
+nature|m|The Hidden Life of Trees|Peter Wohlleben
+nature|l|Finding the Mother Tree|Suzanne Simard
+nature|l|The Overstory|Richard Powers
+nature|m|Arctic Dreams|Barry Lopez
+nature|m|Of Wolves and Men|Barry Lopez
+nature|m|Ring of Bright Water|Gavin Maxwell
+nature|m|Tarka the Otter|Henry Williamson
+nature|m|The Shepherd's Life|James Rebanks
+nature|m|The Outermost House|Henry Beston
+nature|m|Never Cry Wolf|Farley Mowat
+nature|m|My Family and Other Animals|Gerald Durrell
+nature|m|Birds, Beasts and Relatives|Gerald Durrell
+nature|l|All Creatures Great and Small|James Herriot
+nature|l|All Things Bright and Beautiful|James Herriot
+nature|x|On the Origin of Species|Charles Darwin
+nature|m|The Natural History of Selborne|Gilbert White
+nature|m|The Country Diary of an Edwardian Lady|Edith Holden
+nature|l|Entangled Life|Merlin Sheldrake
+nature|m|The Soul of an Octopus|Sy Montgomery
+nature|m|The Sibley Guide to Birds|David Allen Sibley
+nature|m|A Field Guide to the Birds|Roger Tory Peterson
+nature|m|Cosmos|Carl Sagan
+nature|m|Refuge|Terry Tempest Williams
+nature|m|The Snow Leopard|Peter Matthiessen
+travel|m|A Walk in the Woods|Bill Bryson
+travel|m|Notes from a Small Island|Bill Bryson
+travel|m|In a Sunburned Country|Bill Bryson
+travel|m|In Patagonia|Bruce Chatwin
+travel|m|The Songlines|Bruce Chatwin
+travel|m|The Great Railway Bazaar|Paul Theroux
+travel|m|The Old Patagonian Express|Paul Theroux
+travel|m|The Happy Isles of Oceania|Paul Theroux
+travel|m|A Year in Provence|Peter Mayle
+travel|m|Toujours Provence|Peter Mayle
+travel|m|Under the Tuscan Sun|Frances Mayes
+travel|m|A Time of Gifts|Patrick Leigh Fermor
+travel|m|Between the Woods and the Water|Patrick Leigh Fermor
+travel|m|Mani|Patrick Leigh Fermor
+travel|m|A Short Walk in the Hindu Kush|Eric Newby
+travel|m|Slowly Down the Ganges|Eric Newby
+travel|m|Arabian Sands|Wilfred Thesiger
+travel|m|The Marsh Arabs|Wilfred Thesiger
+travel|m|The Road to Oxiana|Robert Byron
+travel|x|Black Lamb and Grey Falcon|Rebecca West
+travel|m|Travels with Charley|John Steinbeck
+travel|m|Wind, Sand and Stars|Antoine de Saint-Exupéry
+travel|m|West with the Night|Beryl Markham
+travel|m|Out of Africa|Isak Dinesen
+travel|m|Into the Wild|Jon Krakauer
+travel|m|Into Thin Air|Jon Krakauer
+travel|m|Wild|Cheryl Strayed
+travel|m|Tracks|Robyn Davidson
+travel|l|Seven Years in Tibet|Heinrich Harrer
+travel|m|Kon-Tiki|Thor Heyerdahl
+travel|l|Endurance|Alfred Lansing
+travel|l|South|Ernest Shackleton
+travel|x|The Worst Journey in the World|Apsley Cherry-Garrard
+travel|m|Venice|Jan Morris
+travel|m|Trieste and the Meaning of Nowhere|Jan Morris
+travel|m|Full Tilt|Dervla Murphy
+travel|m|The Lost Continent|Bill Bryson
+travel|m|Blue Highways|William Least Heat-Moon
+travel|m|On the Road|Jack Kerouac
+travel|l|The Innocents Abroad|Mark Twain
+travel|m|A Moveable Feast|Ernest Hemingway
+travel|m|Eat, Pray, Love|Elizabeth Gilbert
+travel|m|The Art of Travel|Alain de Botton
+travel|m|Around the World in Eighty Days|Jules Verne
+fantasy|l|The Fellowship of the Ring|J. R. R. Tolkien
+fantasy|l|The Two Towers|J. R. R. Tolkien
+fantasy|l|The Return of the King|J. R. R. Tolkien
+fantasy|l|The Silmarillion|J. R. R. Tolkien
+fantasy|m|A Wizard of Earthsea|Ursula K. Le Guin
+fantasy|m|The Tombs of Atuan|Ursula K. Le Guin
+fantasy|m|The Left Hand of Darkness|Ursula K. Le Guin
+fantasy|m|The Dispossessed|Ursula K. Le Guin
+fantasy|x|Dune|Frank Herbert
+fantasy|m|Foundation|Isaac Asimov
+fantasy|m|I, Robot|Isaac Asimov
+fantasy|m|Fahrenheit 451|Ray Bradbury
+fantasy|m|The Martian Chronicles|Ray Bradbury
+fantasy|m|Dandelion Wine|Ray Bradbury
+fantasy|m|Something Wicked This Way Comes|Ray Bradbury
+fantasy|s|The Time Machine|H. G. Wells
+fantasy|m|The War of the Worlds|H. G. Wells
+fantasy|m|The Invisible Man|H. G. Wells
+fantasy|l|Twenty Thousand Leagues Under the Sea|Jules Verne
+fantasy|m|Journey to the Center of the Earth|Jules Verne
+fantasy|m|The Hitchhiker's Guide to the Galaxy|Douglas Adams
+fantasy|m|The Restaurant at the End of the Universe|Douglas Adams
+fantasy|m|2001: A Space Odyssey|Arthur C. Clarke
+fantasy|m|Rendezvous with Rama|Arthur C. Clarke
+fantasy|m|Brave New World|Aldous Huxley
+fantasy|m|The Colour of Magic|Terry Pratchett
+fantasy|m|Guards! Guards!|Terry Pratchett
+fantasy|m|Small Gods|Terry Pratchett
+fantasy|m|Good Omens|Terry Pratchett & Neil Gaiman
+fantasy|m|The Princess Bride|William Goldman
+fantasy|m|The Last Unicorn|Peter S. Beagle
+fantasy|x|Jonathan Strange & Mr Norrell|Susanna Clarke
+fantasy|m|Piranesi|Susanna Clarke
+fantasy|l|The Once and Future King|T. H. White
+fantasy|l|Northern Lights|Philip Pullman
+fantasy|m|Neuromancer|William Gibson
+fantasy|m|Kindred|Octavia E. Butler
+fantasy|m|Parable of the Sower|Octavia E. Butler
+fantasy|l|The Night Circus|Erin Morgenstern
+fantasy|m|Station Eleven|Emily St. John Mandel
+fantasy|m|The Martian|Andy Weir
+fantasy|m|Do Androids Dream of Electric Sheep?|Philip K. Dick
+home|m|The Elements of Style|William Strunk Jr. & E. B. White
+home|m|Bird by Bird|Anne Lamott
+home|m|On Writing|Stephen King
+home|x|A Pattern Language|Christopher Alexander
+home|m|The Timeless Way of Building|Christopher Alexander
+home|m|The Poetics of Space|Gaston Bachelard
+home|m|The Unknown Craftsman|Soetsu Yanagi
+home|m|The Soul of a Tree|George Nakashima
+home|m|The Wheelwright's Shop|George Sturt
+home|m|Shop Class as Soulcraft|Matthew B. Crawford
+home|l|A Potter's Book|Bernard Leach
+home|m|Knitting Without Tears|Elizabeth Zimmermann
+home|m|Elizabeth Zimmermann's Knitter's Almanac|Elizabeth Zimmermann
+home|m|Drawing on the Right Side of the Brain|Betty Edwards
+home|l|The Story of Art|E. H. Gombrich
+home|m|Ways of Seeing|John Berger
+home|m|Zen and the Art of Motorcycle Maintenance|Robert M. Pirsig
+home|x|A Short History of Nearly Everything|Bill Bryson
+home|l|At Home|Bill Bryson
+home|m|A Brief History of Time|Stephen Hawking
+home|m|Longitude|Dava Sobel
+home|m|The Boys of Summer|Roger Kahn
+home|m|The Summer Game|Roger Angell
+home|m|Moneyball|Michael Lewis
+home|m|Friday Night Lights|H. G. Bissinger
+home|m|Seabiscuit|Laura Hillenbrand
+home|l|The Boys in the Boat|Daniel James Brown
+home|m|A River Runs Through It|Norman Maclean
+home|m|The Compleat Angler|Izaak Walton
+home|m|My Life in France|Julia Child
+home|m|Kitchen Confidential|Anthony Bourdain
+home|l|Born to Run|Christopher McDougall
+home|m|Bobby Fischer Teaches Chess|Bobby Fischer
+home|x|My System|Aron Nimzowitsch
+home|m|The Immortal Game|David Shenk
+home|m|The Psychology of Everyday Things|Donald A. Norman
+home|m|High Fidelity|Nick Hornby
+home|m|Fever Pitch|Nick Hornby
+home|l|Team of Rivals|Doris Kearns Goodwin
+home|l|The Wright Brothers|David McCullough
+home|l|The Path Between the Seas|David McCullough
+home|m|The Diary of a Young Girl|Anne Frank
+home|m|I Know Why the Caged Bird Sings|Maya Angelou
+home|m|West with the Rise|James Barilla

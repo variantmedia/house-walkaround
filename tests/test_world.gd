@@ -406,3 +406,65 @@ func test_fire_pit_burns_in_the_wind() -> void:
 	check(fire.far_flames.visible != fire.flames.visible, "both or neither kind of flame shown")
 	for l: Vector4 in fire.sim.logs:
 		check(Vector2(l.x, l.z).length() + l.w * 0.5 < 0.47 and l.y > 0.25, "a log sticks out of the pit at %s" % l)
+
+## Every printed spine and cover on the shelves has to be a book from the checked list, with its title and author.
+func test_every_book_has_a_title_and_author() -> void:
+	var list: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/books.json"))
+	var plain: Array[Rect2] = []
+	for r: Array in (list["swatches"] as Dictionary).values():
+		plain.append(Rect2(r[0], r[1], r[2], r[3]).grow(0.0005))
+	var printed: Array[Rect2] = []
+	var owner_of: PackedInt32Array = []
+	var titles: Dictionary = {}
+	for b: Dictionary in list["books"]:
+		check(String(b["title"]).length() > 0 and String(b["author"]).length() > 1, "book %s has no title or author" % b["id"])
+		check(not titles.has(b["title"]), "%s is listed twice" % b["title"])
+		titles[b["title"]] = true
+		for r: Variant in [b["spine"], b["front"]]:
+			if r != null:
+				printed.append(Rect2(r[0], r[1], r[2], r[3]).grow(0.0002))
+				owner_of.append(int(b["id"]))
+	var shown: Dictionary = {}
+	var lost: int = 0
+	var cases: int = 0
+	for node: Node in world.find_children("BooksNear*", "MeshInstance3D", true, false):
+		cases += 1
+		var seen: Dictionary = {}
+		var arrays: Array = (node as MeshInstance3D).mesh.surface_get_arrays(0)
+		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for i: int in range(0, index.size(), 3):
+			var c: Vector2 = (uv[index[i]] + uv[index[i + 1]] + uv[index[i + 2]]) / 3.0
+			var key: Vector2i = Vector2i(c * Vector2(2048, 3072))
+			if seen.has(key):
+				continue
+			seen[key] = true
+			if plain.any(func(r: Rect2) -> bool: return r.has_point(c)):
+				continue
+			var found: bool = false
+			for j: int in printed.size():
+				if printed[j].has_point(c):
+					shown[owner_of[j]] = true
+					found = true
+					break
+			lost += 0 if found else 1
+	check(cases >= 14, "only %d sets of books found" % cases)
+	check(lost == 0, "%d faces show something that is not a book" % lost)
+	check(shown.size() > 450, "only %d different titles on show" % shown.size())
+
+## Nobody owns the same book twice in one room.
+func test_no_book_repeats_in_a_room() -> void:
+	var list: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/books.json"))
+	var rooms: Dictionary = {
+		"attic": ["attic_shelves", "attic_shelves_b", "attic_shelves_c", "attic_low", "attic_low_b", "book_stack_c", "tray_b"],
+		"living room": ["joinery", "joinery_fire", "book_stack", "book_stack_b", "book_stack_d", "tray"],
+		"library": ["library_shelves", "book_stack_f"], "game room": ["tv_shelves", "book_stack_e"],
+	}
+	for room: String in rooms:
+		var here: Dictionary = {}
+		for piece: String in rooms[room]:
+			check((list["placed"] as Dictionary).has(piece), "%s has no books" % piece)
+			for id: float in list["placed"][piece]:
+				check(not here.has(id), "%s is in the %s twice" % [list["books"][int(id)]["title"], room])
+				here[id] = true
+	check((list["placed"]["attic_shelves"] as Array).size() > 80, "the attic bookcase is not full")

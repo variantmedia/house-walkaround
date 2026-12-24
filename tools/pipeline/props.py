@@ -2,29 +2,11 @@
 import sys
 from kit import *
 from layout import *
+from library import Pool, fill, pile, placed
 OUT = '../../models/props/'
 W, D_, N_ = (.80, .62, .48), (.55, .42, .34), (1.0, .84, .66)
-BOOKS = [(.45, .08, .06), (.10, .16, .30), (.12, .22, .14), (.50, .34, .14), (.28, .14, .08), (.62, .55, .42), (.08, .08, .09), (.36, .10, .16), (.20, .26, .30), (.55, .42, .20), (.16, .10, .20)]
 
-def books(k, f, u0, u1, v, d0, hmax, depth=.17):
-    """A row of books standing on a shelf at height v, with leaning ones and small gaps."""
-    u = u0 + .01
-    while u < u1 - .03:
-        r = k.rng.random()
-        if r < .035: u += k.rng.uniform(.05, .16); continue
-        if r < .08 and u1 - u > .32:   # a flat stack
-            y = v
-            for _ in range(k.rng.integers(2, 5)):
-                t = k.rng.uniform(.018, .035); w = k.rng.uniform(.18, .25); k.obox('book', f.p(u + .13, y + t / 2, d0 + depth / 2), [f.u, f.v, f.n], [w / 2, t / 2, depth / 2 - k.rng.uniform(0, .02)], 0, k.tint(.15, BOOKS[k.rng.integers(len(BOOKS))])); y += t
-            u += .28; continue
-        t = k.rng.uniform(.014, .042); h = min(hmax - .02, k.rng.uniform(.17, .27)); dp = depth * k.rng.uniform(.8, 1); c = k.tint(.18, BOOKS[k.rng.integers(len(BOOKS))])
-        if u + t > u1: break
-        k.obox('book', f.p(u + t / 2, v + h / 2, d0 + dp / 2), [f.u, f.v, f.n], [t / 2 - .0006, h / 2, dp / 2], .0025 if t > .022 else 0, c, skip=((2, -1),) if t <= .022 else ())
-        if t > .02 and k.rng.random() < .6:
-            for q in ((.82, .16) if k.rng.random() < .5 else (.7,)): 
-                P = f.p([u + .002, u + t - .002, u + t - .002, u + .002], [v + h * q, v + h * q, v + h * q + .008, v + h * q + .008], d0 + dp + .0012); k.add('gilt', P, [0, 1, 2, 0, 2, 3], np.broadcast_to(f.n, (4, 3)))
-        u += t
-def shelf(k, f, w, h, d=.3, n=5, cols=2, base=.0, tint=W, cupboard=0., mat='walnut', skip_books=()):
+def shelf(k, f, w, h, d=.3, n=5, cols=2, base=.0, tint=W, cupboard=0., mat='walnut', skip_books=(), pool=None):
     """Bookcase whose back sits on the frame plane; f.n faces the room."""
     b = lambda a0, b0, a1, b1, d0, d1, bv=.005, m=mat: k.obox(m, f.p((a0 + a1) / 2, (b0 + b1) / 2, (d0 + d1) / 2), [f.u, f.v, f.n], [(a1 - a0) / 2, (b1 - b0) / 2, (d1 - d0) / 2], bv, k.tint(.06, tint))
     b(0, base, w, h, 0, .015, 0); t = .032
@@ -44,7 +26,7 @@ def shelf(k, f, w, h, d=.3, n=5, cols=2, base=.0, tint=W, cupboard=0., mat='waln
         if i: b(t * .5, y - .012, w - t * .5, y + .012, .015, d - .01)
         for c in range(cols):
             if (i, c) in skip_books: continue
-            books(k, f, (w - t) * c / cols + t, (w - t) * (c + 1) / cols, y + .012, .03, g - .03, min(.2, d - .07))
+            fill(k, f, (w - t) * c / cols + t, (w - t) * (c + 1) / cols, y + (.012 if i else .0), d - .028, g - (.026 if i < n - 1 else .012), pool, d - .05)
     k.colbox('wood', f.p(w / 2, (h + base) / 2, d / 2), [f.u, f.v, f.n], [w / 2, (h - base) / 2, d / 2])
 
 def cushion(k, mat, c, size, tint=None, puff=.35, axes=None, piping=None, uv=1.0, n=14):
@@ -198,7 +180,7 @@ def television(k):
 @prop
 def tv_shelves(k):
     """Entertainment wall: cabinet below, books and display niches around the TV (4.1 m wide, back on z = 0)."""
-    f = Frame((-2.05, 0, 0), X, Y); shelf(k, f, 1.2, 2.2, .34, 4, 1, cupboard=.7, tint=(.72, .5, .36)); f2 = Frame((.85, 0, 0), X, Y); shelf(k, f2, 1.2, 2.2, .34, 4, 1, cupboard=.7, tint=(.72, .5, .36), skip_books=((1, 0),))
+    p = Pool('game', 'all'); f = Frame((-2.05, 0, 0), X, Y); shelf(k, f, 1.2, 2.2, .34, 4, 1, cupboard=.7, tint=(.72, .5, .36), pool=p); f2 = Frame((.85, 0, 0), X, Y); shelf(k, f2, 1.2, 2.2, .34, 4, 1, cupboard=.7, tint=(.72, .5, .36), skip_books=((1, 0),), pool=p); placed('tv_shelves', p.used); [k.split(q, 2.0) for q in ('BooksNear', 'BooksFar')]
     k.box('walnut', (-.85, 0, 0), (.85, .5, .44), .01, (.72, .5, .36)); k.box('walnut', (-.88, .5, 0), (.88, .54, .47), .012, (.72, .5, .36))
     for i in range(3): x = -.83 + .56 * i; k.box('walnut', (x, .06, .44), (x + .54, .46, .458), .008, (.8, .56, .4)); k.box('brass', (x + .2, .3, .458), (x + .34, .312, .478), .004)
     k.box('walnut', (-.88, 2.08, 0), (.88, 2.25, .36), .01, (.72, .5, .36)); k.box('plastic', (-.3, .54, .15), (.02, .59, .38), .01); k.box('plastic', (-.62, .54, .2), (-.42, .66, .36), .01); k.colbox('wood', (0, .27, .22), np.eye(3), (.88, .27, .23))
@@ -266,11 +248,24 @@ def kitchen(k):
 @prop
 def library_shelves(k):
     """Two tall cases either side of a lit niche, 5.4 m along the partition."""
-    shelf(k, Frame((0, 0, 0), X, Y), 2.0, 2.3, .34, 5, 2, cupboard=.55); shelf(k, Frame((3.35, 0, 0), X, Y), 2.0, 2.3, .34, 5, 2, cupboard=.55); k.box('walnut', (2.0, 0, 0), (3.35, .55, .4), .01, W); k.box('walnut', (1.98, .55, 0), (3.37, .59, .44), .012, W); k.box('walnut', (2.0, 2.1, 0), (3.35, 2.35, .34), .008, W); k.colbox('wood', (2.67, .28, .2), np.eye(3), (.68, .3, .22))
+    p = Pool('library', 'all'); shelf(k, Frame((0, 0, 0), X, Y), 2.0, 2.3, .34, 5, 2, cupboard=.55, pool=p); shelf(k, Frame((3.35, 0, 0), X, Y), 2.0, 2.3, .34, 5, 2, cupboard=.55, pool=p); placed('library_shelves', p.used); [k.split(q, 1.8) for q in ('BooksNear', 'BooksFar')]; k.box('walnut', (2.0, 0, 0), (3.35, .55, .4), .01, W); k.box('walnut', (1.98, .55, 0), (3.37, .59, .44), .012, W); k.box('walnut', (2.0, 2.1, 0), (3.35, 2.35, .34), .008, W); k.colbox('wood', (2.67, .28, .2), np.eye(3), (.68, .3, .22))
+def attic_case(k, part, name, w=1.1, h=1.35, d=.28, n=4, cols=1, panel=False):
+    """One of the attic's bookcases, standing on the floor with its back on z = 0. panel finishes a back that people see."""
+    p = Pool('attic', part); shelf(k, Frame((0, 0, 0), X, Y), w, h, d, n, cols, pool=p); placed(name, p.used)
+    if not panel: return
+    b = lambda m, x0, y0, x1, y1, d0, d1, bv=.003, t=None: k.box(m, (x0, y0, -d1), (x1, y1, -d0), bv, t); wd = tuple(.96 * q for q in W); sg = (.36, .43, .33)
+    b('paint', .05, .06, w - .05, h - .04, 0, .004, 0, (.20, .25, .18)); m = round((w - .12) / .075); c = (w - .12) / m; [b('paint', .06 + c * i + .0015, .07, .06 + c * (i + 1) - .0015, h - .05, .003, .011, .003, k.tint(.03, sg)) for i in range(m)]       # tongue and groove
+    for x0, x1 in ((0, .075), (w - .075, w)): b('walnut', x0, 0, x1, h, 0, .022, .004, wd)
+    for y0, y1 in ((.0, .13), (h * .56, h * .56 + .062), (h - .075, h)): b('walnut', .075, y0, w - .075, y1, 0, .021, .004, wd)
+    b('walnut', -.03, h, w + .03, h + .05, 0, .045, .012, W); b('walnut', -.012, h - .022, w + .012, h, .0, .034, .006, W); b('walnut', -.02, 0, w + .02, .085, 0, .034, .006, W)
+    for y0, y1 in ((.13, h * .56), (h * .56 + .062, h - .075)):       # small ovolo round each panel
+        q = [(0, 0), (.012, 0), (.009, .007), (.0, .011)]; r = [(.075, y0), (.075, y1), (w - .075, y1), (w - .075, y0)]
+        for (ax, ay), (bx, by) in zip(r, r[1:] + r[:1]): k.beam('walnut', (ax, ay, -.014), (bx, by, -.014), .014, .012, .004, wd)
+
 @prop
-def attic_shelves(k): shelf(k, Frame((0, 0, 0), X, Y), 1.1, 1.35, .28, 4, 1)
+def attic_shelves(k): attic_case(k, 'west', 'attic_shelves', panel=True)
 @prop
-def tall_shelf(k): shelf(k, Frame((-.55, 0, 0), X, Y), 1.1, 2.1, .3, 6, 1)
+def tall_shelf(k): p = Pool('library', 'all'); shelf(k, Frame((-.55, 0, 0), X, Y), 1.1, 2.1, .3, 6, 1, pool=p); placed('tall_shelf', p.used)
 @prop
 def rug_large(k): _rug(k, 2.5, 1.7)
 @prop
@@ -373,15 +368,13 @@ def vase_stems(k):
         a = i * 2.4 + k.rng.uniform(-.2, .2); sp = k.rng.uniform(.10, .26); h = k.rng.uniform(.34, .56); L = np.array([(sp * q ** 1.6 * math.cos(a), .2 + h * q, sp * q ** 1.6 * math.sin(a)) for q in np.linspace(0, 1, 9)]); k.tube('rose_stem', L, .0028, 5, (.30, .26, .16))
         for j in range(2, 9):
             for sg in (-1, 1): b = a + sg * 1.4 + j * .9; d = norm(v3(math.cos(b), k.rng.uniform(.1, .7), math.sin(b))); e = norm(np.cross(d, Y)); s_ = .046 * (1.15 - j * .06); c = L[j] + d * s_; P = np.array([c + d * s_ * math.cos(q) + e * s_ * .72 * math.sin(q) for q in np.linspace(0, 2 * np.pi, 8, False)]); n = np.cross(d, e); T = [(0, q, q + 1) for q in range(1, 7)]; g = k.tint(.2, (.10, .17, .09)); k.add('rose_stem', P, T, np.broadcast_to(n, P.shape), C=g); k.add('rose_stem', P, [q[::-1] for q in T], np.broadcast_to(-n, P.shape), C=g)
-def _books(k, x, z, y, n, yaw=0.):
-    for i in range(n): t = k.rng.uniform(.022, .038); a = yaw + k.rng.uniform(-.25, .25); A = [[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]]; w, d = .125 - .008 * i, .09 - .006 * i; c = k.tint(.12, BOOKS[k.rng.integers(len(BOOKS))]); k.obox('wax', (x, y + t / 2, z), A, (w - .004, t / 2 - .003, d - .003), 0); [k.obox('book', (x, y + t * q, z), A, (w, .002, d), 0, c) for q in (.07, .93)]; k.obox('book', np.array([x, y + t / 2, z]) - np.array(A[2]) * d, A, (w, t / 2, .002), 0, c); y += t
-    return y
 @prop
-def book_stack(k): _books(k, 0, 0, 0, 4)
+def book_stack(k): pile(k, 'book_stack', (0, 0, 0))
 @prop
-def tray(k):
+def tray(k): _tray(k, 'tray')
+def _tray(k, name):
     """Round wooden tray with candles and a couple of books."""
-    k.lathe('walnut', [(0, .0), (.22, 0), (.235, .035), (.225, .035), (.212, .012), (0, .012)], sides=40, tint=(1, .8, .6)); _books(k, -.08, .03, .012, 2, .5)
+    k.lathe('walnut', [(0, .0), (.22, 0), (.235, .035), (.225, .035), (.212, .012), (0, .012)], sides=40, tint=(1, .8, .6)); pile(k, name, (-.085, .012, .02), .5)
     for x, z, h in ((.09, -.07, .12), (.12, .04, .08), (.03, -.12, .06)): k.lathe('wax', [(0, .012), (.03, .012), (.03, .012 + h), (.022, .008 + h), (0, .006 + h)], (x, 0, z), 18); k.lathe('flame', [(0, .014 + h), (.006, .022 + h), (.004, .034 + h), (0, .046 + h)], (x, 0, z), 8)
 @prop
 def blanket(k): [cushion(k, 'wool', (0, .022 + .04 * i, 0), (.46, .046, .32), (.46, .14, .07), .3, n=10) for i in range(3)]
@@ -473,6 +466,26 @@ def wall_lantern(k):
     """Bracket lantern for a stone wall: its back is on z = 0 and the flame hangs .24 m out."""
     k.box('iron', (-.05, -.20, 0), (.05, .16, .012), .004); k.tube('iron', [(0, -.14, .01), (0, -.02, .05), (0, .10, .13), (0, .15, .24), (0, .125, .275)], .009, 8); k.tube('iron', [(0, .10, .01), (0, .15, .12), (0, .15, .24)], .007, 7)
     q = Kit(3); lantern_body(q, -.22, .080, .21, scale=1.1); k.merge(q, v3(0, 0, .24)); k.tube('iron', [(0, .09, .24), (0, .15, .24)], .004, 5)
+@prop
+def attic_shelves_b(k): attic_case(k, 'east', 'attic_shelves_b')
+@prop
+def attic_shelves_c(k): attic_case(k, 'nook', 'attic_shelves_c')
+@prop
+def attic_low(k): attic_case(k, 'landing', 'attic_low', 1.5, .84, .27, 2, 2)
+@prop
+def attic_low_b(k): attic_case(k, 'eaves', 'attic_low_b', 1.5, .84, .27, 2, 2)
+@prop
+def book_stack_b(k): pile(k, 'book_stack_b', (0, 0, 0))
+@prop
+def book_stack_c(k): pile(k, 'book_stack_c', (0, 0, 0))
+@prop
+def book_stack_d(k): pile(k, 'book_stack_d', (0, 0, 0))
+@prop
+def book_stack_e(k): pile(k, 'book_stack_e', (0, 0, 0))
+@prop
+def book_stack_f(k): pile(k, 'book_stack_f', (0, 0, 0))
+@prop
+def tray_b(k): _tray(k, 'tray_b')
 
 if __name__ == '__main__':
     import os; os.makedirs(OUT, exist_ok=True)

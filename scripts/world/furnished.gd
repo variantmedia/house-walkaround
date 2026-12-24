@@ -1,8 +1,10 @@
 extends Node3D
 ## Keeps furniture cheap: indoor props sit on their own render layer, so the moon
 ## never draws them into its shadow maps, and small items fade out with distance.
+## Books come in two versions, a detailed one up close and a plain one further off.
 
 const INDOOR_LAYER: int = 4
+const BOOK_REACH: float = 5.5
 
 @export var skip: PackedStringArray = ["Structure", "Climbers", "ShadowShell", "Hearth"]
 
@@ -33,3 +35,11 @@ func _apply() -> void:
 	var reach: float = Settings.graphics["view_distance"]
 	for mesh: MeshInstance3D in _limits:
 		mesh.visibility_range_end = float(_limits[mesh]) * reach
+		var near: float = mesh.get_aabb().size.length() * 0.5 + BOOK_REACH * reach
+		if String(mesh.name).begins_with("BooksNear"):
+			mesh.visibility_range_end = near
+			mesh.visibility_range_end_margin = 0.25
+		elif String(mesh.name).begins_with("BooksFar"):
+			# Starts a little early, so there is never a moment with no books at all.
+			mesh.visibility_range_begin = maxf(near - 0.4, 0.0)
+			mesh.visibility_range_begin_margin = 0.25

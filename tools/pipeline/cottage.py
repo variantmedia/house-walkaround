@@ -233,8 +233,11 @@ def interior(k):
     k.box('timber', (-xi, RIDGE - .26, -3.6), (xi, RIDGE - .06, -3.4), .015, T_MID)
     for x in (-2.55, -.95, .95, 2.55): k.box('timber', (x - .06, 5.86, -5.45), (x + .06, 6.02, -1.55), .012, T_MID)   # collar ties
     k.box('timber', (-.06, GPEAK - .24, -3.3), (.06, GPEAK - .06, -.36), .012, T_MID)
+    # Gable rafters stop at the valleys, where the gable runs into the main roof
+    valley = lambda z: (GPEAK - EAVE + PITCH * z) / GPITCH; ze = -(GPEAK - EAVE) / PITCH
+    for q in (-1, 1): k.beam('timber', (q * valley(-.36), gable_roof(valley(-.36)) - .13, -.36), (0, GPEAK - .13, ze), .11, .14, .012, k.tint(.08, T_MID))
     for z in (-.8, -1.6, -2.4):
-        for q in (-1, 1): k.beam('timber', (q * min(2.3, (3.6 + z * 1.11 + 3.6) / 1.4), gable_roof(min(2.3, (3.6 + z * 1.11 + 3.6) / 1.4)) - .12, z), (0, GPEAK - .12, z), .09, .13, .012, k.tint(.08, T_MID), up=(0, 1, .01))
+        for q in (-1, 1): k.beam('timber', (q * valley(z), gable_roof(valley(z)) - .12, z), (0, GPEAK - .12, z), .09, .13, .012, k.tint(.08, T_MID), up=(0, 1, .01))
     # Low knee walls close off the unusable eaves
     for x0, x1, z in ((-xi, -2.3, -.95), (2.3, xi, -.95), (-xi, CHIM[0], -6.05), (CHIM[0], xi, -6.05)):
         k.box('boards', (x0, ATTIC, z - .02), (x1, main_roof(z) - .1, z + .02), 0, T_INT, col='wood')
@@ -250,6 +253,7 @@ def joinery(k):
     """Built-ins that carry the wall out to the face of the fireplace: a cased passage
     to the library on one side, a log store and a window-side daybed on the other."""
     from props import shelf, cushion, SAGE, N_
+    from library import Pool, fill, placed
     k.node = 'Mesh'; f = FLOOR; xi, xf_ = CX - WALL, 2.93; oak = (.62, .47, .36); up = CEIL - f
     b = lambda m, x0, y0, z0, x1, y1, z1, bv=.004, t=None, col=None: k.box(m, (x0, f + y0, z0), (x1, f + y1, z1), bv, t, col)
     # Library passage: the wall above it is as deep as the chimney breast
@@ -272,7 +276,7 @@ def joinery(k):
             k.lathe('bark', [(R, 0), (R * r.uniform(.94, 1.04), L * .5), (R, L)], c, 11, T, axis=A); k.lathe('oak', [(R, L), (R * .55, L + .002), (0, L + .003)], c, 11, k.tint(.16, (1.15, .92, .66)), axis=A, uvs=2.); z += 2 * R + .003; hi = max(hi, R)
         y += 2 * hi * .93; row += 1
     k.colbox('wood', (3.2, f + .75, (z0 + z1) / 2), np.eye(3), (.27, .75, .3))
-    for yy, n0, n1 in ((1.455, z0 + .02, z0 + .40), (1.835, z0 + .18, z1 - .02)): _books_row(k, xb, f + yy, n0, n1)
+    p = Pool('living', 'fire'); [fill(k, Frame((xb, f + yy, n0), Z, Y), 0, n1 - n0, 0, .22, .30, p) for yy, n0, n1 in ((1.455, z0 + .02, z0 + .40), (1.835, z0 + .18, z1 - .02))]; placed('joinery_fire', p.used)
     k.lathe('ceramic', [(0, 0), (.05, 0), (.075, .07), (.06, .15), (.03, .19), (.036, .21)], (3.2, f + 1.455, z1 - .11), 24, (.60, .44, .32)); k.lathe('ceramic', [(0, 0), (.05, 0), (.07, .10), (.04, .17), (.045, .18)], (3.2, f + 1.835, z0 + .1), 24, (.95, .92, .84)); k.lathe('ceramic', [(0, 0), (.09, 0), (.14, .07), (.135, .072), (.08, .012)], (3.2, f + 2.175, (z0 + z1) / 2), 28, (.42, .48, .42))
     # Daybed under the bookshelves, long enough to lie down and read by the fire
     za, zb_, x0 = z1 + .045, -.50, 3.07
@@ -285,12 +289,8 @@ def joinery(k):
     tilt = lambda a: [Z, (-math.sin(-a), math.cos(a), 0), (-math.cos(a), math.sin(a), 0)]
     for z, w_, h, c, m in ((-2.24, .56, .50, (.98, .90, .76), 'linen'), (-1.66, .56, .50, (.27, .34, .21), 'linen'), (-1.08, .56, .50, (.98, .90, .76), 'linen'), (-1.98, .42, .36, (.50, .15, .07), 'linen'), (-1.36, .42, .34, (1.05, .98, .88), 'wool')): d = .15 if w_ > .5 else .30; cushion(k, m, (xi - d, f + .55 + h / 2, z), (w_, h, .17), c, .66, axes=tilt(.22))
     for i in range(2): cushion(k, 'wool', (3.42, f + .572 + .04 * i, -.76), (.42, .046, .34), (.46, .14, .07) if i else (1.05, .98, .88), .3, n=10)
-    shelf(k, Frame((xi, f, za), Z, Y), zb_ - za, 2.47, .28, 3, 3, base=1.29, tint=SAGE, mat='paint', skip_books=((1, 1),)); b('paint', xi - .30, 2.52, za, xi, up, zb_ + .02, .012, SAGE)
+    p = Pool('living', 'daybed'); shelf(k, Frame((xi, f, za), Z, Y), zb_ - za, 2.47, .28, 3, 3, base=1.29, tint=SAGE, mat='paint', skip_books=((1, 1),), pool=p); placed('joinery', p.used); b('paint', xi - .30, 2.52, za, xi, up, zb_ + .02, .012, SAGE)
     b('lamp_small', xi - .22, 1.284, za + .1, xi - .20, 1.291, zb_ - .1, 0); k.lathe('ceramic', [(0, 0), (.05, 0), (.08, .08), (.05, .17), (.03, .2), (.036, .22)], (xi - .14, f + 1.76, (za + zb_) / 2 - .14), 24, (.55, .62, .58)); k.lathe('ceramic', [(0, 0), (.06, 0), (.10, .05), (.096, .052), (.05, .012)], (xi - .14, f + 1.76, (za + zb_) / 2 + .14), 24, (.95, .9, .8))
-
-def _books_row(k, x, y, z0, z1):
-    from props import books
-    books(k, Frame((x, y, z0), Z, Y), 0, z1 - z0, 0, .05, .28, .2)
 
 def railing(k, pts, mat='timber', tint=T_DARK, h=1.02, simple=False, posts=True, baluster='timber', gap=.115):
     """Posts, rails and balusters along a horizontal polyline, with one thin collider per run."""
@@ -313,6 +313,6 @@ def flower_boxes(k):
         for q in (-.7, .7): k.beam('timber', (x + q, .78, .06), (x + q, 1.04, .32), .07, .07, .01, T_DARK)
 
 if __name__ == '__main__':
-    k = Kit(11); shell(k); roofs(k); chimney(k); porch(k); door_frame(k); interior(k); flower_boxes(k); k.split('BoardsGround', 4.0); k.split('BoardsAttic', 4.0); k.write('../../models/cottage.glb')
-    k = Kit(12); joinery(k); k.write('../../models/joinery.glb')
+    k = Kit(11); shell(k); roofs(k); chimney(k); porch(k); door_frame(k); interior(k); flower_boxes(k); k.split('Stones', 4.0); k.split('BoardsGround', 4.0); k.split('BoardsAttic', 4.0); k.write('../../models/cottage.glb')
+    k = Kit(12); joinery(k); [k.split(q, 2.0) for q in ('BooksNear', 'BooksFar')]; k.write('../../models/joinery.glb')
     door_leaf('../../models/door_front.glb', DOOR_W); door_leaf('../../models/door_side.glb', .84, False, (.95, .72, .5))

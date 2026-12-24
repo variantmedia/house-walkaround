@@ -1,5 +1,5 @@
-"""Downloads the CC0 source files the pipeline needs from Poly Haven into
-/opt/assets, checking each against its published MD5. Only needed to rebuild
+"""Downloads the CC0 source files the pipeline needs from Poly Haven, and the
+fonts from npm, into /opt/assets, checking each against its published checksum. Only needed to rebuild
 textures or props from scratch: the results are already in the repository.
 
     python3 fetch_assets.py            # everything
@@ -24,6 +24,9 @@ potted_plant_02 potted_plant_04 rock_moss_set_01 rock_moss_set_02 round_wooden_t
 side_table_tall_01 sofa_02 sofa_03 tea_set_01 throw_pillows_01 tree_stump_01 vintage_cabinet_01
 vintage_electric_kettle vintage_grandfather_clock_01 wicker_basket_01 wine_bottles_01 wooden_bowl_01
 wooden_cutting_board'''.split()
+# Open-licensed fonts for the book spines and labels (SIL OFL 1.1), packaged on npm with their licence
+FONTS = {'eb-garamond': '0.4.3', 'playfair-display': '0.4.2', 'cinzel': '0.4.2', 'libre-baskerville': '0.4.3', 'josefin-sans': '0.4.2', 'abril-fatface': '0.4.1', 'oswald': '0.4.2', 'bebas-neue': '0.4.1',
+    'im-fell-english-sc': '0.4.0', 'alfa-slab-one': '0.4.1', 'archivo-narrow': '0.4.2', 'bitter': '0.4.2', 'sniglet': '0.4.1', 'yeseva-one': '0.4.1', 'jost': '0.4.2', 'caveat': '0.4.2'}
 # Only their leaf textures are used, to paint the foliage atlases
 FOLIAGE_SOURCES = ['fir_sapling_medium', 'island_tree_02']
 
@@ -50,13 +53,26 @@ def files(kind, i):
     out = [(g, f'{d}/{i}.gltf')] + [(e, f'{d}/{p}') for p, e in g['include'].items()]
     return out + [(f[k]['1k']['png'], f'{d}/alpha/{k}.png') for k in f if 'alpha' in k.lower() or 'opacity' in k.lower()]
 
+def fetch_font(name, version):
+    import base64, io, tarfile
+    d = f'{DEST}/fonts/{name}'
+    if os.path.exists(d): return 0
+    if '--check' in sys.argv: return ['fonts/' + name]
+    i = json.loads(get(f'https://registry.npmjs.org/@expo-google-fonts/{name}/{version}'))['dist']; data = get(i['tarball'])
+    if 'sha512-' + base64.b64encode(hashlib.sha512(data).digest()).decode() != i['integrity']: raise ValueError('checksum mismatch: ' + name)
+    os.makedirs(d); t = tarfile.open(fileobj=io.BytesIO(data))
+    for m in t.getmembers():
+        if m.isfile() and m.name.endswith(('.ttf', 'LICENSE_FONT', 'LICENSE')): open(f'{d}/{os.path.basename(m.name)}', 'wb').write(t.extractfile(m).read())
+    return len(data)
+
 def fetch(job):
+    if job[0] == 'font': return job[1], fetch_font(job[1], FONTS[job[1]])
     todo = [(e, p) for e, p in files(*job) if not os.path.exists(p)]
     if '--check' in sys.argv: return job[1], [os.path.relpath(p, DEST) for _, p in todo]
     return job[1], sum(save(e, p) for e, p in todo)
 
 if __name__ == '__main__':
-    jobs = [('hdri', i) for i in HDRI] + [('tex', i) for i in TEXTURES] + [('tex4k', i) for i in BOARDS_4K] + [('mod', i) for i in MODELS + FOLIAGE_SOURCES]; bad = 0
+    jobs = [('hdri', i) for i in HDRI] + [('tex', i) for i in TEXTURES] + [('tex4k', i) for i in BOARDS_4K] + [('mod', i) for i in MODELS + FOLIAGE_SOURCES] + [('font', i) for i in FONTS]; bad = 0
     with cf.ThreadPoolExecutor(6) as pool:
         for f in cf.as_completed([pool.submit(fetch, j) for j in jobs]):
             try:
