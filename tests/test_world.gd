@@ -90,6 +90,47 @@ func test_attic_by_the_stairs() -> void:
 	await _walk([Vector3(-0.85, 0, -2.75), Vector3(-2.3, 0, -2.8), Vector3(-2.4, 0, -2.0), Vector3(-3.45, 0, -2.0), Vector3(-3.4, 0, -6.2)], false)
 	_near(p.global_position.y, 0.6, 0.08, "back downstairs")
 
+## Walks the whole flight up and down at three distances from the wall, and expects an even climb.
+func test_full_stairs_are_smooth() -> void:
+	for x: float in [-3.6, -3.45, -3.3]:
+		p.teleport(Vector3(x, 0.65, -6.15), PI)
+		await frames(15)
+		for up: bool in [true, false]:
+			p.rotation.y = PI if up else 0.0
+			var goal: float = -1.9 if up else -6.1
+			var last: float = p.global_position.y
+			var worst: float = 0.0
+			var n: int = 0
+			while absf(p.global_position.z - goal) > 0.15 and n < 420:
+				InputRouter.sim_move = Vector2(0, 1)
+				await get_tree().physics_frame
+				worst = maxf(worst, (last - p.global_position.y) if up else (p.global_position.y - last))
+				check(absf(p.global_position.y - last) < 0.12, "jolt of %.2f m at %s" % [p.global_position.y - last, p.global_position.snappedf(0.01)])
+				last = p.global_position.y
+				n += 1
+			InputRouter.clear_simulation()
+			await frames(10)
+			check(n < 420, "stuck at %s going %s" % [p.global_position.snappedf(0.01), "up" if up else "down"])
+			check(worst < 0.02, "slipped %.3f m the wrong way going %s" % [worst, "up" if up else "down"])
+			_near(p.global_position.y, 3.5 if up else 0.6, 0.06, "end of the flight")
+
+## Nothing gets through the banister, the guard rail, the newels or the panelling.
+func test_banister_and_guard_rail_hold() -> void:
+	var tries: Array[Array] = [[Vector3(-3.4, 1.9, -4.7), Vector3(1, 0, 0), "the flight rail, low"], [Vector3(-3.4, 2.85, -3.8), Vector3(1, 0, 0), "the flight rail, high"], [Vector3(-2.4, 3.55, -4.6), Vector3(-1, 0, 0), "the attic guard rail"], [Vector3(-2.4, 3.55, -3.0), Vector3(-1, 0, 0), "the guard by the landing newel"], [Vector3(-3.45, 3.55, -5.75), Vector3(0, 0, 1), "the guard at the back"], [Vector3(-2.5, 0.65, -4.95), Vector3(-1, 0, 0), "the panelling"], [Vector3(-3.45, 0.65, -1.9), Vector3(0, 0, -1), "the cupboard door"]]
+	for t: Array in tries:
+		var from: Vector3 = t[0]
+		var push: Vector3 = t[1]
+		p.teleport(from, atan2(-push.x, -push.z))
+		await frames(6)
+		var y: float = p.global_position.y
+		InputRouter.sim_move = Vector2(0, 1)
+		InputRouter.sim_run = true
+		await frames(70)
+		InputRouter.clear_simulation()
+		await frames(6)
+		check((p.global_position - from).dot(push) < 0.75, "got through %s to %s" % [t[2], p.global_position.snappedf(0.01)])
+		check(absf(p.global_position.y - y) < 0.6, "fell at %s to %s" % [t[2], p.global_position.snappedf(0.01)])
+
 func test_garden_loop_round_the_house() -> void:
 	p.teleport(Vector3(0.2, 0.1, 5.4), 0.0)
 	await frames(10)

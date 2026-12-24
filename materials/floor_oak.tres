@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" load_steps=7 format=3]
+
+[ext_resource type="Shader" path="res://shaders/wood_floor.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://textures/floor/boards_diff.jpg" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/floor/boards_nor.jpg" id="t1"]
+[ext_resource type="Texture2D" path="res://textures/floor/boards_arm.jpg" id="t2"]
+[ext_resource type="Texture2D" path="res://textures/floor/wear_mask.png" id="t3"]
+[ext_resource type="Texture2D" path="res://textures/patterns/noise.png" id="t4"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/diff_tex = ExtResource("t0")
+shader_parameter/nor_tex = ExtResource("t1")
+shader_parameter/arm_tex = ExtResource("t2")
+shader_parameter/wear_tex = ExtResource("t3")
+shader_parameter/noise_tex = ExtResource("t4")
+shader_parameter/wear_rect = Vector4(-3.95, -6.7, 0.126582, 0.15625)
+shader_parameter/storeys = Vector2(0.63, 3.45)
+shader_parameter/tint = Color(0.93, 0.86, 0.765, 1)

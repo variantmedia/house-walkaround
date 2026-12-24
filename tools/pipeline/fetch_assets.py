@@ -14,6 +14,8 @@ TEXTURES = '''bark_brown_02 beige_wall_001 brown_leather caban curly_teddy_natur
 forest_ground_04 forest_leaves_02 long_white_tiles oak_veneer_01 pine_bark rock_face_03 rocky_terrain_02
 rough_linen rough_wood sandstone_cracks stone_pathway walnut_veneer weathered_planks wood_floor_worn
 worn_rock_natural_01'''.split()
+# Cut into single floorboards, so they are fetched larger
+BOARDS_4K = ['wood_floor', 'laminate_floor_02']
 MODELS = '''ArmChair_01 Rockingchair_01 bar_chair_round_01 brass_candleholders carrot_cake ceramic_vase_01
 chess_set dartboard dining_chair_02 electric_stove fancy_picture_frame_01 fancy_picture_frame_02 fern_02
 food_apple_01 lantern_chandelier_01 mantel_clock_01 namaqualand_boulder_03 namaqualand_boulder_04
@@ -43,7 +45,7 @@ def files(kind, i):
     """(entry, path) for each file of an asset."""
     f = json.loads(get(API + i))
     if kind == 'hdri': return [(f['hdri']['4k']['hdr'], f'{DEST}/hdri/{i}_4k.hdr')]
-    if kind == 'tex': return [(f[k]['1k']['jpg'], f'{DEST}/tex/{i}/{s}.jpg') for k, s in (('Diffuse', 'diff'), ('nor_gl', 'nor'), ('arm', 'arm')) if k in f]
+    if kind in ('tex', 'tex4k'): return [(f[k]['4k' if kind == 'tex4k' else '1k']['jpg'], f'{DEST}/{kind}/{i}/{s}.jpg') for k, s in (('Diffuse', 'diff'), ('nor_gl', 'nor'), ('arm', 'arm')) if k in f]
     g = f['gltf']['1k']['gltf']; d = f'{DEST}/mod/{i}'
     out = [(g, f'{d}/{i}.gltf')] + [(e, f'{d}/{p}') for p, e in g['include'].items()]
     return out + [(f[k]['1k']['png'], f'{d}/alpha/{k}.png') for k in f if 'alpha' in k.lower() or 'opacity' in k.lower()]
@@ -54,7 +56,7 @@ def fetch(job):
     return job[1], sum(save(e, p) for e, p in todo)
 
 if __name__ == '__main__':
-    jobs = [('hdri', i) for i in HDRI] + [('tex', i) for i in TEXTURES] + [('mod', i) for i in MODELS + FOLIAGE_SOURCES]; bad = 0
+    jobs = [('hdri', i) for i in HDRI] + [('tex', i) for i in TEXTURES] + [('tex4k', i) for i in BOARDS_4K] + [('mod', i) for i in MODELS + FOLIAGE_SOURCES]; bad = 0
     with cf.ThreadPoolExecutor(6) as pool:
         for f in cf.as_completed([pool.submit(fetch, j) for j in jobs]):
             try:

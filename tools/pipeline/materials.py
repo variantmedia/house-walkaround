@@ -1,6 +1,7 @@
 """Writes materials/*.tres, texture import settings and GLB import settings."""
 import os, json, glob, math, re
-from layout import STEAM
+from layout import STEAM, FLOOR, ATTIC
+from boards import WEAR_RECT
 R = '../../'
 def srgb(c): return tuple(12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055 for x in c)
 def col(c, a=1.0): r = srgb(c); return f'Color({r[0]:.4f}, {r[1]:.4f}, {r[2]:.4f}, {a})'
@@ -29,6 +30,7 @@ pbr('stone', 'worn_rock_natural_01', 1.6, (1.12, 1.05, .93), 1.4); pbr('mortar',
 pbr('paving', 'stone_pathway', 2.0, (1.12, 1.0, .88), 1.3)
 pbr('shingle', 'weathered_planks', .9, (1.0, 1.02, 1.12), 1.2); pbr('roofdeck', 'dark_wooden_planks', 1.4, (.35, .32, .30)); pbr('timber', 'rough_wood', 1.3, (.74, .54, .40), 1.1)
 pbr('boards', 'dark_wooden_planks', 1.5, (1.5, 1.12, .78)); pbr('cladding', 'weathered_planks', 1.6, (.8, .62, .48)); pbr('deckboards', 'dark_wooden_planks', 1.5, (1.25, .98, .74)); pbr('floorboards', 'wood_floor_worn', 1.7, (.66, .63, .58)); pbr('floorboards_dark', 'wood_floor_worn', 1.7, (.55, .42, .33))
+tres('floor_oak', 'ShaderMaterial', dict(diff_tex='floor/boards_diff.jpg', nor_tex='floor/boards_nor.jpg', arm_tex='floor/boards_arm.jpg', wear_tex='floor/wear_mask.png', noise_tex='patterns/noise.png'), dict(wear_rect='Vector4(%g, %g, %g, %g)' % (WEAR_RECT[0], WEAR_RECT[1], 1 / WEAR_RECT[2], 1 / WEAR_RECT[3]), storeys='Vector2(%g, %g)' % (FLOOR + .03, ATTIC - .05), tint='Color(0.93, 0.86, 0.765, 1)'), 'wood_floor')
 pbr('walnut', 'walnut_veneer', 1.0, (.80, .66, .56), .6); pbr('oak', 'oak_veneer_01', 1.0, (1.0, .84, .66), .6); pbr('door_wood', 'rough_wood', 1.4, (.95, .62, .40), .7); pbr('plaster', 'beige_wall_001', 2.0, (1.0, .90, .76)); pbr('tiles', 'long_white_tiles', .7, (.95, .92, .84))
 pbr('linen', 'rough_linen', .5, (.95, .84, .70), .8); pbr('canvas', 'caban', .5, (.98, .90, .78), .5); pbr('wool', 'curly_teddy_natural', .35, (1.05, 1.0, .92)); pbr('curtain', 'rough_linen', .6, (.66, .54, .40), .8, cull_mode=2, backlight_enabled='true', backlight=col((.45, .36, .24)), emission_enabled='true', emission=col((1., .50, .18)), emission_energy_multiplier=.22)
 pbr('leather', 'brown_leather', .6, (.7, .5, .4)); pbr('bark', 'bark_brown_02', .5, (.8, .6, .45)); pbr('bark_oak', 'bark_brown_02', 1.0, (.72, .62, .54), 1.5); pbr('bark_pine', 'pine_bark', 1.0, (.72, .60, .54), 1.2); pbr('soil', 'forest_ground_04', .8, (.42, .34, .28))

@@ -1,6 +1,8 @@
 extends Node
 ## Renders fixed viewpoints to a folder and quits.
 ##   godot --path . -- --shots out=/tmp/shots preset=1 only=spawn,pool --no-intro
+## Leave parts out for speed: hide=Vegetation,Garden
+## One view of your own: cam=NAME:x,y,z:x,y,z:FOV (where it stands, where it looks)
 
 const VIEWS: Dictionary = {
 	"reference": [Vector3(2.7, 2.35, 16.0), Vector3(2.7, 2.35, 0.0), 49.0],
@@ -65,6 +67,43 @@ const VIEWS: Dictionary = {
 	"attic_stairs": [Vector3(-1.4, 5.1, -4.4), Vector3(-3.6, 3.6, -3.4), 72.0],
 	"night_sky": [Vector3(9.0, 7.7, -7.5), Vector3(15.0, 9.6, -19.0), 62.0],
 	"forest_path": [Vector3(5.0, 4.0, 26.0), Vector3(2.0, 2.2, 8.0), 62.0],
+	"stairs_foot": [Vector3(-1.9, 2.22, -6.05), Vector3(-3.4, 2.35, -3.9), 74.0],
+	"stairs_side": [Vector3(-0.95, 2.22, -2.75), Vector3(-3.3, 2.1, -4.1), 74.0],
+	"stairs_climb": [Vector3(-3.5, 3.05, -5.1), Vector3(-3.05, 4.1, -2.4), 78.0],
+	"stairs_top": [Vector3(-2.1, 5.12, -1.75), Vector3(-3.25, 3.5, -4.1), 74.0],
+	"stairs_down": [Vector3(-3.5, 5.12, -2.15), Vector3(-3.25, 2.4, -5.2), 74.0],
+	"tread_close": [Vector3(-3.0, 2.0, -6.35), Vector3(-3.35, 1.1, -5.2), 52.0],
+	"floor_living": [Vector3(0.35, 2.22, -0.9), Vector3(-0.9, 0.6, -2.9), 66.0],
+	"floor_close": [Vector3(-1.35, 1.55, -2.5), Vector3(-2.05, 0.6, -3.3), 55.0],
+	"attic_floor": [Vector3(-1.55, 5.12, -2.75), Vector3(-2.35, 3.5, -4.3), 70.0],
+	"back_west": [Vector3(-7.9, 1.6, -5.6), Vector3(-3.5, 0.9, -9.4), 74.0],
+	"back_middle": [Vector3(0.6, 1.6, -9.4), Vector3(8.5, 1.0, -11.6), 74.0],
+	"back_east": [Vector3(9.6, 1.6, -11.6), Vector3(15.2, 0.8, -8.6), 74.0],
+	"back_return": [Vector3(12.8, 1.6, -11.1), Vector3(4.0, 1.4, -10.6), 74.0],
+	"back_wide": [Vector3(3.0, 5.5, -19.5), Vector3(4.0, 0.8, -9.0), 74.0],
+	"books_west": [Vector3(-0.45, 4.95, -1.85), Vector3(-1.8, 4.15, -1.85), 66.0],
+	"books_east": [Vector3(0.45, 4.95, -1.9), Vector3(1.8, 4.15, -1.9), 66.0],
+	"books_close": [Vector3(-1.0, 4.45, -1.6), Vector3(-1.6, 4.3, -1.6), 46.0],
+	"books_back": [Vector3(-3.35, 5.12, -2.2), Vector3(-1.8, 4.1, -1.75), 70.0],
+	"books_library": [Vector3(6.5, 1.55, -7.6), Vector3(6.5, 1.35, -8.8), 60.0],
+	"books_living": [Vector3(2.3, 2.1, -1.4), Vector3(3.9, 2.2, -1.5), 62.0],
+	"books_game": [Vector3(6.1, 4.5, -7.6), Vector3(6.0, 4.4, -8.8), 60.0],
+	"book_stack": [Vector3(0.75, 1.75, -4.45), Vector3(1.14, 1.08, -4.52), 40.0],
+	"terrace_entry": [Vector3(10.0, 7.62, -7.9), Vector3(7.6, 6.7, -4.4), 78.0],
+	"terrace_west": [Vector3(5.0, 7.62, -6.8), Vector3(8.6, 6.6, -4.4), 78.0],
+	"terrace_table": [Vector3(6.6, 7.5, -3.3), Vector3(8.4, 6.7, -4.9), 62.0],
+	"terrace_above": [Vector3(4.6, 10.6, -9.6), Vector3(8.0, 6.0, -4.8), 66.0],
+	"slide_start": [Vector3(9.3, 4.62, -4.0), Vector3(11.4, 3.3, -4.75), 66.0],
+	"slide_mouth": [Vector3(10.35, 4.62, -4.6), Vector3(11.75, 3.1, -4.65), 70.0],
+	"slide_start_side": [Vector3(12.9, 4.5, -2.6), Vector3(11.3, 3.2, -4.7), 60.0],
+	"slide_start_below": [Vector3(13.4, 1.62, -2.0), Vector3(11.3, 3.0, -4.7), 60.0],
+	"slide_from_pool": [Vector3(12.8, 0.1, 3.0), Vector3(11.5, 3.0, -4.4), 60.0],
+	"bar_wide": [Vector3(8.3, 4.62, -6.1), Vector3(4.6, 4.1, -4.9), 70.0],
+	"bar_front": [Vector3(6.75, 4.62, -5.0), Vector3(4.6, 4.05, -5.0), 74.0],
+	"bar_close": [Vector3(5.95, 4.55, -4.55), Vector3(4.7, 4.1, -5.15), 60.0],
+	"bar_behind": [Vector3(4.62, 4.62, -6.4), Vector3(5.0, 3.95, -4.4), 74.0],
+	"bar_low": [Vector3(6.8, 3.9, -3.5), Vector3(5.1, 3.4, -5.1), 60.0],
+	"back_shelf": [Vector3(5.45, 4.6, -5.0), Vector3(4.3, 4.5, -5.0), 70.0],
 }
 
 func _ready() -> void:
@@ -87,6 +126,10 @@ func _ready() -> void:
 			stir = int(a.trim_prefix("stir="))
 		elif a.begins_with("settle="):
 			settle = int(a.trim_prefix("settle="))
+		elif a.begins_with("hide="):
+			# Leaves parts of the world out, to look at one of them quickly
+			for part: String in a.trim_prefix("hide=").split(","):
+				get_parent().get_node(part).queue_free()
 	DirAccess.make_dir_recursive_absolute(out)
 	Settings.set_preset(preset as Settings.Preset)
 	Settings.graphics["render_scale"] = 1.0
@@ -101,10 +144,18 @@ func _ready() -> void:
 	camera.far = 4000.0
 	add_child(camera)
 	camera.make_current()
-	for view: String in VIEWS:
+	var views: Dictionary = VIEWS.duplicate()
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("cam="):
+			var part: PackedStringArray = a.trim_prefix("cam=").split(":")
+			var from: PackedFloat64Array = part[1].split_floats(",")
+			var to: PackedFloat64Array = part[2].split_floats(",")
+			views[part[0]] = [Vector3(from[0], from[1], from[2]), Vector3(to[0], to[1], to[2]), float(part[3])]
+			only.append(part[0])
+	for view: String in views:
 		if not only.is_empty() and not only.has(view):
 			continue
-		var v: Array = VIEWS[view]
+		var v: Array = views[view]
 		camera.fov = v[2]
 		camera.global_position = v[0]
 		camera.look_at(v[1])

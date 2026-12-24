@@ -187,6 +187,42 @@ class Kit:
                     allV.append(V); allF.append(f + o); o += 4
             if col: s.collide(col, np.concatenate(allV), np.concatenate(allF))
 
+    # --- mouldings ----------------------------------------------------------
+    def sweep(s, mat, profile, path, tint=None, up=(0, 1, 0), caps=True, crease=50, uvo=None):
+        """Carries a closed (across, up) profile, given anticlockwise, along a path, with mitred corners. Grain runs along it."""
+        pr = np.asarray(profile, float); m = len(pr); P = np.asarray(path, float); d = norm(np.diff(P, axis=0)); d = np.r_[d[:1], d, d[-1:]]; T = norm(d[1:] + d[:-1]); R = norm(np.cross(T, np.asarray(up, float))); U = np.cross(R, T); mitre = 1 / np.maximum((T * d[:-1]).sum(1), .5)
+        e = norm(np.roll(pr, -1, 0) - pr); en = np.c_[e[:, 1], -e[:, 0]]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; W = np.r_[0, np.cumsum(np.linalg.norm(np.roll(pr, -1, 0) - pr, axis=1))]
+        o = s.rng.uniform(0, 7, 2) if uvo is None else uvo; c = math.cos(math.radians(crease)); V, N, UV, F = [], [], [], []
+        for i in range(m):
+            ends = []
+            for v, other in ((i, i - 1), ((i + 1) % m, (i + 1) % m)): n = en[i] + en[other] if en[i] @ en[other] > c else en[i]; ends.append((pr[v], n / np.linalg.norm(n)))
+            b = len(V)
+            for k in range(len(P)):
+                for q, (d, n) in enumerate(ends): V.append(P[k] + R[k] * d[0] * mitre[k] + U[k] * d[1]); N.append(R[k] * n[0] + U[k] * n[1]); UV.append((W[i + q] + o[0], L[k] + o[1]))
+            for k in range(len(P) - 1): j = b + 2 * k; F += [(j, j + 1, j + 3), (j, j + 3, j + 2)]
+        V, N, F = np.array(V), np.array(N), np.array(F); f = F[0]
+        if np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]) @ N[f[0]] < 0: F = F[:, ::-1]
+        s.add(mat, V, F, N, UV, tint)
+        if caps:
+            t = earcut.triangulate_float64(pr, np.array([m], np.uint32)).reshape(-1, 3)
+            for k, sg in ((0, -1), (len(P) - 1, 1)):
+                v = P[k] + pr[:, :1] * R[k] + pr[:, 1:] * U[k]; g = t if np.cross(v[t[0][1]] - v[t[0][0]], v[t[0][2]] - v[t[0][0]]) @ T[k] * sg > 0 else t[:, ::-1]; s.add(mat, v, g, np.broadcast_to(T[k] * sg, v.shape), pr + o, tint)
+    def square(s, mat, profile, c=(0, 0, 0), tint=None, chamfer=0., smooth=False, uvo=None):
+        """Square-section turning: (half width, height) points from the bottom up, with flat faces and optional chamfered corners."""
+        pr = np.asarray(profile, float); o = s.rng.uniform(0, 7, 2) if uvo is None else uvo; q = np.array([(-1, 1), (1, 1), (1, -1), (-1, -1)], float); H = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pr, axis=0), axis=1))]
+        if chamfer: k = lambda h: np.array([p for i in range(4) for p in ((q[i] * h + (q[i - 1] - q[i]) / 2 * min(chamfer, h * .5)), (q[i] * h + (q[(i + 1) % 4] - q[i]) / 2 * min(chamfer, h * .5)))])
+        else: k = lambda h: q * h
+        n = 8 if chamfer else 4
+        for a in range(len(pr) - 1):
+            A, B = k(pr[a, 0]), k(pr[a + 1, 0])
+            for i in range(n):
+                j = (i + 1) % n; v = np.array([(A[i][0], pr[a, 1], A[i][1]), (A[j][0], pr[a, 1], A[j][1]), (B[j][0], pr[a + 1, 1], B[j][1]), (B[i][0], pr[a + 1, 1], B[i][1])]) + np.asarray(c, float); N = np.cross(v[1] - v[0], v[2] - v[0]) + np.cross(v[2] - v[0], v[3] - v[0])
+                if np.linalg.norm(N) < 1e-9: continue
+                w = np.linalg.norm(v[1] - v[0]); w2 = np.linalg.norm(v[2] - v[3]); s.add(mat, v, [(0, 1, 2), (0, 2, 3)], np.broadcast_to(norm(N), (4, 3)), [(o[0] + i * .21 - w / 2, H[a] + o[1]), (o[0] + i * .21 + w / 2, H[a] + o[1]), (o[0] + i * .21 + w2 / 2, H[a + 1] + o[1]), (o[0] + i * .21 - w2 / 2, H[a + 1] + o[1])], tint)
+        for h, sg, e in ((pr[0], -1, k(pr[0, 0])), (pr[-1], 1, k(pr[-1, 0]))):
+            if h[0] < 1e-4: continue
+            v = np.c_[e[:, 0], np.full(n, h[1]), e[:, 1]] + np.asarray(c, float); f = np.array([(0, i, i + 1) for i in range(1, n - 1)]); f = f if np.cross(v[f[0][1]] - v[0], v[f[0][2]] - v[0])[1] * sg > 0 else f[:, ::-1]; s.add(mat, v, f, np.broadcast_to(Y * sg, v.shape), e + o, tint)
+
     # --- cladding -----------------------------------------------------------
     def stones(s, frame, poly, mat='stone', rows=(0.15, 0.34), widths=(0.24, 0.66), proud=(0.015, 0.05), gap=0.012, d=0.0, palette=None, curve=None):
         """Random coursed rubble clipped to a polygon. Every stone is its own rough, bevelled block."""

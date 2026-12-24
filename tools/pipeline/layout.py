@@ -17,7 +17,7 @@ def gable_roof(x): return GPEAK - GPITCH * abs(x)
 WIN_X, WIN_W, WIN_Y0, WIN_Y1 = 2.5, 1.6, 1.45, 2.85
 DOOR_W, DOOR_H = 1.1, 2.1
 STAIR = dict(x0=-3.9, x1=-3.0, z0=-5.6, rise=2.9, n=15, run=0.21)   # climbs towards +z
-ATTIC_HOLE = (-3.9, -5.25, -3.0, -2.45)   # x0, z0, x1, z1
+ATTIC_HOLE = (-3.9, -5.25, -2.93, -2.64)   # x0, z0, x1, z1: a hand's width wider than the flight, so its rail passes inside
 CHIM = (3.1, -4.8, 4.05, -3.8)
 HEARTH = (2.62, FLOOR, -4.3)   # middle of the fireplace opening, at floor level
 # Fireplace, in its own space: x into the wall, z across. Two rows for each log: end and radius.

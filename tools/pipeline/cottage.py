@@ -199,17 +199,28 @@ def door_leaf(path, w, glazed=True, tint=(.78, .55, .38)):
         for y in (.32, 1.72): k.box('iron', (.01, y - .02, s_ * (t / 2)), (.42, y + .02, s_ * (t / 2 + .006)), .003)
     k.write(path)
 
+def _slab(x0, y0, z0, x1, y1, z1):
+    q = Kit(1); q.colbox('c', ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), np.eye(3), ((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2)); return q.cols['c'][0]
+
 def interior(k):
+    from boards import lay, edge_strip
+    from stairs import staircase, OAK_D
     # Low reading platform, so the nook shows through the gable window
-    k.node = 'Interior'; k.box('floorboards', (-1.18, ATTIC, -2.25), (1.22, ATTIC + .34, -WALL), .012, (1, .9, .8), 'wood'); k.box('floorboards', (-1.0, ATTIC, -2.52), (1.04, ATTIC + .17, -2.24), .012, (1, .9, .8), 'wood')
+    k.node = 'Interior'
+    for x0, z0, x1, z1, h, row in ((-1.18, -2.25, 1.22, -WALL, .34, 3), (-1.0, -2.52, 1.04, -2.24, .17, 6)):
+        k.box('oak', (x0 + .02, ATTIC, z0 + .02), (x1 - .02, ATTIC + h - .004, z1), 0, OAK_D, 'wood'); k.node = 'BoardsAttic'; lay(k, sbox(x0 + .013, z0 + .013, x1 - .013, z1), ATTIC + h, 'x'); t = (1.0, .985, .96)
+        edge_strip(k, (x0, z0 + .014), (x1, z0 + .014), (0, -1), ATTIC + h, .004, .028, tone=t, row=row, ends=True); [edge_strip(k, (a, z0 + .014), (a, z1), (o, 0), ATTIC + h, .004, .028, tone=t, row=row + 1) for a, o in ((x0 + .014, -1), (x1 - .014, 1))]; k.node = 'Interior'
     k.node = 'Interior'; xi, zf, zb = CX - WALL, -WALL, -CZ + WALL
-    k.box('floorboards', (-xi, FLOOR - .1, zb), (xi, FLOOR, zf), 0, col='wood')
+    k.collide('wood', *_slab(-xi, FLOOR - .1, zb, xi, FLOOR, zf)); k.box('timber', (-xi, FLOOR - .1, zb), (xi, FLOOR - .004, zf), 0, (.3, .25, .2))
+    k.node = 'BoardsGround'; lay(k, sbox(-xi, zb, xi, zf), FLOOR, 'z'); k.node = 'Interior'
     # Attic floor slab with a stair opening; painted boards below, floorboards above
     slab = sbox(-xi, -zf, xi, -zb).difference(sbox(ATTIC_HOLE[0], -ATTIC_HOLE[3], ATTIC_HOLE[2], -ATTIC_HOLE[1])).difference(sbox(CHIM[0], -CHIM[3], CHIM[2], -CHIM[1]))
     up = Frame((0, 0, 0), X, -Z)
-    k.prism(up, slab, CEIL, ATTIC, 'floorboards', 'plaster', 'timber', None, 'wood')
+    k.prism(up, slab, CEIL, ATTIC, None, 'plaster', 'timber', None, 'wood')
+    k.node = 'BoardsAttic'; lay(k, Polygon([(x, -z) for x, z in slab.exterior.coords], [[(x, -z) for x, z in q.coords] for q in slab.interiors]).difference(sbox(-1.1, -2.4, 1.14, 0)), ATTIC, 'z', tone=(1.04, 1.04, 1.03)); k.node = 'Interior'
     for z in np.arange(-6.2, -.4, .95):     # ceiling beams
-        x0 = -xi if not (ATTIC_HOLE[1] - .1 < z < ATTIC_HOLE[3] + .1) else ATTIC_HOLE[2]
+        x0 = -xi if not (ATTIC_HOLE[1] - .1 < z < ATTIC_HOLE[3] + .1) else ATTIC_HOLE[2] + .10      # these die into the trimmer round the stairwell
+        if abs(z - ATTIC_HOLE[1]) < .1: x0, z = ATTIC_HOLE[2] + .10, ATTIC_HOLE[1] - .05
         k.box('timber', (x0, CEIL - .15, z - .07), (xi, CEIL, z + .07), .012, k.tint(.08, T_MID))
     # Skirting and picture rail
     for a, b in (((-xi, zf - .02), (-.65, zf)), ((.65, zf - .02), (xi, zf)), ((-1.0, zb), (xi, zb + .02)), ((-xi, zb), (-xi + .02, zf)), ((xi - .02, -5.35), (xi, zf)), ((xi - .02, zb), (xi, -6.45))):
@@ -228,28 +239,7 @@ def interior(k):
     for x0, x1, z in ((-xi, -2.3, -.95), (2.3, xi, -.95), (-xi, CHIM[0], -6.05), (CHIM[0], xi, -6.05)):
         k.box('boards', (x0, ATTIC, z - .02), (x1, main_roof(z) - .1, z + .02), 0, T_INT, col='wood')
     for q in (-1, 1): k.box('boards', (q * 2.3 - .02, ATTIC, -.95), (q * 2.3 + .02, 4.1, -WALL), 0, T_INT, col='wood')
-    # Stairs to the attic
-    S = STAIR; rise = S['rise'] / S['n']
-    for i in range(S['n']):
-        z, y = S['z0'] + i * S['run'], FLOOR + (i + 1) * rise
-        if i < S['n'] - 1: k.box('floorboards', (S['x0'], y - .035, z - .025), (S['x1'], y, z + S['run']), .008, T_INT)
-        k.box('boards', (S['x0'], y - rise, z), (S['x1'], y - .03, z + .02), 0, T_INT)
-    n = S['n']; ze = S['z0'] + n * S['run']; a, b = v3(0, FLOOR, S['z0'] - S['run'] * .5), v3(0, ATTIC, ze - S['run'] * .5)
-    V = [(x, y, z) for x in (S['x0'], S['x1']) for y, z in ((a[1], a[2]), (b[1], b[2]), (b[1], ze + .02), (b[1] - .4, ze + .02), (a[1] - .05, a[2] + .2))]
-    F = [];  m = 5
-    for i in range(m): j = (i + 1) % m; F += [i, j, j + m, i, j + m, i + m]
-    F += [0, 2, 1, 0, 3, 2, 0, 4, 3, 5, 6, 7, 5, 7, 8, 5, 8, 9]; k.collide('wood', V, F)
-    st = Frame((S['x1'] + .001, 0, 0), -Z, Y)
-    k.prism(st, Polygon([(-S['z0'], FLOOR), (-ze, FLOOR), (-ze, ATTIC - .22), (-S['z0'], FLOOR + .0 + .02)]), -.03, 0, 'boards', 'boards', 'timber', T_INT)
-    k.collide('wood', [(S['x1'], FLOOR, S['z0']), (S['x1'], FLOOR, ze), (S['x1'], ATTIC, ze)], [0, 1, 2, 2, 1, 0])
-    k.beam('timber', (S['x1'], FLOOR + .1, S['z0'] + .05), (S['x1'], ATTIC - .02, ze), .05, .3, .01, T_INT)
-    # Balustrade: newels, handrail and spindles on the open side, and round the attic opening
-    hr = lambda z: FLOOR + (z - S['z0']) / S['run'] * rise + .95
-    k.box('timber', (S['x1'] - .045, FLOOR, S['z0'] - .1), (S['x1'] + .045, FLOOR + 1.12, S['z0'] - .01), .012, T_INT)
-    zt = -4.55
-    k.beam('timber', (S['x1'], hr(S['z0']), S['z0'] - .02), (S['x1'], hr(zt), zt), .06, .055, .015, T_INT)
-    for z in np.arange(S['z0'] + .1, zt, .105): k.box('timber', (S['x1'] - .014, hr(z) - .95 + .12, z - .014), (S['x1'] + .014, hr(z), z + .014), .004, T_INT)
-    railing(k, [(ATTIC_HOLE[2] + .03, ATTIC, -2.45), (ATTIC_HOLE[2] + .03, ATTIC, ATTIC_HOLE[1] - .03), (-xi, ATTIC, ATTIC_HOLE[1] - .03)], 'timber', T_INT, .95, simple=True)
+    staircase(k)
     # The fireplace is its own model: see hearth.py
     # Interior side door frame to the library
     z = SIDE_DOOR_Z
@@ -323,6 +313,6 @@ def flower_boxes(k):
         for q in (-.7, .7): k.beam('timber', (x + q, .78, .06), (x + q, 1.04, .32), .07, .07, .01, T_DARK)
 
 if __name__ == '__main__':
-    k = Kit(11); shell(k); roofs(k); chimney(k); porch(k); door_frame(k); interior(k); flower_boxes(k); k.write('../../models/cottage.glb')
+    k = Kit(11); shell(k); roofs(k); chimney(k); porch(k); door_frame(k); interior(k); flower_boxes(k); k.split('BoardsGround', 4.0); k.split('BoardsAttic', 4.0); k.write('../../models/cottage.glb')
     k = Kit(12); joinery(k); k.write('../../models/joinery.glb')
     door_leaf('../../models/door_front.glb', DOOR_W); door_leaf('../../models/door_side.glb', .84, False, (.95, .72, .5))
