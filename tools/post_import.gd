@@ -12,6 +12,9 @@ func _post_import(scene: Node) -> Object:
 func _visit(node: Node) -> void:
 	var mi: MeshInstance3D = node as MeshInstance3D
 	if mi != null and mi.mesh != null:
+		# Automatic simplification throws away whole small things, such as a book on a shelf.
+		if String(mi.name).begins_with("Books") or String(mi.name).begins_with("Fine"):
+			mi.lod_bias = 128.0
 		for i: int in mi.mesh.get_surface_count():
 			var mat: Material = mi.mesh.surface_get_material(i)
 			var key: String = mat.resource_name if mat != null else ""

@@ -4,7 +4,7 @@
 # renderer, so it opens a window for a moment (use xvfb-run on a server).
 set -e
 cd "$(dirname "$0")/pipeline"
-for step in "${@:-foliage boards library cottage hearth annex water waterfields props terrain grounds place materials assemble materials}"; do
+for step in "${@:-foliage boards library bar cottage hearth annex water waterfields props terrain grounds place materials assemble materials}"; do
 	for s in $step; do python3 "$s.py" > /tmp/pipeline_step.log 2>&1 || { cat /tmp/pipeline_step.log; echo "FAILED: $s"; exit 1; }; done
 done
 cd ../..

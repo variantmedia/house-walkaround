@@ -88,7 +88,7 @@ def lights_mesh():
         at.append(np.array(group))
     zf = .30
     run([(-4.5, 2.96, .74), (-3.75, 2.96, .74), (-3.0, 2.96, .74)]); run([(-1.95, 4.05, zf), (0, 4.10, zf), (1.95, 4.05, zf)]); run([(3.0, 2.96, .74), (3.75, 2.96, .74), (4.5, 2.96, .74)])
-    p = [(4.75, 8.55, -2.75), (10.75, 8.55, -2.75), (10.75, 8.55, -8.3), (4.75, 8.55, -8.3)]; run([*p, p[0]], .5, .045); run([p[0], p[2]], .5, .05); run([p[1], p[3]], .5, .05)
+    p = [(4.75, 8.55, -2.75), (10.75, 8.55, -2.75), (10.75, 8.55, -8.3), (4.75, 8.55, -8.3)]; run([*p, p[0]], .5, .045); m = (TABLE[0], TERR + MAST, TABLE[1]); run([p[0], m, p[2]], .5, .035); run([p[1], m, p[3]], .5, .035)
     k.node = 'Poles'
     for q in p: k.tube('iron', [(q[0], 6.0, q[2]), (q[0], 8.6, q[2])], .022, 8); k.lathe('iron', [(.07, 0), (.07, .02), (.02, .03)], (q[0], 6.0, q[2]), 12)
     k.write('../../models/string_lights.glb'); return at
@@ -111,7 +111,7 @@ def cottage_occluders(s):
     s.node('Occluder', 'OccluderInstance3D', occluder=s.make('ArrayOccluder3D', vertices=Raw('PackedVector3Array(%s)' % ', '.join('%.3f, %.3f, %.3f' % tuple(v) for v in V)), indices=Raw('PackedInt32Array(%s)' % ', '.join(map(str, I)))))
 
 def cottage():
-    s = Set('Cottage'); s.nodes[0][1]['script'] = s.res('scripts/world/furnished.gd'); b = s.inst('Structure', 'models/cottage.glb'); [s.tweak(n, b, layers=2, cast_shadow=0) for n in tiles('models/cottage.glb', 'Stones')]; [s.tweak(n, b, cast_shadow=0) for n in ('Walls', 'Roof')]; s.inst('Climbers', 'models/climbers.glb')
+    s = Set('Cottage'); s.nodes[0][1]['script'] = s.res('scripts/world/furnished.gd'); b = s.inst('Structure', 'models/cottage.glb'); [s.tweak(n, b, layers=2, cast_shadow=0) for n in tiles('models/cottage.glb', 'Stones')]; [s.tweak(n, b, cast_shadow=0) for n in (*tiles('models/cottage.glb', 'Walls'), 'Roof')]; s.inst('Climbers', 'models/climbers.glb')
     for n, g, pos, w, ang, yaw in (('FrontDoor', 'door_front', (-.55, FLOOR, -.17), 1.1, 1.75, 0), ('SideDoor', 'door_side', (4.10, FLOOR, -5.48), .84, 1.6, 90)):
         d = s.node(n, 'AnimatableBody3D', transform=xf(pos, yaw), script=s.res('scripts/world/door.gd'), open_angle=ang); s.nodes[-1][1]['metadata/surface'] = Raw('&"wood"'); s.nodes[-1][1]['is_open'] = n == 'SideDoor'
         s.inst('Leaf', f'models/{g}.glb', d); s.node('Shape', 'CollisionShape3D', d, transform=xf((w / 2, 1.04, 0)), shape=s.make('BoxShape3D', size=V3(w - .02, 2.08, .06))); s.sound('Sound', 'audio/door.wav', (w / 2, 1, 0), -4, 14, parent=d, loop=False)
@@ -209,12 +209,16 @@ def annex():
     s.put('rug_wool', (7.6, g, -7.35), 0, .84); s.put('pillow_rust', (6.82, g + .40, -6.68), 160, .9, pitch=-14); s.put('pillow_sage', (8.10, g + .40, -6.68), 200, .9, pitch=-14); s.put('console', (7.46, g, -6.10), 0, .95); s.lamp((6.95, g + .703, -6.10), energy=.9, reach=3.0); s.put('book_stack_e', (7.42, g + .703, -6.10), 10); s.put('vase_stems', (7.95, g + .703, -6.10), 0, .8); [s.put('hanging_lantern', (5.15, g + 2.5, z), 0, .9) for z in (-5.55, -4.45)]
     e = s.node('SlideEntry', 'Area3D', transform=xf((11.3, g + .85, -4.6)), collision_layer=2, collision_mask=4, script=s.res('scripts/world/slide_entry.gd'), slide_path=path('../../Pool/Waterslide')); s.node('Shape', 'CollisionShape3D', e, shape=s.make('BoxShape3D', size=V3(.55, 1.7, 1.2)))
     # Terrace
-    t = TERR; s.put('dining_terrace', (8.6, t, -4.8), 0, 1.0); s.put('umbrella', (8.6, t, -4.8))
-    for x in (8.05, 9.15):
-        for z, y in ((-3.98, 180), (-5.62, 0)): s.put('slat_chair', (x, t, z), y); s.seat((x, t + 1.18, z), y, (.55, 1.1, .55), (0, -.55, 0))
-    s.put('table_lantern', (8.05, t + .75, -4.8)); s.put('table_lantern', (9.15, t + .75, -4.85)); s.put('wine_bottles_01', (8.75, t + .75, -4.62), 20, .5); s.put('wooden_bowl_01', (8.4, t + .75, -4.95)); s.omni('TerraceTable', (8.6, t + 1.15, -4.8), 1.0, 3.8, AMBER)
-    for x, z, y in ((5.6, -2.95, 0), (10.72, -7.2, 90)): s.put('planter_box_02', (x, t, z), y)
-    for x in (5.55, 10.62): s.put('planter_box_02', (x, t + .58, -2.16), 0, .85, solid=False)
+    t = TERR; (tx, tz), top = TABLE, t + TABLE_SIZE[2]; at = lambda x, y, z: (tx + x, t + y, tz + z)
+    for n in ('dining_terrace', 'terrace_setting', 'umbrella'): s.put(n, (tx, t, tz))
+    for x, z, y in CHAIRS: s.seat(at(x, 1.20, z), y, (.55, 1.1, .55), (0, -.55, 0))
+    for x in (-.98, .98): s.put('hanging_lantern', at(x, 2.50, 0), 20 + 30 * x); s.omni('TerraceTable', at(x, 1.88, 0), 1.0, 3.6, AMBER, fade=36)
+    s.omni('Candles', at(0, 1.02, 0), .55, 2.6, AMBER, fade=26)
+    # A small lounge corner by the west rail, looking over the table to the hills
+    s.put('rug_round', (5.62, t + .004, -7.95), 0, .82); s.put('loveseat', (4.86, t, -7.98), 90); [s.seat((4.86, t + 1.10, -7.98 + o), 90, (.7, 1.0, .66), (0, -.5, 0)) for o in (-.36, .36)]; s.put('drum_table', (5.95, t, -7.98), 0, .8); s.put('table_lantern', (5.86, t + .345, -8.05), 30); s.omni('LoungeLight', (5.75, t + .85, -7.95), .75, 3.0, AMBER, fade=26)
+    s.put('adirondack', (6.98, t, -8.06), -70); s.seat((6.98, t + 1.08, -8.06), -70, (.8, 1.0, .8), (0, -.5, 0))
+    for x, z, y in ((5.6, -2.60, 0), (10.72, -7.2, 90)): s.put('planter_box_02', (x, t, z), y); s.put('planting', (x, t, z), y, solid=False)
+    for x in (5.55, 10.62): s.put('planter_box_02', (x, t + .58, -2.16), 0, .85, solid=False); s.put('planting', (x, t + .58, -2.16), 180, .85, solid=False)
     for x, z in ((4.62, -2.36), (10.9, -2.36), (10.9, -5.6)): s.put('post_lantern', (x, t + 1.12, z)); s.omni('RailLight', (x, t + 1.42, z), .75, 3.2, AMBER, fade=34)
     for x, z in ((6.3, -2.75), (10.3, -3.4)): s.put('floor_lantern', (x, t, z)); s.omni('DeckLight', (x, t + .3, z), .5, 2.4, AMBER, fade=26)
     for x, z in ((6.4, -3.6), (9.9, -6.2)): s.omni('StringGlow', (x, t + 2.35, z), .8, 5.5, AMBER, fade=40)
@@ -356,6 +360,8 @@ def world():
     for n in ('Cottage', 'Annex', 'Pool', 'Garden'): s.inst(n, f'scenes/world/{n.lower()}.tscn')
     y = float(height(*SPAWN)); s.inst('Player', 'scenes/player/player.tscn', transform=xf((SPAWN[0], y + .05, SPAWN[1]), 6)); s.nodes[-1] = (s.nodes[-1][0].replace(' instance=', ' groups=["player"] instance='), s.nodes[-1][1])
     for n, f in (('HUD', 'hud'), ('TouchControls', 'touch_controls'), ('PauseMenu', 'pause_menu'), ('DebugOverlay', 'debug_overlay')): s.inst(n, f'scenes/ui/{f}.tscn')
+    box = lambda a, b: 'AABB(%s)' % ', '.join('%g' % v for v in (*a, *(q - p for p, q in zip(a, b))))
+    s.node('LightZones', 'Node', script=s.res('scripts/world/light_zones.gd'), zones=Raw('Array[AABB]([%s])' % ', '.join(box(a, b) for a, b in ROOMS)))
     # Invisible fence so nobody can wander off the hill
     b = s.node('Fence', 'StaticBody3D', transform=xf((3, 4, 9)))
     for i in range(40):

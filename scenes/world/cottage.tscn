@@ -200,7 +200,70 @@ cast_shadow = 0
 layers = 2
 cast_shadow = 0
 
-[node name="Walls" parent="Structure"]
+[node name="Walls_m1_0_0" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_m1_0_1" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_0_0_0" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_0_0_1" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_m1_m2_0" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_0_m2_0" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_1_m2_0" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_1_m1_0" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_1_m1_1" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_m2_m2_0" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_m2_m2_1" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_m2_m1_0" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_m2_m1_1" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_m1_m1_0" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_m1_m1_1" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_0_m1_0" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_0_m1_1" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_m1_m2_1" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_0_m2_1" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_1_m2_1" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_1_0_0" parent="Structure"]
+cast_shadow = 0
+
+[node name="Walls_m2_0_0" parent="Structure"]
 cast_shadow = 0
 
 [node name="Roof" parent="Structure"]

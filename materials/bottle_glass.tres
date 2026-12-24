@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" load_steps=1 format=3]
+
+
+[resource]
+albedo_color = Color(1.2282, 1.2282, 1.2282, 0.34)
+transparency = 1
+roughness = 0.04
+metallic_specular = 0.65
+vertex_color_use_as_albedo = true
+render_priority = 1

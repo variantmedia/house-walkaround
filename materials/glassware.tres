@@ -2,8 +2,11 @@
 
 
 [resource]
-albedo_color = Color(0.8808, 0.9063, 0.9163, 0.22)
+albedo_color = Color(0.9063, 0.9357, 0.9453, 0.075)
 transparency = 1
 roughness = 0.03
 cull_mode = 2
-metallic_specular = 0.7
+metallic_specular = 0.9
+rim_enabled = true
+rim = 0.5
+rim_tint = 0.0

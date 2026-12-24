@@ -217,7 +217,7 @@ def interior(k):
     slab = sbox(-xi, -zf, xi, -zb).difference(sbox(ATTIC_HOLE[0], -ATTIC_HOLE[3], ATTIC_HOLE[2], -ATTIC_HOLE[1])).difference(sbox(CHIM[0], -CHIM[3], CHIM[2], -CHIM[1]))
     up = Frame((0, 0, 0), X, -Z)
     k.prism(up, slab, CEIL, ATTIC, None, 'plaster', 'timber', None, 'wood')
-    k.node = 'BoardsAttic'; lay(k, Polygon([(x, -z) for x, z in slab.exterior.coords], [[(x, -z) for x, z in q.coords] for q in slab.interiors]).difference(sbox(-1.1, -2.4, 1.14, 0)), ATTIC, 'z', tone=(1.04, 1.04, 1.03)); k.node = 'Interior'
+    k.node = 'BoardsAttic'; lay(k, Polygon([(x, -z) for x, z in slab.exterior.coords], [[(x, -z) for x, z in q.coords] for q in slab.interiors]).difference(sbox(-1.1, -2.2, 1.14, 0)).difference(sbox(-.94, -2.46, .98, -2.1)), ATTIC, 'z', tone=(1.04, 1.04, 1.03)); k.node = 'Interior'
     for z in np.arange(-6.2, -.4, .95):     # ceiling beams
         x0 = -xi if not (ATTIC_HOLE[1] - .1 < z < ATTIC_HOLE[3] + .1) else ATTIC_HOLE[2] + .10      # these die into the trimmer round the stairwell
         if abs(z - ATTIC_HOLE[1]) < .1: x0, z = ATTIC_HOLE[2] + .10, ATTIC_HOLE[1] - .05
@@ -313,6 +313,6 @@ def flower_boxes(k):
         for q in (-.7, .7): k.beam('timber', (x + q, .78, .06), (x + q, 1.04, .32), .07, .07, .01, T_DARK)
 
 if __name__ == '__main__':
-    k = Kit(11); shell(k); roofs(k); chimney(k); porch(k); door_frame(k); interior(k); flower_boxes(k); k.split('Stones', 4.0); k.split('BoardsGround', 4.0); k.split('BoardsAttic', 4.0); k.write('../../models/cottage.glb')
+    k = Kit(11); shell(k); roofs(k); chimney(k); porch(k); door_frame(k); interior(k); flower_boxes(k); k.split('Stones', 4.0); k.split('BoardsGround', 4.0); k.split('BoardsAttic', 4.0); [k.split(n, 4.0, 3.42) for n in ('Interior', 'Walls')]; k.split('Stairs', 20., 3.42); k.write('../../models/cottage.glb')
     k = Kit(12); joinery(k); [k.split(q, 2.0) for q in ('BooksNear', 'BooksFar')]; k.write('../../models/joinery.glb')
     door_leaf('../../models/door_front.glb', DOOR_W); door_leaf('../../models/door_side.glb', .84, False, (.95, .72, .5))

@@ -182,7 +182,7 @@ func test_annex_levels_on_foot() -> void:
 	if not await _walk([Vector3(10.1, 0, -8.3), Vector3(10.2, 0, -5.9), Vector3(9.9, 0, -3.2), Vector3(6.4, 0, -3.2), Vector3(6.35, 0, -6.2), Vector3(5.1, 0, -7.6), Vector3(4.85, 0, -8.3), Vector3(4.85, 0, -9.4), Vector3(9.9, 0, -9.4)]):
 		return
 	_near(p.global_position.y, 6.0, 0.08, "terrace floor")
-	await _walk([Vector3(9.95, 0, -6.6), Vector3(6.6, 0, -6.4), Vector3(6.9, 0, -3.2), Vector3(10.2, 0, -2.95)])
+	await _walk([Vector3(9.95, 0, -6.6), Vector3(5.5, 0, -6.5), Vector3(5.3, 0, -3.5), Vector3(10.2, 0, -3.3)])
 	_near(p.global_position.y, 6.0, 0.08, "terrace")
 
 func test_railings_hold() -> void:
@@ -468,3 +468,47 @@ func test_no_book_repeats_in_a_room() -> void:
 				check(not here.has(id), "%s is in the %s twice" % [list["books"][int(id)]["title"], room])
 				here[id] = true
 	check((list["placed"]["attic_shelves"] as Array).size() > 80, "the attic bookcase is not full")
+
+## Ten people can sit down to dinner on the roof, and there's room to walk round them all.
+func test_terrace_table() -> void:
+	var table: Node3D = world.get_node(^"Annex/DiningTerrace") as Node3D
+	var c: Vector3 = table.global_position
+	var seats: int = 0
+	for n: Node in world.get_node(^"Annex").get_children():
+		if n is Seat and (n as Seat).global_position.y > 6.9 and ((n as Seat).global_position - c).length() < 2.6:
+			seats += 1
+	check(seats == 10, "%d seats at the table" % seats)
+	# All the way round, starting where the stairs come up.
+	p.teleport(Vector3(9.9, 6.05, -8.9), 0.0)
+	await frames(10)
+	if await _walk([Vector3(9.9, 6, -6.7), c + Vector3(2.75, 0, 1.4), c + Vector3(0, 0, 1.5), c + Vector3(-2.6, 0, 1.0), c + Vector3(-2.7, 0, -1.3), c + Vector3(0, 0, -1.6), c + Vector3(2.6, 0, -1.6)], false):
+		_near(p.global_position.y, 6.0, 0.1, "terrace floor")
+	# Walking straight at the table stops at the chairs.
+	p.teleport(c + Vector3(0.4, 0.05, 2.1), 0.0)
+	InputRouter.sim_move = Vector2(0, 1)
+	await frames(150)
+	InputRouter.clear_simulation()
+	check(p.global_position.z > c.z + 0.6 and absf(p.global_position.y - 6.0) < 0.1, "walked into the table: %s" % p.global_position.snappedf(0.01))
+
+## Free floor of at least 0.9 m on all four sides of the table and its chairs.
+func test_terrace_clearance() -> void:
+	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
+	var c: Vector3 = (world.get_node(^"Annex/DiningTerrace") as Node3D).global_position
+	var strip: BoxShape3D = BoxShape3D.new()
+	for side: Array in [[Vector3(0, 0, 1.50), Vector3(3.6, 1.2, 0.9)], [Vector3(0, 0, -1.50), Vector3(3.6, 1.2, 0.9)], [Vector3(-2.65, 0, 0), Vector3(0.9, 1.2, 2.2)], [Vector3(2.65, 0, 0), Vector3(0.9, 1.2, 2.2)]]:
+		strip.size = side[1]
+		var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+		q.shape = strip
+		q.collision_mask = 1
+		q.transform = Transform3D(Basis.IDENTITY, c + (side[0] as Vector3) + Vector3.UP * 0.75)
+		for hit: Dictionary in space.intersect_shape(q, 4):
+			check(false, "%s is in the way at %s" % [(hit["collider"] as Node).get_parent().get_parent().name, side[0]])
+
+## On the Mobile renderer each lamp belongs to one room, so no room loses its own lamps to the neighbours'.
+func test_light_zones() -> void:
+	var zones: LightZones = world.get_node(^"LightZones") as LightZones
+	var attic: int = zones.zone_bit(Vector3(0, 5.0, -3))
+	check(attic != zones.zone_bit(Vector3(0, 2.0, -3)), "attic and living room share a zone")
+	check(zones.zone_bit(Vector3(0, 1.0, 20)) == 1 << (LightZones.FIRST_BIT + zones.zones.size()), "the garden is a room")
+	check(zones.bits_of(AABB(Vector3(-1, 3.5, -4), Vector3(2, 1, 2))) == attic, "a thing in the attic is lit from elsewhere")
+	check(zones.bits_of(AABB(Vector3(-1, 1, -4), Vector3(2, 4, 2))) & attic != 0, "a thing through two floors isn't lit upstairs")

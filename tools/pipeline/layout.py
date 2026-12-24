@@ -134,3 +134,11 @@ def path_distance(x, z):
         d = b - a; t = np.clip(((q - a) @ d) / (d @ d), 0, 1)
         best = np.minimum(best, np.linalg.norm(q - (a + t[:, None] * d), axis=1))
     return best.reshape(x.shape)
+
+# Rooftop dinner table: centre, length, width and height, and its chairs as (x, z, yaw) from the centre
+TABLE = (7.95, -4.90); TABLE_SIZE = (3.40, 1.06, .765)
+CHAIRS = [(-1.14, .66, 180), (-.38, .70, 178), (.38, .65, 183), (1.14, .68, 180), (-1.14, -.67, 1), (-.38, -.65, -3), (.38, -.70, 2), (1.14, -.66, 0), (-1.86, 0, 90), (1.86, .01, -91)]
+MAST = 3.02      # height of the umbrella's finial above the deck, where the string lights meet
+
+# Rooms and storeys as (low corner, high corner): the cottage, its attic, the library, the game room and the terrace
+ROOMS = [((-4.15, .3, -6.95), (4.15, 3.40, -.05)), ((-4.15, 3.42, -6.95), (4.15, 8.2, -.05)), ((AX0 + .05, -.2, -9.95), (AX1 + .1, 2.92, -2.5)), ((AX0 + .05, 2.95, -9.95), (AX1 + .1, 5.92, -2.5)), ((AX0 + .05, 5.95, -10.1), (AX1 + .35, 10., -2.2))]

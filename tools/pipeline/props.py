@@ -154,19 +154,7 @@ def side_table(k):
         for z in (-1, 1): k.box('oak', (x * .22 - .022, 0, z * .22 - .022), (x * .22 + .022, .42, z * .22 + .022), .006, (.5, .33, .2))
     k.box('oak', (-.22, .12, -.22), (.22, .14, .22), .006, (.5, .33, .2)); k.colbox('wood', (0, .23, 0), np.eye(3), (.26, .23, .26))
 @prop
-def umbrella(k):
-    k.lathe('stone', [(0, 0), (.3, 0), (.3, .07), (.12, .1), (.05, .1), (0, .1)], sides=24, tint=(.8, .75, .68)); k.tube('oak', [(0, .05, 0), (0, 2.72, 0)], .024, 12, (.75, .5, .32)); k.lathe('oak', [(0, 2.7), (.035, 2.7), (.03, 2.76), (.012, 2.8), (0, 2.82)], sides=12)
-    n, R = 8, 1.55; prof = np.linspace(0, 1, 9); sub = 6
-    for i in range(n):
-        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n; G = []
-        for r in prof:
-            row = []
-            for s_ in np.linspace(0, 1, sub + 1):
-                p = (1 - s_) * v3(math.cos(a0), 0, math.sin(a0)) + s_ * v3(math.cos(a1), 0, math.sin(a1)); sag = math.sin(s_ * math.pi); q = p * R * r * (1 - .035 * sag * r); q[1] = 2.68 - .52 * r ** 1.25 - .05 * sag * r; row.append(q)
-            G.append(row)
-        G = np.array(G); val = [G[-1], G[-1] - Y * .13 + 0]; k.sheet('canvas', G, (1.1, 1.0, .84), two_sided=True); k.sheet('canvas', np.array(val), (1.1, 1.0, .84), two_sided=True)
-        rib = [v3(math.cos(a0) * R * r, 2.66 - .52 * r ** 1.25, math.sin(a0) * R * r) for r in prof]; k.tube('oak', rib, .009, 5, (.6, .4, .25)); k.tube('oak', [(0, 1.95, 0), rib[5]], .007, 5, (.6, .4, .25))
-    k.colbox('wood', (0, 1.3, 0), np.eye(3), (.05, 1.3, .05))
+def umbrella(k): import terrace; terrace.umbrella(k)
 @prop
 def table_lamp(k):
     k.lathe('ceramic', [(0, 0), (.07, 0), (.075, .015), (.05, .03), (.085, .09), (.1, .15), (.08, .22), (.035, .27), (.02, .29), (.015, .33)], sides=24, tint=(.75, .62, .45)); k.tube('brass', [(0, .3, 0), (0, .42, 0)], .008, 8); k.lathe('bulb', [(0, .36), (.025, .38), (.03, .41), (0, .44)], sides=12)
@@ -198,13 +186,7 @@ def coffee_table(k):
         k.box('oak', (x * .48 - .02, .3, -.22), (x * .48 + .02, .36, .22), .006, W)
     k.box('oak', (-.46, .12, -.22), (.46, .145, .22), .006, W); k.colbox('wood', (0, .21, 0), np.eye(3), (.55, .21, .3))
 @prop
-def dining_terrace(k):
-    m = 'oak'; t = (.62, .42, .27)
-    for i in range(7): k.box(m, (-1.0, .71, -.45 + .13 * i), (1.0, .75, -.45 + .13 * i + .122), .008, k.tint(.08, t))
-    k.box(m, (-.85, .62, -.36), (.85, .7, -.32), .006, t); k.box(m, (-.85, .62, .32), (.85, .7, .36), .006, t)
-    for x in (-1, 1):
-        for z in (-1, 1): k.box(m, (x * .86 - .04, 0, z * .35 - .04), (x * .86 + .04, .71, z * .35 + .04), .012, t)
-    k.colbox('wood', (0, .375, 0), np.eye(3), (1.0, .375, .45))
+def dining_terrace(k): import terrace; terrace.dining(k)
 @prop
 def slat_chair(k):
     m = 'oak'; t = (.62, .42, .27)
@@ -467,7 +449,10 @@ def wall_lantern(k):
     k.box('iron', (-.05, -.20, 0), (.05, .16, .012), .004); k.tube('iron', [(0, -.14, .01), (0, -.02, .05), (0, .10, .13), (0, .15, .24), (0, .125, .275)], .009, 8); k.tube('iron', [(0, .10, .01), (0, .15, .12), (0, .15, .24)], .007, 7)
     q = Kit(3); lantern_body(q, -.22, .080, .21, scale=1.1); k.merge(q, v3(0, 0, .24)); k.tube('iron', [(0, .09, .24), (0, .15, .24)], .004, 5)
 @prop
-def attic_shelves_b(k): attic_case(k, 'east', 'attic_shelves_b')
+def attic_shelves_b(k):
+    attic_case(k, 'east', 'attic_shelves_b')
+    for x0, x1 in ((-.016, .002), (1.098, 1.116)): k.box('walnut', (x0, .085, -.030), (x1, 1.35, .030), .005, W)      # covers the joint with the case behind
+    k.box('walnut', (-.034, 1.352, -.034), (1.134, 1.404, .034), .005, W)
 @prop
 def attic_shelves_c(k): attic_case(k, 'nook', 'attic_shelves_c')
 @prop
@@ -486,6 +471,12 @@ def book_stack_e(k): pile(k, 'book_stack_e', (0, 0, 0))
 def book_stack_f(k): pile(k, 'book_stack_f', (0, 0, 0))
 @prop
 def tray_b(k): _tray(k, 'tray_b')
+@prop
+def terrace_setting(k): import terrace; k.node = 'Fine'; terrace.setting(k)
+@prop
+def loveseat(k): import terrace; terrace.loveseat(k)
+@prop
+def planting(k): import terrace; terrace.planting(k)
 
 if __name__ == '__main__':
     import os; os.makedirs(OUT, exist_ok=True)
