@@ -108,8 +108,11 @@ To try the touch controls on the Mac, open `scenes/main.tscn`, turn on **Force V
 One continuous flight through the whole property: over the woods, through the front door, up to the attic, out of the gable window, round the garden, through the game room, down the slide, across the pool, through the library and round the fire pit.
 
 ```sh
-godot --path . -- --fly --no-intro                                                      # watch it live
-godot --path . --resolution 3840x2160 --fixed-fps 60 --write-movie fly.avi -- --fly --no-intro   # film it in 4K, with sound
+/Applications/Godot.app/Contents/MacOS/Godot --path . -- --fly --no-intro    # watch it live
+tools/film_flythrough.sh                      # film it in 4K at 60 frames a second, with sound
+tools/film_flythrough.sh 1920x1080 30         # or at another size and rate
 ```
 
-The route is a list of waypoints in `tools/pipeline/flight.py`; run that file after changing them, then `godot --headless --path . -- --fly --check` to list anything the drone would touch. The glass of the gable window is the only thing it should name.
+Filming writes `flythrough.avi`, which is large, and runs slower than real time. macOS may cap the picture at your screen's size.
+
+The route is a list of waypoints in `tools/pipeline/flight.py`; run that file after changing them, then Godot with `--headless --path . -- --fly --check` to list anything the drone would touch. The glass of the gable window is the only thing it should name.

@@ -31,3 +31,5 @@ Thumbs.db
 __pycache__/
 builds/
 tools/pipeline/build_plants.json
+flythrough.avi
+override.cfg

@@ -44,6 +44,8 @@ func _ready() -> void:
 		await _film(opt)
 	else:
 		var began: float = 0.0
+		# Only the soundtrack is wanted: skip the pictures
+		get_viewport().disable_3d = OS.get_cmdline_user_args().has("--sound-only")
 		for i: int in LEAD_IN:
 			await get_tree().process_frame
 		while began < length():
