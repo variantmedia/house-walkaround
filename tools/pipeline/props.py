@@ -456,6 +456,23 @@ def potting_bench(k):
     k.box('timber', (-.70, 1.30, -.26), (.70, 1.33, -.08), .006, t); r = k.rng
     for x, y, z, s in ((-.45, .87, .02, .8), (-.18, .87, -.08, .6), (.05, .87, .06, .5), (-.4, 1.33, -.17, .42), (-.1, 1.33, -.17, .42), (.2, 1.33, -.17, .42), (.45, .27, 0, 1.), (.0, .27, 0, 1.)): k.lathe('terracotta', [(0, 0), (.075, 0), (.105, .15), (.115, .15), (.115, .185), (.095, .185), (.09, .15)], (x, y, z), 16, k.tint(.1), axis=np.eye(3) * s); k.lathe('soil', [(.095, .16), (0, .165)], (x, y, z), 12, axis=np.eye(3) * s)
     k.lathe('copper', [(0, 0), (.10, 0), (.10, .18), (.06, .22), (.05, .22)], (.42, .87, .02), 20); k.tube('copper', [(.50, .92, .02), (.62, 1.0, .02), (.70, 1.12, .02)], .012, 8); k.tube('copper', [(.33, 1.05, .02), (.24, 1.06, .02), (.23, .97, .02), (.32, .92, .02)], .008, 8); k.colbox('wood', (0, .45, 0), np.eye(3), (.70, .45, .28))
+@prop
+def crook_lamp(k):
+    """A tall wrought-iron crook with a lantern hanging from it. It leans out towards +X; the flame is at (.40, 1.72)."""
+    k.lathe('iron', [(0, 0), (.085, 0), (.085, .012), (.040, .030), (.020, .050), (.020, .16), (.030, .17), (.030, .185), (.016, .20), (.015, 1.30), (.026, 1.31), (.026, 1.335), (.013, 1.35)], sides=12)
+    top = [(0, y, 0) for y in (1.34, 1.70, 1.98)] + [(.20 - .20 * math.cos(a), 2.05 + .20 * math.sin(a), 0) for a in np.linspace(.25, math.pi, 12)]; top += [(.402, 2.02, 0), (.41, 1.995, 0)]
+    k.tube('iron', top, .011, 8); a = np.linspace(0, 2.2 * math.pi, 26); r = np.linspace(.085, .018, 26); k.tube('iron', np.c_[.085 - r * np.cos(a) , 1.62 + r * np.sin(a), a * 0], .006, 6)       # scroll under the hook
+    q = Kit(3); lantern_body(q, 1.63, .078, .20, scale=1.1); k.merge(q, v3(.402, -.03, 0)); k.tube('iron', [(.402, 1.93, 0), (.402, 2.03, 0)], .0035, 5); k.colbox('stone', (0, 1.0, 0), np.eye(3), (.05, 1.0, .05))
+@prop
+def spot_stake(k):
+    """Small brass garden spotlight on a spike, aimed towards -Z and up."""
+    k.lathe('iron', [(0, 0), (.028, .0), (.028, .010), (.009, .018), (.008, .10), (0, .10)], sides=10); c, n = v3(0, .125, 0), norm(v3(0, .85, -.5)); u = X; w = np.cross(n, u); A = np.array([u, n, w])
+    k.lathe('brass', [(0, -.050), (.022, -.048), (.034, -.030), (.038, .035), (.044, .055), (.040, .056), (.034, .036)], c, 16, (.55, .42, .30), axis=A); k.lathe('lamp_small', [(.036, .030), (0, .034)], c, 16, axis=A); k.tube('iron', [(-.040, .125, 0), (-.030, .085, 0), (0, .078, 0), (.030, .085, 0), (.040, .125, 0)], .005, 5)
+@prop
+def wall_lantern(k):
+    """Bracket lantern for a stone wall: its back is on z = 0 and the flame hangs .24 m out."""
+    k.box('iron', (-.05, -.20, 0), (.05, .16, .012), .004); k.tube('iron', [(0, -.14, .01), (0, -.02, .05), (0, .10, .13), (0, .15, .24), (0, .125, .275)], .009, 8); k.tube('iron', [(0, .10, .01), (0, .15, .12), (0, .15, .24)], .007, 7)
+    q = Kit(3); lantern_body(q, -.22, .080, .21, scale=1.1); k.merge(q, v3(0, 0, .24)); k.tube('iron', [(0, .09, .24), (0, .15, .24)], .004, 5)
 
 if __name__ == '__main__':
     import os; os.makedirs(OUT, exist_ok=True)

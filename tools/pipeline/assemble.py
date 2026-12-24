@@ -279,13 +279,42 @@ def grounds(s):
     for d in (-.38, .38): q = math.radians(sa); s.seat((sx + d * math.cos(q), y + 1.22, sz - d * math.sin(q)), sa, (.75, 1.0, .8), (0, -.55, 0), 'Sit on the swing')
     s.put('hanging_lantern', (sx, y + 2.1, sz), 0, .8); s.omni('SwingLight', (sx, y + 1.75, sz), 1.5, 5.0, AMBER, fade=34)
     s.omni('SlideBed', (15.0, .5, -3.6), 1.1, 4.4, AMBER, fade=34); s.put('path_lantern', (13.75, g(13.75, -3.6), -3.6), 10); s.put('path_lantern', (15.75, g(15.75, -8.0), -8.0), 50); s.omni('LoopLight', (15.75, g(15.75, -8.0) + .74, -8.0), 1.25, 4.6, AMBER, fade=30)
-    # Lanterns on the loop, and warm light washing the walls it passes
+    # Lanterns on the front half of the loop
     L = np.array(LOOP); S = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]
-    for i, a in enumerate((3.2, 7.2, 16.4, 20.6, 25.0, 29.4, 33.6)):
-        p = np.array([np.interp(a, S, L[:, 0]), np.interp(a, S, L[:, 1])]); q = np.array([np.interp(a + .2, S, L[:, 0]), np.interp(a + .2, S, L[:, 1])]) - p; n = np.array([-q[1], q[0]]) / np.linalg.norm(q) * (.72 if i % 2 else -.72); x, z = p + n; s.put('path_lantern', (x, g(x, z), z), i * 31); s.omni('LoopLight', (x, g(x, z) + .74, z), 1.25, 4.6, AMBER, fade=30)
-    s.put('path_lantern', (18.85, g(18.85, -2.6), -2.6), 75); s.omni('LoopLight', (18.85, g(18.85, -2.6) + .74, -2.6), 1.25, 4.6, AMBER, fade=30)
-    for x, z, d in ((-4.75, -1.0, -90), (-4.75, -5.2, -90), (-1.9, -7.5, 180), (2.2, -7.5, 180), (7.6, -10.5, 180), (12.0, -6.4, 90), (12.0, -8.9, 90)): s.spot('WallWash', (x, .22, z), 1.9, 4.8, 60, 62, d, WARM); s.nodes[-1][1].update(distance_fade_enabled=True, distance_fade_begin=30.0, distance_fade_length=8.0)
-    for x, z, d in ((-7.3, 5.9, 80), (-12.2, -1.2, 80)): s.spot('TreeWash', (x, g(x, z) + .1, z), 2.4, 8.0, 42, 72, d, WARM); s.nodes[-1][1].update(distance_fade_enabled=True, distance_fade_begin=45.0, distance_fade_length=10.0)
+    def beside(a, off):
+        """A point off metres to the outside (-) or the house side (+) of the loop, a metres along it, and the yaw towards the path."""
+        p = np.array([np.interp(a, S, L[:, 0]), np.interp(a, S, L[:, 1])]); q = np.array([np.interp(a + .2, S, L[:, 0]), np.interp(a + .2, S, L[:, 1])]) - p; n = np.array([-q[1], q[0]]) / np.linalg.norm(q); return (*(p + n * off), math.degrees(math.atan2(-n[0] * np.sign(off), -n[1] * np.sign(off))))
+    def post(x, z, yaw, e=1.25): s.put('path_lantern', (x, g(x, z), z), yaw); s.omni('LoopLight', (x, g(x, z) + .74, z), e, 4.6, AMBER, fade=30)
+    for i, a in enumerate((3.2, 7.2)): x, z, _ = beside(a, .72 if i % 2 else -.72); post(x, z, i * 31)
+    post(18.85, -2.6, 75)
+    lit_garden(s, g, beside, post)
+
+def lit_garden(s, g, beside, post):
+    """Behind the house: path lanterns, tall crooks, lanterns on the walls and on stones, and low light on stone, shrubs and trees.
+    Pools of light every few steps with darkness between them, thinning out towards the trees."""
+    far = dict(distance_fade_enabled=True, distance_fade_begin=30.0, distance_fade_length=8.0)
+    def stake(n, x, z, tx, tz, up, energy, reach, angle, colour=WARM, fade=30.):
+        """A garden spotlight on the ground at x, z, turned towards tx, tz and tipped up."""
+        d = math.degrees(math.atan2(x - tx, z - tz)); y = g(x, z); s.put('spot_stake', (x, y, z), d); s.spot(n, (x, y + .17, z), energy, reach, angle, up, d, colour); s.nodes[-1][1].update(far | dict(distance_fade_begin=fade))
+    def crook(a, off, e=1.5):
+        x, z, yaw = beside(a, off); s.put('crook_lamp', (x, g(x, z), z), yaw - 90); q = math.radians(yaw); s.omni('CrookLight', (x + .4 * math.sin(q), g(x, z) + 1.70, z + .4 * math.cos(q)), e, 5.6, AMBER, fade=32)
+    def ground(x, z, k, yaw, e=.8, reach=3.2): s.put('floor_lantern', (x, g(x, z), z), yaw, k); s.omni('GroundLight', (x, g(x, z) + .42 * k + .06, z), e, reach, AMBER, fade=28)
+    # Path lanterns, on whichever side the curve opens towards
+    for i, (a, o) in enumerate(((15.9, -.72), (20.3, .72), (24.9, -.74), (29.6, .72), (34.0, -.72))): x, z, _ = beside(a, o); post(x, z, 40 + i * 31)
+    # Tall crooks mark the turns
+    for a, o in ((17.9, -.95), (27.3, -.95), (36.5, -1.0), (41.0, -.95)): crook(a, o)
+    # Lanterns on the annex's back wall and beside its corner; candle lanterns grouped in the nook and on the bends
+    for x in (5.25, 9.95): s.put('wall_lantern', (x, 2.02, -10.03), 180); s.omni('BracketLight', (x, 1.88, -10.42), .55, 3.4, AMBER, fade=30)
+    ground(3.70, -8.45, 1.1, 20); s.put('floor_lantern', (3.36, g(3.36, -8.62), -8.62), 65, .78)
+    x, z, _ = beside(22.6, .85); ground(x, z, .9, 15); x, z, _ = beside(32.0, .8); ground(x, z, .85, 50, .7); ground(11.95, -10.75, 1.0, 30, .7, 2.8)
+    # Light grazing up the walls
+    for x, z, d, e in ((-4.75, -1.0, -90, 1.9), (-4.75, -5.2, -90, 1.6), (-1.9, -7.5, 180, 1.7), (2.2, -7.5, 180, 1.4), (7.6, -10.5, 180, 1.5), (12.0, -6.4, 90, 1.7), (12.0, -8.9, 90, .9)):
+        q = math.radians(d); stake('WallWash', x, z, x - math.sin(q), z - math.cos(q), 62, e, 4.8, 60)
+    # Shrubs, boulders and the first row of trees
+    for x, z, tx, tz, up, e, r, w in SPOTS: stake('PlantLight', x, z, tx, tz, up, e, r, w, fade=34.)
+    for x, z, tx, tz in ((-7.3, 5.9, -8.3, 5.7), (-12.2, -1.2, -13.2, -1.4)): stake('TreeWash', x, z, tx, tz, 72, 2.4, 8.0, 42, fade=45.)
+# x, z, target x, target z, tilt, energy, reach, cone. Trees take a narrow beam up the trunk; shrubs a wide low one
+SPOTS = [(-9.1, -10.9, -9.8, -11.8, 66, 5.0, 10.0, 34), (-2.75, -12.7, -3.2, -13.9, 64, 5.0, 10.0, 34), (3.9, -13.9, 3.6, -15.2, 62, 5.0, 10.0, 40), (9.7, -14.3, 10.1, -15.4, 63, 4.6, 10.0, 40), (15.7, -11.9, 16.5, -12.8, 66, 5.0, 10.0, 34)]
 
 def garden():
     s = Set('Garden'); runs = lights_mesh(); s.inst('StringLights', 'models/string_lights.glb')

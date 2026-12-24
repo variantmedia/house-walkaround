@@ -49,6 +49,13 @@ class Kit:
         C = np.ones((len(V), 3)) if C is None else np.broadcast_to(np.asarray(C, float), (len(V), 3))
         s.parts.setdefault((s.node, mat), []).append((V, np.asarray(N, float), np.asarray(UV, float), C, F))
         if col: s.collide(col, V, F)
+    def merge(s, q, at=(0, 0, 0), axes=None, node=None):
+        """Copies another kit in, moved to a point; axes holds its x, y and z directions as rows."""
+        A = np.eye(3) if axes is None else np.asarray(axes, float); at = np.asarray(at, float)
+        for (n, m), L in q.parts.items():
+            for V, N, UV, C, F in L: s.parts.setdefault((node or s.node, m), []).append((V @ A + at, norm(N @ np.linalg.inv(A).T), UV, C, F))
+        for c, L in q.cols.items():
+            for V, F in L: s.collide(c, V @ A + at, F)
     def collide(s, surface, V, F): s.cols.setdefault(surface, []).append((np.asarray(V, float), np.asarray(F, int).reshape(-1, 3)))
     def tint(s, spread=0.12, base=(1, 1, 1)):
         k = 1 + s.rng.uniform(-spread, spread); h = s.rng.uniform(-spread, spread) * 0.25

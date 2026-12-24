@@ -31,6 +31,8 @@ def build(k):
         k.box('mortar', (x - .2, -.2, zf - .42), (x + .2, .62, zf - .02), 0, col='stone')
         for o, u in (((x - .2, 0, zf - .02), X), ((x + .2, 0, zf - .02), -Z), ((x + .2, 0, zf - .42), -X), ((x - .2, 0, zf - .42), Z)): k.stones(Frame(o, u, Y), sbox(0, -.1, .4, .62), rows=(.14, .22), widths=(.18, .34))
         k.box('flagstone', (x - .25, .62, zf - .47), (x + .25, .69, zf + .03), .012)
+    # A sill beam closes the joint between the stonework and the floor above
+    k.node = 'Trim'; k.box('timber', (AX0 - .02, 2.56, zb - .035), (AX1 + .03, 2.79, zb + .20), .015, T_DARK); k.box('timber', (AX0 - .035, 2.56, zb), (AX0 + .20, 2.79, -CZ), .015, T_DARK)
     # --- Floor slabs with stair openings
     k.node = 'Floors'
     hole = plan(*AHOLE)

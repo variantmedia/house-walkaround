@@ -138,6 +138,21 @@ func test_garden_loop_round_the_house() -> void:
 		return
 	check(p.surface_below() == &"stone", "terrace sounds like %s" % p.surface_below())
 
+## Every step of the path behind the house has a lamp close by, and all of them fade out with distance.
+func test_back_path_is_lit() -> void:
+	var lamps: Array[Vector3] = []
+	for node: Node in world.get_node(^"Garden").find_children("*", "Light3D", true, false):
+		var l: Light3D = node as Light3D
+		if l.global_position.z < -5.0:
+			check(l.distance_fade_enabled, "%s never fades" % l.name)
+			if l is OmniLight3D:
+				lamps.append(l.global_position)
+	for step: Vector3 in [Vector3(-7.9, 0, -5.8), Vector3(-7.0, 0, -7.4), Vector3(-5.4, 0, -8.5), Vector3(-3.0, 0, -9.1), Vector3(-0.5, 0, -9.2), Vector3(1.6, 0, -9.9), Vector3(3.4, 0, -10.7), Vector3(5.5, 0, -11.3), Vector3(7.5, 0, -11.6), Vector3(9.5, 0, -11.6), Vector3(11.5, 0, -11.4), Vector3(13.3, 0, -10.8), Vector3(14.6, 0, -9.2), Vector3(14.9, 0, -7.8)]:
+		var best: float = 99.0
+		for l: Vector3 in lamps:
+			best = minf(best, Vector2(l.x - step.x, l.z - step.z).length())
+		check(best < 2.6, "nearest lamp to %s is %.1f m away" % [step, best])
+
 func test_fire_terrace() -> void:
 	p.teleport(Vector3(12.4, 0.1, -7.6), 0.0)
 	await frames(10)
