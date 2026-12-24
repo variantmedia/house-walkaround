@@ -21,7 +21,8 @@ Everything here was built and checked in a cloud container with no graphics card
 9. Sit in the hot tub (E), then get out.
 10. Climb the cottage stairs slowly with a hand on the rail, then read a few spines in the attic.
 11. Stand at the game room bar, then sit down to dinner on the terrace. Does the glass look like glass?
-12. Try **Escape → Graphics → Water detail** and **Fire detail** on each setting.
+12. Stand still in the living room and watch the candles, the cocoa steam and the dust in the lamplight.
+13. Try **Escape → Graphics → Water detail** and **Fire detail** on each setting.
 
 ## Features
 
@@ -37,6 +38,7 @@ Everything here was built and checked in a cloud container with no graphics card
 | Books: 535 real titles | each has a title and author, none repeats in a room | yes, spines read up close | shimmer |
 | Garden lamps behind the house | no dark gaps on the path | yes, also on the Mobile renderer | does it feel inviting? |
 | Terrace table for ten | seats, collision, 0.9 m clearance | yes | does it fill the space well? |
+| Room polish: flames, lampshades, curtains, steam, dust, small props | lampshades follow their lamps, props in place | yes | motion, and is the dust subtle enough? |
 | Game room bar | walking behind it, stools | yes | glass, brass, mirror |
 | Walking, running, jumping, stairs, seats, lamps | yes | | feel |
 | Swimming, diving, climbing out | yes | | feel |
@@ -151,17 +153,25 @@ Steep stone cottage gable with a small hooded porch and rose climbers; three-lev
 
 ## Container numbers (not M1 numbers)
 
-| Balanced preset | Draw calls | Triangles |
-| --- | --- | --- |
-| Reference view | about 2,150 | 3.8 million |
-| Pool | about 1,950 | 3.0 million |
-| Rose arbor on the path | about 2,300 | 3.8 million |
-| Fire terrace | about 460 | 0.8 million |
-| Living room from the front door | about 2,100 | 3.7 million |
-| Hot tub | about 1,700 | 3.0 million |
-| Fireplace | about 1,800 | 3.0 million |
+Balanced preset, before and after the detail pass and the room polish. Both versions were measured the same way, once the view had settled.
 
-The hot tub needed about 3,300 draw calls on High Quality and 330 on Mobile, and the game's own logic took 0.6 ms a frame and physics 1.6 ms a tick; these were measured before the fireplace and the interior redesign. The hot tub row also predates the redesign. The indoor screenshots use High Quality. The full benchmark was too slow to finish here.
+| View | Draw calls before | After | Triangles before | After |
+| --- | --- | --- | --- | --- |
+| Front of the house | 2,150 | 1,421 | 2.83 M | 1.14 M |
+| Living room | 2,477 | 2,173 | 3.31 M | 1.79 M |
+| Stairs from the side | 1,224 | 896 | 2.76 M | 1.41 M |
+| Attic from the stairs | 2,475 | 1,955 | 3.72 M | 1.95 M |
+| Path behind the house | 1,914 | 1,165 | 2.53 M | 0.80 M |
+| Terrace | 2,299 | 1,548 | 2.17 M | 1.02 M |
+| Start of the slide | 906 | 1,148 | 0.99 M | 0.81 M |
+| Slide from the pool | 1,717 | 1,096 | 2.10 M | 0.80 M |
+| Game room and bar | 2,696 | 2,210 | 2.95 M | 1.69 M |
+
+The drop comes from shadows: small things no longer cast any, and the house and garden no longer draw into shadow maps where nobody can see the result. A shader that moves with the built-in `TIME` makes every lamp near it redraw its shadows on each frame, so use the global `game_time` instead.
+
+Older figures, from before the detail pass: pool about 1,950 draws and 3.0 million triangles, rose arbor about 2,300 and 3.8 million, fire terrace about 460 and 0.8 million, hot tub about 1,700 and 3.0 million.
+
+The hot tub needed about 3,300 draw calls on High Quality and 330 on Mobile, and the game's own logic took 0.6 ms a frame and physics 1.6 ms a tick; these were measured before the fireplace and the interior redesign. The screenshots of the rooms, terrace and slide start use Balanced. The full benchmark was too slow to finish here.
 
 The container draws on the processor, so its frame rate says nothing about your Mac.
 
@@ -172,7 +182,7 @@ The container draws on the processor, so its frame rate says nothing about your 
 - Small bright reflections can break up at the edge of the screen, because reflections only know what's in view.
 - Sounds are synthesised, not recorded.
 - The bar and hall mirrors don't reflect you.
-- On the Mobile preset, a few accent lights are off and some large walls are darker than on Balanced.
+- On the Mobile preset, a few accent lights are off.
 
 ## Installed in the container, and why
 
