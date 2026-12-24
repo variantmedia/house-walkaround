@@ -69,7 +69,7 @@ def setting(k):
     bowl(k, (-.40, H_ + .003, .005), .145, .085, (.80, .56, .38), 'oak', 32); leaves(k, (-.40, H_ + .045, .005), .155, .055, 90)
     for i in range(9): a, q = r.uniform(0, 6.28), r.uniform(.02, .10); k.lathe('peel', [(.013 * math.sin(b), -.013 * math.cos(b)) for b in np.linspace(0, math.pi, 7)], (-.40 + q * math.cos(a), H_ + .110 - q * .25, .005 + q * math.sin(a)), 10, (.95, .10, .05))
     from bar import rect
-    bottle(k, (-.135, H_ + .003, .075), 'wine', .037, .305, (.10, .17, .09), (.10, .01, .012), .50, cap=(.42, .06, .07), rect=rect('Moonlit Ridge'), turn=.5); bottle(k, (.155, H_ + .003, -.105), 'wine', .037, .300, (.42, .50, .24), (.70, .52, .16), .52, cap=(.70, .56, .28), rect=rect('Stepping Stone'), turn=2.6)
+    bottle(k, (-.135, H_ + .003, .075), 'wine', .037, .305, (.10, .17, .09), (.10, .01, .012), .50, cap=(.42, .06, .07), rect=rect('Nine Moth Meadow'), turn=.5); bottle(k, (.155, H_ + .003, -.105), 'wine', .037, .300, (.42, .50, .24), (.70, .52, .16), .52, cap=(.70, .56, .28), rect=rect('Mossy Flagstone'), turn=2.6)
     jug(k, (1.32, H_ + .003, .03), .056, .20, None, None, 2.); jug(k, (-1.30, H_ + .003, -.02), .056, .20, None, None, .6)
 
 def umbrella(k, a=1.98, b=1.42):

@@ -115,8 +115,10 @@ def slide(k):
     P = SLIDE; T = norm(np.gradient(P, axis=0)); n = len(P); R = SLIDE_R
     side = norm(np.cross(T, Y)); yaw = np.unwrap(np.arctan2(T[:, 0], T[:, 2])); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
     curv = np.gradient(yaw, L); curv = np.convolve(np.pad(curv, 6, 'edge'), np.ones(13) / 13, 'valid')
-    bank = .48 * np.tanh(-curv * 1.15); bank *= np.clip(L / 1.2, 0, 1) * np.clip((L[-1] - L) / 1.0, 0, 1)
+    bank = .48 * np.tanh(-curv * 1.15); bank *= np.clip((L - L[SLIDE_LIP]) / 1.2, 0, 1) * np.clip((L[-1] - L) / 1.0, 0, 1)
     b = bank[:, None]; r_ = side * np.cos(b) + np.cross(T, side) * np.sin(b); u_ = np.cross(r_, T)
+    import slidestart
+    slidestart.tub(k); whole, bank_all, length = P, bank, L; c0 = SLIDE_LIP; P, T, L, r_, u_, bank = P[c0:], T[c0:], L[c0:] - L[c0], r_[c0:], u_[c0:], bank[c0:]; n = len(P)
     k.node = 'Flume'
     def shell(rad, a0, a1, m, lift=0): 
         t = np.stack([a0 + (a1 - a0) * f for f in np.linspace(0, 1, m)], 1); return np.stack([P + u_ * (R + lift) + (r_ * np.sin(a)[:, None] - u_ * np.cos(a)[:, None]) * rad for a in t.T], 1), t
@@ -129,21 +131,23 @@ def slide(k):
     for a in (lo, hi):   # rolled lips
         k.tube('flume', edge(a, R + .024), .048, 12)
     for a in (lo, hi):   # rounded ends
-        for i in (0, n - 1): c = edge(a, R + .024)[i]; k.lathe('flume', [(.049 * math.cos(q), .049 * math.sin(q)) for q in np.linspace(-1.55, 1.55, 9)], tuple(c), 12)
-    for i in (0, n - 1):  # end rims
+        for i in (n - 1,): c = edge(a, R + .024)[i]; k.lathe('flume', [(.049 * math.cos(q), .049 * math.sin(q)) for q in np.linspace(-1.55, 1.55, 9)], tuple(c), 12)
+    for i in (n - 1,):  # end rim
         k.tube('flume', [P[i] + u_[i] * R + (r_[i] * math.sin(a) - u_[i] * math.cos(a)) * (R + .022) for a in np.linspace(lo[i], hi[i], 25)], .034, 8)
-    s = 2.4
+    s = 2.4 - .8
     while s < L[-1] - .8:  # joint flanges
         i = int(np.searchsorted(L, s)); k.tube('flume', [P[i] + u_[i] * R + (r_[i] * math.sin(a) - u_[i] * math.cos(a)) * (R + .05) for a in np.linspace(lo[i], hi[i], 25)], .018, 6); s += 2.4
     # Running water. Its speed comes from slope against friction, and it settles where
     # gravity and the push of the bend balance, so it climbs the outside of each curve.
-    k.node = 'FlumeWater'; v = np.empty(n); v[0] = 1.3; ds = np.diff(L)
+    k.node = 'FlumeWater'; v = np.empty(n); v[0] = .95; ds = np.diff(L)
     for i in range(1, n): v[i] = math.sqrt(max(v[i - 1] ** 2 + 2 * ds[i - 1] * (-9.81 * T[i, 1] - .36 * v[i - 1] ** 2), .8))
     tau = np.r_[0, np.cumsum(ds / ((v[1:] + v[:-1]) / 2))]; K = np.gradient(T, axis=0) / np.gradient(L)[:, None]; acc = -9.81 * Y - v[:, None] ** 2 * K
-    low = np.arctan2((acc * r_).sum(1), -(acc * u_).sum(1)); low = np.convolve(np.pad(low, 5, 'edge'), np.ones(11) / 11, 'valid'); m = 25; dl = np.linspace(-.84, .84, m); deep, film = .062, .006
-    dist = np.minimum(R - film, (R - deep) / np.cos(dl)); a = low[:, None] + dl; W = (P + u_ * R)[:, None] + (r_[:, None] * np.sin(a)[..., None] - u_[:, None] * np.cos(a)[..., None]) * dist[None, :, None]
-    uw = np.stack([np.broadcast_to(dl * R, (n, m)), np.broadcast_to(tau[:, None], (n, m))], -1); tone = np.stack([np.broadcast_to((R - dist) / deep, (n, m)), np.broadcast_to(1 - np.abs(dl) / .84, (n, m)), np.broadcast_to(v[:, None] / 5, (n, m))], -1)
-    water_sheet(k, 'slide_water', W, uw, tone)
+    low = np.arctan2((acc * r_).sum(1), -(acc * u_).sum(1)); low = np.convolve(np.pad(low, 5, 'edge'), np.ones(11) / 11, 'valid'); m = 25; dl = np.linspace(-.84, .84, m); film = .006; deep = (.062 + .012 * np.exp(-L / .5))[:, None]      # thickest at the weir
+    dist = np.minimum(R - film, (R - deep) / np.cos(dl)[None]); a = low[:, None] + dl; W = (P + u_ * R)[:, None] + (r_[:, None] * np.sin(a)[..., None] - u_[:, None] * np.cos(a)[..., None]) * dist[..., None]
+    uw = np.stack([np.broadcast_to(dl * R, (n, m)), np.broadcast_to(tau[:, None], (n, m))], -1); tone = np.stack([np.broadcast_to((R - dist) / .062, (n, m)), np.broadcast_to(1 - np.abs(dl) / .84, (n, m)), np.broadcast_to(v[:, None] / 5, (n, m))], -1)
+    # It begins inside the tub, just over the pool there, and the shader fades it in towards the weir
+    up = np.linspace(.34, .034, 10)[:, None]; wide = 1 + .25 * (up / .34); back = np.stack([W[0, :, 0] - up, np.maximum(W[0, :, 1] + .010 * (up / .34), slidestart.LEVEL - .014 + .016 * (up / .34)), W[0, m // 2, 2] + (W[0, :, 2] - W[0, m // 2, 2]) * wide], -1); W = np.concatenate([back, W]); uw = np.concatenate([np.stack([uw[0, :, 0] * wide, np.broadcast_to(-up / .95, (10, m))], -1), uw]); tone = np.concatenate([np.broadcast_to(tone[0], (10, m, 3)), tone])
+    water_sheet(k, 'slide_water', W, uw, tone); slidestart.water(k, water_sheet)
     # Off the lip it is simply thrown, and lands where that throw takes it
     k.node = 'SlideFall'; q = slice(3, m - 3); rows, uv, tone = [], [], []; drop = W[-1, m // 2, 1] - WATER_Y; vx, vy = v[-1] * T[-1], v[-1] * T[-1, 1]; end = (vy + math.sqrt(vy * vy + 2 * 9.81 * (drop + .03))) / 9.81
     for s_ in (0, 1):
@@ -152,13 +156,13 @@ def slide(k):
     lands = np.array(rows)[20].mean(0); print('slide water %.1f m/s at the lip, lands at %s' % (v[-1], lands.round(2)))
     # Supports: steel posts with a saddle
     k.node = 'Supports'
-    for s in (2.8, 5.4, 7.7, 9.9, 11.9):
+    for s in np.array((2.8, 5.4, 7.7, 9.9, 11.9)) - length[c0]:
         if s > L[-1] - 1: continue
         i = int(np.searchsorted(L, s)); p = P[i] - u_[i] * .06; g = min(float(height(p[0], p[2])), 0)
         k.tube('steel', [(p[0], g - .3, p[2]), (p[0], p[1] - .08, p[2])], .06, 12, col='stone'); k.lathe('steel', [(.15, 0), (.15, .03), (.06, .05)], (p[0], g, p[2]), 14)
         k.tube('steel', [P[i] + u_[i] * R + (r_[i] * math.sin(a) - u_[i] * math.cos(a)) * (R + .075) for a in np.linspace(-.7, .7, 7)], .03, 6)
-    q = np.linspace(0, L[-1], 32)
-    return dict(lands=lands.tolist(), points=P.tolist(), banking=np.interp(q, L, bank).tolist(), length=float(L[-1]))
+    q = np.linspace(0, length[-1], 32)
+    return dict(lands=lands.tolist(), points=whole.tolist(), banking=np.interp(q, length, bank_all).tolist(), length=float(length[-1]))
 
 def surfaces(k):
     k.node = 'PoolSurface'; V, F = grid_poly(POOL.buffer(.02), .085); P = np.c_[V[:, 0], np.full(len(V), WATER_Y), V[:, 1]]

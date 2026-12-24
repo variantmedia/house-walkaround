@@ -1,14 +1,18 @@
 shader_type spatial;
-// Wine, spirits and beer inside a glass. Opaque, but it glows a little where light would
-// come through the thin edges, which reads as liquid and costs no sorting or refraction.
+render_mode specular_schlick_ggx;
+// Wine, spirits and beer inside a glass. Opaque, so it costs no sorting or refraction. Colour deepens
+// where you look through more of it and glows at the thin edges, as lit liquid does.
 uniform float depth_glow : hint_range(0.0, 2.0) = 0.55;
 
 void fragment() {
-	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.6);
-	vec3 tint = COLOR.rgb * 1.6;
-	ALBEDO = tint * mix(0.45, 1.1, edge);
-	ROUGHNESS = 0.05;
-	SPECULAR = 0.55;
-	BACKLIGHT = tint * 0.6;
-	EMISSION = tint * tint * edge * depth_glow * 0.10;
+	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float edge = pow(1.0 - ndv, 1.6);
+	vec3 tint = clamp(COLOR.rgb * 1.6, 0.0, 1.0);
+	// Thick in the middle: strong colours grow richer, clear ones stay clear
+	vec3 thick = pow(max(tint, vec3(0.004)), vec3(1.9));
+	ALBEDO = mix(thick * 0.42, tint * 0.50, edge);
+	ROUGHNESS = 0.04;
+	SPECULAR = 0.35;
+	BACKLIGHT = thick * 0.25;
+	EMISSION = thick * (0.25 + edge) * depth_glow * 0.10;
 }

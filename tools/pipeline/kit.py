@@ -31,6 +31,28 @@ def catmull(P, n=12, closed=False):
     if not closed: out.append(P[-1])
     return np.array(out)
 
+def slice_plane(V, N, UV, C, F, axis, at):
+    """Cuts every triangle that crosses the given planes, so none does."""
+    for h in at:
+        d = V[:, axis] - h; d = np.where(np.abs(d) < 1e-4, 0, d); sg = np.sign(d); f = sg[F]; hit = (f.min(1) < 0) & (f.max(1) > 0)
+        if not hit.any(): continue
+        A = [np.asarray(q, float) for q in (V, N, UV, C)]; new = [[] for _ in A]; n = len(V); tri = []; memo = {}
+        def mid(i, j):
+            k_ = (min(i, j), max(i, j))
+            if k_ not in memo:
+                t = d[i] / (d[i] - d[j]); memo[k_] = n + len(new[0])
+                for q, src in zip(new, A): q.append(src[i] + (src[j] - src[i]) * t)
+            return memo[k_]
+        for t in F[hit]:
+            for side in (-1, 1):
+                p = []
+                for i, j in zip(t, np.roll(t, -1)):
+                    if sg[i] * side >= 0: p.append(i)
+                    if sg[i] * sg[j] < 0: p.append(mid(i, j))
+                tri += [(p[0], p[q], p[q + 1]) for q in range(1, len(p) - 1)]
+        V, N, UV, C = [np.vstack([a, np.array(b)]) for a, b in zip(A, new)]; F = np.vstack([F[~hit], np.array(tri, int)])
+    return V, N, UV, C, F
+
 class Frame:
     """A plane: origin plus u, v and outward normal n = u x v."""
     def __init__(s, o, u, v): s.o, s.u, s.v = v3(*o), norm(u), norm(v); s.n = np.cross(s.u, s.v)
@@ -301,11 +323,17 @@ class Kit:
             for p in L: F.append(p[4] + o); o += len(p[0])
             out[key] = [np.concatenate([p[i] for p in L]) for i in range(4)] + [np.concatenate(F)]
         return out
-    def split(s, node, cell, level=None):
-        """Breaks a wide node into tiles, and at a floor level if given. The Mobile renderer lights a mesh with at most 8 lamps, so large floors need this."""
+    def split(s, node, cell, level=None, cut=False):
+        """Breaks a wide node into tiles, and at one or more floor levels if given. The Mobile renderer lights a mesh with
+        at most 8 lamps, so large floors and walls need this. With cut, triangles longer than a tile are cut along the grid."""
+        levels = [] if level is None else np.atleast_1d(level).tolist()
         for key in [q for q in s.parts if q[0] == node]:
-            for V, N, UV, C, F in s.parts.pop(key):
-                q = V[F].mean(1); g = np.floor(q[:, [0, 2]] / cell).astype(int); g = np.c_[g, q[:, 1] > level] if level is not None else g
+            for part in s.parts.pop(key):
+                V, N, UV, C, F = part
+                if cut:
+                    for ax in (0, 2): lo, hi = V[:, ax].min(), V[:, ax].max(); V, N, UV, C, F = slice_plane(V, N, UV, C, F, ax, [q * cell for q in range(math.floor(lo / cell) + 1, math.ceil(hi / cell))])
+                    V, N, UV, C, F = slice_plane(V, N, UV, C, F, 1, levels)
+                q = V[F].mean(1); g = np.floor(q[:, [0, 2]] / cell).astype(int); g = np.c_[g, (q[:, 1:2] > np.array(levels)).sum(1)] if levels else g
                 for c in np.unique(g, axis=0):
                     f = F[(g == c).all(1)]; u, i = np.unique(f, return_inverse=True)
                     s.parts.setdefault((node + ''.join(f'_{int(v)}' for v in c).replace('-', 'm'), key[1]), []).append((V[u], N[u], UV[u], C[u], i.reshape(-1, 3)))

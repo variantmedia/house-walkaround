@@ -98,6 +98,16 @@ const VIEWS: Dictionary = {
 	"slide_start_side": [Vector3(12.9, 4.5, -2.6), Vector3(11.3, 3.2, -4.7), 60.0],
 	"slide_start_below": [Vector3(13.4, 1.62, -2.0), Vector3(11.3, 3.0, -4.7), 60.0],
 	"slide_from_pool": [Vector3(12.8, 0.1, 3.0), Vector3(11.5, 3.0, -4.4), 60.0],
+	"slide_tub": [Vector3(10.5, 4.45, -4.9), Vector3(11.7, 3.0, -4.55), 55.0],
+	"slide_jet": [Vector3(11.35, 3.75, -4.25), Vector3(11.75, 3.05, -4.95), 60.0],
+	"slide_drain": [Vector3(10.0, 4.62, -5.6), Vector3(10.9, 3.0, -4.3), 60.0],
+	"slide_pipe": [Vector3(13.2, 1.62, -6.6), Vector3(11.3, 2.2, -5.0), 68.0],
+	"slide_under": [Vector3(12.6, 1.62, -3.2), Vector3(11.5, 3.0, -4.9), 60.0],
+	"bar_shelves": [Vector3(5.3, 4.6, -4.98), Vector3(4.4, 4.35, -4.98), 75.0],
+	"bar_taps": [Vector3(6.4, 4.55, -5.78), Vector3(5.5, 4.15, -5.18), 52.0],
+	"bar_serving": [Vector3(5.02, 4.62, -3.9), Vector3(5.45, 4.0, -5.1), 70.0],
+	"bar_sink": [Vector3(5.15, 4.5, -5.35), Vector3(4.42, 3.95, -5.75), 50.0],
+	"bar_bottles": [Vector3(4.95, 4.55, -4.98), Vector3(4.4, 4.42, -4.98), 48.0],
 	"bar_wide": [Vector3(8.3, 4.62, -6.1), Vector3(4.6, 4.1, -4.9), 70.0],
 	"bar_front": [Vector3(6.75, 4.62, -5.0), Vector3(4.6, 4.05, -5.0), 74.0],
 	"bar_close": [Vector3(5.95, 4.55, -4.55), Vector3(4.7, 4.1, -5.15), 60.0],
@@ -129,7 +139,7 @@ func _ready() -> void:
 		elif a.begins_with("hide="):
 			# Leaves parts of the world out, to look at one of them quickly
 			for part: String in a.trim_prefix("hide=").split(","):
-				get_parent().get_node(part).queue_free()
+				(get_parent().get_node(part) as Node3D).hide()
 	DirAccess.make_dir_recursive_absolute(out)
 	Settings.set_preset(preset as Settings.Preset)
 	Settings.graphics["render_scale"] = 1.0

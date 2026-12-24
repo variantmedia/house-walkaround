@@ -1,4 +1,4 @@
-[gd_scene load_steps=78 format=3]
+[gd_scene load_steps=76 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/furnished.gd" id="1"]
 [ext_resource type="PackedScene" path="res://models/annex.glb" id="2"]
@@ -36,26 +36,24 @@
 [ext_resource type="PackedScene" path="res://models/ph/chess_set.glb" id="34"]
 [ext_resource type="PackedScene" path="res://models/props/bar.glb" id="35"]
 [ext_resource type="PackedScene" path="res://models/props/bar_shelf.glb" id="36"]
-[ext_resource type="PackedScene" path="res://models/ph/wine_bottles_01.glb" id="37"]
-[ext_resource type="PackedScene" path="res://models/ph/bar_chair_round_01.glb" id="38"]
-[ext_resource type="PackedScene" path="res://models/ph/wooden_bowl_01.glb" id="39"]
-[ext_resource type="PackedScene" path="res://models/ph/dartboard.glb" id="40"]
-[ext_resource type="PackedScene" path="res://models/props/cue_rack.glb" id="41"]
-[ext_resource type="PackedScene" path="res://models/ph/ceramic_vase_01.glb" id="42"]
-[ext_resource type="PackedScene" path="res://models/props/rug_wool.glb" id="43"]
-[ext_resource type="PackedScene" path="res://models/props/pillow_rust.glb" id="44"]
-[ext_resource type="PackedScene" path="res://models/props/pillow_sage.glb" id="45"]
-[ext_resource type="PackedScene" path="res://models/props/book_stack_e.glb" id="46"]
-[ext_resource type="PackedScene" path="res://models/props/hanging_lantern.glb" id="47"]
-[ext_resource type="Script" path="res://scripts/world/slide_entry.gd" id="48"]
-[ext_resource type="PackedScene" path="res://models/props/dining_terrace.glb" id="49"]
-[ext_resource type="PackedScene" path="res://models/props/terrace_setting.glb" id="50"]
-[ext_resource type="PackedScene" path="res://models/props/umbrella.glb" id="51"]
-[ext_resource type="PackedScene" path="res://models/props/loveseat.glb" id="52"]
-[ext_resource type="PackedScene" path="res://models/props/adirondack.glb" id="53"]
-[ext_resource type="PackedScene" path="res://models/ph/planter_box_02.glb" id="54"]
-[ext_resource type="PackedScene" path="res://models/props/planting.glb" id="55"]
-[ext_resource type="PackedScene" path="res://models/props/post_lantern.glb" id="56"]
+[ext_resource type="PackedScene" path="res://models/ph/bar_chair_round_01.glb" id="37"]
+[ext_resource type="PackedScene" path="res://models/ph/dartboard.glb" id="38"]
+[ext_resource type="PackedScene" path="res://models/props/cue_rack.glb" id="39"]
+[ext_resource type="PackedScene" path="res://models/ph/ceramic_vase_01.glb" id="40"]
+[ext_resource type="PackedScene" path="res://models/props/rug_wool.glb" id="41"]
+[ext_resource type="PackedScene" path="res://models/props/pillow_rust.glb" id="42"]
+[ext_resource type="PackedScene" path="res://models/props/pillow_sage.glb" id="43"]
+[ext_resource type="PackedScene" path="res://models/props/book_stack_e.glb" id="44"]
+[ext_resource type="PackedScene" path="res://models/props/hanging_lantern.glb" id="45"]
+[ext_resource type="Script" path="res://scripts/world/slide_entry.gd" id="46"]
+[ext_resource type="PackedScene" path="res://models/props/dining_terrace.glb" id="47"]
+[ext_resource type="PackedScene" path="res://models/props/terrace_setting.glb" id="48"]
+[ext_resource type="PackedScene" path="res://models/props/umbrella.glb" id="49"]
+[ext_resource type="PackedScene" path="res://models/props/loveseat.glb" id="50"]
+[ext_resource type="PackedScene" path="res://models/props/adirondack.glb" id="51"]
+[ext_resource type="PackedScene" path="res://models/ph/planter_box_02.glb" id="52"]
+[ext_resource type="PackedScene" path="res://models/props/planting.glb" id="53"]
+[ext_resource type="PackedScene" path="res://models/props/post_lantern.glb" id="54"]
 
 [sub_resource type="BoxShape3D" id="r0"]
 size = Vector3(0.95, 0.95, 0.95)
@@ -100,7 +98,7 @@ size = Vector3(0.41464, 0.4507, 0.03659)
 size = Vector3(0.58028, 0.75775, 0.54347)
 
 [sub_resource type="BoxShape3D" id="r14"]
-size = Vector3(0.55, 1.7, 1.2)
+size = Vector3(0.48, 1.7, 1.2)
 
 [sub_resource type="BoxShape3D" id="r15"]
 size = Vector3(0.55, 1.1, 0.55)
@@ -149,7 +147,10 @@ cast_shadow = 0
 layers = 2
 cast_shadow = 0
 
-[node name="Railings" parent="Structure"]
+[node name="Railings_0_m1_1" parent="Structure"]
+cast_shadow = 0
+
+[node name="Railings_0_m1_2" parent="Structure"]
 cast_shadow = 0
 
 [node name="LibraryShelves" parent="." instance=ExtResource("3")]
@@ -462,7 +463,7 @@ distance_fade_begin = 30
 distance_fade_length = 8
 
 [node name="PoolTable" parent="." instance=ExtResource("29")]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 8, 3, -4.45)
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 8.35, 3, -4.45)
 
 [node name="TvShelves" parent="." instance=ExtResource("30")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 7.46, 3, -8.8)
@@ -548,49 +549,26 @@ transform = Transform3D(0.85, 0, 0, 0, 0.85, -0, 0, 0, 0.85, 7.46, 3, -7.65)
 transform = Transform3D(0.72444, 0, 0.19411, 0, 0.75, -0, -0.19411, 0, 0.72444, 7.46, 3.36, -7.65)
 
 [node name="Bar" parent="." instance=ExtResource("35")]
-transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 5.15, 3, -5)
+transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 5.66, 3, -4.98)
 
 [node name="BarShelf" parent="." instance=ExtResource("36")]
-transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 4.3, 3, -5)
+transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 4.302, 3, -4.98)
 
-[node name="WineBottles01" parent="." instance=ExtResource("37")]
-transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 4.41, 4.225, -5.25)
+[node name="TableLantern3" parent="." instance=ExtResource("8")]
+transform = Transform3D(0.93969, 0, 0.34202, 0, 1, -0, -0.34202, 0, 0.93969, 5.76, 4.082, -5.96)
 
-[node name="WineBottles012" parent="." instance=ExtResource("37")]
-transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 4.41, 4.225, -4.55)
-
-[node name="BarChairRound01" parent="." instance=ExtResource("38")]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.95, 3, -5.7)
+[node name="BarChairRound01" parent="." instance=ExtResource("37")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 6.29, 3, -5.6)
 
 [node name="bar_chair_round_01Body" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.95, 3.37467, -5.7)
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 6.29, 3.37467, -5.6)
 metadata/surface = &"wood"
 
 [node name="Shape" type="CollisionShape3D" parent="bar_chair_round_01Body"]
 shape = SubResource("r10")
 
-[node name="BarChairRound012" parent="." instance=ExtResource("38")]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.95, 3, -5)
-
-[node name="bar_chair_round_01Body2" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.95, 3.37467, -5)
-metadata/surface = &"wood"
-
-[node name="Shape" type="CollisionShape3D" parent="bar_chair_round_01Body2"]
-shape = SubResource("r10")
-
-[node name="BarChairRound013" parent="." instance=ExtResource("38")]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.95, 3, -4.3)
-
-[node name="bar_chair_round_01Body3" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.95, 3.37467, -4.3)
-metadata/surface = &"wood"
-
-[node name="Shape" type="CollisionShape3D" parent="bar_chair_round_01Body3"]
-shape = SubResource("r10")
-
 [node name="Seat8" type="Area3D" parent="."]
-transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 5.95, 4.45, -5)
+transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 6.29, 4.45, -5.6)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
@@ -602,13 +580,89 @@ look_limit = 2.2
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.75, 0)
 shape = SubResource("r11")
 
-[node name="WoodenBowl01" parent="." instance=ExtResource("39")]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.15, 4.082, -5.6)
+[node name="BarChairRound012" parent="." instance=ExtResource("37")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 6.29, 3, -4.98)
 
-[node name="TableLantern3" parent="." instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.12, 4.082, -4.2)
+[node name="bar_chair_round_01Body2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 6.29, 3.37467, -4.98)
+metadata/surface = &"wood"
 
-[node name="Dartboard" parent="." instance=ExtResource("40")]
+[node name="Shape" type="CollisionShape3D" parent="bar_chair_round_01Body2"]
+shape = SubResource("r10")
+
+[node name="Seat9" type="Area3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 6.29, 4.45, -4.98)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("6")
+label = "Sit"
+look_limit = 2.2
+
+[node name="Shape" type="CollisionShape3D" parent="Seat9"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.75, 0)
+shape = SubResource("r11")
+
+[node name="BarChairRound013" parent="." instance=ExtResource("37")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 6.29, 3, -4.36)
+
+[node name="bar_chair_round_01Body3" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 6.29, 3.37467, -4.36)
+metadata/surface = &"wood"
+
+[node name="Shape" type="CollisionShape3D" parent="bar_chair_round_01Body3"]
+shape = SubResource("r10")
+
+[node name="Seat10" type="Area3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 6.29, 4.45, -4.36)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("6")
+label = "Sit"
+look_limit = 2.2
+
+[node name="Shape" type="CollisionShape3D" parent="Seat10"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.75, 0)
+shape = SubResource("r11")
+
+[node name="BackBarLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 4.66, 4.5, -4.98)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 0.17
+light_specular = 0.25
+light_size = 0
+omni_range = 1.7
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 16
+distance_fade_length = 8
+
+[node name="BackBarLight2" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 4.62, 4.18, -5.75)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 0.12
+light_specular = 0.25
+light_size = 0
+omni_range = 1.2
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 14
+distance_fade_length = 8
+
+[node name="BackBarLight3" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 4.62, 4.18, -4.21)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 0.12
+light_specular = 0.25
+light_size = 0
+omni_range = 1.2
+omni_attenuation = 1
+distance_fade_enabled = true
+distance_fade_begin = 14
+distance_fade_length = 8
+
+[node name="Dartboard" parent="." instance=ExtResource("38")]
 transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 4.33, 4.5, -3.2)
 
 [node name="dartboardBody" type="StaticBody3D" parent="."]
@@ -618,14 +672,14 @@ metadata/surface = &"wood"
 [node name="Shape" type="CollisionShape3D" parent="dartboardBody"]
 shape = SubResource("r12")
 
-[node name="CueRack" parent="." instance=ExtResource("41")]
+[node name="CueRack" parent="." instance=ExtResource("39")]
 transform = Transform3D(0, -0, -1, 0, 1, -0, 1, 0, 0, 10.76, 3, -7.45)
 
 [node name="LanternChandelier012" parent="." instance=ExtResource("25")]
-transform = Transform3D(1.05, 0, 0, 0, 1.05, -0, 0, 0, 1.05, 8, 4.86, -4.45)
+transform = Transform3D(1.05, 0, 0, 0, 1.05, -0, 0, 0, 1.05, 8.35, 4.86, -4.45)
 
 [node name="TableLight" type="OmniLight3D" parent="." groups=["shadow_lamp"]]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 8, 5.15, -4.45)
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 8.35, 5.15, -4.45)
 light_color = Color(1, 0.8, 0.56, 1)
 light_energy = 3.4
 light_specular = 0.4
@@ -646,15 +700,15 @@ omni_range = 5
 omni_attenuation = 1
 
 [node name="BarLight" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 4.95, 5.2, -5)
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.45, 5.3, -5.1)
 light_color = Color(1, 0.74, 0.46, 1)
-light_energy = 0.8
+light_energy = 1
 light_specular = 0.4
 light_size = 0
-omni_range = 3
+omni_range = 3.2
 omni_attenuation = 1
 
-[node name="CeramicVase01" parent="." instance=ExtResource("42")]
+[node name="CeramicVase01" parent="." instance=ExtResource("40")]
 transform = Transform3D(0.75, 0, 0, 0, 0.75, -0, 0, 0, 0.75, 9.05, 4.09, -8.62)
 
 [node name="PottedPlant022" parent="." instance=ExtResource("27")]
@@ -667,20 +721,20 @@ metadata/surface = &"wood"
 [node name="Shape" type="CollisionShape3D" parent="potted_plant_02Body2"]
 shape = SubResource("r13")
 
-[node name="RugWool" parent="." instance=ExtResource("43")]
+[node name="RugWool" parent="." instance=ExtResource("41")]
 transform = Transform3D(0.84, 0, 0, 0, 0.84, -0, 0, 0, 0.84, 7.6, 3, -7.35)
 
-[node name="PillowRust" parent="." instance=ExtResource("44")]
+[node name="PillowRust" parent="." instance=ExtResource("42")]
 transform = Transform3D(-0.84572, -0.07447, 0.29867, 0, 0.87327, 0.21773, -0.30782, 0.2046, -0.8206, 6.82, 3.4, -6.68)
 
-[node name="PillowSage" parent="." instance=ExtResource("45")]
+[node name="PillowSage" parent="." instance=ExtResource("43")]
 transform = Transform3D(-0.84572, 0.07447, -0.29867, 0, 0.87327, 0.21773, 0.30782, 0.2046, -0.8206, 8.1, 3.4, -6.68)
 
 [node name="Console2" parent="." instance=ExtResource("17")]
-transform = Transform3D(0.95, 0, 0, 0, 0.95, -0, 0, 0, 0.95, 7.46, 3, -6.1)
+transform = Transform3D(0.86, 0, 0, 0, 0.86, -0, 0, 0, 0.86, 7.72, 3, -6.1)
 
 [node name="Lamp3" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 6.95, 3.703, -6.1)
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 7.27, 3.637, -6.1)
 
 [node name="Base" parent="Lamp3" instance=ExtResource("11")]
 
@@ -719,65 +773,39 @@ max_distance = 6
 bus = &"Effects"
 autoplay = false
 
-[node name="BookStackE" parent="." instance=ExtResource("46")]
-transform = Transform3D(0.98481, 0, 0.17365, 0, 1, -0, -0.17365, 0, 0.98481, 7.42, 3.703, -6.1)
+[node name="BookStackE" parent="." instance=ExtResource("44")]
+transform = Transform3D(0.98481, 0, 0.17365, 0, 1, -0, -0.17365, 0, 0.98481, 7.68, 3.637, -6.1)
 
 [node name="VaseStems2" parent="." instance=ExtResource("18")]
-transform = Transform3D(0.8, 0, 0, 0, 0.8, -0, 0, 0, 0.8, 7.95, 3.703, -6.1)
+transform = Transform3D(0.8, 0, 0, 0, 0.8, -0, 0, 0, 0.8, 8.14, 3.637, -6.1)
 
-[node name="HangingLantern" parent="." instance=ExtResource("47")]
-transform = Transform3D(0.9, 0, 0, 0, 0.9, -0, 0, 0, 0.9, 5.15, 5.5, -5.55)
+[node name="HangingLantern" parent="." instance=ExtResource("45")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, -0, 0, 0, 0.9, 5.7, 5.5, -5.53)
 
-[node name="HangingLantern2" parent="." instance=ExtResource("47")]
-transform = Transform3D(0.9, 0, 0, 0, 0.9, -0, 0, 0, 0.9, 5.15, 5.5, -4.45)
+[node name="HangingLantern2" parent="." instance=ExtResource("45")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, -0, 0, 0, 0.9, 5.7, 5.5, -4.43)
 
 [node name="SlideEntry" type="Area3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 11.3, 3.85, -4.6)
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 11.36, 3.85, -4.6)
 collision_layer = 2
 collision_mask = 4
-script = ExtResource("48")
+script = ExtResource("46")
 slide_path = NodePath("../../Pool/Waterslide")
 
 [node name="Shape" type="CollisionShape3D" parent="SlideEntry"]
 shape = SubResource("r14")
 
-[node name="DiningTerrace" parent="." instance=ExtResource("49")]
+[node name="DiningTerrace" parent="." instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 7.95, 6, -4.9)
 
-[node name="TerraceSetting" parent="." instance=ExtResource("50")]
+[node name="TerraceSetting" parent="." instance=ExtResource("48")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 7.95, 6, -4.9)
 
-[node name="Umbrella" parent="." instance=ExtResource("51")]
+[node name="Umbrella" parent="." instance=ExtResource("49")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 7.95, 6, -4.9)
-
-[node name="Seat9" type="Area3D" parent="."]
-transform = Transform3D(1, -0, -0, 0, 1, -0, 0, 0, 1, 6.81, 7.2, -4.24)
-collision_layer = 2
-collision_mask = 0
-monitoring = false
-script = ExtResource("6")
-label = "Sit"
-look_limit = 2.2
-
-[node name="Shape" type="CollisionShape3D" parent="Seat9"]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
-shape = SubResource("r15")
-
-[node name="Seat10" type="Area3D" parent="."]
-transform = Transform3D(0.99939, -0, -0.0349, 0, 1, -0, 0.0349, 0, 0.99939, 7.57, 7.2, -4.2)
-collision_layer = 2
-collision_mask = 0
-monitoring = false
-script = ExtResource("6")
-label = "Sit"
-look_limit = 2.2
-
-[node name="Shape" type="CollisionShape3D" parent="Seat10"]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
-shape = SubResource("r15")
 
 [node name="Seat11" type="Area3D" parent="."]
-transform = Transform3D(0.99863, 0, 0.05234, 0, 1, -0, -0.05234, 0, 0.99863, 8.33, 7.2, -4.25)
+transform = Transform3D(1, -0, -0, 0, 1, -0, 0, 0, 1, 6.81, 7.2, -4.24)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
@@ -790,7 +818,7 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
 shape = SubResource("r15")
 
 [node name="Seat12" type="Area3D" parent="."]
-transform = Transform3D(1, -0, -0, 0, 1, -0, 0, 0, 1, 9.09, 7.2, -4.22)
+transform = Transform3D(0.99939, -0, -0.0349, 0, 1, -0, 0.0349, 0, 0.99939, 7.57, 7.2, -4.2)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
@@ -803,7 +831,7 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
 shape = SubResource("r15")
 
 [node name="Seat13" type="Area3D" parent="."]
-transform = Transform3D(-0.99985, 0, -0.01745, 0, 1, -0, 0.01745, -0, -0.99985, 6.81, 7.2, -5.57)
+transform = Transform3D(0.99863, 0, 0.05234, 0, 1, -0, -0.05234, 0, 0.99863, 8.33, 7.2, -4.25)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
@@ -816,7 +844,7 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
 shape = SubResource("r15")
 
 [node name="Seat14" type="Area3D" parent="."]
-transform = Transform3D(-0.99863, 0, 0.05234, 0, 1, -0, -0.05234, 0, -0.99863, 7.57, 7.2, -5.55)
+transform = Transform3D(1, -0, -0, 0, 1, -0, 0, 0, 1, 9.09, 7.2, -4.22)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
@@ -829,7 +857,7 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
 shape = SubResource("r15")
 
 [node name="Seat15" type="Area3D" parent="."]
-transform = Transform3D(-0.99939, 0, -0.0349, 0, 1, -0, 0.0349, -0, -0.99939, 8.33, 7.2, -5.6)
+transform = Transform3D(-0.99985, 0, -0.01745, 0, 1, -0, 0.01745, -0, -0.99985, 6.81, 7.2, -5.57)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
@@ -842,7 +870,7 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
 shape = SubResource("r15")
 
 [node name="Seat16" type="Area3D" parent="."]
-transform = Transform3D(-1, 0, 0, 0, 1, -0, -0, 0, -1, 9.09, 7.2, -5.56)
+transform = Transform3D(-0.99863, 0, 0.05234, 0, 1, -0, -0.05234, 0, -0.99863, 7.57, 7.2, -5.55)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
@@ -855,7 +883,7 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
 shape = SubResource("r15")
 
 [node name="Seat17" type="Area3D" parent="."]
-transform = Transform3D(-0, 0, -1, 0, 1, -0, 1, -0, -0, 6.09, 7.2, -4.9)
+transform = Transform3D(-0.99939, 0, -0.0349, 0, 1, -0, 0.0349, -0, -0.99939, 8.33, 7.2, -5.6)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
@@ -868,7 +896,7 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
 shape = SubResource("r15")
 
 [node name="Seat18" type="Area3D" parent="."]
-transform = Transform3D(0.01745, 0, 0.99985, 0, 1, -0, -0.99985, 0, 0.01745, 9.81, 7.2, -4.89)
+transform = Transform3D(-1, 0, 0, 0, 1, -0, -0, 0, -1, 9.09, 7.2, -5.56)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
@@ -880,7 +908,33 @@ look_limit = 2.2
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
 shape = SubResource("r15")
 
-[node name="HangingLantern3" parent="." instance=ExtResource("47")]
+[node name="Seat19" type="Area3D" parent="."]
+transform = Transform3D(-0, 0, -1, 0, 1, -0, 1, -0, -0, 6.09, 7.2, -4.9)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("6")
+label = "Sit"
+look_limit = 2.2
+
+[node name="Shape" type="CollisionShape3D" parent="Seat19"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
+shape = SubResource("r15")
+
+[node name="Seat20" type="Area3D" parent="."]
+transform = Transform3D(0.01745, 0, 0.99985, 0, 1, -0, -0.99985, 0, 0.01745, 9.81, 7.2, -4.89)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("6")
+label = "Sit"
+look_limit = 2.2
+
+[node name="Shape" type="CollisionShape3D" parent="Seat20"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
+shape = SubResource("r15")
+
+[node name="HangingLantern3" parent="." instance=ExtResource("45")]
 transform = Transform3D(0.98657, -0, -0.16333, 0, 1, -0, 0.16333, 0, 0.98657, 6.97, 8.5, -4.9)
 
 [node name="TerraceTable" type="OmniLight3D" parent="."]
@@ -895,7 +949,7 @@ distance_fade_enabled = true
 distance_fade_begin = 36
 distance_fade_length = 8
 
-[node name="HangingLantern4" parent="." instance=ExtResource("47")]
+[node name="HangingLantern4" parent="." instance=ExtResource("45")]
 transform = Transform3D(0.65077, 0, 0.75927, 0, 1, -0, -0.75927, 0, 0.65077, 8.93, 8.5, -4.9)
 
 [node name="TerraceTable2" type="OmniLight3D" parent="."]
@@ -925,10 +979,10 @@ distance_fade_length = 8
 [node name="RugRound2" parent="." instance=ExtResource("9")]
 transform = Transform3D(0.82, 0, 0, 0, 0.82, -0, 0, 0, 0.82, 5.62, 6.004, -7.95)
 
-[node name="Loveseat" parent="." instance=ExtResource("52")]
+[node name="Loveseat" parent="." instance=ExtResource("50")]
 transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 4.86, 6, -7.98)
 
-[node name="Seat19" type="Area3D" parent="."]
+[node name="Seat21" type="Area3D" parent="."]
 transform = Transform3D(-0, 0, -1, 0, 1, -0, 1, -0, -0, 4.86, 7.1, -8.34)
 collision_layer = 2
 collision_mask = 0
@@ -937,11 +991,11 @@ script = ExtResource("6")
 label = "Sit"
 look_limit = 2.2
 
-[node name="Shape" type="CollisionShape3D" parent="Seat19"]
+[node name="Shape" type="CollisionShape3D" parent="Seat21"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("r16")
 
-[node name="Seat20" type="Area3D" parent="."]
+[node name="Seat22" type="Area3D" parent="."]
 transform = Transform3D(-0, 0, -1, 0, 1, -0, 1, -0, -0, 4.86, 7.1, -7.62)
 collision_layer = 2
 collision_mask = 0
@@ -950,7 +1004,7 @@ script = ExtResource("6")
 label = "Sit"
 look_limit = 2.2
 
-[node name="Shape" type="CollisionShape3D" parent="Seat20"]
+[node name="Shape" type="CollisionShape3D" parent="Seat22"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("r16")
 
@@ -972,10 +1026,10 @@ distance_fade_enabled = true
 distance_fade_begin = 26
 distance_fade_length = 8
 
-[node name="Adirondack" parent="." instance=ExtResource("53")]
+[node name="Adirondack" parent="." instance=ExtResource("51")]
 transform = Transform3D(0.34202, -0, -0.93969, 0, 1, -0, 0.93969, 0, 0.34202, 6.98, 6, -8.06)
 
-[node name="Seat21" type="Area3D" parent="."]
+[node name="Seat23" type="Area3D" parent="."]
 transform = Transform3D(-0.34202, 0, 0.93969, 0, 1, -0, -0.93969, 0, -0.34202, 6.98, 7.08, -8.06)
 collision_layer = 2
 collision_mask = 0
@@ -984,11 +1038,11 @@ script = ExtResource("6")
 label = "Sit"
 look_limit = 2.2
 
-[node name="Shape" type="CollisionShape3D" parent="Seat21"]
+[node name="Shape" type="CollisionShape3D" parent="Seat23"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("r17")
 
-[node name="PlanterBox02" parent="." instance=ExtResource("54")]
+[node name="PlanterBox02" parent="." instance=ExtResource("52")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.6, 6, -2.6)
 
 [node name="planter_box_02Body" type="StaticBody3D" parent="."]
@@ -998,10 +1052,10 @@ metadata/surface = &"wood"
 [node name="Shape" type="CollisionShape3D" parent="planter_box_02Body"]
 shape = SubResource("r18")
 
-[node name="Planting" parent="." instance=ExtResource("55")]
+[node name="Planting" parent="." instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.6, 6, -2.6)
 
-[node name="PlanterBox022" parent="." instance=ExtResource("54")]
+[node name="PlanterBox022" parent="." instance=ExtResource("52")]
 transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 10.72, 6, -7.2)
 
 [node name="planter_box_02Body2" type="StaticBody3D" parent="."]
@@ -1011,22 +1065,22 @@ metadata/surface = &"wood"
 [node name="Shape" type="CollisionShape3D" parent="planter_box_02Body2"]
 shape = SubResource("r18")
 
-[node name="Planting2" parent="." instance=ExtResource("55")]
+[node name="Planting2" parent="." instance=ExtResource("53")]
 transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 10.72, 6, -7.2)
 
-[node name="PlanterBox023" parent="." instance=ExtResource("54")]
+[node name="PlanterBox023" parent="." instance=ExtResource("52")]
 transform = Transform3D(0.85, 0, 0, 0, 0.85, -0, 0, 0, 0.85, 5.55, 6.58, -2.16)
 
-[node name="Planting3" parent="." instance=ExtResource("55")]
+[node name="Planting3" parent="." instance=ExtResource("53")]
 transform = Transform3D(-0.85, 0, 0, 0, 0.85, -0, -0, 0, -0.85, 5.55, 6.58, -2.16)
 
-[node name="PlanterBox024" parent="." instance=ExtResource("54")]
+[node name="PlanterBox024" parent="." instance=ExtResource("52")]
 transform = Transform3D(0.85, 0, 0, 0, 0.85, -0, 0, 0, 0.85, 10.62, 6.58, -2.16)
 
-[node name="Planting4" parent="." instance=ExtResource("55")]
+[node name="Planting4" parent="." instance=ExtResource("53")]
 transform = Transform3D(-0.85, 0, 0, 0, 0.85, -0, -0, 0, -0.85, 10.62, 6.58, -2.16)
 
-[node name="PostLantern" parent="." instance=ExtResource("56")]
+[node name="PostLantern" parent="." instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 4.62, 7.12, -2.36)
 
 [node name="RailLight" type="OmniLight3D" parent="."]
@@ -1041,7 +1095,7 @@ distance_fade_enabled = true
 distance_fade_begin = 34
 distance_fade_length = 8
 
-[node name="PostLantern2" parent="." instance=ExtResource("56")]
+[node name="PostLantern2" parent="." instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 10.9, 7.12, -2.36)
 
 [node name="RailLight2" type="OmniLight3D" parent="."]
@@ -1056,7 +1110,7 @@ distance_fade_enabled = true
 distance_fade_begin = 34
 distance_fade_length = 8
 
-[node name="PostLantern3" parent="." instance=ExtResource("56")]
+[node name="PostLantern3" parent="." instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 10.9, 7.12, -5.6)
 
 [node name="RailLight3" type="OmniLight3D" parent="."]

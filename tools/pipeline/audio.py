@@ -64,4 +64,8 @@ def main():
         n = int(1.9 * SR); y = np.zeros(n); a = 0.
         for _ in range(6): d = rng.uniform(.07, .2); f0, f1 = rng.uniform(2100, 3600, 2); m = int(d * SR); u = np.arange(m) / m; ph = np.cumsum(f0 + (f1 - f0) * u + 90 * np.sin(u * 40)) / SR; j = int(a * SR); y[j:j + m] += np.sin(2 * np.pi * ph)[:max(0, n - j)] * np.sin(np.pi * u)[:max(0, n - j)] ** 2 * rng.uniform(.4, 1); a += d + rng.uniform(.03, .12)
         save(f'bird_{i}', y + signal.fftconvolve(y, np.exp(-np.arange(SR) / SR * 6) * noise(SR) * .005)[:n], .25, 3000)
+    # Two jets driving into the slide's start tub: a steady rush, the boil under it, and a low hum from the pipe
+    t = np.arange(L) / SR; hum = sum(a * np.sin(2 * np.pi * f * t + a) for f, a in ((98, .5), (196, .22), (147, .12)))
+    save('slide_inlet', .75 * band(noise(L), 900, 6200) * lfo(L, 17, .75, 1) + .8 * band(noise(L), 180, 900) * lfo(L, 13, .7, 1) + 1.1 * bubbles(L, 210, 260, 1500) + .10 * hum, .55)
+
 if __name__ == '__main__': os.chdir(os.path.dirname(os.path.abspath(__file__))); main()

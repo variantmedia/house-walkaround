@@ -1,12 +1,7 @@
-[gd_resource type="StandardMaterial3D" load_steps=1 format=3]
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
 
+[ext_resource type="Shader" path="res://shaders/glass.gdshader" id="s"]
 
 [resource]
-albedo_color = Color(0.9063, 0.9357, 0.9453, 0.075)
-transparency = 1
-roughness = 0.03
-cull_mode = 2
-metallic_specular = 0.9
-rim_enabled = true
-rim = 0.5
-rim_tint = 0.0
+shader = ExtResource("s")
+render_priority = 1

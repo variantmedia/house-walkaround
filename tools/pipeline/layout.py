@@ -70,6 +70,9 @@ def slide_path(n=161):
     a = np.arctan2(-.05, 1) + run(K); x, z = 11.05 + run(np.cos(a)), -4.6 + run(np.sin(a)); t = s / L
     y = 3.12 * (2 * t ** 3 - 3 * t ** 2 + 1) - .08 * L * (t ** 3 - 2 * t ** 2 + t) + .16 * (3 * t ** 2 - 2 * t ** 3) - .11 * L * (t ** 3 - t ** 2); return np.c_[x, y, z][::1600 // (n - 1)]
 SLIDE = slide_path()
+SLIDE_LIP = 12      # where the start tub ends and the flume begins; before that the ride floats level in the tub
+_x, _s = SLIDE[:SLIDE_LIP + 1, 0], (SLIDE[SLIDE_LIP + 1, 1] - SLIDE[SLIDE_LIP - 1, 1]) / (SLIDE[SLIDE_LIP + 1, 0] - SLIDE[SLIDE_LIP - 1, 0])
+SLIDE[:SLIDE_LIP + 1, 1] = SLIDE[SLIDE_LIP, 1] + _s * (_x - _x[-1]) + _s / (_x[0] - _x[-1]) * -.5 * (_x - _x[-1]) ** 2
 SLIDE_R = 0.52
 
 # Path centre line from the woods to the door

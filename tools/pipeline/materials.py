@@ -1,5 +1,7 @@
-"""Writes materials/*.tres, texture import settings and GLB import settings."""
+"""Writes materials/*.tres, texture import numpy as np
+import settings and GLB import settings."""
 import os, json, glob, math, re
+import numpy as np
 from layout import STEAM, FLOOR, ATTIC
 from boards import WEAR_RECT
 R = '../../'
@@ -41,11 +43,11 @@ plain('sign_gilt', (.95, .74, .40), .38, metallic=.35, emission_enabled='true', 
 plain('flume', (.74, .60, .43), .14, clearcoat_enabled='true', clearcoat=.6, clearcoat_roughness=.06, cull_mode=2)
 A = dict(transparency=1); plain('glass', (.55, .62, .66), .03, 0, False, **A); 
 def alpha(name, c, a, **kw): p = {'albedo_color': col(c, a), 'transparency': 1, **kw}; tres(name, 'StandardMaterial3D', {}, p)
-alpha('glass', (.50, .56, .60), .05, roughness=.02, metallic_specular=.6); alpha('glassware', (.80, .86, .88), .075, roughness=.03, cull_mode=2, metallic_specular=.9, rim_enabled='true', rim=.5, rim_tint=0.); alpha('lantern_glass', (1., .72, .38), .20, roughness=.12, cull_mode=2, emission_enabled='true', emission=col((1., .46, .14)), emission_energy_multiplier=.55)
+alpha('glass', (.50, .56, .60), .05, roughness=.02, metallic_specular=.6); tres('glassware', 'ShaderMaterial', {}, dict(order=1), 'glass'); alpha('lantern_glass', (1., .72, .38), .20, roughness=.12, cull_mode=2, emission_enabled='true', emission=col((1., .46, .14)), emission_energy_multiplier=.55)
 glow('flame', (1., .52, .16), 9.); glow('bulb', (1., .56, .22), 8.); glow('string_bulb', (1., .50, .17), 11.); glow('lampshade', (1., .56, .25), 1.7, (.85, .70, .5), cull_mode=2); glow('lamp_pool', (.70, 1., .92), 9.); glow('lamp_small', (1., .4, .1), 3.); pass
 tres('weathered', 'StandardMaterial3D', dict(albedo_texture='pbr/oak_veneer_01_diff.jpg', normal_texture='pbr/oak_veneer_01_nor.jpg'), dict(albedo_color=col([c * 1.6 for c in (.70, .68, .64)]), vertex_color_use_as_albedo='true', roughness=.80, normal_enabled='true', normal_scale=1.3)); pbr('awning', 'caban', .5, (.98, .90, .78), .4, cull_mode=0, backlight_enabled='true', backlight=col((.50, .40, .26)))
 plain('peel', (1, 1, 1), .42, metallic_specular=.35); plain('crust', (1, 1, 1), .78); plain('cork', (.52, .36, .22), .9); plain('foil', (1, 1, 1), .34, .35); tres('liquor', 'ShaderMaterial', {}, {}, 'liquor')
-alpha('bottle_glass', (1.6, 1.6, 1.6), .34, roughness=.04, metallic_specular=.65, vertex_color_use_as_albedo='true', render_priority=1); tres('labels', 'StandardMaterial3D', {'albedo_texture': 'bar/labels_diff.jpg'}, dict(roughness=.62, texture_filter=5))
+tres('bottle_glass', 'ShaderMaterial', {}, dict(order=1, tinted=1., body=.04, edge_dark=.42), 'glass'); tres('labels', 'StandardMaterial3D', {'albedo_texture': 'bar/labels_diff.jpg'}, dict(roughness=.62, texture_filter=5))
 tres('rug', 'StandardMaterial3D', {'albedo_texture': 'patterns/rug_diff.jpg'}, dict(roughness=.96, albedo_color=col((.95, .9, .85)))); tres('stripe', 'StandardMaterial3D', {'albedo_texture': 'patterns/stripe_diff.jpg'}, dict(roughness=.9, uv1_scale='Vector3(3, 3, 1)')); tres('tv_screen', 'StandardMaterial3D', {'albedo_texture': 'patterns/tv_diff.jpg', 'emission_texture': 'patterns/tv_diff.jpg'}, dict(roughness=.12, emission_enabled='true', emission_energy_multiplier=1.5, albedo_color=col((.1, .1, .1))))
 for n in ('rug_wool', 'rug_runner', 'jute', 'prints'): tres(n, 'StandardMaterial3D', {'albedo_texture': f'patterns/{n}_diff.jpg'}, dict(roughness=.96 if n != 'prints' else .55, metallic_specular=.2))
 tres('quilt', 'StandardMaterial3D', {'albedo_texture': 'patterns/quilt_diff.jpg', 'normal_texture': 'patterns/quilt_nor.jpg'}, dict(roughness=.95, normal_enabled='true', normal_scale=.8, cull_mode=2)); plain('mirror', (.80, .80, .78), .03, 1., vc=False)
@@ -60,6 +62,13 @@ JETS = [(TX + .72 * math.cos(math.radians(a)), TZ + .72 * math.sin(math.radians(
 tres('pool_water', 'ShaderMaterial', WT, dict(order=-2, foam_scale=1.6, lamps=V4([(*q, 1.) for q in WS['pool_lights']])), 'pool_water')
 tres('tub_water', 'ShaderMaterial', WT, dict(order=-2, lamps=V4([(TX, .02, TZ, .8)]), jets=V4(JETS), aeration=1.3, ripple_scale=1.1, ripple_strength=.10, foam_scale=2.2, refraction=.30), 'pool_water')
 tres('waterfall', 'ShaderMaterial', dict(noise_tex=N, streak_tex='water/streaks.png'), {}, 'waterfall'); tres('slide_fall', 'ShaderMaterial', dict(noise_tex=N, streak_tex='water/streaks.png'), dict(raggedness=.86, glow=.05), 'waterfall')
+import slidestart as SS
+tres('start_water', 'ShaderMaterial', dict(noise_tex=N, normal_tex=WN, caustic_tex='patterns/caustics.png', foam_tex='water/foam.png'), dict(order=-2, jets=V4([(p[0], p[2], *(lambda d: d / np.linalg.norm(d))(SS.nozzle(i)[1][[0, 2]])) for i, p in enumerate(SS.LANDS)])), 'start_water')
+from bar import MIRROR
+tres('bar_mirror', 'ShaderMaterial', dict(room_tex='bar/mirror.jpg', noise_tex=N), dict(eye='Vector3(%g, %g, %g)' % MIRROR), 'bar_mirror')
+tres('bar_top', 'ShaderMaterial', dict(diff_tex='pbr/walnut_veneer_diff.jpg', nor_tex='pbr/walnut_veneer_nor.jpg', arm_tex='pbr/walnut_veneer_arm.jpg', noise_tex=N), {}, 'bar_top')
+alpha('ice', (.55, .60, .63), .38, roughness=.06, metallic_specular=.8); plain('foam', (.62, .62, .62), .9); pbr('slate_top', 'worn_rock_natural_01', .9, (.19, .205, .27), .5); glow('shelf_strip', (1., .60, .28), 3.2)
+tres('damp', 'ShaderMaterial', dict(noise_tex=N), {}, 'damp'); plain('rubber', (1, 1, 1), .86); plain('pipe', (1, 1, 1), .32)
 tres('slide_water', 'ShaderMaterial', dict(noise_tex=N, normal_tex=WN, caustic_tex='patterns/caustics.png', streak_tex='water/streaks.png', foam_tex='water/foam.png'), dict(order=-1), 'slide_water')
 for n, d in STEAM.items(): tres(n, 'ShaderMaterial', dict(noise_tex='water/noise3d.png'), dict({k: col(v) if k == 'lamp_color' else v for k, v in d.items()}, order=3, half_size='Vector3(%g, %g, %g)' % d['half_size']), 'water/steam')
 N3 = dict(noise_tex='water/noise3d.png'); CH = dict(char_mask='fire/char_mask.png', char_nor='fire/char_nor.png', bark_diff='pbr/bark_brown_02_diff.jpg', bark_nor='pbr/bark_brown_02_nor.jpg', **N3)

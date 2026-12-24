@@ -77,4 +77,6 @@ void fragment() {
 	EMISSION = through * (1.0 - fresnel * film * 0.7) * (1.0 - froth * 0.80) + glow_color * froth * 0.24;
 	ROUGHNESS = mix(0.05, 0.6, froth);
 	SPECULAR = 0.55 * film;
+	// Before the weir (negative time) it takes over gradually from the water in the start tub.
+	ALPHA = smoothstep(-0.30, -0.03, UV.y);
 }

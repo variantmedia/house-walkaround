@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://shaders/start_water.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://textures/patterns/noise.png" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/patterns/water_nor.png" id="t1"]
+[ext_resource type="Texture2D" path="res://textures/patterns/caustics.png" id="t2"]
+[ext_resource type="Texture2D" path="res://textures/water/foam.png" id="t3"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/noise_tex = ExtResource("t0")
+shader_parameter/normal_tex = ExtResource("t1")
+shader_parameter/caustic_tex = ExtResource("t2")
+shader_parameter/foam_tex = ExtResource("t3")
+shader_parameter/jets = PackedVector4Array(11.75, -4.966, 0.5269, 0.8499, 11.75, -4.286, 0.5269, -0.8499)
+render_priority = -2

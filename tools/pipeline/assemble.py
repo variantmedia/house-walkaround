@@ -190,7 +190,7 @@ def fire_scene(c):
     s.write(f"scenes/world/{c['model']}.tscn")
 
 def annex():
-    s = Set('Annex'); s.nodes[0][1]['script'] = s.res('scripts/world/furnished.gd'); b = s.inst('Structure', 'models/annex.glb'); [s.tweak(n, b, layers=2, cast_shadow=0) for n in tiles('models/annex.glb', 'Stones')]; s.tweak('Railings', b, cast_shadow=0)
+    s = Set('Annex'); s.nodes[0][1]['script'] = s.res('scripts/world/furnished.gd'); b = s.inst('Structure', 'models/annex.glb'); [s.tweak(n, b, layers=2, cast_shadow=0) for n in tiles('models/annex.glb', 'Stones')]; [s.tweak(n, b, cast_shadow=0) for n in tiles('models/annex.glb', 'Railings')]
     # Library patio
     s.put('library_shelves', (5.5, 0, -8.8)); s.put('rug_large', (8.15, .012, -5.0), 0, 1.35); s.put('beanbag', (6.95, 0, -5.0), 40, 1.12); s.put('beanbag', (9.4, 0, -4.95), -38, 1.12); s.seat((6.95, 1.0, -5.0), 40, (.95, .95, .95), (0, -.5, 0)); s.seat((9.4, 1.0, -4.95), -38, (.95, .95, .95), (0, -.5, 0))
     s.put('drum_table', (8.15, 0, -4.6)); s.put('table_lantern', (8.05, .43, -4.65)); s.omni('DrumLight', (8.05, .75, -4.62), .55, 2.6, AMBER, fade=26)
@@ -201,13 +201,15 @@ def annex():
     s.lamp((8.15, .60, -8.62), energy=.8, reach=2.6); s.put('fancy_picture_frame_01', (8.45, 1.45, -8.76)); s.put('lantern_chandelier_01', (8.15, 1.72, -5.5), 0, 1.25, solid=False); s.omni('LibraryLight', (8.15, 2.1, -5.5), 2.8, 6.0, WARM, shadow=4); s.omni('ShelfLight', (6.9, 2.2, -8.0), .9, 3.4, WARM)
     s.put('potted_plant_01', (5.0, 0, -3.5), 0, .85); s.put('potted_plant_02', (10.42, 0, -8.42), 30, .85); [s.put('floor_lantern', (x, 0, -2.15)) for x in (4.75, 10.55)]; [s.omni('PlinthLight', (x, .28, -1.95), .8, 2.8, AMBER, fade=30) for x in (4.75, 10.55)]
     # Game room
-    g = GAME; s.put('pool_table', (8.0, g, -4.45)); s.put('tv_shelves', (7.46, g, -8.8)); s.put('television', (7.46, g + .62, -8.55)); s.omni('ScreenGlow', (7.46, g + 1.1, -7.9), .35, 2.6, col(.55, .62, 1), fade=20)
+    g = GAME; s.put('pool_table', (8.35, g, -4.45)); s.put('tv_shelves', (7.46, g, -8.8)); s.put('television', (7.46, g + .62, -8.55)); s.omni('ScreenGlow', (7.46, g + 1.1, -7.9), .35, 2.6, col(.55, .62, 1), fade=20)
     s.put('sofa_02', (7.46, g, -6.75), 180, solid=.4); [s.seat((x, g + 1.12, -6.8), 180, (.8, 1.1, .8), (0, -.55, 0)) for x in (7.0, 7.9)]; s.put('armchair_01', (9.35, g, -6.95), 200, solid=.45); s.seat((9.35, g + 1.12, -7.0), 200, (.75, 1.1, .75), (0, -.55, 0)); s.put('coffee_table', (7.46, g, -7.65), 0, .85); s.put('chess_set', (7.46, g + .36, -7.65), 15, .75)
-    s.put('bar', (5.15, g, -5.0), 90); s.put('bar_shelf', (4.30, g, -5.0), 90); s.put('wine_bottles_01', (4.41, g + 1.225, -5.25), 90); s.put('wine_bottles_01', (4.41, g + 1.225, -4.55), 90); [s.put('bar_chair_round_01', (5.95, g, z), 0) for z in (-5.7, -5.0, -4.3)]; s.seat((5.95, g + 1.45, -5.0), -90, (.5, 1.4, .5), (0, -.75, 0)); s.put('wooden_bowl_01', (5.15, g + 1.082, -5.6)); s.put('table_lantern', (5.12, g + 1.082, -4.2))
-    s.put('dartboard', (4.33, g + 1.5, -3.2), 90); s.put('cue_rack', (10.76, g, -7.45), -90); s.put('lantern_chandelier_01', (8.0, g + 1.86, -4.45), 0, 1.05, solid=False); s.omni('TableLight', (8.0, g + 2.15, -4.45), 3.4, 5.4, WARM, shadow=6); s.omni('LoungeLight', (7.4, g + 2.35, -7.2), 2.2, 5.0, WARM); s.omni('BarLight', (4.95, g + 2.2, -5.0), .8, 3.0, AMBER); s.put('ceramic_vase_01', (9.05, g + 1.09, -8.62), 0, .75)
+    bz = -4.98; s.put('bar', (5.66, g, bz), 90); s.put('bar_shelf', (4.302, g, bz), 90); s.put('table_lantern', (5.76, g + 1.082, bz - .98), 20)
+    for z in (bz - .62, bz, bz + .62): s.put('bar_chair_round_01', (6.29, g, z), 0); s.seat((6.29, g + 1.45, z), -90, (.5, 1.4, .5), (0, -.75, 0))
+    s.omni('BackBarLight', (4.66, g + 1.50, bz), .17, 1.7, AMBER, fade=16, spec=.25); [s.omni('BackBarLight', (4.62, g + 1.18, bz + q), .12, 1.2, AMBER, fade=14, spec=.25) for q in (-.77, .77)]
+    s.put('dartboard', (4.33, g + 1.5, -3.2), 90); s.put('cue_rack', (10.76, g, -7.45), -90); s.put('lantern_chandelier_01', (8.35, g + 1.86, -4.45), 0, 1.05, solid=False); s.omni('TableLight', (8.35, g + 2.15, -4.45), 3.4, 5.4, WARM, shadow=6); s.omni('LoungeLight', (7.4, g + 2.35, -7.2), 2.2, 5.0, WARM); s.omni('BarLight', (5.45, g + 2.3, -5.1), 1.0, 3.2, AMBER); s.put('ceramic_vase_01', (9.05, g + 1.09, -8.62), 0, .75)
     s.put('potted_plant_02', (10.4, g, -8.2), 0, .9)
-    s.put('rug_wool', (7.6, g, -7.35), 0, .84); s.put('pillow_rust', (6.82, g + .40, -6.68), 160, .9, pitch=-14); s.put('pillow_sage', (8.10, g + .40, -6.68), 200, .9, pitch=-14); s.put('console', (7.46, g, -6.10), 0, .95); s.lamp((6.95, g + .703, -6.10), energy=.9, reach=3.0); s.put('book_stack_e', (7.42, g + .703, -6.10), 10); s.put('vase_stems', (7.95, g + .703, -6.10), 0, .8); [s.put('hanging_lantern', (5.15, g + 2.5, z), 0, .9) for z in (-5.55, -4.45)]
-    e = s.node('SlideEntry', 'Area3D', transform=xf((11.3, g + .85, -4.6)), collision_layer=2, collision_mask=4, script=s.res('scripts/world/slide_entry.gd'), slide_path=path('../../Pool/Waterslide')); s.node('Shape', 'CollisionShape3D', e, shape=s.make('BoxShape3D', size=V3(.55, 1.7, 1.2)))
+    s.put('rug_wool', (7.6, g, -7.35), 0, .84); s.put('pillow_rust', (6.82, g + .40, -6.68), 160, .9, pitch=-14); s.put('pillow_sage', (8.10, g + .40, -6.68), 200, .9, pitch=-14); s.put('console', (7.72, g, -6.10), 0, .86); s.lamp((7.27, g + .637, -6.10), energy=.9, reach=3.0); s.put('book_stack_e', (7.68, g + .637, -6.10), 10); s.put('vase_stems', (8.14, g + .637, -6.10), 0, .8); [s.put('hanging_lantern', (5.70, g + 2.5, z), 0, .9) for z in (-5.53, -4.43)]
+    e = s.node('SlideEntry', 'Area3D', transform=xf((11.36, g + .85, -4.6)), collision_layer=2, collision_mask=4, script=s.res('scripts/world/slide_entry.gd'), slide_path=path('../../Pool/Waterslide')); s.node('Shape', 'CollisionShape3D', e, shape=s.make('BoxShape3D', size=V3(.48, 1.7, 1.2)))
     # Terrace
     t = TERR; (tx, tz), top = TABLE, t + TABLE_SIZE[2]; at = lambda x, y, z: (tx + x, t + y, tz + z)
     for n in ('dining_terrace', 'terrace_setting', 'umbrella'): s.put(n, (tx, t, tz))
@@ -246,6 +248,12 @@ def pool():
     s.drops('TubPops', (TUB[0], ty + .01, TUB[1]), 200, .32, (.8, .01, .8), ((0, 1, 0), .35, 1.0), (.004, .009), 16)
     s.drops('FallSpray', (fx, WATER_Y + .02, fz), 420, .60, (.07, .01, .42), ((.35, 1, 0), .5, 2.1), (.004, .012), 42); s.drops('FallStrands', (fx - .10, .30, fz), 90, .30, (.05, .10, .43), ((.35, -1, 0), 1.2, 2.2), (.004, .010), 9)
     s.drops('SlideSpray', (lx, WATER_Y + .02, lz), 380, .60, (.34, .01, .16), ((.05, .9, .55), .6, 2.4), (.004, .012), 38); s.drops('LipSpray', (12.0, .20, 1.3), 60, .30, (.34, .03, .04), ((0, .25, 1), 1.6, 2.7), (.004, .009), 12)
+    import slidestart as SS
+    for i, (p, (o, d)) in enumerate(zip(SS.LANDS, map(SS.nozzle, (0, 1)))):
+        s.drops('JetSpray', (p[0], SS.LEVEL + .012, p[2]), 70, .30, (.05, .004, .05), ((d[0] * .5, 1, d[2] * .5), .35, 1.15), (.002, .006), 38)
+        s.drops('JetStrands', (o + (p - o) * .35 + (0, .012, 0)).tolist(), 26, .13, (.02, .01, .02), (tuple(d), 1.3, 2.0), (.002, .005), 9)
+    s.drops('WeirDrops', (SS.XL + .30, SS.LEVEL - .03, SS.ZC), 26, .24, (.10, .004, .16), ((1, .45, 0), .8, 1.5), (.002, .005), 16)
+    s.omni('StartGlow', (11.72, SS.LEVEL + .28, SS.ZC), .32, 1.7, col(.70, 1, .95), spec=.4, fade=30)
     for n, p in (('TubSteam', (TUB[0] + .05, ty, TUB[1])), ('FallMist', (fx + .18, WATER_Y, fz)), ('SlideMist', (lx, WATER_Y, lz + .15))):
         key = {'TubSteam': 'steam_tub', 'FallMist': 'steam_fall', 'SlideMist': 'steam_slide'}[n]; h = STEAM[key]['half_size']; s.node(n, 'MeshInstance3D', groups=('above_water',), transform=xf((p[0], p[1] + h[1], p[2])), mesh=s.make('BoxMesh', size=V3(*[2 * q for q in h]), material=s.res(f'materials/{key}.tres')), cast_shadow=0, gi_mode=0, sorting_offset=1.5, visibility_range_end=60.0 if n == 'TubSteam' else 30.0)
     sp = s.drops('Splash', (10, WATER_Y, 3), 420, 1.0, (.22, .02, .22), ((0, 1, 0), 1.2, 5.0), (.006, .022), 30, oneshot=True, reach=4.)
@@ -257,6 +265,7 @@ def pool():
         sources=Q([r for x, z, a in jets for r in ((x, z, .16, a), (.0085, .42, .080, 38))] + [(TUB[0], TUB[1], .45, 0), (.005, .22, .08, 26)]))
     s.sound('SplashSound', 'audio/splash.wav', (10, 0, 3), 0, 45, 'Water', unit=6, loop=False); s.sound('StrokeSound', 'audio/stroke.wav', (10, 0, 3), -12, 20, 'Water', loop=False)
     s.sound('WaterfallSound', 'audio/waterfall.wav', (fx, 0, fz), -9, 34, 'Water', unit=2.6); s.sound('TubSound', 'audio/tub.wav', (TUB[0], .5, TUB[1]), -12, 16, 'Water', unit=1.8); s.sound('SlideSound', 'audio/slide_flow.wav', (12.6, .8, -.8), -13, 26, 'Water', unit=2.4)
+    s.sound('InletSound', 'audio/slide_inlet.wav', (11.72, SS.LEVEL, SS.ZC), -11, 15, 'Water', unit=1.5)
     for x, z in ((8, 6.6), (15.5, 3.2)): s.sound('LapSound', 'audio/pool_lap.wav', (x, 0, z), -15, 20, 'Water', unit=2.6)
     s.node('WaterFx', 'Node3D', refs=('pool', 'tub', 'pool_sim', 'tub_sim', 'splash', 'splash_sound', 'stroke_sound'), script=s.res('scripts/world/water_fx.gd'), pool=path('../PoolWater'), tub=path('../TubWater'), pool_sim=path('../PoolSim'), tub_sim=path('../TubSim'), splash=path('../Splash'), splash_sound=path('../SplashSound'), stroke_sound=path('../StrokeSound'))
     s.write('scenes/world/pool.tscn')

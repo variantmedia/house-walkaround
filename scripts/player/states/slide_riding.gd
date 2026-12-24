@@ -9,6 +9,11 @@ var speed: float = 0.0
 var _yaw_offset: float = 0.0
 var _ride_yaw: float = 0.0
 var _ride_pitch: float = 0.0
+## Where the player stood when the ride began, relative to its start. Eased away as they sit down.
+var _offset: Vector3 = Vector3.ZERO
+var _settle: float = 0.0
+
+const SETTLE_TIME: float = 0.55
 
 func begin(target: Waterslide) -> void:
 	slide = target
@@ -18,10 +23,14 @@ func begin(target: Waterslide) -> void:
 
 func enter(_previous: StringName) -> void:
 	player.set_solid(false)
-	player.global_position = slide.rider_position(0.0)
+	_offset = player.global_position - slide.rider_position(0.0)
+	if _offset.length() > 1.5:
+		_offset = Vector3.ZERO
+	_settle = 1.0
+	player.global_position = slide.rider_position(0.0) + _offset
 	player.slide_started.emit()
-	var d: Vector3 = slide.direction_at(0.3)
-	_ride_yaw = atan2(-d.x, -d.z)
+	# Turn from where the player is looking to the way down.
+	_ride_yaw = player.rotation.y
 	_ride_pitch = 0.0
 	player.pitch = 0.0
 	player.head_height_target = Player.SEATED_EYE
@@ -48,7 +57,8 @@ func physics_update(delta: float) -> void:
 		player.rotation.y = _ride_yaw + _yaw_offset
 		player.change_state(&"Falling")
 		return
-	player.global_position = slide.rider_position(progress)
+	_settle = move_toward(_settle, 0.0, delta / SETTLE_TIME)
+	player.global_position = slide.rider_position(progress) + _offset * smoothstep(0.0, 1.0, _settle)
 	player.velocity = d * speed
 	# Look a little ahead so the view leads into each bend.
 	var ahead: Vector3 = slide.direction_at(progress + 1.1 + speed * 0.12)

@@ -179,7 +179,7 @@ func test_annex_levels_on_foot() -> void:
 	if not await _walk([Vector3(5.8, 0, -3.4), Vector3(5.4, 0, -6.6), Vector3(4.85, 0, -8.3), Vector3(4.85, 0, -9.4), Vector3(9.9, 0, -9.4)]):
 		return
 	_near(p.global_position.y, 3.0, 0.08, "game room floor")
-	if not await _walk([Vector3(10.1, 0, -8.3), Vector3(10.2, 0, -5.9), Vector3(9.9, 0, -3.2), Vector3(6.4, 0, -3.2), Vector3(6.35, 0, -6.2), Vector3(5.1, 0, -7.6), Vector3(4.85, 0, -8.3), Vector3(4.85, 0, -9.4), Vector3(9.9, 0, -9.4)]):
+	if not await _walk([Vector3(10.1, 0, -8.3), Vector3(10.2, 0, -5.9), Vector3(9.9, 0, -3.2), Vector3(6.85, 0, -3.2), Vector3(6.85, 0, -5.6), Vector3(5.6, 0, -7.4), Vector3(4.85, 0, -8.3), Vector3(4.85, 0, -9.4), Vector3(9.9, 0, -9.4)]):
 		return
 	_near(p.global_position.y, 6.0, 0.08, "terrace floor")
 	await _walk([Vector3(9.95, 0, -6.6), Vector3(5.5, 0, -6.5), Vector3(5.3, 0, -3.5), Vector3(10.2, 0, -3.3)])
@@ -203,6 +203,51 @@ func test_slide_into_pool() -> void:
 	check(await until(func() -> bool: return p.state_name() != &"SlideRiding", 900), "ride never ended")
 	check(await until(func() -> bool: return p.state_name() in [&"SurfaceSwimming", &"Underwater"], 200), "did not land in the pool: %s at %s" % [p.state_name(), p.global_position.snappedf(0.01)])
 	check(await until(func() -> bool: return p.state_name() == &"SurfaceSwimming", 400), "did not float back up")
+
+## Up the step, either on foot or with E, and into the tub without a jump on the way down.
+func test_slide_start() -> void:
+	for by_key: bool in [false, true]:
+		p.teleport(Vector3(10.4 if by_key else 9.95, 3.05, -4.6), -PI / 2.0, -0.45)
+		await frames(20)
+		check(p.state_name() == &"Walking", "standing at the slide")
+		if by_key:
+			InputRouter.interact_pressed.emit()
+		else:
+			InputRouter.sim_move = Vector2(0, 1)
+		var before: Vector3 = p.global_position
+		var jump: float = 0.0
+		var lowest: float = 9.0
+		var ticks: int = 0
+		while p.state_name() != &"SlideRiding" and ticks < 240:
+			await get_tree().physics_frame
+			ticks += 1
+			jump = maxf(jump, p.global_position.distance_to(before))
+			before = p.global_position
+		InputRouter.clear_simulation()
+		check(p.state_name() == &"SlideRiding", "the ride did not start (%s)" % ("E" if by_key else "on foot"))
+		while p.state_name() == &"SlideRiding" and ticks < 1500:
+			await get_tree().physics_frame
+			ticks += 1
+			jump = maxf(jump, p.global_position.distance_to(before))
+			before = p.global_position
+			if before.x < 12.0 and before.z < -4.0:
+				lowest = minf(lowest, before.y)
+		check(jump < 0.16, "a jump of %.2f m on the way" % jump)
+		check(lowest > 2.95, "sank into the tub: %.2f" % lowest)
+		var wet: bool = false
+		for i: int in 120:
+			await get_tree().physics_frame
+			wet = wet or p.water != null
+		check(wet, "did not end in the pool")
+
+## The tub's floor, its water, the weir and the flume follow on from one another.
+func test_slide_tub_meets_deck_and_flume() -> void:
+	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
+	for x: float in [10.6, 10.9, 11.05, 11.2]:
+		var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 4.2, -4.6), Vector3(x, 2.0, -4.6), 1))
+		check(not hit.is_empty() and absf((hit.get("position", Vector3.ZERO) as Vector3).y - 3.06) < 0.09, "no footing at x = %.2f" % x)
+	var ride: Waterslide = world.get_node(^"Pool/Waterslide") as Waterslide
+	check(ride.rider_position(0.0).y - 3.13 < 0.12 and ride.rider_position(0.0).y > 3.13, "the ride starts off the step")
 
 func test_pool_dive_and_walk_out() -> void:
 	p.teleport(Vector3(12.5, -1.4, 2.5), 0.0)
@@ -489,6 +534,24 @@ func test_terrace_table() -> void:
 	await frames(150)
 	InputRouter.clear_simulation()
 	check(p.global_position.z > c.z + 0.6 and absf(p.global_position.y - 6.0) < 0.1, "walked into the table: %s" % p.global_position.snappedf(0.01))
+
+## Three stools, room to serve behind the bar, and no way through it.
+func test_bar() -> void:
+	var bar: Node3D = world.get_node(^"Annex/Bar") as Node3D
+	var stools: int = 0
+	for n: Node in world.get_node(^"Annex").get_children():
+		if n is Seat and absf((n as Seat).global_position.x - 6.29) < 0.05 and (n as Seat).global_position.y > 4.0:
+			stools += 1
+	check(stools == 3, "%d stools" % stools)
+	p.teleport(Vector3(6.85, 3.05, -3.3), 0.0)
+	await frames(10)
+	if await _walk([Vector3(5.6, 3, -3.35), Vector3(5.02, 3, -3.5), Vector3(5.02, 3, -5.9), Vector3(5.02, 3, -3.5)], false, 0.25):
+		_near(p.global_position.y, 3.0, 0.08, "floor behind the bar")
+	p.teleport(Vector3(5.02, 3.05, -5.1), -PI / 2.0)
+	InputRouter.sim_move = Vector2(0, 1)
+	await frames(120)
+	InputRouter.clear_simulation()
+	check(p.global_position.x < bar.global_position.x and absf(p.global_position.y - 3.0) < 0.1, "walked through the bar: %s" % p.global_position.snappedf(0.01))
 
 ## Free floor of at least 0.9 m on all four sides of the table and its chairs.
 func test_terrace_clearance() -> void:
