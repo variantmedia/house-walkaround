@@ -1,16 +1,19 @@
-[gd_resource type="StandardMaterial3D" load_steps=4 format=3]
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
 
+[ext_resource type="Shader" path="res://shaders/plants/leaf.gdshader" id="s"]
 [ext_resource type="Texture2D" path="res://textures/ph/ph_potted_plant_01_leaves_diff.png" id="t0"]
 [ext_resource type="Texture2D" path="res://textures/ph/ph_potted_plant_01_leaves_nor.jpg" id="t1"]
-[ext_resource type="Texture2D" path="res://textures/ph/ph_potted_plant_01_leaves_arm.jpg" id="t2"]
 
 [resource]
-albedo_texture = ExtResource("t0")
-normal_texture = ExtResource("t1")
-roughness_texture = ExtResource("t2")
-normal_enabled = true
-transparency = 2
-alpha_scissor_threshold = 0.45
-cull_mode = 2
-backlight_enabled = true
-backlight = Color(0.3811, 0.4366, 0.2717, 1.0)
+shader = ExtResource("s")
+shader_parameter/albedo_tex = ExtResource("t0")
+shader_parameter/normal_tex = ExtResource("t1")
+shader_parameter/rigged = false
+shader_parameter/tint = Color(1.0000, 1.0000, 1.0000, 1.0)
+shader_parameter/tint_b = Color(1.0427, 1.0131, 0.9309, 1.0)
+shader_parameter/bough_amp = 0.02
+shader_parameter/leaf_amp = 0.012
+shader_parameter/gloss = 0.25
+shader_parameter/underside = 0.2
+shader_parameter/translucency = 0.4
+shader_parameter/cutoff = 0.45

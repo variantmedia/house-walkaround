@@ -57,6 +57,8 @@ func _initialize() -> void:
 		"input_devices/pointing/emulate_touch_from_mouse": false,
 		"input_devices/pointing/emulate_mouse_from_touch": true,
 	}
+	s["shader_globals/plants_live"] = {"type": "float", "value": 0.0}
+	s["shader_globals/plant_touch"] = {"type": "vec4", "value": Vector4(0, 0, 10.24, -100)}
 	s["shader_globals/wind_strength"] = {"type": "float", "value": 1.0}
 	s["shader_globals/water_quality"] = {"type": "float", "value": 2.0}
 	s["shader_globals/caustics_on"] = {"type": "float", "value": 1.0}

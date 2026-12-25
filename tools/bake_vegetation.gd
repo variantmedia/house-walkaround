@@ -26,6 +26,7 @@ func _initialize() -> void:
 	for species: String in plants:
 		_species(species, plants[species])
 	_trunks(data["trunks"])
+	_root.set(&"plants", PackedFloat32Array(data["roots"]))
 	var packed: PackedScene = PackedScene.new()
 	packed.pack(_root)
 	var err: Error = ResourceSaver.save(packed, "res://scenes/world/vegetation.scn", ResourceSaver.FLAG_COMPRESS)

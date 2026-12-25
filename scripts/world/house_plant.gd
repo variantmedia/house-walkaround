@@ -17,6 +17,9 @@ extends Node3D
 @export var exposure: float = 0.0
 @export var spread: float = 0.4
 
+## Its place in the greenery table.
+var number: int = 0
+
 func _ready() -> void:
 	add_to_group(&"house_plants")
 
@@ -27,5 +30,13 @@ func reach() -> float:
 	return height * global_transform.basis.y.length()
 
 ## A hand from where the player stands.
-func touch(_from: Vector3) -> void:
-	pass
+func touch(from: Vector3) -> void:
+	if Greenery.current == null or number == 0:
+		return
+	var way: Vector2 = Vector2(global_position.x - from.x, global_position.z - from.z).normalized()
+	if hanging:
+		# Along the wall, not into it.
+		var free: Vector2 = Vector2(global_transform.basis.x.x, global_transform.basis.x.z).normalized()
+		way = (free * (1.0 if free.dot(way) >= 0.0 else -1.0) + way * 0.12).normalized()
+	Greenery.current.knock(number, way, (0.24 if hanging else 0.30) * TAU * hz)
+	Greenery.current.brushed.emit(number, Greenery.current.kind_of(number), 1.4)

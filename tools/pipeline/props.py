@@ -342,9 +342,9 @@ def vase_stems(k):
     """Stoneware vase of eucalyptus."""
     k.lathe('ceramic', [(0, 0), (.055, 0), (.085, .06), (.09, .12), (.06, .19), (.032, .22), (.036, .245), (.028, .245), (.026, .21)], sides=28, tint=(.62, .60, .54))
     for i in range(9):
-        a = i * 2.4 + k.rng.uniform(-.2, .2); sp = k.rng.uniform(.10, .26); h = k.rng.uniform(.34, .56); L = np.array([(sp * q ** 1.6 * math.cos(a), .2 + h * q, sp * q ** 1.6 * math.sin(a)) for q in np.linspace(0, 1, 9)]); k.tube('rose_stem', L, .0028, 5, (.30, .26, .16))
+        a = i * 2.4 + k.rng.uniform(-.2, .2); sp = k.rng.uniform(.10, .26); h = k.rng.uniform(.34, .56); L = np.array([(sp * q ** 1.6 * math.cos(a), .2 + h * q, sp * q ** 1.6 * math.sin(a)) for q in np.linspace(0, 1, 9)]); k.tube('planted', L, .0028, 5, (.30, .26, .16))
         for j in range(2, 9):
-            for sg in (-1, 1): b = a + sg * 1.4 + j * .9; d = norm(v3(math.cos(b), k.rng.uniform(.1, .7), math.sin(b))); e = norm(np.cross(d, Y)); s_ = .046 * (1.15 - j * .06); c = L[j] + d * s_; P = np.array([c + d * s_ * math.cos(q) + e * s_ * .72 * math.sin(q) for q in np.linspace(0, 2 * np.pi, 8, False)]); n = np.cross(d, e); T = [(0, q, q + 1) for q in range(1, 7)]; g = k.tint(.2, (.10, .17, .09)); k.add('rose_stem', P, T, np.broadcast_to(n, P.shape), C=g); k.add('rose_stem', P, [q[::-1] for q in T], np.broadcast_to(-n, P.shape), C=g)
+            for sg in (-1, 1): b = a + sg * 1.4 + j * .9; d = norm(v3(math.cos(b), k.rng.uniform(.1, .7), math.sin(b))); e = norm(np.cross(d, Y)); s_ = .046 * (1.15 - j * .06); c = L[j] + d * s_; P = np.array([c + d * s_ * math.cos(q) + e * s_ * .72 * math.sin(q) for q in np.linspace(0, 2 * np.pi, 8, False)]); n = np.cross(d, e); T = [(0, q, q + 1) for q in range(1, 7)]; g = k.tint(.2, (.10, .17, .09)); k.add('planted', P, T, np.broadcast_to(n, P.shape), C=g); k.add('planted', P, [q[::-1] for q in T], np.broadcast_to(-n, P.shape), C=g)
 @prop
 def book_stack(k): pile(k, 'book_stack', (0, 0, 0))
 @prop

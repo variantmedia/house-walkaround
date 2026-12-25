@@ -8,6 +8,7 @@ uniform vec3 tint_b : source_color = vec3(1.0);
 uniform float brightness = 1.0;
 uniform float translucency = 0.0;
 uniform bool petal = false; // vertex colour is a colour, shaded by the instance
+uniform bool whole = false; // one flower, which moves without bending
 uniform bool rigid = false; // vertex colour is a colour, and the shape never bends
 uniform float rough = 0.9;
 varying vec3 v_tint;
@@ -17,7 +18,7 @@ void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	vec4 c = petal || rigid ? vec4(0.3, 0.6, fract(INSTANCE_CUSTOM.x * 5.0) * 0.6, 0.0) : COLOR;
-	sway(world, normal, max(INSTANCE_CUSTOM.y, plant_id), c, rigid);
+	sway(world, normal, whole ? MODEL_MATRIX[3].xyz : world, max(INSTANCE_CUSTOM.y + INSTANCE_CUSTOM.z * 1024.0, plant_id), c, rigid);
 	mat3 back = inverse(mat3(MODEL_MATRIX));
 	VERTEX = back * (world - MODEL_MATRIX[3].xyz);
 	NORMAL = normalize(back * normal);

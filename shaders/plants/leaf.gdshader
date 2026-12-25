@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx;
 // Leaves cut from a texture. See plant.gdshaderinc for the vertex colours.
-// Per-instance custom data: x = tint, y = which plant it belongs to.
+// Per-instance custom data: x = tint, y and z = which plant it belongs to.
 #include "plant.gdshaderinc"
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_disable;
@@ -19,12 +19,13 @@ varying float v_ao;
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
-	sway(world, normal, max(INSTANCE_CUSTOM.y, plant_id), COLOR, false);
+	vec3 stem = CUSTOM0.w > 0.5 ? mix((MODEL_MATRIX * vec4(CUSTOM0.xyz, 1.0)).xyz, world, 0.25) : world;
+	sway(world, normal, stem, max(INSTANCE_CUSTOM.y + INSTANCE_CUSTOM.z * 1024.0, plant_id), COLOR, false);
 	mat3 back = inverse(mat3(MODEL_MATRIX));
 	VERTEX = back * (world - MODEL_MATRIX[3].xyz);
 	NORMAL = normalize(back * normal);
-	v_ao = clamp(COLOR.g * 1.6, 0.0, 1.0);
-	float r = fract(floor(COLOR.a * 15.94) * 0.382 + COLOR.b * 1.6 + INSTANCE_CUSTOM.x);
+	v_ao = rigged ? clamp(COLOR.g * 1.6, 0.0, 1.0) : 1.0;
+	float r = fract((rigged ? floor(COLOR.a * 15.94) * 0.382 + COLOR.b * 1.6 : 0.0) + INSTANCE_CUSTOM.x);
 	v_tint = mix(tint, tint_b, r) * brightness * mix(0.85, 1.15, fract(r * 7.31));
 }
 

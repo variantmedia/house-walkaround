@@ -84,14 +84,17 @@ tres('firebrick', 'ShaderMaterial', dict(diff_tex='pbr/worn_rock_natural_01_diff
 tres('droplet', 'StandardMaterial3D', dict(albedo_texture='water/drop.png'), dict(transparency=1, cull_mode=2, vertex_color_use_as_albedo='true', roughness=.15, metallic_specular=.6, diffuse_mode=1, backlight_enabled='true', backlight=col((.6, .75, .75)), render_priority=1))
 tres('terrain', 'ShaderMaterial', dict(mask_tex='terrain/mask.png', grass_d='pbr/rocky_terrain_02_diff.jpg', grass_n='pbr/rocky_terrain_02_nor.jpg', forest_d='pbr/forest_leaves_02_diff.jpg', forest_n='pbr/forest_leaves_02_nor.jpg', soil_d='pbr/forest_ground_04_diff.jpg', soil_n='pbr/forest_ground_04_nor.jpg', path_d='pbr/stone_pathway_diff.jpg', path_n='pbr/stone_pathway_nor.jpg', path_arm='pbr/stone_pathway_arm.jpg', rock_d='pbr/rock_face_03_diff.jpg', noise_tex=N), dict(mask_rect='Vector4(-45, -35, 0.0111111, 0.0111111)', path_tint=col((1.12, 1.0, .88)), grass_tint=col((.50, .74, .34))), 'terrain')
 tres('mountains', 'ShaderMaterial', dict(noise_tex=N), {}, 'mountains'); tres('mist', 'ShaderMaterial', dict(noise_tex=N), {}, 'mist'); tres('sky', 'ShaderMaterial', dict(panorama='sky/dusk_panorama.png', moon_tex='sky/moon.png'), {}, 'sky')
-def leaf(name, atlas, nor, a, b, **kw): tres(name, 'ShaderMaterial', dict(albedo_tex=f'foliage/{atlas}_diff.png', **({'normal_tex': f'foliage/{nor}_nor.jpg'} if nor else {})), dict(tint=col(a), tint_b=col(b), **kw), 'foliage')
-leaf('fir', 'fir', 'fir', (.70, .85, .72), (.95, 1.0, .80), brightness=1.0, sway_amount=.05, translucency=.2); leaf('fir_far', 'fir_card', None, (.78, .92, .86), (.95, 1.05, .92), brightness=1.15, sway_amount=0., cutoff=.4)
-leaf('leaf_warm', 'leaves', 'leaves', (.80, .85, .60), (1.1, 1.0, .62), brightness=.95, sway_amount=.06, translucency=.5); leaf('leaf_green', 'leaves', 'leaves', (.85, 1.0, .8), (1.15, 1.1, .8), brightness=1.25, sway_amount=.02, translucency=.4); leaf('lavender', 'lavender', None, (.80, .82, .70), (.72, .76, .74), brightness=.62, sway_amount=.045, translucency=.4)
-tres('rose', 'ShaderMaterial', {}, dict(petal='true', tint=col((.92, .27, .33)), tint_b=col((.98, .44, .42)), brightness=.72, translucency=.45, sway_amount=.012), 'foliage_solid'); tres('grass_blade', 'ShaderMaterial', {}, dict(tint=col((.050, .092, .022)), tint_b=col((.095, .135, .036)), brightness=1.0, translucency=.22, sway_amount=.02), 'foliage_solid')
+def leaf(name, atlas, nor, a, b, **kw): tres(name, 'ShaderMaterial', dict(albedo_tex=f'foliage/{atlas}_diff.png', **({'normal_tex': f'foliage/{nor}_nor.jpg'} if nor else {})), dict(tint=col(a), tint_b=col(b), **kw), 'plants/leaf')
+leaf('fir', 'fir', 'fir', (.70, .85, .72), (.95, 1.0, .80), brightness=1.0, bough_amp=.13, leaf_amp=.03, underside=.15, translucency=.2); leaf('fir_far', 'fir_card', None, (.78, .92, .86), (.95, 1.05, .92), brightness=1.15, cutoff=.4)
+leaf('leaf_warm', 'leaves', 'leaves', (.80, .85, .60), (1.1, 1.0, .62), brightness=.95, bough_amp=.20, leaf_amp=.045, translucency=.5); leaf('leaf_green', 'leaves', 'leaves', (.85, 1.0, .8), (1.15, 1.1, .8), brightness=1.25, bough_amp=.022, leaf_amp=.016, gloss=.30, translucency=.4); leaf('lavender', 'lavender', None, (.80, .82, .70), (.72, .76, .74), brightness=.62, bough_amp=.030, leaf_amp=.010, underside=0., translucency=.4)
+tres('rose', 'ShaderMaterial', {}, dict(petal='true', whole='true', tint=col((.92, .27, .33)), tint_b=col((.98, .44, .42)), brightness=.72, translucency=.45, bough_amp=.030), 'plants/solid'); tres('grass_blade', 'ShaderMaterial', {}, dict(tint=col((.050, .092, .022)), tint_b=col((.095, .135, .036)), brightness=1.0, translucency=.22, bough_amp=.008), 'plants/solid')
 # Houseplants: every leaf comes from one sheet
 HL = dict(albedo_tex='foliage/house_diff.png', normal_tex='foliage/house_nor.jpg')
 for n, kw in (('house_leaf', dict(gloss=.62, translucency=.55, normal_depth=.8)), ('house_soft', dict(gloss=.18, translucency=.50, normal_depth=1.))): tres(n, 'ShaderMaterial', HL, dict(tint=col((1.04, .97, .92)), tint_b=col((1.14, 1.0, .84)), brightness=1.40, bough_amp=.030, leaf_amp=.020, **kw), 'plants/leaf')
 tres('house_hang', 'ShaderMaterial', {}, dict(rigid='true', rough=.55), 'plants/solid')
+# Trunks that move with their leaves, and planted boxes whose colours are painted on
+for n, t, c, d in (('trunk_oak', 'bark_brown_02', (.72, .62, .54), 1.5), ('trunk_pine', 'pine_bark', (.72, .60, .54), 1.2)): tres(n, 'ShaderMaterial', dict(diff_tex=f'pbr/{t}_diff.jpg', nor_tex=f'pbr/{t}_nor.jpg', arm_tex=f'pbr/{t}_arm.jpg'), dict(tint=col(c), normal_depth=d, bough_amp=.20 if n == 'trunk_oak' else .13), 'plants/bark')
+tres('planted', 'ShaderMaterial', {}, dict(petal='true', rigged='false', bough_amp=.018, translucency=.3), 'plants/solid')
 # Poly Haven models
 sizes = {}
 for f in sorted(glob.glob('build_ph_*.json')):
@@ -112,6 +115,8 @@ for f in sorted(glob.glob('build_ph_*.json')):
         if 'boulder' in n: p['albedo_color'] = col((.62, .60, .60))
         if 'rock_moss' in n: p['albedo_color'] = col((.72, .72, .70))
         if n == 'ph_electric_stove': p['albedo_color'] = col((.86, .84, .76))
+        if n in ('ph_fern_02', 'ph_periwinkle_plant', 'ph_potted_plant_04', 'ph_potted_plant_01_leaves', 'ph_potted_plant_02_leaves'):
+            k_ = 1.15 if n == 'ph_fern_02' else 1.; tres(n, 'ShaderMaterial', dict(albedo_tex=t['albedo_texture'], normal_tex=t['normal_texture']), dict(rigged='false', tint=col((k_, k_, k_)), tint_b=col((1.1 * k_, 1.03 * k_, .85 * k_)), bough_amp=.020, leaf_amp=.012, gloss=.25, underside=.2, translucency=.4, cutoff=.45), 'plants/leaf'); continue
         tres(n, 'StandardMaterial3D', t, p)
 json.dump(sizes, open('build_sizes.json', 'w'))
 # Import settings: Godot fills in the remaining defaults

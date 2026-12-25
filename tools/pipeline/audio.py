@@ -68,4 +68,19 @@ def main():
     t = np.arange(L) / SR; hum = sum(a * np.sin(2 * np.pi * f * t + a) for f, a in ((98, .5), (196, .22), (147, .12)))
     save('slide_inlet', .75 * band(noise(L), 900, 6200) * lfo(L, 17, .75, 1) + .8 * band(noise(L), 180, 900) * lfo(L, 13, .7, 1) + 1.1 * bubbles(L, 210, 260, 1500) + .10 * hum, .55)
 
-if __name__ == '__main__': os.chdir(os.path.dirname(os.path.abspath(__file__))); main()
+def grains(n, rate, lo, hi, dur, swell=None):
+    """Thousands of tiny dry contacts, as leaves make against each other. Wraps, so loops stay seamless."""
+    y = np.zeros(n); sources = [band(noise(SR), lo * f, hi * f) for f in (.7, .85, 1., 1.2, 1.4)]
+    for i in rng.integers(0, n, int(rate * n / SR)):
+        if swell is not None and rng.random() > swell[i]: continue
+        d = dur * rng.uniform(.4, 1.8); m = int(d * 5 * SR); s = sources[rng.integers(5)]; j = rng.integers(SR - m); np.add.at(y, (i + np.arange(m)) % n, s[j:j + m] * np.exp(-np.arange(m) / SR / d) * rng.uniform(.15, 1) ** 2)
+    return y
+def plants():
+    """Rustles: grass, leaves, big soft leaves, tree tops and one brush of the hand."""
+    n = 5 * SR; save('rustle_grass', grains(n, 340, 2600, 9000, .010, lfo(n, 23, .25, 1)) + .10 * band(noise(n), 3000, 9500) * lfo(n, 19, .2, 1), .5)
+    save('rustle_leaves', grains(n, 260, 1100, 6500, .014, lfo(n, 27, .15, 1)) + .05 * band(noise(n), 900, 5200) * lfo(n, 17, .2, 1), .5)
+    save('rustle_soft', grains(n, 90, 420, 3000, .030, lfo(n, 21, .1, 1)) + .07 * band(noise(n), 300, 2000) * lfo(n, 13, .2, 1), .5)
+    n = 13 * SR; save('canopy', band(noise(n), 450, 5200, 1) * lfo(n, 21, .45, 1) + .9 * grains(n, 420, 1500, 6500, .012, lfo(n, 31, .2, 1)) + .5 * band(noise(n), 160, 700) * lfo(n, 9, .3, 1), .5)
+    n = int(.75 * SR); t = np.arange(n) / SR; env = np.minimum(1, t * 14) * np.exp(-np.maximum(t - .12, 0) / .16); save('brush', grains(n, 620, 900, 6500, .012, env) + .10 * band(noise(n), 900, 6000) * env, .6, 4000)
+
+if __name__ == '__main__': os.chdir(os.path.dirname(os.path.abspath(__file__))); main(); plants()

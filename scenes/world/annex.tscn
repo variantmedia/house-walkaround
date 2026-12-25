@@ -1415,8 +1415,17 @@ metadata/surface = &"wood"
 [node name="Shape" type="CollisionShape3D" parent="planter_box_02Body"]
 shape = SubResource("r28")
 
-[node name="Planting" parent="." instance=ExtResource("66")]
+[node name="PlantPlanting" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.6, 6, -2.6)
+script = ExtResource("18")
+root_height = 0.36
+height = 0.48
+hz = 1.4
+damping = 0.13
+exposure = 1
+spread = 0.5
+
+[node name="Model" parent="PlantPlanting" instance=ExtResource("66")]
 
 [node name="PlanterBox022" parent="." instance=ExtResource("65")]
 transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 10.72, 6, -7.2)
@@ -1428,20 +1437,47 @@ metadata/surface = &"wood"
 [node name="Shape" type="CollisionShape3D" parent="planter_box_02Body2"]
 shape = SubResource("r28")
 
-[node name="Planting2" parent="." instance=ExtResource("66")]
+[node name="PlantPlanting2" type="Node3D" parent="."]
 transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 10.72, 6, -7.2)
+script = ExtResource("18")
+root_height = 0.36
+height = 0.48
+hz = 1.4
+damping = 0.13
+exposure = 1
+spread = 0.5
+
+[node name="Model" parent="PlantPlanting2" instance=ExtResource("66")]
 
 [node name="PlanterBox023" parent="." instance=ExtResource("65")]
 transform = Transform3D(0.85, 0, 0, 0, 0.85, -0, 0, 0, 0.85, 5.55, 6.58, -2.16)
 
-[node name="Planting3" parent="." instance=ExtResource("66")]
+[node name="PlantPlanting3" type="Node3D" parent="."]
 transform = Transform3D(-0.85, 0, 0, 0, 0.85, -0, -0, 0, -0.85, 5.55, 6.58, -2.16)
+script = ExtResource("18")
+root_height = 0.36
+height = 0.48
+hz = 1.4
+damping = 0.13
+exposure = 1
+spread = 0.5
+
+[node name="Model" parent="PlantPlanting3" instance=ExtResource("66")]
 
 [node name="PlanterBox024" parent="." instance=ExtResource("65")]
 transform = Transform3D(0.85, 0, 0, 0, 0.85, -0, 0, 0, 0.85, 10.62, 6.58, -2.16)
 
-[node name="Planting4" parent="." instance=ExtResource("66")]
+[node name="PlantPlanting4" type="Node3D" parent="."]
 transform = Transform3D(-0.85, 0, 0, 0, 0.85, -0, -0, 0, -0.85, 10.62, 6.58, -2.16)
+script = ExtResource("18")
+root_height = 0.36
+height = 0.48
+hz = 1.4
+damping = 0.13
+exposure = 1
+spread = 0.5
+
+[node name="Model" parent="PlantPlanting4" instance=ExtResource("66")]
 
 [node name="PostLantern" parent="." instance=ExtResource("67")]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 4.62, 7.12, -2.36)

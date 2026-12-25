@@ -484,6 +484,14 @@ occlusion_culling/use_occlusion_culling=true
 
 [shader_globals]
 
+plants_live={
+"type": "float",
+"value": 0.0
+}
+plant_touch={
+"type": "vec4",
+"value": Vector4(0, 0, 10.24, -100)
+}
 wind_strength={
 "type": "float",
 "value": 1.0

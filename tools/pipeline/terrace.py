@@ -107,8 +107,8 @@ def planting(k):
     """Lavender, trailing leaves and a little rosemary for a 1.2 m planter box."""
     r = k.rng; k.box('soil', (-.56, .36, -.17), (.56, .40, .17), 0)
     for i in range(46):
-        x, z = r.uniform(-.52, .52), r.uniform(-.13, .13); a = r.uniform(0, 6.28); ln = r.uniform(.22, .40); q = np.array([(x + math.cos(a) * .10 * u ** 1.5, .39 + ln * u, z + math.sin(a) * .07 * u ** 1.5) for u in np.linspace(0, 1, 5)]); k.tube('rose_stem', q, .0022, 4, (.22, .30, .16), cap=False); d = norm(q[-1] - q[-2])
-        for j in range(4): k.lathe('rose_stem', [(0, -.010), (.0085, -.003), (.0075, .006), (0, .012)], q[-1] + d * (.013 * j - .02), 6, k.tint(.15, (.34, .24, .62)))
+        x, z = r.uniform(-.52, .52), r.uniform(-.13, .13); a = r.uniform(0, 6.28); ln = r.uniform(.22, .40); q = np.array([(x + math.cos(a) * .10 * u ** 1.5, .39 + ln * u, z + math.sin(a) * .07 * u ** 1.5) for u in np.linspace(0, 1, 5)]); k.tube('planted', q, .0022, 4, (.22, .30, .16), cap=False); d = norm(q[-1] - q[-2])
+        for j in range(4): k.lathe('planted', [(0, -.010), (.0085, -.003), (.0075, .006), (0, .012)], q[-1] + d * (.013 * j - .02), 6, k.tint(.15, (.34, .24, .62)))
     for i in range(330):
         x, z = r.uniform(-.55, .55), r.uniform(-.17, .20); hang = z > .12; p = v3(x, .40 + r.uniform(0, .15) * (not hang) - (r.uniform(0, .24) if hang else 0), z if not hang else .225 + r.uniform(0, .035)); a = r.uniform(0, 6.28); d = norm(v3(math.cos(a), r.uniform(.1, 1.) if not hang else r.uniform(-.8, .2), math.sin(a) if not hang else abs(math.sin(a)))); e = norm(np.cross(d, Y)); s = r.uniform(.022, .042); n = np.cross(e, d); g = k.tint(.25, (.15, .25, .11) if i % 3 else (.26, .33, .22))
-        k.sheet('rose_stem', [[p - e * .001, p + e * .001], [p + d * s * .5 - e * s * .30, p + d * s * .5 + e * s * .30], [p + d * s + n * s * .15 - e * .001, p + d * s + n * s * .15 + e * .001]], g, two_sided=True)
+        k.sheet('planted', [[p - e * .001, p + e * .001], [p + d * s * .5 - e * s * .30, p + d * s * .5 + e * s * .30], [p + d * s + n * s * .15 - e * .001, p + d * s + n * s * .15 + e * .001]], g, two_sided=True)

@@ -66,11 +66,13 @@ class Frame:
 class Kit:
     def __init__(s, seed=1):
         s.parts, s.cols, s.node, s.rng = {}, {}, 'Main', np.random.default_rng(seed)
-    def add(s, mat, V, F, N=None, UV=None, C=None, col=None):
+    def add(s, mat, V, F, N=None, UV=None, C=None, col=None, anchor=None):
+        """anchor: where a leaf is attached, for shaders/plants. It travels as three extra UV columns."""
         V = np.asarray(V, float).reshape(-1, 3); F = np.asarray(F, int).reshape(-1, 3)
         if len(F) == 0: return
         if N is None: N = smooth_normals(V, F)
         if UV is None: UV = np.zeros((len(V), 2))
+        if anchor is not None: UV = np.c_[UV, np.broadcast_to(np.asarray(anchor, float), V.shape)]
         C = np.ones((len(V), 3)) if C is None else np.asarray(C, float); C = np.broadcast_to(C, (len(V), C.shape[-1]))      # a fourth value is kept as it is
         s.parts.setdefault((s.node, mat), []).append((V, np.asarray(N, float), np.asarray(UV, float), C, F))
         if col: s.collide(col, V, F)
@@ -78,7 +80,9 @@ class Kit:
         """Copies another kit in, moved to a point; axes holds its x, y and z directions as rows."""
         A = np.eye(3) if axes is None else np.asarray(axes, float); at = np.asarray(at, float)
         for (n, m), L in q.parts.items():
-            for V, N, UV, C, F in L: s.parts.setdefault((node or s.node, m), []).append((V @ A + at, norm(N @ np.linalg.inv(A).T), UV, C, F))
+            for V, N, UV, C, F in L:
+                if np.shape(UV)[1] == 5: UV = np.c_[UV[:, :2], UV[:, 2:] @ A + at]
+                s.parts.setdefault((node or s.node, m), []).append((V @ A + at, norm(N @ np.linalg.inv(A).T), UV, C, F))
         for c, L in q.cols.items():
             for V, F in L: s.collide(c, V @ A + at, F)
     def collide(s, surface, V, F): s.cols.setdefault(surface, []).append((np.asarray(V, float), np.asarray(F, int).reshape(-1, 3)))
@@ -331,6 +335,7 @@ class Kit:
             o = 0; F = []
             for p in L: F.append(p[4] + o); o += len(p[0])
             if any(p[3].shape[1] == 4 for p in L): L = [(*p[:3], p[3] if p[3].shape[1] == 4 else np.c_[p[3], np.zeros(len(p[3]))], p[4]) for p in L]
+            if any(p[2].shape[1] == 5 for p in L): L = [(*p[:2], p[2] if p[2].shape[1] == 5 else np.c_[p[2], p[0]], *p[3:]) for p in L]
             out[key] = [np.concatenate([p[i] for p in L]) for i in range(4)] + [np.concatenate(F)]
         return out
     def split(s, node, cell, level=None, cut=False):
@@ -362,7 +367,8 @@ class Kit:
         for (node, mat), (V, N, UV, C, F) in s.merged().items():
             if mat not in mats: mats[mat] = len(g['materials']); g['materials'].append({'name': mat, 'pbrMetallicRoughness': {}})
             c8 = np.c_[(np.clip(C[:, :3] / 1.6, 0, 1) * 255).round().astype(np.uint8), (np.clip(C[:, 3], 0, 1) * 255).round().astype(np.uint8) if C.shape[1] == 4 else np.full(len(C), 255, np.uint8)]
-            nodes.setdefault(node, []).append({'attributes': {'POSITION': acc(V.astype('<f4'), 5126, 'VEC3', 34962, True), 'NORMAL': acc(norm(N).astype('<f4'), 5126, 'VEC3', 34962), 'TEXCOORD_0': acc(UV.astype('<f4'), 5126, 'VEC2', 34962), 'COLOR_0': acc(c8, 5121, 'VEC4', 34962, normalized=True)}, 'indices': acc(F.astype('<u4').ravel(), 5125, 'SCALAR', 34963), 'material': mats[mat]})
+            nodes.setdefault(node, []).append({'attributes': {'POSITION': acc(V.astype('<f4'), 5126, 'VEC3', 34962, True), 'NORMAL': acc(norm(N).astype('<f4'), 5126, 'VEC3', 34962), 'TEXCOORD_0': acc(UV[:, :2].astype('<f4'), 5126, 'VEC2', 34962), 'COLOR_0': acc(c8, 5121, 'VEC4', 34962, normalized=True)}, 'indices': acc(F.astype('<u4').ravel(), 5125, 'SCALAR', 34963), 'material': mats[mat]})
+            if UV.shape[1] == 5: nodes[node][-1]['attributes'] |= {'TEXCOORD_2': acc(UV[:, 2:4].astype('<f4'), 5126, 'VEC2', 34962), 'TEXCOORD_3': acc(np.c_[UV[:, 4], np.ones(len(UV))].astype('<f4'), 5126, 'VEC2', 34962)}   # CUSTOM0 in Godot
         for surf, L in s.cols.items():
             o = 0; F = []
             for p in L: F.append(p[1] + o); o += len(p[0])

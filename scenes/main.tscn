@@ -1,4 +1,4 @@
-[gd_scene load_steps=29 format=3]
+[gd_scene load_steps=60 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/main.gd" id="1"]
 [ext_resource type="Material" path="res://materials/sky.tres" id="2"]
@@ -8,17 +8,45 @@
 [ext_resource type="PackedScene" path="res://models/terrain.glb" id="6"]
 [ext_resource type="PackedScene" path="res://models/mountains.glb" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/world/vegetation.scn" id="8"]
-[ext_resource type="Material" path="res://materials/mist.tres" id="9"]
-[ext_resource type="PackedScene" path="res://scenes/world/cottage.tscn" id="10"]
-[ext_resource type="PackedScene" path="res://scenes/world/annex.tscn" id="11"]
-[ext_resource type="PackedScene" path="res://scenes/world/pool.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://scenes/world/garden.tscn" id="13"]
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="15"]
-[ext_resource type="PackedScene" path="res://scenes/ui/touch_controls.tscn" id="16"]
-[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="17"]
-[ext_resource type="PackedScene" path="res://scenes/ui/debug_overlay.tscn" id="18"]
-[ext_resource type="Script" path="res://scripts/world/light_zones.gd" id="19"]
+[ext_resource type="Script" path="res://scripts/world/breeze.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/world/greenery.gd" id="10"]
+[ext_resource type="Material" path="res://materials/fir.tres" id="11"]
+[ext_resource type="Material" path="res://materials/fir_far.tres" id="12"]
+[ext_resource type="Material" path="res://materials/grass_blade.tres" id="13"]
+[ext_resource type="Material" path="res://materials/house_hang.tres" id="14"]
+[ext_resource type="Material" path="res://materials/house_leaf.tres" id="15"]
+[ext_resource type="Material" path="res://materials/house_soft.tres" id="16"]
+[ext_resource type="Material" path="res://materials/lavender.tres" id="17"]
+[ext_resource type="Material" path="res://materials/leaf_green.tres" id="18"]
+[ext_resource type="Material" path="res://materials/leaf_warm.tres" id="19"]
+[ext_resource type="Material" path="res://materials/ph_fern_02.tres" id="20"]
+[ext_resource type="Material" path="res://materials/ph_periwinkle_plant.tres" id="21"]
+[ext_resource type="Material" path="res://materials/ph_potted_plant_01_leaves.tres" id="22"]
+[ext_resource type="Material" path="res://materials/ph_potted_plant_02_leaves.tres" id="23"]
+[ext_resource type="Material" path="res://materials/ph_potted_plant_04.tres" id="24"]
+[ext_resource type="Material" path="res://materials/planted.tres" id="25"]
+[ext_resource type="Material" path="res://materials/rose.tres" id="26"]
+[ext_resource type="Material" path="res://materials/trunk_oak.tres" id="27"]
+[ext_resource type="Material" path="res://materials/trunk_pine.tres" id="28"]
+[ext_resource type="Script" path="res://scripts/world/plant_fx.gd" id="29"]
+[ext_resource type="Shader" path="res://shaders/plants/drift.gdshader" id="30"]
+[ext_resource type="Shader" path="res://shaders/plants/petal.gdshader" id="31"]
+[ext_resource type="AudioStream" path="res://audio/rustle_grass.wav" id="32"]
+[ext_resource type="AudioStream" path="res://audio/rustle_leaves.wav" id="33"]
+[ext_resource type="AudioStream" path="res://audio/rustle_soft.wav" id="34"]
+[ext_resource type="AudioStream" path="res://audio/brush.wav" id="35"]
+[ext_resource type="AudioStream" path="res://audio/canopy.wav" id="36"]
+[ext_resource type="Material" path="res://materials/mist.tres" id="37"]
+[ext_resource type="PackedScene" path="res://scenes/world/cottage.tscn" id="38"]
+[ext_resource type="PackedScene" path="res://scenes/world/annex.tscn" id="39"]
+[ext_resource type="PackedScene" path="res://scenes/world/pool.tscn" id="40"]
+[ext_resource type="PackedScene" path="res://scenes/world/garden.tscn" id="41"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="42"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="43"]
+[ext_resource type="PackedScene" path="res://scenes/ui/touch_controls.tscn" id="44"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="45"]
+[ext_resource type="PackedScene" path="res://scenes/ui/debug_overlay.tscn" id="46"]
+[ext_resource type="Script" path="res://scripts/world/light_zones.gd" id="47"]
 
 [sub_resource type="Sky" id="r0"]
 sky_material = ExtResource("2")
@@ -101,27 +129,39 @@ glow_blend_mode = 1
 glow_hdr_threshold = 1.1
 glow_hdr_scale = 1.4
 
-[sub_resource type="QuadMesh" id="r3"]
-size = Vector2(420, 60)
-material = ExtResource("9")
+[sub_resource type="ShaderMaterial" id="r3"]
+shader = ExtResource("30")
 
-[sub_resource type="QuadMesh" id="r4"]
-size = Vector2(640, 85)
-material = ExtResource("9")
+[sub_resource type="ShaderMaterial" id="r4"]
+shader = ExtResource("31")
 
-[sub_resource type="QuadMesh" id="r5"]
-size = Vector2(1000, 120)
-material = ExtResource("9")
+[sub_resource type="PlaneMesh" id="r5"]
+size = Vector2(2, 2)
+subdivide_width = 1
+subdivide_depth = 3
+material = SubResource("r4")
 
 [sub_resource type="QuadMesh" id="r6"]
-size = Vector2(1900, 190)
-material = ExtResource("9")
+size = Vector2(420, 60)
+material = ExtResource("37")
 
 [sub_resource type="QuadMesh" id="r7"]
-size = Vector2(520, 70)
-material = ExtResource("9")
+size = Vector2(640, 85)
+material = ExtResource("37")
 
-[sub_resource type="BoxShape3D" id="r8"]
+[sub_resource type="QuadMesh" id="r8"]
+size = Vector2(1000, 120)
+material = ExtResource("37")
+
+[sub_resource type="QuadMesh" id="r9"]
+size = Vector2(1900, 190)
+material = ExtResource("37")
+
+[sub_resource type="QuadMesh" id="r10"]
+size = Vector2(520, 70)
+material = ExtResource("37")
+
+[sub_resource type="BoxShape3D" id="r11"]
 size = Vector3(6.2, 40, 0.5)
 
 [node name="Main" type="Node3D"]
@@ -159,65 +199,168 @@ mask = ExtResource("5")
 
 [node name="Vegetation" parent="." instance=ExtResource("8")]
 
+[node name="Breeze" type="Node" parent="."]
+script = ExtResource("9")
+origin = Vector3(22.3, 0, 2.5)
+
+[node name="Greenery" type="Node" parent="." node_paths=PackedStringArray("vegetation")]
+script = ExtResource("10")
+vegetation = NodePath("../Vegetation")
+materials = Array[ShaderMaterial]([ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("19"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("24"), ExtResource("25"), ExtResource("26"), ExtResource("27"), ExtResource("28")])
+hearth = Vector3(2.62, 2.1, -4.3)
+
+[node name="PlantFx" type="Node3D" parent="." node_paths=PackedStringArray("greenery", "petals", "rustles", "canopies", "brush")]
+script = ExtResource("29")
+greenery = NodePath("../Greenery")
+petals = NodePath("Petals")
+brush = NodePath("Brush")
+rustles = [NodePath("Grass"), NodePath("Leaves"), NodePath("Soft")]
+canopies = [NodePath("Canopy1"), NodePath("Canopy2"), NodePath("Canopy3"), NodePath("Canopy4")]
+
+[node name="Petals" type="GPUParticles3D" parent="PlantFx"]
+emitting = false
+amount = 220
+lifetime = 14
+local_coords = false
+interpolate = true
+fixed_fps = 60
+visibility_aabb = AABB(-40, -4, -40, 80, 16, 80)
+process_material = SubResource("r3")
+draw_pass_1 = SubResource("r5")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Grass" type="AudioStreamPlayer3D" parent="PlantFx"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
+stream = ExtResource("32")
+volume_db = -60
+unit_size = 3
+max_distance = 14
+bus = &"Effects"
+autoplay = true
+
+[node name="Leaves" type="AudioStreamPlayer3D" parent="PlantFx"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
+stream = ExtResource("33")
+volume_db = -60
+unit_size = 3
+max_distance = 14
+bus = &"Effects"
+autoplay = true
+
+[node name="Soft" type="AudioStreamPlayer3D" parent="PlantFx"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
+stream = ExtResource("34")
+volume_db = -60
+unit_size = 3
+max_distance = 14
+bus = &"Effects"
+autoplay = true
+
+[node name="Brush" type="AudioStreamPlayer3D" parent="PlantFx"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
+stream = ExtResource("35")
+volume_db = -8
+unit_size = 3
+max_distance = 14
+bus = &"Effects"
+autoplay = false
+
+[node name="Canopy1" type="AudioStreamPlayer3D" parent="PlantFx"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 6, 0)
+stream = ExtResource("36")
+volume_db = -40
+unit_size = 6
+max_distance = 34
+bus = &"Ambience"
+autoplay = true
+
+[node name="Canopy2" type="AudioStreamPlayer3D" parent="PlantFx"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 6, 0)
+stream = ExtResource("36")
+volume_db = -40
+unit_size = 6
+max_distance = 34
+bus = &"Ambience"
+autoplay = true
+
+[node name="Canopy3" type="AudioStreamPlayer3D" parent="PlantFx"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 6, 0)
+stream = ExtResource("36")
+volume_db = -40
+unit_size = 6
+max_distance = 34
+bus = &"Ambience"
+autoplay = true
+
+[node name="Canopy4" type="AudioStreamPlayer3D" parent="PlantFx"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 6, 0)
+stream = ExtResource("36")
+volume_db = -40
+unit_size = 6
+max_distance = 34
+bus = &"Ambience"
+autoplay = true
+
 [node name="Mist" type="Node3D" parent="."]
 
 [node name="Card" type="MeshInstance3D" parent="Mist"]
 transform = Transform3D(0.70028, -0, -0.71387, 0, 1, -0, 0.71387, 0, 0.70028, 210, -30, -190)
-mesh = SubResource("r3")
+mesh = SubResource("r6")
 cast_shadow = 0
 gi_mode = 0
 
 [node name="Card2" type="MeshInstance3D" parent="Mist"]
 transform = Transform3D(0.72364, -0, -0.69018, 0, 1, -0, 0.69018, 0, 0.72364, 330, -34, -330)
-mesh = SubResource("r4")
+mesh = SubResource("r7")
 cast_shadow = 0
 gi_mode = 0
 
 [node name="Card3" type="MeshInstance3D" parent="Mist"]
 transform = Transform3D(0.75053, -0, -0.66084, 0, 1, -0, 0.66084, 0, 0.75053, 560, -20, -620)
-mesh = SubResource("r5")
+mesh = SubResource("r8")
 cast_shadow = 0
 gi_mode = 0
 
 [node name="Card4" type="MeshInstance3D" parent="Mist"]
 transform = Transform3D(0.91707, -0, -0.39873, 0, 1, -0, 0.39873, 0, 0.91707, 120, -34, -260)
-mesh = SubResource("r3")
+mesh = SubResource("r6")
 cast_shadow = 0
 gi_mode = 0
 
 [node name="Card5" type="MeshInstance3D" parent="Mist"]
 transform = Transform3D(0.77841, -0, -0.62775, 0, 1, -0, 0.62775, 0, 0.77841, 900, 10, -1100)
-mesh = SubResource("r6")
+mesh = SubResource("r9")
 cast_shadow = 0
 gi_mode = 0
 
 [node name="Card6" type="MeshInstance3D" parent="Mist"]
 transform = Transform3D(0.80756, 0, 0.58979, 0, 1, -0, -0.58979, 0, 0.80756, -260, -20, -340)
-mesh = SubResource("r7")
+mesh = SubResource("r10")
 cast_shadow = 0
 gi_mode = 0
 
-[node name="Cottage" parent="." instance=ExtResource("10")]
+[node name="Cottage" parent="." instance=ExtResource("38")]
 
-[node name="Annex" parent="." instance=ExtResource("11")]
+[node name="Annex" parent="." instance=ExtResource("39")]
 
-[node name="Pool" parent="." instance=ExtResource("12")]
+[node name="Pool" parent="." instance=ExtResource("40")]
 
-[node name="Garden" parent="." instance=ExtResource("13")]
+[node name="Garden" parent="." instance=ExtResource("41")]
 
-[node name="Player" parent="." groups=["player"] instance=ExtResource("14")]
+[node name="Player" parent="." groups=["player"] instance=ExtResource("42")]
 transform = Transform3D(0.99452, 0, 0.10453, 0, 1, -0, -0.10453, 0, 0.99452, 4.6, 2.88002, 33.5)
 
-[node name="HUD" parent="." instance=ExtResource("15")]
+[node name="HUD" parent="." instance=ExtResource("43")]
 
-[node name="TouchControls" parent="." instance=ExtResource("16")]
+[node name="TouchControls" parent="." instance=ExtResource("44")]
 
-[node name="PauseMenu" parent="." instance=ExtResource("17")]
+[node name="PauseMenu" parent="." instance=ExtResource("45")]
 
-[node name="DebugOverlay" parent="." instance=ExtResource("18")]
+[node name="DebugOverlay" parent="." instance=ExtResource("46")]
 
 [node name="LightZones" type="Node" parent="."]
-script = ExtResource("19")
+script = ExtResource("47")
 zones = Array[AABB]([AABB(-4.15, 0.3, -6.95, 8.3, 3.1, 6.9), AABB(-4.15, 3.42, -6.95, 8.3, 4.78, 6.9), AABB(4.3, -0.2, -9.95, 6.8, 3.12, 7.45), AABB(4.3, 2.95, -9.95, 6.8, 2.97, 7.45), AABB(4.3, 5.95, -10.1, 7.05, 4.05, 7.9)])
 
 [node name="Fence" type="StaticBody3D" parent="."]
@@ -225,160 +368,160 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 3, 4, 9)
 
 [node name="Side" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 38)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side2" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0.98769, 0, 0.15643, 0, 1, -0, -0.15643, 0, 0.98769, 5.94451, 0, 37.53216)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side3" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0.95106, 0, 0.30902, 0, 1, -0, -0.30902, 0, 0.95106, 11.74265, 0, 36.14015)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side4" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0.89101, 0, 0.45399, 0, 1, -0, -0.45399, 0, 0.89101, 17.25164, 0, 33.85825)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side5" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0.80902, 0, 0.58779, 0, 1, -0, -0.58779, 0, 0.80902, 22.33584, 0, 30.74265)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side6" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0.70711, 0, 0.70711, 0, 1, -0, -0.70711, 0, 0.70711, 26.87006, 0, 26.87006)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side7" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0.58779, 0, 0.80902, 0, 1, -0, -0.80902, 0, 0.58779, 30.74265, 0, 22.33584)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side8" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0.45399, 0, 0.89101, 0, 1, -0, -0.89101, 0, 0.45399, 33.85825, 0, 17.25164)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side9" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0.30902, 0, 0.95106, 0, 1, -0, -0.95106, 0, 0.30902, 36.14015, 0, 11.74265)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side10" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0.15643, 0, 0.98769, 0, 1, -0, -0.98769, 0, 0.15643, 37.53216, 0, 5.94451)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side11" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 38, 0, 0)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side12" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0.15643, 0, 0.98769, 0, 1, -0, -0.98769, 0, -0.15643, 37.53216, 0, -5.94451)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side13" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0.30902, 0, 0.95106, 0, 1, -0, -0.95106, 0, -0.30902, 36.14015, 0, -11.74265)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side14" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0.45399, 0, 0.89101, 0, 1, -0, -0.89101, 0, -0.45399, 33.85825, 0, -17.25164)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side15" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0.58779, 0, 0.80902, 0, 1, -0, -0.80902, 0, -0.58779, 30.74265, 0, -22.33584)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side16" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0.70711, 0, 0.70711, 0, 1, -0, -0.70711, 0, -0.70711, 26.87006, 0, -26.87006)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side17" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0.80902, 0, 0.58779, 0, 1, -0, -0.58779, 0, -0.80902, 22.33584, 0, -30.74265)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side18" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0.89101, 0, 0.45399, 0, 1, -0, -0.45399, 0, -0.89101, 17.25164, 0, -33.85825)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side19" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0.95106, 0, 0.30902, 0, 1, -0, -0.30902, 0, -0.95106, 11.74265, 0, -36.14015)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side20" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0.98769, 0, 0.15643, 0, 1, -0, -0.15643, 0, -0.98769, 5.94451, 0, -37.53216)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side21" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-1, 0, 0, 0, 1, -0, -0, 0, -1, 0, 0, -38)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side22" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0.98769, 0, -0.15643, 0, 1, -0, 0.15643, -0, -0.98769, -5.94451, 0, -37.53216)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side23" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0.95106, 0, -0.30902, 0, 1, -0, 0.30902, -0, -0.95106, -11.74265, 0, -36.14015)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side24" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0.89101, 0, -0.45399, 0, 1, -0, 0.45399, -0, -0.89101, -17.25164, 0, -33.85825)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side25" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0.80902, 0, -0.58779, 0, 1, -0, 0.58779, -0, -0.80902, -22.33584, 0, -30.74265)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side26" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0.70711, 0, -0.70711, 0, 1, -0, 0.70711, -0, -0.70711, -26.87006, 0, -26.87006)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side27" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0.58779, 0, -0.80902, 0, 1, -0, 0.80902, -0, -0.58779, -30.74265, 0, -22.33584)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side28" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0.45399, 0, -0.89101, 0, 1, -0, 0.89101, -0, -0.45399, -33.85825, 0, -17.25164)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side29" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0.30902, 0, -0.95106, 0, 1, -0, 0.95106, -0, -0.30902, -36.14015, 0, -11.74265)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side30" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0.15643, 0, -0.98769, 0, 1, -0, 0.98769, -0, -0.15643, -37.53216, 0, -5.94451)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side31" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(-0, 0, -1, 0, 1, -0, 1, -0, -0, -38, 0, -0)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side32" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0.15643, -0, -0.98769, 0, 1, -0, 0.98769, 0, 0.15643, -37.53216, 0, 5.94451)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side33" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0.30902, -0, -0.95106, 0, 1, -0, 0.95106, 0, 0.30902, -36.14015, 0, 11.74265)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side34" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0.45399, -0, -0.89101, 0, 1, -0, 0.89101, 0, 0.45399, -33.85825, 0, 17.25164)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side35" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0.58779, -0, -0.80902, 0, 1, -0, 0.80902, 0, 0.58779, -30.74265, 0, 22.33584)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side36" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0.70711, -0, -0.70711, 0, 1, -0, 0.70711, 0, 0.70711, -26.87006, 0, 26.87006)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side37" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0.80902, -0, -0.58779, 0, 1, -0, 0.58779, 0, 0.80902, -22.33584, 0, 30.74265)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side38" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0.89101, -0, -0.45399, 0, 1, -0, 0.45399, 0, 0.89101, -17.25164, 0, 33.85825)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side39" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0.95106, -0, -0.30902, 0, 1, -0, 0.30902, 0, 0.95106, -11.74265, 0, 36.14015)
-shape = SubResource("r8")
+shape = SubResource("r11")
 
 [node name="Side40" type="CollisionShape3D" parent="Fence"]
 transform = Transform3D(0.98769, -0, -0.15643, 0, 1, -0, 0.15643, 0, 0.98769, -5.94451, 0, 37.53216)
-shape = SubResource("r8")
+shape = SubResource("r11")

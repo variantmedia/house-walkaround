@@ -176,7 +176,7 @@ func _process(delta: float) -> void:
 	# The wind across the chimney is never steady: lulls let smoke gather, gusts fan everything
 	_gust = move_toward(_gust, 0.0, delta * 0.45)
 	_stirred = move_toward(_stirred, 0.0, delta * 0.22)
-	var wind: float = _noise.get_noise_1d(_time * 0.23) + 0.5 * _noise.get_noise_1d(_time * 0.9 + 80.0)
+	var wind: float = _gustiness()
 	sim.draft = clampf(1.0 + 0.75 * wind + 0.9 * _gust, 0.35, 2.4)
 	sim.heartiness = fullness * clampf(1.0 + 0.85 * _noise.get_noise_1d(_time * 0.31 + 300.0) + 0.7 * _stirred, 0.45, 2.2)
 
@@ -190,6 +190,10 @@ func _process(delta: float) -> void:
 func _watch(away: float) -> void:
 	sim.running = away < 4.0 or (away < 26.0 and view_check.is_on_screen())
 	sim.lazy = away > 13.0
+
+## About -1 to 1.
+func _gustiness() -> float:
+	return _noise.get_noise_1d(_time * 0.23) + 0.5 * _noise.get_noise_1d(_time * 0.9 + 80.0)
 
 ## For fires that stand in the wind.
 func _weather(_delta: float, _wind: float) -> void:

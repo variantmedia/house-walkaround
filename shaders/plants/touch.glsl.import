@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bk356qr2bsrj1"
+path="res://.godot/imported/touch.glsl-b3b9f3c6bc17580f8ca24fe6b77023a6.res"
+
+[deps]
+
+source_file="res://shaders/plants/touch.glsl"
+dest_files=["res://.godot/imported/touch.glsl-b3b9f3c6bc17580f8ca24fe6b77023a6.res"]
+
+[params]
+

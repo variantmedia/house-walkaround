@@ -14,7 +14,7 @@ def blade(k, cell, p, d, up, L, W, twig=0., ao=1., ph=0., attach=0., bend=.6, fo
         for j in range(m + 1): a = abs(q[j]); V.append(p + c[i] + R * q[j] * W / 2 * (1 - abs(fold) * .3) + M * (a * W / 2 * fold + wave * W * a ** 2 * math.sin(t[i] * 13 + pw + q[j] * 1.5))); UV.append((u0 + (u1 - u0) * (q[j] + 1) / 2, v0 + (v1 - v0) * t[i])); C.append((twig, ao * (.80 + .20 * a), ph, pack(rnd, s[i] * (.8 + .2 * a))))
     I = np.arange((n + 1) * (m + 1)).reshape(n + 1, m + 1); F = np.concatenate([np.stack([I[:-1, :-1], I[:-1, 1:], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[1:, :-1]], -1).reshape(-1, 3)]); V = np.array(V); N = smooth_normals(V, F)
     if (N * np.repeat(Nn, m + 1, 0)).sum() < 0: F, N = F[:, ::-1], -N
-    k.add(mat, V, F, N, UV, np.array(C)); return p + c[-1]
+    k.add(mat, V, F, N, UV, np.array(C), anchor=p); return p + c[-1]
 def stalk(k, path, radius, twig=(0., 0.), ao=(.6, 1.), ph=0., cell='stem', sides=6, mat=LEAF):
     q = Kit(1); P = np.asarray(path, float); q.tube('x', P, radius, sides, cap=False); V, N, UV, _, F = q.parts[('Main', 'x')][0]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; t = np.repeat(L / L[-1], sides + 1); u0, u1, v0, v1 = LP.uv(cell); _, _, w, h = LP.CELLS[cell]
     k.add(mat, V, F, N, np.c_[u0 + (u1 - u0) * (.1 + .8 * np.abs(np.tile(np.linspace(-1, 1, sides + 1), len(P)))), v0 + (v1 - v0) * np.clip(t * L[-1] * 1.4, 0, 1)], np.c_[twig[0] + (twig[1] - twig[0]) * t ** 1.3, ao[0] + (ao[1] - ao[0]) * t, np.full(len(V), ph), np.full(len(V), pack(.5, 0))])

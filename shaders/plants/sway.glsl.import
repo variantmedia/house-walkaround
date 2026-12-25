@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://d1r5gyg73ixo2"
+path="res://.godot/imported/sway.glsl-141718589489a284b6aaadf377e10d97.res"
+
+[deps]
+
+source_file="res://shaders/plants/sway.glsl"
+dest_files=["res://.godot/imported/sway.glsl-141718589489a284b6aaadf377e10d97.res"]
+
+[params]
+

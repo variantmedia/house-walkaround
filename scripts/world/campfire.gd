@@ -24,11 +24,14 @@ func _watch(away: float) -> void:
 	far_flames.visible = not close
 	plume.visible = away < 45.0
 
+func _gustiness() -> float:
+	return Breeze.current.gust_now() if Breeze.current != null else super()
+
 func _weather(delta: float, gust: float) -> void:
-	# The breeze comes up the valley, swings about, and sometimes drops to nothing
-	var strength: float = clampf(0.42 + 0.75 * gust + 0.7 * _gust, 0.02, 1.35)
-	var bearing: float = 2.6 + 1.5 * _noise.get_noise_1d(_time * 0.11 + 500.0)
-	breeze = breeze.lerp(Vector2.from_angle(bearing) * strength, 1.0 - exp(-delta * 1.6))
+	# The same wind that is bending the trees and flowers; stirring adds a puff of its own.
+	var blow: Vector2 = Breeze.current.at(global_position) if Breeze.current != null else Vector2.from_angle(Breeze.BEARING) * Breeze.strength(gust)
+	var extra: float = 0.7 * _gust
+	breeze = breeze.lerp((blow + Vector2.from_angle(blow.angle()) * extra).limit_length(1.35), 1.0 - exp(-delta * 4.0))
 	sim.wind = breeze
 	for p: GPUParticles3D in [sparks, burst_sparks, ash]:
 		(p.process_material as ShaderMaterial).set_shader_parameter(&"wind", breeze)
