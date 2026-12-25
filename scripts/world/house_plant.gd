@@ -38,5 +38,5 @@ func touch(from: Vector3) -> void:
 		# Along the wall, not into it.
 		var free: Vector2 = Vector2(global_transform.basis.x.x, global_transform.basis.x.z).normalized()
 		way = (free * (1.0 if free.dot(way) >= 0.0 else -1.0) + way * 0.12).normalized()
-	Greenery.current.knock(number, way, (0.24 if hanging else 0.30) * TAU * hz)
+	Greenery.current.knock(number, way, (0.36 if hanging else 0.30) * TAU * hz)
 	Greenery.current.brushed.emit(number, Greenery.current.kind_of(number), 1.4)
