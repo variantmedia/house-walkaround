@@ -201,6 +201,8 @@ The plants (moving greenery, new trees, shrubs and roses), Balanced at 1600×900
 | Kitchen garden | 1,268 | 1,259 | 1.69 M | 1.83 M |
 | Under the old oak | 618 | 609 | 1.04 M | 1.10 M |
 
+The houseplants took the living room from 2,267 to 2,376 draw calls and from 2.58 M to 2.80 M triangles, and the library from 1,301 to 1,343 and from 1.50 M to 1.55 M.
+
 These don't show the cost of moving the plants, which runs on the graphics card and can only be timed on real hardware. They also can't be compared with the table above, which used a smaller picture and waited longer. Don't turn on alpha to coverage for the leaves: Godot then draws them with the transparent things, which added about 12% more draw calls.
 
 ## Known issues
