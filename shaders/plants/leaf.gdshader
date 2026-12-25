@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx, alpha_to_coverage;
+render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx;
 // Leaves cut from a texture. See plant.gdshaderinc for the vertex colours.
 // Per-instance custom data: x = tint, y and z = which plant it belongs to.
 #include "plant.gdshaderinc"
@@ -35,10 +35,8 @@ void fragment() {
 	vec2 px = UV * vec2(textureSize(albedo_tex, 0));
 	float lod = max(0.0, 0.5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))));
 	ALPHA = clamp(t.a * (1.0 + lod * 0.22), 0.0, 1.0);
+	// No alpha to coverage here: Godot then draws leaves with the transparent things, one by one.
 	ALPHA_SCISSOR_THRESHOLD = cutoff;
-	// With MSAA on, soft edges instead of stair steps.
-	ALPHA_ANTIALIASING_EDGE = cutoff + 0.18;
-	ALPHA_TEXTURE_COORDINATE = px;
 	vec3 c = t.rgb * v_tint * mix(0.45, 1.0, v_ao);
 	float back = FRONT_FACING ? 0.0 : underside;
 	ALBEDO = mix(c, mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))), 0.35) * 1.5, back);

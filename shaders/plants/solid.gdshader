@@ -7,7 +7,7 @@ uniform vec3 tint : source_color = vec3(1.0);
 uniform vec3 tint_b : source_color = vec3(1.0);
 uniform float brightness = 1.0;
 uniform float translucency = 0.0;
-uniform bool petal = false; // vertex colour is a colour, shaded by the instance
+uniform bool petal = false; // vertex colour is a colour, shaded by the instance, except where UV.x is 2: that is stem
 uniform bool whole = false; // one flower, which moves without bending
 uniform bool rigid = false; // vertex colour is a colour, and the shape never bends
 uniform float rough = 0.9;
@@ -24,7 +24,7 @@ void vertex() {
 	NORMAL = normalize(back * normal);
 	v_ao = petal || rigid ? 1.0 : clamp(COLOR.g * 1.6, 0.0, 1.2);
 	float r = fract(COLOR.b * 1.6 + INSTANCE_CUSTOM.x);
-	v_tint = rigid ? COLOR.rgb * 1.6 : (petal ? COLOR.rgb * 1.6 * mix(tint, tint_b, INSTANCE_CUSTOM.x) : mix(tint, tint_b, r)) * brightness * mix(0.85, 1.15, fract(r * 7.31));
+	v_tint = rigid ? COLOR.rgb * 1.6 : (petal ? COLOR.rgb * 1.6 * (UV.x > 1.5 ? vec3(0.19, 0.35, 0.13) : mix(tint, tint_b, INSTANCE_CUSTOM.x)) : mix(tint, tint_b, r)) * brightness * mix(0.85, 1.15, fract(r * 7.31));
 }
 
 void fragment() {

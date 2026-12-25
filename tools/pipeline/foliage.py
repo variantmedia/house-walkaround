@@ -70,11 +70,11 @@ def rose_mesh(k, mat, c, R, axis, tint, petals=21, open_=1.0):
             for v in range(3): b = u * 4 + v; F += [b, b + 4, b + 5, b, b + 5, b + 1]
         V = np.array(V); N = smooth_normals(V, np.array(F).reshape(-1, 3)); N = norm(N * .6 + norm(V * [1, .6, 1] + [0, R * .3, 0]) * .6); k.add(mat, V @ A + c, F, N @ A, UV, np.array(C))
     for i in range(5):   # sepals
-        a = i * 1.2566; p = [np.array([math.cos(a + q) * R * u, -R * (.18 + .1 * (u > .5)), math.sin(a + q) * R * u]) for u, q in ((.1, -.6), (.1, .6), (.8, 0))]; k.add('rose_green', np.array(p) @ A + c, [0, 1, 2], np.broadcast_to(-ax, (3, 3)), None, (.25, .42, .18))
+        a = i * 1.2566; p = [np.array([math.cos(a + q) * R * u, -R * (.18 + .1 * (u > .5)), math.sin(a + q) * R * u]) for u, q in ((.1, -.6), (.1, .6), (.8, 0))]; k.add(mat, np.array(p) @ A + c, [0, 1, 2], np.broadcast_to(-ax, (3, 3)), np.full((3, 2), 2.), (.25, .42, .18))
     # A stem with a few leaflets, so the bloom grows out of its bush
-    P = np.array([(0, -R * .1, 0), (R * .10, -R * .9, R * .05), (R * .05, -R * 1.8, -R * .08), (-R * .15, -R * 2.9, 0)]); k.tube('rose_green', P @ A + c, R * .045, 4, tint=(.30, .42, .18), cap=False)
+    P = np.array([(0, -R * .1, 0), (R * .10, -R * .9, R * .05), (R * .05, -R * 1.8, -R * .08), (-R * .15, -R * 2.9, 0)]); tube = Kit(1); tube.tube('x', P @ A + c, R * .045, 4, tint=(.30, .42, .18), cap=False); V, N, UV, C, F = next(iter(tube.parts.values()))[0]; k.add(mat, V, F, N, np.full((len(V), 2), 2.), C)
     for i in range(3):
-        a = i * 2.2 + .5; d = v3(math.cos(a), .45, math.sin(a)); d = norm(d); q = norm(np.cross(d, Y)); b = P[1 + i // 2] ; L = R * (.95 + .2 * i); W = L * .27; V = np.array([b, b + d * L * .5 + q * W - Y * W * .1, b + d * L * .5 + Y * W * .35, b + d * L * .5 - q * W - Y * W * .1, b + d * L - Y * L * .18]); F = np.array([(0, 1, 2), (0, 2, 3), (1, 4, 2), (2, 4, 3)]); k.add('rose_green', V @ A + c, F, np.broadcast_to(norm(Y + d * .2) @ A, (5, 3)), None, (.20, .40, .13))
+        a = i * 2.2 + .5; d = v3(math.cos(a), .45, math.sin(a)); d = norm(d); q = norm(np.cross(d, Y)); b = P[1 + i // 2] ; L = R * (.95 + .2 * i); W = L * .27; V = np.array([b, b + d * L * .5 + q * W - Y * W * .1, b + d * L * .5 + Y * W * .35, b + d * L * .5 - q * W - Y * W * .1, b + d * L - Y * L * .18]); F = np.array([(0, 1, 2), (0, 2, 3), (1, 4, 2), (2, 4, 3)]); k.add(mat, V @ A + c, F, np.broadcast_to(norm(Y + d * .2) @ A, (5, 3)), np.full((5, 2), 2.), (.20, .40, .13))
 ROSE = [(1.15, .30, .36), (1.2, .42, .44), (1.05, .22, .30), (1.25, .52, .50), (1.1, .34, .42)]
 def roses():
     for i in range(3): k = Kit(40 + i); k.node = 'Mesh'; rose_mesh(k, 'rose', v3(0, 0, 0), .05, v3(0, 1, 0), (1.0, 1.0, 1.0), [21, 16, 9][i], [1, .85, .25][i]); k.write(f'{OUT}rose_{"abc"[i]}.glb')
