@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://shaders/plants/solid.gdshader" id="s"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/petal = true
+shader_parameter/whole = true
+shader_parameter/tint = Color(0.6944, 0.7858, 0.6343, 1.0)
+shader_parameter/tint_b = Color(0.7611, 0.8434, 0.6800, 1.0)
+shader_parameter/brightness = 0.72
+shader_parameter/translucency = 0.35
+shader_parameter/bough_amp = 0.03

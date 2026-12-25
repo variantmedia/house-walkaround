@@ -70,7 +70,11 @@ def rose_mesh(k, mat, c, R, axis, tint, petals=21, open_=1.0):
             for v in range(3): b = u * 4 + v; F += [b, b + 4, b + 5, b, b + 5, b + 1]
         V = np.array(V); N = smooth_normals(V, np.array(F).reshape(-1, 3)); N = norm(N * .6 + norm(V * [1, .6, 1] + [0, R * .3, 0]) * .6); k.add(mat, V @ A + c, F, N @ A, UV, np.array(C))
     for i in range(5):   # sepals
-        a = i * 1.2566; p = [np.array([math.cos(a + q) * R * u, -R * (.18 + .1 * (u > .5)), math.sin(a + q) * R * u]) for u, q in ((.1, -.6), (.1, .6), (.8, 0))]; k.add('rose_stem', np.array(p) @ A + c, [0, 1, 2], np.broadcast_to(-ax, (3, 3)), None, (.25, .42, .18))
+        a = i * 1.2566; p = [np.array([math.cos(a + q) * R * u, -R * (.18 + .1 * (u > .5)), math.sin(a + q) * R * u]) for u, q in ((.1, -.6), (.1, .6), (.8, 0))]; k.add('rose_green', np.array(p) @ A + c, [0, 1, 2], np.broadcast_to(-ax, (3, 3)), None, (.25, .42, .18))
+    # A stem with a few leaflets, so the bloom grows out of its bush
+    P = np.array([(0, -R * .1, 0), (R * .10, -R * .9, R * .05), (R * .05, -R * 1.8, -R * .08), (-R * .15, -R * 2.9, 0)]); k.tube('rose_green', P @ A + c, R * .045, 4, tint=(.30, .42, .18), cap=False)
+    for i in range(3):
+        a = i * 2.2 + .5; d = v3(math.cos(a), .45, math.sin(a)); d = norm(d); q = norm(np.cross(d, Y)); b = P[1 + i // 2] ; L = R * (.95 + .2 * i); W = L * .27; V = np.array([b, b + d * L * .5 + q * W - Y * W * .1, b + d * L * .5 + Y * W * .35, b + d * L * .5 - q * W - Y * W * .1, b + d * L - Y * L * .18]); F = np.array([(0, 1, 2), (0, 2, 3), (1, 4, 2), (2, 4, 3)]); k.add('rose_green', V @ A + c, F, np.broadcast_to(norm(Y + d * .2) @ A, (5, 3)), None, (.20, .40, .13))
 ROSE = [(1.15, .30, .36), (1.2, .42, .44), (1.05, .22, .30), (1.25, .52, .50), (1.1, .34, .42)]
 def roses():
     for i in range(3): k = Kit(40 + i); k.node = 'Mesh'; rose_mesh(k, 'rose', v3(0, 0, 0), .05, v3(0, 1, 0), (1.0, 1.0, 1.0), [21, 16, 9][i], [1, .85, .25][i]); k.write(f'{OUT}rose_{"abc"[i]}.glb')
@@ -78,7 +82,7 @@ GREEN = ((.5, .75), (.75, 1.0))
 def bush(name, seed, R, H, n, cells=GREEN, mat='leaf_green', size=.3, crop=.52):
     k = Kit(seed); k.node = 'Mesh'; r = k.rng
     for i in range(n):
-        u = norm(r.normal(size=3)); u[1] = abs(u[1]) * .9 + .05; p = u * [R, H, R] * r.uniform(.25, .8); d = norm(u * [1, .8, 1] + Y * .45 + r.normal(0, .25, 3)); c = cells[r.integers(len(cells))]; s_ = size * r.uniform(.7, 1.2); card(k, mat, p, d, norm(u + Y * .4 + r.normal(0, .3, 3)), s_ * (.35 + .65 * crop), s_ * .62, (c[0] + .003, c[1] - .003), .5 * p[1] / H + .1, np.clip(.4 + .6 * np.linalg.norm(p / [R, H, R]) * 1.2, .3, 1), .15, 2, .2, v3(0, -.2, 0), r.random(), hang=True, crop=crop)
+        u = norm(r.normal(size=3)); u[1] = abs(u[1]) * .9 + .05; p = u * [R, H, R] * r.uniform(.3, 1.); d = norm(u * [1, .8, 1] + Y * .45 + r.normal(0, .25, 3)); c = cells[r.integers(len(cells))]; s_ = size * r.uniform(.7, 1.2); card(k, mat, p, d, norm(u + Y * .4 + r.normal(0, .3, 3)), s_ * (.35 + .65 * crop), s_ * .62, (c[0] + .003, c[1] - .003), .5 * p[1] / H + .1, np.clip(.4 + .6 * np.linalg.norm(p / [R, H, R]) * 1.2, .3, 1), .15, 2, .2, v3(0, -.2, 0), r.random(), hang=True, crop=crop)
     k.write(OUT + name + '.glb')
 def tufts():
     for n, (c0, mat, H, W, m, cw) in {'lavender_a': (0, 'lavender', .62, .62, 5, .25), 'lavender_b': (1, 'lavender', .56, .60, 5, .25), 'tall_grass': (2, 'lavender', .75, .75, 6, .25), 'wildflower': (3, 'lavender', .42, .42, 4, .25)}.items():
@@ -112,4 +116,4 @@ if __name__ == '__main__':
         k = Kit(90 + m); k.node = 'Mesh'
         for i in range(m): a = k.rng.uniform(-1.4, 1.4); d = norm(v3(math.sin(a), math.cos(a) * .8, k.rng.uniform(.15, .6))); c = GREEN[i % 2]; card(k, 'leaf_green', d * -.04, d, norm(Z + k.rng.normal(0, .3, 3)), s_ * k.rng.uniform(.8, 1.1), s_ * .55, (c[0] + .003, c[1] - .003), .3, .75 + .1 * i, .25, 2, .2, v3(0, -.05, -.4), k.rng.random(), hang=True, crop=.62)
         k.write(OUT + n + '.glb')
-    roses(); bush('bush_a', 21, .42, .5, 75); bush('bush_b', 22, .6, .75, 110); bush('bush_box', 24, .30, .34, 150, size=.15, crop=.8); cabbage(); bush('bush_low', 23, .38, .28, 55, size=.24); tufts()
+    roses(); bush('bush_a', 21, .42, .5, 101); bush('bush_b', 22, .6, .75, 148); bush('bush_box', 24, .30, .34, 150, size=.15, crop=.8); cabbage(); bush('bush_low', 23, .38, .28, 74, size=.24); tufts()

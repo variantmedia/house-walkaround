@@ -14,7 +14,8 @@ void process() {
 	vec3 at = TRANSFORM[3].xyz;
 	bool down = at.y <= CUSTOM.x + 0.006;
 	float rock = age * (3.4 + 1.6 * fract(seed * 1.7)) + seed;
-	vec3 aim = vec3(wind.x * 0.75, -sink * (0.75 + 0.5 * fract(seed * 3.1)) * (0.55 + 0.45 * abs(sin(rock))), wind.y * 0.75);
+	float heavy = mix(1.0, 2.2, smoothstep(0.018, 0.034, CUSTOM.y));   // leaves come down faster than petals
+	vec3 aim = vec3(wind.x * 0.75, -sink * heavy * (0.75 + 0.5 * fract(seed * 3.1)) * (0.55 + 0.45 * abs(sin(rock))), wind.y * 0.75);
 	aim.xz += vec2(cos(seed), sin(seed)) * cos(rock) * 0.45;
 	if (down) {
 		// Caught by the ground; only a strong gust slides it a little.

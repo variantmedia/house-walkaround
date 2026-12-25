@@ -123,7 +123,7 @@ func _drop_leaves(delta: float) -> void:
 func _drop_leaf(tree: Vector4) -> void:
 	var turn: float = _rng.randf() * TAU
 	var out: float = _rng.randf_range(0.5, 2.6)
-	_shed(Vector3(tree.x + cos(turn) * out, tree.y + tree.w * _rng.randf_range(0.42, 0.62), tree.z + sin(turn) * out), 0.4, tree.y, 1, LEAVES, 0.035)
+	_shed(Vector3(tree.x + cos(turn) * out, tree.y + tree.w * _rng.randf_range(0.30, 0.55), tree.z + sin(turn) * out), 0.4, tree.y, 1, LEAVES, 0.035)
 
 func _shed(from: Vector3, wide: float, ground: float, many: int, colours: Array[Color], size: float) -> void:
 	shed += many
