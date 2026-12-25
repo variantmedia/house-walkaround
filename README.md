@@ -71,7 +71,7 @@ The report has average FPS, 1% low FPS and frame times. It's printed in the term
 | `scenes/world/` | `cottage`, `hearth` (the fireplace), `annex`, `pool`, `garden` and the baked `vegetation` |
 | `scenes/player/`, `scenes/ui/` | The player with its states, and the interface |
 | `scripts/` | Typed GDScript: `core`, `player`, `ui`, `world` |
-| `materials/`, `shaders/` | Shared materials, and the water, fire, foliage, terrain and sky shaders |
+| `materials/`, `shaders/` | Shared materials, and the water, fire, plant, terrain and sky shaders |
 | `models/`, `textures/`, `audio/` | Assets |
 | `tests/` | Automated tests, the screenshot tour and the draw call audit |
 | `tools/pipeline/` | Python scripts that generated the models, textures, sounds and world scenes |

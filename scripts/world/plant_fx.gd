@@ -8,7 +8,7 @@ const KINDS: Dictionary = {
 	Greenery.Kind.GRASS: 0, Greenery.Kind.FLOWER: 0, Greenery.Kind.FERN: 1, Greenery.Kind.SHRUB: 1,
 	Greenery.Kind.ROSE: 1, Greenery.Kind.CLIMBER: 1, Greenery.Kind.HOUSE: 2, Greenery.Kind.HANGING: 1,
 }
-const ROSE_PETALS: Array[Color] = [Color(0.80, 0.20, 0.26), Color(0.86, 0.34, 0.34), Color(0.74, 0.16, 0.22)]
+const ROSE_PETALS: Array[Color] = [Color(0.86, 0.40, 0.41), Color(0.90, 0.51, 0.49), Color(0.78, 0.31, 0.34)]
 const LEAVES: Array[Color] = [Color(0.22, 0.26, 0.08), Color(0.36, 0.27, 0.08), Color(0.42, 0.20, 0.06)]
 const LAVENDER: Color = Color(0.30, 0.20, 0.52)
 const CANOPY_HEARD: float = 26.0

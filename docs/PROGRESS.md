@@ -22,7 +22,9 @@ Everything here was built and checked in a cloud container with no graphics card
 10. Climb the cottage stairs slowly with a hand on the rail, then read a few spines in the attic.
 11. Stand at the game room bar, then sit down to dinner on the terrace. Does the glass look like glass?
 12. Stand still in the living room and watch the candles, the cocoa steam and the dust in the lamplight.
-13. Try **Escape → Graphics → Water detail** and **Fire detail** on each setting.
+13. Walk slowly through the rose bed and the lavender by the front path, then stop and watch them settle. Press E on a few houseplants, set the hanging pothos in the kitchen swinging, and shake the old oak by the path.
+14. Stand by the fire pit in a gust. Do the flames and the lavender lean the same way at about the same time?
+15. Try **Escape → Graphics → Water detail**, **Fire detail** and **Plant detail** on each setting.
 
 ## Features
 
@@ -40,6 +42,7 @@ Everything here was built and checked in a cloud container with no graphics card
 | Terrace table for ten | seats, collision, 0.9 m clearance | yes | does it fill the space well? |
 | Room polish: flames, lampshades, curtains, steam, dust, small props | lampshades follow their lamps, props in place | yes | motion, and is the dust subtle enough? |
 | Game room bar | walking behind it, stools | yes | glass, brass, mirror |
+| Plants: wind, touch, petals, rustling | every plant has a place, wind travels, brushing, houseplants answer E, petals and leaves fall | yes, in still frames | motion, sound, is it too much or too little? |
 | Walking, running, jumping, stairs, seats, lamps | yes | | feel |
 | Swimming, diving, climbing out | yes | | feel |
 | Slide start tub: jets, water, sound | on foot, with E, joins to deck and flume | yes | motion, sound |
@@ -86,6 +89,20 @@ The fire isn't a looped effect. The inside of the firebox is a grid of 2 to 4 cm
 What's simplified: logs never burn away, the gas chemistry is one fuel rather than many, and the pull of the chimney, the seam whirls and the pop timing are guided by the script rather than purely emergent. The fire pauses when you're far away or can't see it.
 
 `scenes/world/hearth.tscn` is a scene of its own, so other houses in the neighborhood can have one.
+
+## How the plants work
+
+Every plant, about 18,000 outside and the houseplants inside, has its own spring, worked out on the graphics card 60 times a second (`shaders/plants/sway.glsl`, `scripts/world/greenery.gd`).
+
+- **One wind**: `breeze.gd` makes a gust that crosses the garden at 5.5 m a second. Each plant feels it when it arrives, and the campfire reads the same wind. The house shelters what grows behind it.
+- **Each kind moves its own way**: grass ripples, lavender nods, ferns bob, firs barely lean, and oaks sway from the trunk while each bough and leaf keeps its own time. The numbers for each kind are `SWAY` in `place.py`; houseplants have theirs in `HOUSE` in `botany.py`.
+- **The player**: walking through pushes whole plants over, and a 10 m sheet of 4 cm cells around you parts the leaves you actually touch. They spring back, overshoot and settle. Leaves move whole around their stems, so nothing stretches.
+- **Feet** flatten the grass, which takes some seconds to stand up again. Landing or splashing sends out a puff of air.
+- **Indoors** the air is still, apart from draughts through open doors and the warmth above the fire. Press E to brush a houseplant. The hanging ones swing from their hooks with their pots.
+- **Falling petals**: brushed roses drop petals and lavender drops florets; the oaks lose a leaf now and then in a gust. They rock as they fall, drift with the wind and lie where they land. Press E at the old oak to shake it.
+- **Sound**: grass, leaves and big soft leaves rustle differently, louder the faster you go, and nearby trees hush as each gust reaches them.
+
+What's simplified: plants don't push each other, branches don't bump into walls, and shaking a houseplant doesn't tip its pot. **Plant detail: Simple** steps the springs 30 times a second and drops no petals. Performance and Mobile use it. Without a graphics card the plants stand still.
 
 ## Interior design
 
@@ -175,9 +192,21 @@ The hot tub needed about 3,300 draw calls on High Quality and 330 on Mobile, and
 
 The container draws on the processor, so its frame rate says nothing about your Mac.
 
+The plants (houseplants, new trees and shrubs, movement), Balanced at 1600×900, measured the same way before and after the garden half of that work:
+
+| View | Draw calls before | After | Triangles before | After |
+| --- | --- | --- | --- | --- |
+| Front of the house | 1,460 | 1,456 | 1.66 M | 1.65 M |
+| Rose arbor | 1,615 | 1,613 | 1.74 M | 1.81 M |
+| Kitchen garden | 1,268 | 1,266 | 1.69 M | 1.83 M |
+| Garden beside the slide | 1,757 | 1,757 | 2.03 M | 2.17 M |
+| Under the old oak | 618 | 618 | 1.04 M | 1.11 M |
+
+These don't show the cost of moving the plants, which runs on the graphics card and can only be timed on real hardware. They also can't be compared with the table above, which used a smaller picture and waited longer.
+
 ## Known issues
 
-- Speed is unmeasured on real hardware. The water and the fire are the heaviest parts when you stand close to them. If it's slow, lower **Water detail** or **Fire detail** first.
+- Speed is unmeasured on real hardware. The water and the fire are the heaviest parts when you stand close to them. If it's slow, lower **Water detail**, **Fire detail** or **Plant detail** first.
 - Steam can look slightly grainy up close on the lower water settings.
 - Small bright reflections can break up at the edge of the screen, because reflections only know what's in view.
 - Sounds are synthesised, not recorded.

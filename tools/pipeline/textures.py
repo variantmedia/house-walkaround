@@ -82,21 +82,23 @@ def leaves():
 
 def lavender():
     """Painted lavender spikes, tall grass blades and small wildflowers in a 4-cell strip."""
-    A = np.zeros((512, 2048, 4), np.float32); 
+    A = np.zeros((512, 2048, 4), np.float32)
+    def kept(x, c): return c + 215 * math.tanh((x - c) / 215)      # inside its own cell
     def stroke(x0, y0, x1, y1, bend, w0, w1, c0, c1):
-        N = 60
+        N = 60; mid = x0 // 512 * 512 + 256
         for i in range(N):
-            t = i / N; x = x0 + (x1 - x0) * t + bend * math.sin(t * math.pi / 2) * t; y = y0 + (y1 - y0) * t; w = w0 + (w1 - w0) * t; col = tuple(float(v) for v in np.array(c0) * (1 - t) + np.array(c1) * t) + (1.,); cv2.circle(A, (int(x * 8), int(y * 8)), int(max(w, .6) * 8), col, -1, cv2.LINE_AA, 3)
+            t = i / N; x = kept(x0 + (x1 - x0) * t + bend * math.sin(t * math.pi / 2) * t, mid); y = y0 + (y1 - y0) * t; w = w0 + (w1 - w0) * t; col = tuple(float(v) for v in np.array(c0) * (1 - t) + np.array(c1) * t) + (1.,); cv2.circle(A, (int(x * 8), int(y * 8)), int(max(w, .6) * 8), col, -1, cv2.LINE_AA, 3)
     for cell in (0, 1):
         for _ in range(34): x = cell * 512 + 256 + rng.normal(0, 26); stroke(x, 511, x + rng.normal(0, 60), rng.uniform(230, 400), rng.normal(0, 40), 2.2, .8, (.10, .20, .13), (.25, .42, .30))
         for _ in range(17):
-            x0 = cell * 512 + 256 + rng.normal(0, 22); x1 = cell * 512 + 256 + rng.normal(0, 95); y1 = rng.uniform(30, 170); stroke(x0, 511, x1, y1, 0, 1.6, 1.1, (.12, .24, .16), (.22, .34, .25)); L = rng.uniform(80, 130)
+            x0 = cell * 512 + 256 + rng.normal(0, 22); x1 = cell * 512 + 256 + rng.normal(0, 95); y1 = rng.uniform(30, 170); stroke(x0, 511, x1, y1, 0, 2.6, 2.1, (.12, .24, .16), (.22, .34, .25)); L = rng.uniform(80, 130)
             for j in range(46):
-                t = j / 46; yy = y1 + L * t; xx = x1 + (x0 - x1) * (yy - y1) / (511 - y1); w = 8.5 * (.35 + math.sin(t * math.pi) * .8); q = rng.uniform(.75, 1.25); c = np.array([.62, .30, .42]) * q if rng.random() < .75 else np.array([.75, .48, .58]) * q; cv2.ellipse(A, ((xx + rng.uniform(-w, w), yy), (5.5, 8.5), rng.uniform(0, 180)), tuple(float(v) for v in c) + (1.,), -1, cv2.LINE_AA)
-    for _ in range(46): x = 1024 + 256 + rng.normal(0, 24); stroke(x, 511, x + rng.normal(0, 105), rng.uniform(20, 260), rng.normal(0, 60), 3.2, .5, (.07, .19, .12), (.20, .48, .38))
+                t = j / 46; yy = y1 + L * t; xx = kept(x1 + (x0 - x1) * (yy - y1) / (511 - y1), cell * 512 + 256); w = 8.5 * (.35 + math.sin(t * math.pi) * .8); q = rng.uniform(.75, 1.25); c = np.array([.62, .30, .42]) * q if rng.random() < .75 else np.array([.75, .48, .58]) * q; cv2.ellipse(A, ((xx + rng.uniform(-w, w), yy), (5.5, 8.5), rng.uniform(0, 180)), tuple(float(v) for v in c) + (1.,), -1, cv2.LINE_AA)
+    for _ in range(46): x = 1024 + 256 + rng.normal(0, 24); stroke(x, 511, x + rng.normal(0, 105), rng.uniform(20, 260), rng.normal(0, 60), 3.6, 1.0, (.07, .19, .12), (.20, .48, .38))
     for _ in range(30): x = 1536 + 256 + rng.normal(0, 30); stroke(x, 511, x + rng.normal(0, 80), rng.uniform(190, 400), rng.normal(0, 40), 2.6, .8, (.08, .20, .12), (.18, .42, .28))
     for _ in range(15):
-        x0 = 1792 + rng.normal(0, 24); x1 = 1792 + rng.normal(0, 90); y1 = rng.uniform(50, 260); stroke(x0, 511, x1, y1, 0, 1.6, 1.2, (.1, .25, .15), (.18, .4, .26)); c = [(.95, .95, 1.), (.95, .75, .95), (.80, .55, .85), (.55, .85, 1.)][rng.integers(4)]
+        x0 = 1792 + rng.normal(0, 24); x1 = 1792 + rng.normal(0, 90); y1 = rng.uniform(50, 260); stroke(x0, 511, x1, y1, 0, 2.6, 2.0, (.1, .25, .15), (.18, .4, .26)); c = [(.95, .95, 1.), (.95, .75, .95), (.80, .55, .85), (.55, .85, 1.)][rng.integers(4)]
+        x1 = kept(x1, 1792)
         for p in range(7): t = p / 7 * 2 * math.pi; cv2.ellipse(A, ((x1 + 9 * math.cos(t), y1 + 7 * math.sin(t)), (9, 14), math.degrees(t) + 90), tuple(float(v * rng.uniform(.8, 1)) for v in c) + (1.,), -1, cv2.LINE_AA)
         cv2.circle(A, (int(x1), int(y1)), 4, (.15, .6, .85, 1.), -1, cv2.LINE_AA)
     for x in (0, 512, 1024, 1536): A[:, max(x - 2, 0):x + 2, 3] = 0
