@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://shaders/plants/leaf.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://textures/foliage/house_diff.png" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/foliage/house_nor.jpg" id="t1"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/albedo_tex = ExtResource("t0")
+shader_parameter/normal_tex = ExtResource("t1")
+shader_parameter/tint = Color(1.3235, 1.1405, 1.3822, 1.0)
+shader_parameter/tint_b = Color(1.5159, 1.2282, 1.4644, 1.0)
+shader_parameter/brightness = 2.8
+shader_parameter/bough_amp = 0.006
+shader_parameter/leaf_amp = 0.004
+shader_parameter/gloss = 0.35
+shader_parameter/translucency = 0.35

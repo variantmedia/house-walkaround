@@ -91,6 +91,7 @@ tres('rose', 'ShaderMaterial', {}, dict(petal='true', whole='true', tint=col((.9
 # Houseplants: every leaf comes from one sheet
 HL = dict(albedo_tex='foliage/house_diff.png', normal_tex='foliage/house_nor.jpg')
 for n, kw in (('house_leaf', dict(gloss=.62, translucency=.55, normal_depth=.8)), ('house_soft', dict(gloss=.18, translucency=.50, normal_depth=1.))): tres(n, 'ShaderMaterial', HL, dict(tint=col((1.04, .97, .92)), tint_b=col((1.14, 1.0, .84)), brightness=1.40, bough_amp=.030, leaf_amp=.020, **kw), 'plants/leaf')
+tres('cabbage_leaf', 'ShaderMaterial', HL, dict(tint=col((1.9, 1.35, 2.1)), tint_b=col((2.6, 1.6, 2.4)), brightness=2.8, bough_amp=.006, leaf_amp=.004, gloss=.35, translucency=.35), 'plants/leaf')
 tres('house_hang', 'ShaderMaterial', {}, dict(rigid='true', rough=.55), 'plants/solid')
 # Trunks that move with their leaves, and planted boxes whose colours are painted on
 for n, t, c, d in (('trunk_oak', 'bark_brown_02', (.72, .62, .54), 1.5), ('trunk_pine', 'pine_bark', (.72, .60, .54), 1.2)): tres(n, 'ShaderMaterial', dict(diff_tex=f'pbr/{t}_diff.jpg', nor_tex=f'pbr/{t}_nor.jpg', arm_tex=f'pbr/{t}_arm.jpg'), dict(tint=col(c), normal_depth=d, bough_amp=.20 if n == 'trunk_oak' else .13), 'plants/bark')

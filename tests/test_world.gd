@@ -607,3 +607,87 @@ func test_light_zones() -> void:
 			lit = lit or zones.bits_of(tile.global_transform * tile.get_aabb()) & int(want[2]) != 0
 		check(lit, "%s isn't lit by the lamps standing on it" % want[1])
 	check(zones.bits_of(AABB(Vector3(-1, 1, -4), Vector3(2, 4, 2))) & attic != 0, "a thing through two floors isn't lit upstairs")
+
+# --- Plants ----------------------------------------------------------------
+
+## Every plant in the garden has its own spring, and every room has something growing in it.
+func test_every_plant_has_a_place() -> void:
+	var g: Greenery = Greenery.current
+	check(g != null and g.count > 15000, "only %d plants" % (g.count if g != null else 0))
+	if g == null:
+		return
+	check(g.table.size() == g.count * Greenery.STRIDE, "the plant table is ragged")
+	var bad: int = 0
+	var kinds: Dictionary = {}
+	for i: int in range(1, g.count):
+		var k: int = i * Greenery.STRIDE
+		kinds[g.kind_of(i)] = true
+		if g.table[k + 3] == 0.0 or g.table[k + 4] <= 0.0 or g.table[k + 5] <= 0.0 or not g.root_of(i).is_finite():
+			bad += 1
+	check(bad == 0, "%d plants have no height, spring or place" % bad)
+	check(kinds.size() == Greenery.Kind.size(), "only %d kinds of plant" % kinds.size())
+	var rooms: Dictionary = {"living room": AABB(Vector3(-4, 0.4, -3.2), Vector3(8, 2.6, 3.2)), "kitchen": AABB(Vector3(-4, 0.4, -6.9), Vector3(8, 2.6, 3.6)),
+		"attic": AABB(Vector3(-4, 3.3, -7), Vector3(8, 4, 7)), "game room": AABB(Vector3(4, 2.9, -9), Vector3(8, 3, 9)),
+		"library": AABB(Vector3(4, -0.2, -9), Vector3(8, 3, 9)), "terrace": AABB(Vector3(4, 5.6, -9), Vector3(8, 3, 9))}
+	for room: String in rooms:
+		var found: int = 0
+		for node: Node in get_tree().get_nodes_in_group(&"house_plants"):
+			var plant: HousePlant = node as HousePlant
+			check(plant.number > 0 and plant.number < g.count, "%s has no number" % plant.name)
+			if (rooms[room] as AABB).has_point(plant.global_position):
+				found += 1
+		check(found > 0, "nothing grows in the %s" % room)
+
+## The gust that bends one plant reaches the next one downwind a moment later.
+func test_wind_travels() -> void:
+	var b: Breeze = Breeze.current
+	var near: Vector3 = b.origin
+	var further: Vector3 = near + Vector3(b.way.x, 0.0, b.way.y) * Breeze.PACE * 2.0
+	var before: Vector2 = b.at(near)
+	var moved: float = 0.0
+	var start: float = b._time
+	while b._time - start < 2.0:
+		await get_tree().process_frame
+		moved = maxf(moved, b.at(near).distance_to(before))
+	check(b.at(further).distance_to(before) < 0.12, "the gust changed on the way: %s became %s" % [before, b.at(further)])
+	check(moved > 0.01, "the wind stands still")
+
+## Walking through the rose bed rustles it and shakes petals loose; the plants forget the player again.
+func test_walking_through_the_roses() -> void:
+	var g: Greenery = Greenery.current
+	var fx: PlantFx = world.get_node(^"PlantFx") as PlantFx
+	var seen: Dictionary = {}
+	var note: Callable = func(_plant: int, kind: Greenery.Kind, _speed: float) -> void: seen[kind] = true
+	g.brushed.connect(note)
+	var before: int = fx.shed
+	p.teleport(Vector3(-0.9, 0.3, 9.9), 0.0)
+	await frames(20)
+	await _walk([Vector3(2.0, 0, 10.9), Vector3(-0.9, 0, 9.9), Vector3(2.0, 0, 10.9)], false)
+	g.brushed.disconnect(note)
+	check(seen.has(Greenery.Kind.SHRUB) or seen.has(Greenery.Kind.ROSE), "no bush noticed: %s" % [seen.keys()])
+	check(fx.shed > before, "no petals fell")
+	p.teleport(Vector3(0.1, 0.65, -1.7), 0.0)
+	await frames(20)
+	for i: int in g.touching:
+		check(g.kind_of(i) == Greenery.Kind.HOUSE or g.kind_of(i) == Greenery.Kind.HANGING, "still touching a garden plant indoors")
+
+## Every houseplant answers a hand, and the old oak drops leaves when shaken.
+func test_plants_answer_a_hand() -> void:
+	var g: Greenery = Greenery.current
+	var fx: PlantFx = world.get_node(^"PlantFx") as PlantFx
+	var heard: Array[int] = []
+	var note: Callable = func(plant: int, _kind: Greenery.Kind, _speed: float) -> void: heard.append(plant)
+	g.brushed.connect(note)
+	var touches: Array[Node] = world.find_children("*", "Area3D", true, false).filter(func(n: Node) -> bool: return n is PlantTouch)
+	check(touches.size() > 15, "only %d plants can be touched" % touches.size())
+	for node: Node in touches:
+		heard.clear()
+		var area: PlantTouch = node as PlantTouch
+		check(area.prompt() != "", "%s has no prompt" % area.get_path())
+		area.interact(p)
+		check(heard.size() == 1, "%s did not move" % area.get_path())
+	g.brushed.disconnect(note)
+	var before: int = fx.shed
+	(world.get_node(^"OldOak") as TreeShake).interact(p)
+	await until(func() -> bool: return fx.shed >= before + 14, 400)
+	check(fx.shed >= before + 14, "the oak let go of %d leaves" % (fx.shed - before))

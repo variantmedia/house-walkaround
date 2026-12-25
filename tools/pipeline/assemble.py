@@ -406,6 +406,7 @@ def world():
     s.node('Petals', 'GPUParticles3D', fx, emitting=False, amount=220, lifetime=14.0, local_coords=False, interpolate=True, fixed_fps=60, visibility_aabb=Raw('AABB(-40, -4, -40, 80, 16, 80)'), process_material=s.make('ShaderMaterial', shader=s.res('shaders/plants/drift.gdshader')), draw_pass_1=s.make('PlaneMesh', size=Raw('Vector2(2, 2)'), subdivide_width=1, subdivide_depth=3, material=s.make('ShaderMaterial', shader=s.res('shaders/plants/petal.gdshader'))), cast_shadow=0, gi_mode=0)
     for n, f in (('Grass', 'rustle_grass'), ('Leaves', 'rustle_leaves'), ('Soft', 'rustle_soft')): s.sound(n, f'audio/{f}.wav', (0, 0, 0), -60, 14, parent=fx)
     s.sound('Brush', 'audio/brush.wav', (0, 0, 0), -8, 14, parent=fx, loop=False)
+    s.area('OldOak', (-.45, height(-.45, 11.3) + 1.3, 11.3), (1.0, 1.7, 1.0), 'scripts/world/tree_shake.gd')
     for i in range(4): s.sound(f'Canopy{i + 1}', 'audio/canopy.wav', (0, 6, 0), -40, 34, 'Ambience', fx, unit=6.0)
     q = next(i for i, e in enumerate(s.nodes) if 'name="PlantFx"' in e[0]); s.nodes[q] = (s.nodes[q][0].replace(' type=', ' type=', 1)[:-1] + ' node_paths=PackedStringArray("greenery", "petals", "rustles", "canopies", "brush")]', dict(s.nodes[q][1], greenery=path('../Greenery'), petals=path('Petals'), brush=path('Brush'), rustles=Raw('[%s]' % ', '.join(path(x) for x in ('Grass', 'Leaves', 'Soft'))), canopies=Raw('[%s]' % ', '.join(path(f'Canopy{i + 1}') for i in range(4)))))
     mist = s.node('Mist', 'Node3D')

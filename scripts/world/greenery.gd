@@ -140,6 +140,19 @@ func root_of(plant: int) -> Vector3:
 	var k: int = plant * STRIDE
 	return Vector3(table[k], table[k + 1], table[k + 2])
 
+## The tree standing at this spot, or 0.
+func nearest_tree(at: Vector3) -> int:
+	var best: int = 0
+	var close: float = 1.5
+	for i: int in range(1, count):
+		if kind_of(i) != Kind.TREE:
+			continue
+		var d: float = Vector2(table[i * STRIDE] - at.x, table[i * STRIDE + 2] - at.z).length()
+		if d < close:
+			best = i
+			close = d
+	return best
+
 func height_of(plant: int) -> float:
 	return table[plant * STRIDE + 3]
 
@@ -195,7 +208,7 @@ func _find_touching(at: Vector3) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	var step: float = 1.0 / 30.0 if int(Settings.graphics.get("plants", 2)) == 0 else 1.0 / 60.0
+	var step: float = 1.0 / 30.0 if int(Settings.graphics.get("plants", 1)) == 0 else 1.0 / 60.0
 	_owed = minf(_owed + delta, step * 4.0)
 	var steps: int = int(_owed / step)
 	if steps == 0:

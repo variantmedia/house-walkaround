@@ -28,7 +28,9 @@ var _oaks: Array[Vector4] = []
 var _trees: Array[Vector4] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _look_again: float = 0.0
-var _hush: float = 0.0
+## A shaken tree lets its leaves go over a second or two.
+var _shaken: Vector4 = Vector4.ZERO
+var _to_drop: float = 0.0
 var _player: Player
 
 func _ready() -> void:
@@ -90,10 +92,14 @@ func _canopy(delta: float) -> void:
 func _on_brushed(plant: int, kind: Greenery.Kind, speed: float) -> void:
 	var root: Vector3 = greenery.root_of(plant)
 	var top: Vector3 = root + Vector3.UP * greenery.height_of(plant) * 0.7
+	if kind == Greenery.Kind.TREE:
+		_shaken = Vector4(root.x, root.y, root.z, greenery.height_of(plant))
+		_to_drop = 16.0
+		top = root + Vector3.UP * 2.5
 	if kind != Greenery.Kind.GRASS and speed > 0.4:
 		brush.global_position = top
 		brush.volume_db = lerpf(-16.0, -4.0, clampf(speed / 4.0, 0.0, 1.0))
-		brush.pitch_scale = _rng.randf_range(0.85, 1.15) * (0.8 if KINDS[kind] == 2 else 1.0)
+		brush.pitch_scale = _rng.randf_range(0.85, 1.15) * (0.8 if KINDS.get(kind, 2) == 2 else 1.0)
 		brush.play()
 	var wide: float = greenery.table[plant * Greenery.STRIDE + 8]
 	if kind == Greenery.Kind.ROSE:
@@ -104,16 +110,24 @@ func _on_brushed(plant: int, kind: Greenery.Kind, speed: float) -> void:
 func _drop_leaves(delta: float) -> void:
 	if Breeze.current == null:
 		return
+	if _to_drop > 0.0:
+		var before: int = ceili(_to_drop)
+		_to_drop = maxf(_to_drop - delta * maxf(_to_drop * 1.6, 3.0), 0.0)
+		for i: int in before - ceili(_to_drop):
+			_drop_leaf(_shaken)
 	for oak: Vector4 in _oaks:
 		var force: float = Breeze.current.at(Vector3(oak.x, oak.y, oak.z)).length()
 		if _rng.randf() < delta * 0.35 * force * force:
-			var turn: float = _rng.randf() * TAU
-			var out: float = _rng.randf_range(0.5, 2.6)
-			_shed(Vector3(oak.x + cos(turn) * out, oak.y + oak.w * 0.62, oak.z + sin(turn) * out), 0.4, oak.y, 1, LEAVES, 0.035)
+			_drop_leaf(oak)
+
+func _drop_leaf(tree: Vector4) -> void:
+	var turn: float = _rng.randf() * TAU
+	var out: float = _rng.randf_range(0.5, 2.6)
+	_shed(Vector3(tree.x + cos(turn) * out, tree.y + tree.w * _rng.randf_range(0.42, 0.62), tree.z + sin(turn) * out), 0.4, tree.y, 1, LEAVES, 0.035)
 
 func _shed(from: Vector3, wide: float, ground: float, many: int, colours: Array[Color], size: float) -> void:
 	shed += many
-	if int(Settings.graphics.get("plants", 2)) == 0:
+	if int(Settings.graphics.get("plants", 1)) == 0:
 		return
 	for i: int in many:
 		var turn: float = _rng.randf() * TAU
