@@ -90,7 +90,7 @@ const VIEWS: Dictionary = {
 	"books_game": [Vector3(6.1, 4.5, -7.6), Vector3(6.0, 4.4, -8.8), 60.0],
 	"book_stack": [Vector3(0.75, 1.75, -4.45), Vector3(1.14, 1.08, -4.52), 40.0],
 	"terrace_entry": [Vector3(10.0, 7.62, -7.9), Vector3(7.6, 6.7, -4.4), 78.0],
-	"terrace_west": [Vector3(5.0, 7.62, -6.8), Vector3(8.6, 6.6, -4.4), 78.0],
+	"terrace_west": [Vector3(5.75, 7.62, -6.75), Vector3(8.6, 6.6, -4.4), 78.0],
 	"terrace_table": [Vector3(6.6, 7.5, -3.3), Vector3(8.4, 6.7, -4.9), 62.0],
 	"terrace_above": [Vector3(4.6, 10.6, -9.6), Vector3(8.0, 6.0, -4.8), 66.0],
 	"slide_start": [Vector3(9.3, 4.62, -4.0), Vector3(11.4, 3.3, -4.75), 66.0],

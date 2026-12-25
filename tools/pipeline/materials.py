@@ -88,6 +88,10 @@ def leaf(name, atlas, nor, a, b, **kw): tres(name, 'ShaderMaterial', dict(albedo
 leaf('fir', 'fir', 'fir', (.70, .85, .72), (.95, 1.0, .80), brightness=1.0, sway_amount=.05, translucency=.2); leaf('fir_far', 'fir_card', None, (.78, .92, .86), (.95, 1.05, .92), brightness=1.15, sway_amount=0., cutoff=.4)
 leaf('leaf_warm', 'leaves', 'leaves', (.80, .85, .60), (1.1, 1.0, .62), brightness=.95, sway_amount=.06, translucency=.5); leaf('leaf_green', 'leaves', 'leaves', (.85, 1.0, .8), (1.15, 1.1, .8), brightness=1.25, sway_amount=.02, translucency=.4); leaf('lavender', 'lavender', None, (.80, .82, .70), (.72, .76, .74), brightness=.62, sway_amount=.045, translucency=.4)
 tres('rose', 'ShaderMaterial', {}, dict(petal='true', tint=col((.92, .27, .33)), tint_b=col((.98, .44, .42)), brightness=.72, translucency=.45, sway_amount=.012), 'foliage_solid'); tres('grass_blade', 'ShaderMaterial', {}, dict(tint=col((.050, .092, .022)), tint_b=col((.095, .135, .036)), brightness=1.0, translucency=.22, sway_amount=.02), 'foliage_solid')
+# Houseplants: every leaf comes from one sheet
+HL = dict(albedo_tex='foliage/house_diff.png', normal_tex='foliage/house_nor.jpg')
+for n, kw in (('house_leaf', dict(gloss=.62, translucency=.55, normal_depth=.8)), ('house_soft', dict(gloss=.18, translucency=.50, normal_depth=1.))): tres(n, 'ShaderMaterial', HL, dict(tint=col((1.04, .97, .92)), tint_b=col((1.14, 1.0, .84)), brightness=1.40, bough_amp=.030, leaf_amp=.020, **kw), 'plants/leaf')
+tres('house_hang', 'ShaderMaterial', {}, dict(rigid='true', rough=.55), 'plants/solid')
 # Poly Haven models
 sizes = {}
 for f in sorted(glob.glob('build_ph_*.json')):

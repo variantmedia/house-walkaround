@@ -7,6 +7,7 @@ import numpy as np
 from kit import Kit, X, Y, Z
 from layout import *
 from tscn import Scene, Raw, V3, col, xf, path, rot, ROOT
+from botany import HOUSE
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 W = json.load(open('build_water.json'))
 WARM, AMBER, FIRE = col(1, .80, .56), col(1, .74, .46), col(1, .52, .20)
@@ -50,6 +51,13 @@ class Set(Scene):
     def area(s, n, pos, size, script, yaw=0, off=(0, 0, 0), parent='.', **props):
         a = s.node(n, 'Area3D', parent, transform=xf(pos, yaw), collision_layer=2, collision_mask=0, monitoring=False, script=s.res(script), **props)
         s.node('Shape', 'CollisionShape3D', a, transform=xf(off), shape=s.make('BoxShape3D', size=V3(*size))); return a
+    def plant(s, n, pos, yaw=0, scale=1., airy=0.):
+        """A houseplant. airy: how much of the garden's wind reaches it."""
+        _, how, root, top, hz, damp, pot, reach = HOUSE[n]; d = s.node('Plant' + n.title().replace('_', ''), 'Node3D', transform=xf(pos, yaw, 0, 0, scale), script=s.res('scripts/world/house_plant.gd'), root_height=float(root), height=float(top - root if how == 'pot' else top), hz=float(hz / math.sqrt(scale)), damping=float(damp), hanging=how == 'hook', exposure=float(airy), spread=float(reach))
+        s.inst('Model', f'models/houseplants/{n}.glb', d)
+        if pot: b = s.node('Pot', 'StaticBody3D', d, transform=xf((0, pot[1] / 2, 0))); s.nodes[-1][1]['metadata/surface'] = Raw('&"stone"'); s.node('Shape', 'CollisionShape3D', b, shape=s.make('CylinderShape3D', radius=float(pot[0]), height=float(pot[1])))
+        c, size = ((0, -.35 - top * .25, 0), (reach * 1.7, top * .75, reach * 1.7)) if how == 'hook' else ((0, -.10, reach * .5), (reach * 2, .75, reach * 1.3)) if how == 'trail' else ((0, (root + top) / 2, 0), (reach * 1.5, top - root, reach * 1.5))
+        s.area('Leaves', c, size, 'scripts/world/plant_touch.gd', parent=d)
     def lamp(s, pos, base='table_lamp', reach=4.2, energy=1.5, shadow=None, lit=True, yaw=0, mask=None):
         """Lamp base, switchable shade and light."""
         root = s.node('Lamp', 'Node3D', transform=xf(pos, yaw)); s.inst('Base', model(base), root); h = 0.96 if base == 'floor_lamp' else 0.0
@@ -145,6 +153,8 @@ def cottage():
     for n, z, y in (('print_robin', -5.05, 2.48), ('print_lake', -4.38, 3.18), ('print_poppies', -3.72, 3.66)): s.put(n, (-3.898, y, z), 90)
     s.put('sideboard', (-2.75, f, -3.52), 90); s.put('print_hills', (-2.965, f + 1.02, -3.18), 90); s.lamp((-2.76, f + .815, -4.12), energy=1.3, reach=4.0, mask=INSIDE); s.put('tea_set_01', (-2.72, f + .815, -3.35), 100, .7); s.put('book_stack', (-2.76, f + .815, -2.84), 80)
     s.put('potted_plant_01', (-3.5, f, -.74), 40, .95)
+    # Houseplants: a palm in the front window, a monstera at the end of the sofa, a fern on a stand below the stairs, herbs and a trailing pothos by the sink
+    for n, x, y, z, a, k in (('palm', 2.40, f, -.86, 20, .86), ('monstera', -.66, f, -2.66, 200, .92), ('fern_stand', -2.62, f, -4.86, 0, 1), ('snake_plant', -1.66, f, -.56, 30, .92), ('pothos_hanging', -2.12, CEIL - .005, -6.30, 0, 1), ('herbs', -1.22, f + .902, -6.50, 4, .92), ('violet', -2.74, f + .815, -3.80, 0, 1), ('ivy_shelf', 2.58, FLOOR + 1.68, -3.42, -90, .9)): s.plant(n, (x, y, z), a, k)
     # Hall: somewhere to sit and hang a coat, a mirror and a lamp by the door
     s.put('rug_runner', (0, f, -1.55), 90, .9); s.put('entry_bench', (1.12, f, -.352), 180); s.put('wicker_basket_01', (.94, f + .06, -.53), 180, .8); s.put('blanket', (1.36, f + .53, -.54), 170, .62)
     s.put('side_table_tall_01', (-1.18, f, -.58)); s.lamp((-1.18, f + .76, -.58), energy=1.1, reach=3.6, mask=INSIDE); s.put('mirror_round', (-1.18, f + 1.32, -.355), 180); s.put('hall_touches', (1.12, f, -.352), 180)
@@ -156,7 +166,7 @@ def cottage():
     s.put('armchair_01', (1.98, f, -2.42), 222, solid=.45); s.seat((1.96, f + 1.12, -2.45), 222, (.75, 1.1, .75), (0, -.55, 0)); s.put('pouf', (1.0, f, -2.72)); s.put('blanket', (1.0, f + .39, -2.72), 20, .85)
     for z in (-2.0, -1.2): s.seat((3.30, f + 1.18, z), -90, (.7, .9, .75), (.1, -.5, 0))
     s.put('vintage_grandfather_clock_01', (2.32, f, -6.42))
-    m = FLOOR + 1.68; s.put('print_moon', (2.835, m + .02, -4.3), -90, 1.05); s.put('mantel_clock_01', (2.66, m, -3.86), -90, 1); s.put('brass_candleholders', (2.66, m, -4.98), -90, .42); s.put('vase_stems', (2.66, m, -3.42), 0, .72)
+    m = FLOOR + 1.68; s.put('print_moon', (2.835, m + .02, -4.3), -90, 1.05); s.put('mantel_clock_01', (2.66, m, -3.86), -90, 1); s.put('brass_candleholders', (2.66, m, -4.98), -90, .42);
     s.put('print_cottage', (3.42, f + 1.25, -6.648)); s.put('print_lavender', (3.33, f + 1.22, -2.555)); s.omni('PassageLight', (3.42, f + 1.95, -6.0), .7, 2.4, AMBER, mask=INSIDE, fade=20); s.omni('DaybedLight', (3.36, f + 1.22, -1.55), .75, 2.3, WARM, mask=INSIDE, fade=20)
     s.inst('Hearth', 'scenes/world/hearth.tscn', transform=xf(HEARTH))
     h = STEAM['smoke_chimney']['half_size']; s.node('ChimneySmoke', 'MeshInstance3D', transform=xf((3.575, 9.72 + h[1], -4.3)), mesh=s.make('BoxMesh', size=V3(*[2 * q for q in h]), material=s.res('materials/smoke_chimney.tres')), cast_shadow=0, gi_mode=0, visibility_range_end=60.0)
@@ -164,8 +174,8 @@ def cottage():
     s.put('lantern_chandelier_01', (1.1, CEIL - .88, -3.3), 45, 1, solid=False); s.put('lantern_chandelier_01', (-.6, CEIL - .8, -5.6), 20, .9, solid=False)
     # Attic reading nook, seen from outside through the gable window
     a = ATTIC; q = a + .34; s.put('armchair_01', (.42, q, -1.25), -28, solid=.45); s.put('throw', (.73, q + .66, -1.02), -28); s.seat((.42, q + 1.12, -1.23), -14, (.75, 1.1, .75), (0, -.55, 0))
-    s.put('side_table_01', (-.42, q, -1.45), 0, .95); s.lamp((-.42, q + .53, -1.45), shadow=1, energy=3.2, reach=5.6, mask=INSIDE); s.put('attic_shelves', (-1.75, a, -1.3), 90); s.put('attic_shelves_b', (1.75, a, -2.45), -90); s.put('attic_shelves_c', (1.75, a, -1.35), 90); [s.put(n, p, y) for n, p, y in (('attic_low', (-2.34, a, -.985), 180), ('attic_low_b', (3.86, a, -.985), 180))]; s.put('table_lantern', (-2.62, a + .89, -1.13), 20); s.omni('ShelfLantern', (-2.62, a + 1.12, -1.20), .75, 3.2, AMBER, mask=INSIDE, fade=18); s.put('potted_plant_04', (-3.62, a + .89, -1.12), 40, .9, solid=False); s.put('table_lantern', (3.50, a + .89, -1.13), 50); s.omni('ShelfLantern', (3.50, a + 1.12, -1.20), .75, 3.2, AMBER, mask=INSIDE, fade=18); s.put('ceramic_vase_01', (2.62, a + .89, -1.12), 0, .8); s.put('rug_small', (.05, q + .004, -1.25), 0, 1.0)
-    s.put('potted_plant_04', (-1.22, a, -.72), 0, 1.6); s.put('potted_plant_02', (1.15, a, -.75), 30, .55); s.omni('AtticLantern', (0, a + 2.35, -1.0), 2.4, 4.8, WARM, mask=INSIDE); s.put('hanging_lantern', (0, a + 2.85, -1.0), 0, .8); s.omni('StairLight', (-3.4, a + 1.6, -3.4), .7, 3.6, WARM, mask=INSIDE)
+    s.put('side_table_01', (-.42, q, -1.45), 0, .95); s.lamp((-.42, q + .53, -1.45), shadow=1, energy=3.2, reach=5.6, mask=INSIDE); s.put('attic_shelves', (-1.75, a, -1.3), 90); s.put('attic_shelves_b', (1.75, a, -2.45), -90); s.put('attic_shelves_c', (1.75, a, -1.35), 90); [s.put(n, p, y) for n, p, y in (('attic_low', (-2.34, a, -.985), 180), ('attic_low_b', (3.86, a, -.985), 180))]; s.put('table_lantern', (-2.62, a + .89, -1.13), 20); s.omni('ShelfLantern', (-2.62, a + 1.12, -1.20), .75, 3.2, AMBER, mask=INSIDE, fade=18); s.put('potted_plant_04', (-3.62, a + .89, -1.12), 40, .9, solid=False); s.put('table_lantern', (3.50, a + .89, -1.13), 50); s.omni('ShelfLantern', (3.50, a + 1.12, -1.20), .75, 3.2, AMBER, mask=INSIDE, fade=18); s.plant('heart_shelf', (2.72, a + .89, -1.12), 180, .9); s.put('rug_small', (.05, q + .004, -1.25), 0, 1.0)
+    s.plant('fern_pot', (-1.18, a, -.70), 0, .9); s.plant('spider_hanging', (1.16, a + 2.12, -.72), 30, .95); s.plant('fiddle_small', (-2.30, a, -5.30), 40, .95); s.plant('snake_plant', (3.30, a, -5.45), 0, 1.); s.plant('calathea', (1.05, a, -.66), 10, .85); s.omni('AtticLantern', (0, a + 2.35, -1.0), 2.4, 4.8, WARM, mask=INSIDE); s.put('hanging_lantern', (0, a + 2.85, -1.0), 0, .8); s.omni('StairLight', (-3.4, a + 1.6, -3.4), .7, 3.6, WARM, mask=INSIDE)
     # Sleeping loft under the back slope, with a warm corner against the chimney
     s.put('rug_large', (-.35, a, -4.35), 0, 1.0); s.put('bed', (-.35, a, -4.98)); s.put('side_table_01', (-1.50, a, -5.68)); s.put('side_table_01', (.80, a, -5.68)); s.lamp((-1.50, a + .55, -5.70), energy=1.2, reach=3.8, mask=INSIDE); s.put('book_stack_c', (.72, a + .55, -5.68), 20); s.put('ceramic_vase_01', (.92, a + .55, -5.72), 0, .6)
     s.put('console', (2.12, a, -5.84)); s.put('coffee_maker', (1.72, a + .74, -5.86), 8, .9); s.put('tea_set_01', (2.35, a + .74, -5.83), 0, .7); [s.put('wicker_basket_01', (x, a + .185, -5.84), 0, 1.25) for x in (1.8, 2.42)]
@@ -216,10 +226,10 @@ def annex():
     s.put('drum_table', (8.15, 0, -4.6)); s.put('table_lantern', (8.05, .43, -4.65)); s.omni('DrumLight', (8.05, .75, -4.62), .55, 2.6, AMBER, fade=26)
     s.put('rug_round', (9.25, .004, -7.2), 0, 1.0); s.put('side_table_01', (9.25, 0, -8.0), 0, .9); s.lamp((9.25, .5, -8.0), energy=1.1, reach=3.4)
     for x, y in ((10.05, -35), (8.45, 35)): s.put('armchair_01', (x, 0, -7.45), y, solid=.45); s.seat((x, 1.12, -7.45), y, (.75, 1.1, .75), (0, -.55, 0))
-    s.put('pouf', (9.25, 0, -6.75)); s.put('console', (10.50, 0, -5.75), -90); s.put('table_lantern', (10.50, .74, -6.2)); s.put('vase_stems', (10.50, .74, -5.3)); s.put('book_stack_f', (10.50, .74, -5.75), 90); [s.put('wicker_basket_01', (10.50, .185, z), 90, 1.25) for z in (-6.05, -5.45)]
+    s.put('pouf', (9.25, 0, -6.75)); s.put('console', (10.50, 0, -5.75), -90); s.put('table_lantern', (10.50, .74, -6.2)); s.plant('calathea', (10.48, .74, -5.28), 0, .9, .2); s.put('book_stack_f', (10.50, .74, -5.75), 90); [s.put('wicker_basket_01', (10.50, .185, z), 90, 1.25) for z in (-6.05, -5.45)]
     for n, z, y in (('print_fern', -6.32, 1.12), ('print_moon', -5.65, 1.02), ('print_water', -4.98, 1.12)): s.put(n, (10.685, y, z), -90)
     s.lamp((8.15, .60, -8.62), energy=.8, reach=2.6); s.put('fancy_picture_frame_01', (8.45, 1.45, -8.76)); s.put('lantern_chandelier_01', (8.15, 1.72, -5.5), 0, 1.25, solid=False); s.omni('LibraryLight', (8.15, 2.1, -5.5), 2.8, 6.0, WARM, shadow=4); s.omni('ShelfLight', (6.9, 2.2, -8.0), .9, 3.4, WARM)
-    s.put('potted_plant_01', (5.0, 0, -3.5), 0, .85); s.put('potted_plant_02', (10.42, 0, -8.42), 30, .85); [s.put('floor_lantern', (x, 0, -2.15)) for x in (4.75, 10.55)]; [s.omni('PlinthLight', (x, .28, -1.95), .8, 2.8, AMBER, fade=30) for x in (4.75, 10.55)]
+    s.plant('fiddle', (4.98, 0, -3.55), 0, 1., .22); s.plant('palm_tall', (10.42, 0, -8.02), 50, .86, .08); s.plant('pothos_shelf', (5.86, 2.352, -8.56), 0, 1., .06); s.plant('heart_shelf', (9.72, 2.352, -8.54), 0, 1.1, .06); s.plant('monstera', (4.86, 0, -4.75), 80, .85, .12); [s.put('floor_lantern', (x, 0, -2.15)) for x in (4.75, 10.55)]; [s.omni('PlinthLight', (x, .28, -1.95), .8, 2.8, AMBER, fade=30) for x in (4.75, 10.55)]
     s.put('library_ladder', (5.5, 0, -8.8)); s.put('motes_library', (0, 0, 0)); s.put('motes_game', (0, 0, 0))
     # Game room
     g = GAME; s.put('games', (8.35, g, -4.45)); s.put('darts', (4.31, g + 1.725, -3.2), 90); s.omni('DartLight', (4.62, g + 2.18, -3.2), .42, 1.7, WARM, fade=16); s.put('pool_table', (8.35, g, -4.45)); s.put('tv_shelves', (7.46, g, -8.8)); s.put('television', (7.46, g + .62, -8.55)); s.omni('ScreenGlow', (7.46, g + 1.1, -7.9), .35, 2.6, col(.55, .62, 1), fade=20)
@@ -228,7 +238,7 @@ def annex():
     for z in (bz - .62, bz, bz + .62): s.put('bar_chair_round_01', (6.29, g, z), 0); s.seat((6.29, g + 1.45, z), -90, (.5, 1.4, .5), (0, -.75, 0))
     s.omni('BackBarLight', (4.66, g + 1.50, bz), .17, 1.7, AMBER, fade=16, spec=.25); [s.omni('BackBarLight', (4.62, g + 1.18, bz + q), .12, 1.2, AMBER, fade=14, spec=.25) for q in (-.77, .77)]
     s.put('dartboard', (4.33, g + 1.5, -3.2), 90); s.put('cue_rack', (10.76, g, -7.45), -90); s.put('lantern_chandelier_01', (8.35, g + 1.86, -4.45), 0, 1.05, solid=False); s.omni('TableLight', (8.35, g + 2.15, -4.45), 3.4, 5.4, WARM, shadow=6); s.omni('LoungeLight', (7.4, g + 2.35, -7.2), 2.2, 5.0, WARM); s.omni('BarLight', (5.45, g + 2.3, -5.1), 1.0, 3.2, AMBER); s.put('ceramic_vase_01', (9.05, g + 1.09, -8.62), 0, .75)
-    s.put('potted_plant_02', (10.4, g, -8.2), 0, .9)
+    s.plant('palm_tall', (10.30, g, -8.40), 0, .84, .08); s.plant('snake_plant', (4.62, g, -6.55), 0, 1.05, .05); s.plant('pothos_shelf', (9.10, g + 2.252, -8.56), 0, .95, .05)
     s.put('rug_wool', (7.6, g, -7.35), 0, .84); s.put('pillow_rust', (6.82, g + .40, -6.68), 160, .9, pitch=-14); s.put('pillow_sage', (8.10, g + .40, -6.68), 200, .9, pitch=-14); s.put('console', (7.72, g, -6.10), 0, .86); s.lamp((7.27, g + .637, -6.10), energy=.9, reach=3.0); s.put('book_stack_e', (7.68, g + .637, -6.10), 10); s.put('vase_stems', (8.14, g + .637, -6.10), 0, .8); [s.put('hanging_lantern', (5.70, g + 2.5, z), 0, .9) for z in (-5.53, -4.43)]
     e = s.node('SlideEntry', 'Area3D', transform=xf((11.36, g + .85, -4.6)), collision_layer=2, collision_mask=4, script=s.res('scripts/world/slide_entry.gd'), slide_path=path('../../Pool/Waterslide')); s.node('Shape', 'CollisionShape3D', e, shape=s.make('BoxShape3D', size=V3(.48, 1.7, 1.2)))
     # Terrace
@@ -237,6 +247,7 @@ def annex():
     for x, z, y in CHAIRS: s.seat(at(x, 1.20, z), y, (.55, 1.1, .55), (0, -.55, 0))
     for x in (-.98, .98): s.put('hanging_lantern', at(x, 2.50, 0), 20 + 30 * x); s.omni('TerraceTable', at(x, 1.88, 0), 1.0, 3.6, AMBER, fade=36)
     s.omni('Candles', at(0, 1.02, 0), .55, 2.6, AMBER, fade=26)
+    for x, z, a in ((4.84, -6.62, 0), (10.42, -8.62, 130)): s.plant('lemon_tree', (x, t, z), a, 1., 1.)
     # A small lounge corner by the west rail, looking over the table to the hills
     s.put('rug_round', (5.62, t + .004, -7.95), 0, .82); s.put('loveseat', (4.86, t, -7.98), 90); [s.seat((4.86, t + 1.10, -7.98 + o), 90, (.7, 1.0, .66), (0, -.5, 0)) for o in (-.36, .36)]; s.put('drum_table', (5.95, t, -7.98), 0, .8); s.put('table_lantern', (5.86, t + .345, -8.05), 30); s.omni('LoungeLight', (5.75, t + .85, -7.95), .75, 3.0, AMBER, fade=26)
     s.put('adirondack', (6.98, t, -8.06), -70); s.seat((6.98, t + 1.08, -8.06), -70, (.8, 1.0, .8), (0, -.5, 0))

@@ -15,6 +15,9 @@ X, Y, Z = np.eye(3)
 def v3(*a): return np.array(a, float)
 def norm(a):
     a = np.asarray(a, float); n = np.linalg.norm(a, axis=-1, keepdims=True); return a / np.where(n < 1e-9, 1, n)
+def leafcode(rnd, flut):
+    """Vertex alpha of a plant: which leaf, and how far along it, 4 bits each."""
+    return (np.floor(np.asarray(rnd) * 15.99) * 16 + np.round(np.clip(flut, 0, 1) * 15)) / 255
 def smooth_normals(V, F):
     fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
     N = np.zeros_like(V)
@@ -68,7 +71,7 @@ class Kit:
         if len(F) == 0: return
         if N is None: N = smooth_normals(V, F)
         if UV is None: UV = np.zeros((len(V), 2))
-        C = np.ones((len(V), 3)) if C is None else np.broadcast_to(np.asarray(C, float), (len(V), 3))
+        C = np.ones((len(V), 3)) if C is None else np.asarray(C, float); C = np.broadcast_to(C, (len(V), C.shape[-1]))      # a fourth value is kept as it is
         s.parts.setdefault((s.node, mat), []).append((V, np.asarray(N, float), np.asarray(UV, float), C, F))
         if col: s.collide(col, V, F)
     def merge(s, q, at=(0, 0, 0), axes=None, node=None):
@@ -327,6 +330,7 @@ class Kit:
         for key, L in s.parts.items():
             o = 0; F = []
             for p in L: F.append(p[4] + o); o += len(p[0])
+            if any(p[3].shape[1] == 4 for p in L): L = [(*p[:3], p[3] if p[3].shape[1] == 4 else np.c_[p[3], np.zeros(len(p[3]))], p[4]) for p in L]
             out[key] = [np.concatenate([p[i] for p in L]) for i in range(4)] + [np.concatenate(F)]
         return out
     def split(s, node, cell, level=None, cut=False):
@@ -357,7 +361,7 @@ class Kit:
         nodes = {}
         for (node, mat), (V, N, UV, C, F) in s.merged().items():
             if mat not in mats: mats[mat] = len(g['materials']); g['materials'].append({'name': mat, 'pbrMetallicRoughness': {}})
-            c8 = np.c_[(np.clip(C / 1.6, 0, 1) * 255).round().astype(np.uint8), np.full(len(C), 255, np.uint8)]
+            c8 = np.c_[(np.clip(C[:, :3] / 1.6, 0, 1) * 255).round().astype(np.uint8), (np.clip(C[:, 3], 0, 1) * 255).round().astype(np.uint8) if C.shape[1] == 4 else np.full(len(C), 255, np.uint8)]
             nodes.setdefault(node, []).append({'attributes': {'POSITION': acc(V.astype('<f4'), 5126, 'VEC3', 34962, True), 'NORMAL': acc(norm(N).astype('<f4'), 5126, 'VEC3', 34962), 'TEXCOORD_0': acc(UV.astype('<f4'), 5126, 'VEC2', 34962), 'COLOR_0': acc(c8, 5121, 'VEC4', 34962, normalized=True)}, 'indices': acc(F.astype('<u4').ravel(), 5125, 'SCALAR', 34963), 'material': mats[mat]})
         for surf, L in s.cols.items():
             o = 0; F = []
