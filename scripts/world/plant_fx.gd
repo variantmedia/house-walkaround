@@ -9,7 +9,7 @@ const KINDS: Dictionary = {
 	Greenery.Kind.ROSE: 1, Greenery.Kind.CLIMBER: 1, Greenery.Kind.HOUSE: 2, Greenery.Kind.HANGING: 1,
 }
 const ROSE_PETALS: Array[Color] = [Color(0.86, 0.40, 0.41), Color(0.90, 0.51, 0.49), Color(0.78, 0.31, 0.34)]
-const LEAVES: Array[Color] = [Color(0.22, 0.26, 0.08), Color(0.36, 0.27, 0.08), Color(0.42, 0.20, 0.06)]
+const LEAVES: Array[Color] = [Color(0.62, 0.52, 0.16), Color(0.78, 0.48, 0.12), Color(0.74, 0.32, 0.09)]
 const LAVENDER: Color = Color(0.30, 0.20, 0.52)
 const CANOPY_HEARD: float = 26.0
 
@@ -94,7 +94,7 @@ func _on_brushed(plant: int, kind: Greenery.Kind, speed: float) -> void:
 	var top: Vector3 = root + Vector3.UP * greenery.height_of(plant) * 0.7
 	if kind == Greenery.Kind.TREE:
 		_shaken = Vector4(root.x, root.y, root.z, greenery.height_of(plant))
-		_to_drop = 16.0
+		_to_drop = 40.0
 		top = root + Vector3.UP * 2.5
 	if kind != Greenery.Kind.GRASS and speed > 0.4:
 		brush.global_position = top
@@ -123,7 +123,7 @@ func _drop_leaves(delta: float) -> void:
 func _drop_leaf(tree: Vector4) -> void:
 	var turn: float = _rng.randf() * TAU
 	var out: float = _rng.randf_range(0.5, 2.6)
-	_shed(Vector3(tree.x + cos(turn) * out, tree.y + tree.w * _rng.randf_range(0.30, 0.55), tree.z + sin(turn) * out), 0.4, tree.y, 1, LEAVES, 0.035)
+	_shed(Vector3(tree.x + cos(turn) * out, tree.y + tree.w * _rng.randf_range(0.30, 0.55), tree.z + sin(turn) * out), 0.4, tree.y, 1, LEAVES, 0.045)
 
 func _shed(from: Vector3, wide: float, ground: float, many: int, colours: Array[Color], size: float) -> void:
 	shed += many
