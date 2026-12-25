@@ -192,17 +192,16 @@ The hot tub needed about 3,300 draw calls on High Quality and 330 on Mobile, and
 
 The container draws on the processor, so its frame rate says nothing about your Mac.
 
-The plants (houseplants, new trees and shrubs, movement), Balanced at 1600×900, measured the same way before and after the garden half of that work:
+The plants (moving greenery, new trees, shrubs and roses), Balanced at 1600×900. "Before" is with the houseplants already in place.
 
 | View | Draw calls before | After | Triangles before | After |
 | --- | --- | --- | --- | --- |
-| Front of the house | 1,460 | 1,456 | 1.66 M | 1.65 M |
-| Rose arbor | 1,615 | 1,613 | 1.74 M | 1.81 M |
-| Kitchen garden | 1,268 | 1,266 | 1.69 M | 1.83 M |
-| Garden beside the slide | 1,757 | 1,757 | 2.03 M | 2.17 M |
-| Under the old oak | 618 | 618 | 1.04 M | 1.11 M |
+| Front of the house | 1,460 | 1,444 | 1.66 M | 1.65 M |
+| Garden gate | 1,151 | 1,136 | 1.24 M | 1.21 M |
+| Kitchen garden | 1,268 | 1,259 | 1.69 M | 1.83 M |
+| Under the old oak | 618 | 609 | 1.04 M | 1.10 M |
 
-These don't show the cost of moving the plants, which runs on the graphics card and can only be timed on real hardware. They also can't be compared with the table above, which used a smaller picture and waited longer.
+These don't show the cost of moving the plants, which runs on the graphics card and can only be timed on real hardware. They also can't be compared with the table above, which used a smaller picture and waited longer. Don't turn on alpha to coverage for the leaves: Godot then draws them with the transparent things, which added about 12% more draw calls.
 
 ## Known issues
 
