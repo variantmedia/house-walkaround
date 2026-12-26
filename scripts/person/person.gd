@@ -19,6 +19,10 @@ const CLIMB_TIME: float = 1.35
 const REACH_BEFORE: float = 0.26
 ## Things she can do with nothing else to do: clip -> how long she must have stood first.
 const HABITS: Dictionary[StringName, float] = {&"hair": 8.0, &"hair2": 14.0, &"folded": 10.0, &"hips": 12.0, &"wait": 9.0, &"stretch": 32.0, &"yawn": 45.0}
+## Habits captured from someone standing on their left leg.
+const LEFT_LEG: Array[StringName] = [&"folded", &"hips", &"wait", &"yawn"]
+## What her arms do while she stands and nothing else is going on.
+enum Arms { HANG, CLASP, WRIST }
 const CHILLS: Array[StringName] = [&"cold", &"cold2", &"rub"]
 
 @export var bank: MotionBank
@@ -86,7 +90,14 @@ var _habit_at: float = 0.0
 var _habit_in: float = 0.0
 var _next_habit: float = 7.0
 var _next_shift: float = 5.0
-var _weight_goal: float = 0.6
+var _weight_goal: float = 0.8
+var _weight_speed: float = 0.0
+var _arms_at: Arms = Arms.HANG
+var _arms_next: Arms = Arms.HANG
+var _arms_in: float = 0.0
+var _arms_side: int = 0
+var _settled_by: float = 0.0
+var _bank_hips: PackedInt32Array = PackedInt32Array()
 var _look: Vector2 = Vector2.ZERO
 var _look_speed: Vector2 = Vector2.ZERO
 var _glance: Vector3 = Vector3.INF
@@ -141,6 +152,8 @@ func _ready() -> void:
 	for list: Array in [_locals, _take, _last, _carry]:
 		for i: int in bank.bones.size():
 			list.append(Quaternion.IDENTITY)
+	for b: String in ["pelvis", "spine1", "thigh_l", "thigh_r"]:
+		_bank_hips.append(bank.bones.find(b))
 	_drips = get_node_or_null(^"Drips")
 	_poker = get_node_or_null(^"Poker")
 	_query = PhysicsRayQueryParameters3D.new()
@@ -408,13 +421,13 @@ func _walk_pose(speed: float, delta: float) -> void:
 	gait.stand_clip = &"stand"
 	var root: Vector3 = gait.pose(speed, delta, _locals)
 	root = _habits(root, delta)
-	body.compose(_locals, root)
 	var still: float = 1.0 - gait.moving
-	# Weight on one leg: that hip rides up, the shoulders tip the other way.
-	gait.weight = lerpf(gait.weight, _weight_goal, 1.0 - exp(-2.2 * delta))
-	var lean: float = gait.weight * still
-	body.turn(&"pelvis", Quaternion(Vector3.BACK, 0.055 * lean))
-	body.turn(&"spine2", Quaternion(Vector3.BACK, -0.075 * lean))
+	_level_hips(still)
+	body.compose(_locals, root)
+	# Weight goes across to the other leg as a body does: it gathers, passes over and settles.
+	_weight_speed += ((_weight_goal - gait.weight) * 9.0 - _weight_speed * 4.9) * delta
+	gait.weight += _weight_speed * delta
+	_at_ease(gait.weight * still, still)
 	# Into bends, against pushes and up slopes.
 	var inverse: Basis = _figure.basis.inverse()
 	var push: Vector3 = inverse * _push
@@ -432,11 +445,13 @@ func _walk_pose(speed: float, delta: float) -> void:
 		body.turn(&"pelvis", Quaternion(Vector3.RIGHT, 0.42 * _crouch))
 		poses.spine(0.40 * _crouch)
 		poses.nod(-0.62 * _crouch)
+	gait.tall = 1.0 - _crouch
 	# Knees take up a landing.
 	_landing += delta
 	if _landing < 0.7 and _landing_speed > 0.8:
 		var hard: float = clampf(_landing_speed / 7.0, 0.0, 1.0)
 		var give: float = hard * smoothstep(0.0, 0.10, _landing) * (1.0 - smoothstep(0.14, 0.68, _landing))
+		gait.tall *= 1.0 - smoothstep(0.0, 0.12, give)
 		body.shift(Vector3(0.0, -0.40 * give, -0.06 * give))
 		body.turn(&"pelvis", Quaternion(Vector3.RIGHT, 0.45 * give))
 		poses.spine(0.30 * give)
@@ -446,20 +461,57 @@ func _walk_pose(speed: float, delta: float) -> void:
 	if deep > 0.01:
 		poses.spine(0.10 * deep * gait.moving)
 
+## The actor who stood still for the captures swayed to a beat of their own. Takes that out of the hips, so that hers
+## tip with her own weight, and leaves the chest above them as it was.
+func _level_hips(w: float) -> void:
+	if w < 0.01:
+		return
+	var was: Quaternion = _locals[_bank_hips[0]]
+	var turned: Vector3 = Basis(was).get_euler()
+	var level: Quaternion = was.slerp(Quaternion.from_euler(Vector3(turned.x * 0.5, turned.y * 0.6, 0.0)), w)
+	var back: Quaternion = level.inverse() * was
+	_locals[_bank_hips[0]] = level
+	for i: int in range(1, 4):
+		_locals[_bank_hips[i]] = back * _locals[_bank_hips[i]]
+
+## The shape of someone with nowhere to be. lean: which leg carries her, -1 to 1. The hip on that side rides up and out,
+## the shoulders tip the other way, the small of the back gives, and the shoulders hang.
+func _at_ease(lean: float, still: float) -> void:
+	var loose: float = lerpf(0.55, 1.0, still) * (1.0 - smoothstep(1.9, 3.0, _velocity.length())) * (1.0 - _shiver)
+	body.shift(Vector3(0.0, 0.0, 0.020 * still))
+	body.turn(&"pelvis", Quaternion(Vector3.UP, -0.10 * lean) * Quaternion(Vector3.BACK, 0.105 * lean) * Quaternion(Vector3.RIGHT, -0.045 * still))
+	body.turn(&"spine1", Quaternion(Vector3.UP, 0.05 * lean) * Quaternion(Vector3.BACK, -0.075 * lean) * Quaternion(Vector3.RIGHT, -0.015 * still))
+	body.turn(&"spine2", Quaternion(Vector3.UP, 0.05 * lean) * Quaternion(Vector3.BACK, -0.080 * lean) * Quaternion(Vector3.RIGHT, 0.045 * loose))
+	body.turn(&"spine3", Quaternion(Vector3.RIGHT, 0.075 * loose))
+	body.turn(&"neck", Quaternion(Vector3.RIGHT, 0.06 * loose))
+	for k: int in 2:
+		var side: float = 1.0 if k == 0 else -1.0
+		body.turn(&"clavicle_l" if k == 0 else &"clavicle_r", Quaternion(Vector3.BACK, -side * 0.075 * loose) * Quaternion(Vector3.UP, -side * 0.10 * loose))
+
 ## Small things people do when nothing is asked of them.
 func _habits(root: Vector3, delta: float) -> Vector3:
+	if _idle < 0.4:
+		gait.restless = false
+	elif gait.restless and _idle > _settled_by:
+		gait.restless = false
 	if _idle < 0.4 or not _gesture.is_empty():
 		_habit_in = move_toward(_habit_in, 0.0, delta * 3.5)
 		if _habit_in <= 0.0:
 			_habit = &""
 		if _idle < 0.4:
 			_next_habit = _rng.randf_range(6.0, 9.0)
-			_next_shift = _rng.randf_range(3.0, 6.0)
+			_next_shift = _rng.randf_range(4.0, 7.0)
+			_arms_next = Arms.HANG
+			gait.stood = signf(_weight_goal)
 	else:
 		if _idle > _next_shift:
-			_next_shift = _idle + _rng.randf_range(4.0, 11.0)
-			_weight_goal = -signf(_weight_goal) * _rng.randf_range(0.45, 1.0)
-			gait.stance_shift = _rng.randf_range(-1.0, 1.0)
+			_next_shift = _idle + _rng.randf_range(6.0, 14.0)
+			_weight_goal = -signf(_weight_goal) * _rng.randf_range(0.70, 1.0)
+			# As often as not only the weight goes over; otherwise her feet find new places too.
+			if _rng.randf() < 0.6 or signf(gait.stood) == -signf(_weight_goal):
+				_settle_feet(signf(_weight_goal))
+			if _habit == &"":
+				_arms_next = [Arms.HANG, Arms.HANG, Arms.CLASP, Arms.WRIST][_rng.randi() % 4]
 		if _habit == &"" and _idle > _next_habit and _warm_hands < 0.05:
 			var choices: Array[StringName] = []
 			if soak > 0.30 and warmth < 0.3:
@@ -473,6 +525,9 @@ func _habits(root: Vector3, delta: float) -> Vector3:
 				choices = choices.filter(func(h: StringName) -> bool: return h != _last_habit)
 			if not choices.is_empty():
 				_habit = choices[_rng.randi() % choices.size()]
+				if LEFT_LEG.has(_habit):
+					_weight_goal = 0.9
+					_settle_feet(1.0)
 				_last_habit = _habit
 				_habit_at = 0.0
 		elif _habit != &"":
@@ -491,6 +546,12 @@ func _habits(root: Vector3, delta: float) -> Vector3:
 		_locals[i] = MotionBank.blend(_locals[i], _take[i], w)
 	return root.lerp(Vector3(clampf(there.x, -0.05, 0.05), there.y, clampf(there.z, -0.04, 0.05)), w)
 
+func _settle_feet(side: float) -> void:
+	gait.stood = side
+	gait.stance_shift = _rng.randf_range(-1.0, 1.0)
+	gait.restless = true
+	_settled_by = _idle + 1.6
+
 # --- Hands ------------------------------------------------------------------------
 
 func _gesture_point() -> Vector3:
@@ -501,14 +562,79 @@ func _gesture_point() -> Vector3:
 func _arms(delta: float) -> void:
 	var inverse: Transform3D = _figure.affine_inverse()
 	for k: int in 2:
-		body.curl[k] = lerpf(body.curl[k], lerpf(0.14 + 0.04 * k, 0.62, smoothstep(2.4, 3.4, Vector2(_velocity.x, _velocity.z).length())), 1.0 - exp(-8.0 * delta))
+		body.curl[k] = lerpf(body.curl[k], lerpf(0.40 + 0.05 * k, 0.62, smoothstep(2.4, 3.4, Vector2(_velocity.x, _velocity.z).length())), 1.0 - exp(-8.0 * delta))
 		body.splay[k] = lerpf(body.splay[k], 0.0, 1.0 - exp(-8.0 * delta))
-		body.thumb[k] = lerpf(body.thumb[k], 0.12, 1.0 - exp(-8.0 * delta))
+		body.thumb[k] = lerpf(body.thumb[k], 0.30, 1.0 - exp(-8.0 * delta))
 	body.ease_wrists(0.7 * (1.0 - _habit_in * 0.4))
-	_clear_hips()
+	_hang(delta)
 	_warming(inverse, delta)
 	_brushing(inverse, delta)
 	_reaching(inverse, delta)
+
+## Arms hang from the shoulder by their own weight, all but straight, palms toward her legs. Standing about, now and then
+## she holds her hands loosely in front of her, or one wrist in the other hand.
+func _hang(delta: float) -> void:
+	var speed: float = Vector2(_velocity.x, _velocity.z).length()
+	var still: float = 1.0 - gait.moving
+	var ease_: float = (1.0 - smoothstep(1.9, 2.8, speed)) * (1.0 - smoothstep(0.0, 0.8, _habit_in)) * (1.0 - _crouch * 0.7)
+	if _arms_next != _arms_at:
+		_arms_in = move_toward(_arms_in, 0.0, delta * (3.5 if _idle < 0.4 else 1.1))
+		if _arms_in <= 0.0:
+			_arms_at = _arms_next
+			_arms_side = 0 if gait.weight > 0.0 else 1
+	elif _arms_at != Arms.HANG:
+		_arms_in = move_toward(_arms_in, 1.0, delta * 0.85)
+	if ease_ < 0.01:
+		_clear_hips()
+		return
+	for k: int in 2:
+		var side: float = 1.0 if k == 0 else -1.0
+		var shoulder: Vector3 = body.at(&"upperarm_l" if k == 0 else &"upperarm_r")
+		var elbow: Vector3 = body.at(&"forearm_l" if k == 0 else &"forearm_r")
+		var hand: Vector3 = body.hand_of(k)
+		var bent: float = (elbow - shoulder).angle_to(hand - elbow)
+		# In stride the elbow opens as the arm falls back and closes as it comes through.
+		var walk_bend: float = maxf(bent * 0.62, 0.36)
+		var rest_bend: float = 0.44 - 0.09 * side * gait.weight
+		var way: Vector3 = (hand - shoulder).normalized()
+		var down: Vector3 = Vector3(side * 0.115, -1.0, 0.055 + 0.03 * sin(_time * 0.6 + side)).normalized()
+		way = way.lerp(down, still * 0.85).normalized()
+		var bend: float = lerpf(walk_bend, rest_bend, still)
+		var wrist: Vector3 = shoulder + way * body.arm_length * cos(bend * 0.5)
+		body.reach_hand(k, wrist, Vector3(side * 0.42, 0.0, -1.0), ease_, 0.0)
+		var fingers: Vector3 = (body.hand_of(k) - body.at(&"forearm_l" if k == 0 else &"forearm_r")).normalized()
+		body.aim_hand(k, fingers + Vector3(-side * 0.04, -0.25, 0.0), Vector3(-side, 0.0, -0.45), ease_ * lerpf(0.55, 0.85, still))
+	_clear_hips()
+	var w: float = smoothstep(0.0, 1.0, _arms_in) * ease_ * still
+	if w > 0.003:
+		if _arms_at == Arms.CLASP:
+			_clasp(w)
+		elif _arms_at == Arms.WRIST:
+			_hold_wrist(w)
+
+## Hands together, low in front, one lying in the other.
+func _clasp(w: float) -> void:
+	var hips: Vector3 = body.at(&"pelvis")
+	for k: int in 2:
+		var side: float = 1.0 if k == 0 else -1.0
+		var over: float = 1.0 if k == _arms_side else 0.0
+		body.reach_hand(k, hips + Vector3(side * 0.070, 0.050 + 0.016 * over, 0.190 + 0.030 * over), Vector3(side, -0.35, -0.55), w)
+		body.aim_hand(k, Vector3(-side * 0.80, -0.55, 0.12), Vector3(-side * 0.10, 0.10, -1.0), w)
+		body.curl[k] = lerpf(body.curl[k], 0.36, w)
+
+## One arm hangs in front of her; the other hand holds it loosely by the wrist.
+func _hold_wrist(w: float) -> void:
+	var held: int = _arms_side
+	var side: float = 1.0 if held == 0 else -1.0
+	var hips: Vector3 = body.at(&"pelvis")
+	body.reach_hand(held, hips + Vector3(side * 0.060, 0.020, 0.190), Vector3(side, -0.2, -0.6), w)
+	body.aim_hand(held, Vector3(-side * 0.30, -0.95, 0.10), Vector3(-side * 0.25, 0.0, -1.0), w)
+	body.curl[held] = lerpf(body.curl[held], 0.42, w)
+	var k: int = 1 - held
+	body.reach_hand(k, hips + Vector3(-side * 0.052, 0.060, 0.232), Vector3(-side, -0.4, -0.45), w)
+	body.aim_hand(k, Vector3(side * 0.95, -0.25, -0.05), Vector3(0.0, -0.25, -1.0), w)
+	body.curl[k] = lerpf(body.curl[k], 0.62, w)
+	body.thumb[k] = lerpf(body.thumb[k], 0.45, w)
 
 ## Her jumper is thicker than the actor's suit was: keeps hanging hands off it.
 func _clear_hips() -> void:
@@ -521,7 +647,10 @@ func _clear_hips() -> void:
 		var want: float = 0.245
 		if out < want and hand.y < hip.y + 0.22:
 			var by: float = (want - maxf(out, 0.0)) * near
-			body.reach_hand(k, hand + Vector3(side * by, 0.0, 0.0), body.at(&"forearm_l" if k == 0 else &"forearm_r") - body.at(&"upperarm_l" if k == 0 else &"upperarm_r") + Vector3(side * 0.12, -0.1, -0.12), 1.0)
+			# The arm swings out from the shoulder: its elbow stays as bent as it was.
+			var shoulder: Vector3 = body.at(&"upperarm_l" if k == 0 else &"upperarm_r")
+			var to: Vector3 = (hand + Vector3(side * by, 0.0, 0.0) - shoulder).normalized() * hand.distance_to(shoulder)
+			body.reach_hand(k, shoulder + to, body.at(&"forearm_l" if k == 0 else &"forearm_r") - body.at(&"upperarm_l" if k == 0 else &"upperarm_r") + Vector3(side * 0.12, -0.1, -0.12), 1.0, 0.0)
 
 func _near_fire(within: float) -> Node3D:
 	var best: Node3D = null
@@ -891,7 +1020,7 @@ func _fit(seat: Seat) -> Dictionary:
 	var seat_h: float = base + top
 	var origin: Vector3 = Vector3(from.x, 0.0, from.y)
 	var aside: bool = absf(from.x) > 0.1 or from.y < 0.0
-	var plan: Dictionary = {"spot": spot, "long": long_, "hips": Vector3(0.0, seat_h + 0.090, hips) - origin, "lean": lean, "slump": 0.10, "curl": 0.12, "aside": aside}
+	var plan: Dictionary = {"spot": spot, "long": long_, "hips": Vector3(0.0, seat_h + 0.090, hips) - origin, "lean": lean if lean < 0.0 else -0.05, "slump": 0.18 if lean < 0.0 else 0.27, "curl": 0.12, "aside": aside}
 	var hang: bool = seat_h > 0.58
 	var ankles: Array = []
 	var turns: Array = []
@@ -1019,7 +1148,7 @@ func _fidget(delta: float) -> void:
 		if not _plan.has("lean0"):
 			_plan["lean0"] = _plan["lean"]
 		_plan["lean"] = 0.62 if _seat_habit == 2 else 0.30 if _seat_habit == 4 else float(_plan["lean0"]) + _rng.randf_range(-0.05, 0.05)
-		_plan["slump"] = 0.30 if _seat_habit == 2 else _rng.randf_range(0.04, 0.18)
+		_plan["slump"] = 0.30 if _seat_habit == 2 else _rng.randf_range(0.14, 0.30)
 		if not _plan["still"]:
 			# Feet: together, one forward, or crossed at the ankle.
 			var way: int = _rng.randi() % 3

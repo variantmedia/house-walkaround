@@ -17,13 +17,15 @@ MACRO = {
     'breast/female-young-averagemuscle-averageweight-mincup-averagefirmness': .35,
 }
 FEATURES = {
-    'head/head-oval': .55, 'head/head-fat-decr': .18, 'head/head-scale-horiz-decr': .12, 'head/head-age-incr': .10,
-    'chin/chin-width-decr': .22, 'chin/chin-prominent-incr': .15, 'chin/chin-triangle': .18, 'chin/chin-jaw-drop-decr': .12,
+    'head/head-oval': .62, 'head/head-fat-decr': .30, 'head/head-scale-horiz-decr': .16, 'head/head-age-incr': .16, 'forehead/forehead-scale-vert-decr': .28, 'forehead/forehead-temple-decr': .12,
+    'chin/chin-width-decr': .30, 'chin/chin-height-decr': .10, 'chin/chin-bones-decr': .15, 'chin/chin-prominent-incr': .15, 'chin/chin-triangle': .18, 'chin/chin-jaw-drop-decr': .12,
     'cheek/*-cheek-bones-incr': .42, 'cheek/*-cheek-inner-decr': .16, 'cheek/*-cheek-volume-incr': .10,
-    'eyes/*-eye-scale-incr': .20, 'eyes/*-eye-corner2-up': .26, 'eyes/*-eye-height2-incr': .12, 'eyes/*-eye-bag-decr': .35, 'eyes/*-eye-eyefold-convex': .15,
-    'eyebrows/eyebrows-angle-up': .18, 'eyebrows/eyebrows-trans-up': .10,
+    'eyes/*-eye-scale-incr': .10, 'eyes/*-eye-corner2-up': .22, 'eyes/*-eye-height2-decr': .10, 'eyes/*-eye-bag-decr': .15, 'eyes/*-eye-eyefold-concave': .30, 'eyes/*-eye-push2-in': .12,
+    'eyebrows/eyebrows-angle-up': .08, 'eyebrows/eyebrows-trans-forward': .12,
     'nose/nose-scale-horiz-decr': .22, 'nose/nose-point-width-decr': .28, 'nose/nose-point-up': .14, 'nose/nose-hump-incr': .10, 'nose/nose-width2-decr': .15, 'nose/nose-nostrils-width-decr': .15,
-    'mouth/mouth-scale-horiz-incr': .14, 'mouth/mouth-lowerlip-volume-incr': .32, 'mouth/mouth-upperlip-volume-incr': .26, 'mouth/mouth-cupidsbow-incr': .20, 'mouth/mouth-angles-up': .16, 'mouth/mouth-dimples-in': .10,
+    'mouth/mouth-scale-horiz-incr': .24, 'mouth/mouth-philtrum-volume-incr': .15, 'mouth/mouth-lowerlip-volume-incr': .32, 'mouth/mouth-upperlip-volume-incr': .26, 'mouth/mouth-cupidsbow-incr': .20, 'mouth/mouth-angles-up': .16, 'mouth/mouth-dimples-in': .10,
+    # Nobody's two sides match
+    'asym/asym-brown-1-l': .30, 'asym/asym-eye-2-r': .22, 'asym/asym-cheek-1-l': .22, 'asym/asym-jaw-1-r': .22, 'asym/asym-mouth-1-l': .20, 'asym/asym-nose-1-r': .18,
     'neck/neck-scale-vert-incr': .15, 'neck/neck-scale-horiz-decr': .12, 'ears/*-ear-scale-decr': .15, 'ears/*-ear-wing-decr': .2,
 }
 HEIGHT = 1.68

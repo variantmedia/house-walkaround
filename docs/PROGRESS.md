@@ -33,6 +33,8 @@ Everything here was built and checked in a cloud container with no graphics card
 | --- | --- | --- | --- |
 | The person: walking, running, turning, stairs | planted feet don't slide, feet land on the stairs, length of step | yes, in still frames | movement: does she feel real? |
 | The person: doors, lamps, plants, stirring the fire, shaking the oak | her hand meets the front door's latch before it moves, she warms her hands | yes, in still frames | timing |
+| The person: how she stands and walks | weight on one leg, that knee nearly straight, hips and shoulders opposed, arms hanging; upright in stride | yes, in still frames | does she look relaxed? |
+| The person: her face | | yes, close up and in the house | up close, moving |
 | The person: seats | sits in and gets up from every one, hips on the seat | most of them | |
 | The person: what she can touch | every point is within 1 cm of a surface; every rail, doorknob, lamp, counter and reachable chair back has some | yes, drawn in the house | |
 | The person: swimming, slide, hot tub, wet and dry clothes | soaking, drying, no broken poses | yes, in still frames | movement |
@@ -75,6 +77,8 @@ Nothing she does is a finished animation played from start to end. Each frame st
 
 - **Walking and running** come from real people: motion capture from Carnegie Mellon University, averaged over many strides and both sides (`motion_bank.gd`). Between a stroll and a run she blends from one to the next and chooses the length of her step.
 - **Feet** are planted. Once a foot is down it stays exactly where it landed until it lifts, on whatever is under it: a flagstone, a slope or a stair (`person_gait.gd`). She feels ahead for stairs and takes them one at a time.
+- **How she stands**: at ease. One leg carries her, nearly straight, and the other rests with its knee loose and foot turned out; her hips tip one way and her shoulders the other, and her arms hang. Every ten seconds or so her weight goes over to the other leg, sometimes with a small step. Now and then she folds her hands in front of her or holds one wrist. The captures came back with knees some 20 degrees more bent than people's are, so `ease` in `motion.py` straightens each stride where it is built, and `_stand_up` in `person_gait.gd` does it when she stands.
+- **Her face** is painted by where things are on it: distance from the lids, the lips, the brow (`tools/pipeline/person/face.py`). Her head and hands have a sheet of their own that gives the front of her face about five dots to the millimetre, enough for pores, freckles and creases in the lips. Brows and lashes are single hairs that move with the skin. Her two sides don't quite match, and small thoughts cross her face when nothing is happening.
 - **Hands** go to the thing itself. She walks up to a door if she isn't near enough, takes the latch, moves it, and steps back if it opens toward her. The same goes for lamps, houseplants, the poker and the old oak. The door, lamp or plant only reacts when her hand arrives.
 - **Seats** are measured. `tools/bake_seats.gd` feels each seat from the finished furniture: how high and deep it is, where the back is, how long the arms are. She walks round to it, sits, leans until her back meets the chair and puts her hands on its arms if it has any. She shifts now and then.
 - **Everything she can touch** is worked out by the build (`contacts.gd`, `models/person/contacts.res`). The Python that makes a rail, doorknob, lamp pull, bar or glass also says where a hand goes, and `tools/bake_contacts.gd` finds each copy in the finished house and checks the point against what you see. The furniture that was downloaded can't say, so its edges are found by feeling round the rooms from everywhere she can stand. There are 16 handrails, 59 things to take hold of, 428 places to lean or rest a hand and 20 sides of door frames. Press **F3** twice to see them. She doesn't use them yet: that comes next.
@@ -82,7 +86,7 @@ Nothing she does is a finished animation played from start to end. Each frame st
 - **Plants**: she trails a hand through whatever grows beside the path. The leaves part round her as they did before.
 - **Water**: the jumper and jeans darken up to the line the water reached and drip. They dry in a few minutes, or in under one by a fire. Out of the water and still cold, she hugs herself and shivers.
 - **The slide**: she leans into the bends and throws her hands up when it gets steep.
-- **Left alone**, she shifts her weight, looks at things nearby, fixes her hair, folds her arms, stretches or yawns.
+- **Left alone**, she looks at things nearby, fixes her hair, folds her arms, stretches or yawns.
 - **Her head** turns late and settles, her eyes get there first, and she blinks. Hair, breath and shivering are worked out as she moves.
 - **The view** sits over her shoulder, comes in when a wall is close and fades her out rather than showing the inside of her head (`scripts/player/player_camera.gd`).
 
@@ -90,7 +94,7 @@ She walks at 1.6 m a second and runs at 3.7, slower than the old first-person sp
 
 What's simplified: clothes were draped once by a cloth simulation and then follow her body, so the jumper doesn't swing by itself. Her hands can pass through small things on a table. She doesn't pick things up, apart from the poker.
 
-`scenes/person/person.tscn` is a scene of its own, so she can walk into the next house in the neighborhood. To change how she looks, edit `body.py`, `hair.py` or `paint.py` in `tools/pipeline/person/` and run `tools/build_all.sh`, which rebuilds her with everything else. After moving furniture, run `tools/bake_contacts.tscn` and `tools/bake_seats.tscn` again.
+`scenes/person/person.tscn` is a scene of its own, so she can walk into the next house in the neighborhood. To change how she looks, edit `body.py`, `face.py`, `hair.py` or `paint.py` in `tools/pipeline/person/` and run `tools/build_all.sh`, which rebuilds her with everything else. After moving furniture, run `tools/bake_contacts.tscn` and `tools/bake_seats.tscn` again.
 
 ## How the water works
 

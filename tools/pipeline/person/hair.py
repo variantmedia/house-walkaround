@@ -21,7 +21,7 @@ class Skull:
         q = P - s.c; r = np.linalg.norm(q, axis=1); D = q / r[:, None]; m = s.radius(D) + h; return s.c + D * np.maximum(r, m)[:, None]
 
 # Height of the hairline round the head: forehead, temple, the sideburn in front of the ear, over it, behind it, nape
-EDGE = ([0, .35, .62, .80, .95, 1.06, 1.13, 1.27, 1.37, 1.60, 1.80, 2.1, 2.5, math.pi], [.585, .575, .50, .36, .06, -.26, -.44, -.47, -.33, -.31, -.50, -.74, -.80, -.77])
+EDGE = ([0, .35, .62, .80, .95, 1.06, 1.13, 1.27, 1.37, 1.60, 1.80, 2.1, 2.5, math.pi], [.500, .492, .445, .335, .05, -.26, -.44, -.47, -.33, -.31, -.50, -.74, -.80, -.77])
 def hairline(D):
     """Is this direction from the middle of the head under hair? Positive inside, in rough radians."""
     az = np.arctan2(D[:, 0], D[:, 2]); el = np.arcsin(np.clip(D[:, 1], -1, 1)); a = np.abs(az)
@@ -59,11 +59,14 @@ def build(b, seed=5):
             r = comb(D[k] + rng.normal(0, .012, 3), h + rng.uniform(-.0012, .0018) - .0025 * (g[k] < .1), .012 if lay else .009, .0016 * lay)
             near = math.acos(np.clip(D[k] @ unit(tie - K.c), -1, 1))
             if r is None or (lay and near < .95 and rng.uniform() > .25): continue
-            add(r[0], r[1], w * rng.uniform(.8, 1.2) * np.clip(near / .8, .45, 1), slot(), np.clip(rng.normal(.45 if lay else .2, .18), 0, 1), .15 * lay, wd, np.tile(head, (len(r[0]), 1)), (.75, .8) if not lay else (.06, .8))
+            add(r[0], r[1], w * rng.uniform(.8, 1.2) * np.clip(near / .8, .45, 1) * np.clip(.35 + g[k] / .16, .35, 1), slot(), np.clip(rng.normal(.45 if lay else .2, .18), 0, 1), .15 * lay, wd, np.tile(head, (len(r[0]), 1)), (.75, .8) if not lay else (.06, .8))
     # The front edge: finer hair along the hairline so it has no hard border
     az = np.repeat(np.linspace(-1.36, 1.36, 250), 2) + rng.normal(0, .004, 500)
     for a in az:
         el = np.interp(abs(a), *EDGE) + rng.normal(-.004, .030); d = np.array([math.sin(a) * math.cos(el), math.sin(el), math.cos(a) * math.cos(el)]); r = comb(d, .0035 + rng.uniform(0, .003), .009, .001); add(r[0], r[1], .0032 * rng.uniform(.6, 1.3), rng.integers(6, 8) / 8, np.clip(rng.normal(.45, .15), 0, 1), .2, .125, np.tile(head, (len(r[0]), 1)), (.1, .8))
+    # Down along the edge: short soft hairs that never reach the tie
+    for a in rng.uniform(-1.42, 1.42, 420):
+        el = np.interp(abs(a), *EDGE) + rng.normal(-.020, .022); d = np.array([math.sin(a) * math.cos(el), math.sin(el), math.cos(a) * math.cos(el)]); r = comb(d + rng.normal(0, .02, 3), .0016, .003, .002); e = rng.integers(3, 6); P = r[0][:e + 1]; t = np.linspace(0, e, 7); P = np.stack([np.interp(t, np.arange(e + 1), P[:, q]) for q in range(3)], 1); add(P, unit(P - K.c), .0011 * rng.uniform(.6, 1.2), rng.integers(6, 8) / 8, np.clip(rng.normal(.75, .15), 0, 1), .55, .125, np.tile(head, (7, 1)), (.3, .05))
     # The tail
     J = [tie]; ln = .27; drop = unit(np.array([0, -.80, -.60])); p = tie.copy()
     for k in range(TAIL): p = p + drop * ln / TAIL; drop = unit(drop + np.array([0, -.35, .14])); J.append(p.copy())
@@ -76,12 +79,12 @@ def build(b, seed=5):
     # Strands that got away: at the temples, in front of the ears, at the nape, and a halo of flyaways
     def free(root, dirs, n_, length, width, curl, out, bone=None):
         for _ in range(n_):
-            r0 = root + rng.normal(0, .006, 3); m = 12; t = np.linspace(0, 1, m); L = length * rng.uniform(.75, 1.15); d = unit(np.asarray(dirs, float) + rng.normal(0, .10, 3)); P = [r0]
-            for j in range(m - 1): d = unit(d + np.array([0, -.30, 0]) + curl * np.array([math.sin(j * .75 + _), 0, math.cos(j * .75 + _ * 1.3)])); P.append(P[-1] + d * L / (m - 1))
-            P = K.push(np.array(P), out * (.3 + t)); add(P, unit(P - K.c), width * rng.uniform(.7, 1.2), rng.integers(6, 8) / 8, np.clip(rng.normal(.6, .15), 0, 1), 1.0, .125, np.tile(head, (m, 1)), (.5, .15))
+            r0 = root + rng.normal(0, .006, 3); m = 22; t = np.linspace(0, 1, m); L = length * rng.uniform(.75, 1.15); d = unit(np.asarray(dirs, float) + rng.normal(0, .10, 3)); P = [r0]
+            for j in range(m - 1): d = unit(d + np.array([0, -.16, 0]) + curl * .55 * np.array([math.sin(j * .41 + _), 0, math.cos(j * .41 + _ * 1.3)])); P.append(P[-1] + d * L / (m - 1))
+            P = K.push(np.array(P), out * (.3 + t)); P = np.vstack([P[:1], (P[:-2] + 2 * P[1:-1] + P[2:]) / 4, P[-1:]]); P = np.vstack([P[:1], (P[:-2] + 2 * P[1:-1] + P[2:]) / 4, P[-1:]]); add(P, unit(P - K.c), width * rng.uniform(.7, 1.2), rng.integers(6, 8) / 8, np.clip(rng.normal(.6, .15), 0, 1), 1.0, .125, np.tile(head, (m, 1)), (.5, .15))
     for sg in (-1, 1):
-        q = K.on(unit(np.array([[sg * .80, .36, .62]])), .004)[0]; free(q, (sg * .30, -.35, .42), 5 if sg > 0 else 4, .150 if sg > 0 else .115, .0017, .11, .003)
-        q = K.on(unit(np.array([[sg * .84, -.36, .36]])), .003)[0]; free(q, (sg * .1, -.9, .15), 4, .050, .0016, .12, .002)
+        q = K.on(unit(np.array([[sg * .80, .36, .62]])), .004)[0]; free(q, (sg * .30, -.35, .42), 8 if sg > 0 else 6, .150 if sg > 0 else .115, .00115, .11, .003)
+        q = K.on(unit(np.array([[sg * .84, -.36, .36]])), .003)[0]; free(q, (sg * .1, -.9, .15), 7, .045, .0009, .12, .002)
         q = K.on(unit(np.array([[sg * .42, -.86, -.78]])), .002)[0]; free(q, (sg * .05, -1, -.05), 6, .034, .0016, .14, .002)
     for k in rng.choice(len(D), 170, replace=False):
         r = comb(D[k], .013, .013, .003); P = r[0] + np.outer(np.sin(np.pi * np.linspace(0, 1, 13)) ** 2, unit(D[k]) * rng.uniform(.002, .009)); e = rng.integers(8, 13); add(P[:e], r[1][:e], .0022, rng.integers(6, 8) / 8, .8, .9, .125, np.tile(head, (e, 1)), (.2, .1))
@@ -96,7 +99,7 @@ def build(b, seed=5):
 
 def shell(b, K):
     """A thin cap of hair colour under the strips, so no skin shows between them."""
-    F = b.F[b.G == 'body']; f, V, W = compact(F[b.V[F].mean(1)[:, 1] > 1.42], b.V, b.W); V, f, W = catmull_clark(V, f, W); d = unit(V - K.c); g = hairline(d); ear = (np.abs(V[:, 0]) > .066) & (V[:, 1] < 1.576) & (V[:, 1] > 1.48) & (np.abs(V[:, 2] - .038) < .022); keep = (g[f].min(1) > .02) & ~ear[f].any(1); f, V, W, g = compact(f[keep], V, W, g); N = normals(V, f); V = V + N * .0018; tone = np.ones((len(V), 4)); tone[:, 0] = np.clip(g / .22, 0, 1); d = unit(V - K.c); return Part('scalp', V, f, np.c_[np.arctan2(d[:, 0], -d[:, 2]) * .1, V[:, 1]], W, tone)
+    F = b.F[b.G == 'body']; f, V, W = compact(F[b.V[F].mean(1)[:, 1] > 1.42], b.V, b.W); V, f, W = catmull_clark(V, f, W); d = unit(V - K.c); g = hairline(d); ear = (np.abs(V[:, 0]) > .066) & (V[:, 1] < 1.576) & (V[:, 1] > 1.48) & (np.abs(V[:, 2] - .038) < .022); keep = (g[f].min(1) > .11) & ~ear[f].any(1); f, V, W, g = compact(f[keep], V, W, g); N = normals(V, f); V = V + N * .0018; tone = np.ones((len(V), 4)); tone[:, :3] = (.55 + .45 * np.clip((g - .1) / .25, 0, 1))[:, None]; d = unit(V - K.c); return Part('scalp', V, f, np.c_[np.arctan2(d[:, 0], -d[:, 2]) * .1, V[:, 1]], W, tone)
 
 if __name__ == '__main__':
     h, t, K = build(Body()); print(len(h.V), len(h.F), 'tail', h.tail.round(3).tolist(), 'nan', np.isnan(h.V).any())

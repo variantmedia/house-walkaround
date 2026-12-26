@@ -4,4 +4,4 @@
 
 [resource]
 shader = ExtResource("s")
-shader_parameter/roughness = 0.6
+shader_parameter/roughness = 0.85

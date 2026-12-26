@@ -71,6 +71,62 @@ func test_feet_stay_planted() -> void:
 		check(worst < 0.022, "%s: a planted foot slid %.1f cm in a frame" % ["running" if run else "walking", worst * 100.0])
 		check(stride > (0.85 if run else 0.5) and stride < (1.5 if run else 0.95), "%s: steps of %.2f m" % ["running" if run else "walking", stride])
 
+## How far a knee (or an elbow) is from straight, in degrees.
+func _knee(k: int) -> float:
+	var hip: Vector3 = her.body.at(&"thigh_l" if k == 0 else &"thigh_r")
+	return rad_to_deg((her.body.knee_of(k) - hip).angle_to(her.body.ankle_of(k) - her.body.knee_of(k)))
+
+func _elbow(k: int) -> float:
+	var shoulder: Vector3 = her.body.at(&"upperarm_l" if k == 0 else &"upperarm_r")
+	var elbow: Vector3 = her.body.at(&"forearm_l" if k == 0 else &"forearm_r")
+	return rad_to_deg((elbow - shoulder).angle_to(her.body.hand_of(k) - elbow))
+
+func test_stands_at_ease() -> void:
+	await _course(Vector3(-2, 0.05, 14))
+	await frames(150)
+	for side: float in [1.0, -1.0]:
+		her.set(&"_next_habit", 9999.0)
+		her.set(&"_next_shift", 9999.0)
+		her.set(&"_arms_next", 0)
+		her.set(&"_weight_goal", side * 0.9)
+		her.call(&"_settle_feet", side)
+		await frames(200)
+		var on: int = 0 if side > 0.0 else 1
+		var b: PersonBody = her.body
+		check(_knee(on) < 12.0, "the leg she stands on is bent %.0f degrees" % _knee(on))
+		check(_knee(1 - on) > 12.0 and _knee(1 - on) < 40.0, "the leg at rest is bent %.0f degrees" % _knee(1 - on))
+		var over: float = absf(b.at(&"pelvis").x - b.ankle_of(on).x)
+		check(over < absf(b.at(&"pelvis").x - b.ankle_of(1 - on).x) * 0.75, "her hips are %.0f cm from the foot that carries her" % (over * 100.0))
+		check((b.at(&"thigh_l").y - b.at(&"thigh_r").y) * side > 0.008, "her hips are level")
+		check((b.at(&"upperarm_l").y - b.at(&"upperarm_r").y) * side < 0.004, "her shoulders tip the same way as her hips")
+		for k: int in 2:
+			check(_elbow(k) < 38.0, "a hanging arm is bent %.0f degrees" % _elbow(k))
+			check(absf(b.hand_of(k).x - b.at(&"pelvis").x) < 0.27, "a hand hangs %.0f cm out" % (absf(b.hand_of(k).x - b.at(&"pelvis").x) * 100.0))
+			check(b.curl[k] > 0.3 and b.curl[k] < 0.7, "a resting hand is curled %.2f" % b.curl[k])
+	# Left alone she does not freeze: her weight goes over from leg to leg.
+	her.set(&"_next_shift", 0.0)
+	var over_: int = 0
+	var was: float = signf(her.gait.weight)
+	for i: int in 60 * 45:
+		await get_tree().physics_frame
+		if absf(her.gait.weight) > 0.4 and signf(her.gait.weight) != was:
+			was = signf(her.gait.weight)
+			over_ += 1
+	check(over_ >= 2 and over_ <= 9, "in 45 seconds she shifted her weight %d times" % over_)
+
+func test_walks_tall() -> void:
+	for push: float in [0.6, 1.0]:
+		await _course(Vector3(-2, 0.05, 14))
+		InputRouter.sim_move = Vector2(0, push)
+		await frames(70)
+		var straightest: PackedFloat32Array = [90.0, 90.0]
+		for i: int in 110:
+			await get_tree().physics_frame
+			for k: int in 2:
+				if her.gait.feet[k].planted:
+					straightest[k] = minf(straightest[k], _knee(k))
+		check(maxf(straightest[0], straightest[1]) < 16.0, "at %.1f the leg that carries her never gets straighter than %.0f degrees" % [push, maxf(straightest[0], straightest[1])])
+
 func test_feet_find_the_stairs() -> void:
 	await _course(Vector3(-6, 0.05, -2.5))
 	InputRouter.sim_move = Vector2(0, 1)

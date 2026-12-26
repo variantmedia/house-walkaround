@@ -8,6 +8,11 @@ const STEP_TIME: float = 0.40
 ## Where each foot goes when she stands: the ball of the foot, left foot first.
 const STANCE: Array[Vector3] = [Vector3(0.108, 0.0, 0.075), Vector3(-0.100, 0.0, 0.040)]
 const TOE_OUT: Array[float] = [0.20, -0.16]
+## At ease, one foot is under her and the other rests a little out in front, turned out: across, ahead, turn.
+const UNDER: Vector3 = Vector3(0.080, 0.105, 0.10)
+const RESTING: Vector3 = Vector3(0.130, 0.165, 0.36)
+## How bent the knee of the leg that carries her is, standing and in mid-stride.
+const EASY_KNEE: float = 0.07
 
 class Foot:
 	var planted: bool = true
@@ -38,6 +43,12 @@ var tread: float = 0.3
 var contact: PackedFloat32Array = PackedFloat32Array([0, 0.55, 0.5, 0.55])
 ## Which leg carries her while she stands: -1 right to 1 left.
 var weight: float = 0.6
+## Which foot is set under her: 1 the left, -1 the right. Follows the weight, but not every time.
+var stood: float = 1.0
+## Her feet want a new place, even one close by.
+var restless: bool = false
+## 1 when she stands up straight on her legs, 0 when her knees are meant to be bent.
+var tall: float = 1.0
 var stand_clip: StringName = &"stand"
 ## How far apart and how turned her feet stand; a little different each time she settles.
 var stance_shift: float = 0.0
@@ -53,6 +64,7 @@ var _stand_time: float = 0.0
 var _was_moving: bool = false
 var _pause: float = 0.0
 var _hip_drop: float = 0.0
+var _rise: float = 0.0
 var _sole: Array[Vector3] = []
 ## This stride against the captured one: shorter steps swing the feet less.
 var _reach: float = 1.0
@@ -68,11 +80,23 @@ func _init(body: PersonBody, ground: Callable) -> void:
 		_a.append(Quaternion.IDENTITY)
 		_b.append(Quaternion.IDENTITY)
 
+## Where a foot goes when she stands, and how far it turns out.
+func stance(k: int) -> Vector3:
+	var side: float = 1.0 if k == 0 else -1.0
+	var free: float = clampf(0.5 - 0.5 * side * stood, 0.0, 1.0)
+	var at: Vector3 = UNDER.lerp(RESTING, free)
+	return Vector3(side * (at.x + 0.014 * stance_shift), 0.0, at.y + 0.035 * stance_shift * (free - 0.5) * 2.0)
+
+func toe_out(k: int) -> float:
+	var side: float = 1.0 if k == 0 else -1.0
+	return side * lerpf(UNDER.z, RESTING.z + 0.10 * stance_shift, clampf(0.5 - 0.5 * side * stood, 0.0, 1.0))
+
 ## Plants both feet afresh, for when she has been moved.
 func reset(figure: Transform3D) -> void:
 	moving = 0.0
 	_was_moving = false
 	_hip_drop = 0.0
+	_rise = 0.0
 	var yaw: float = figure.basis.get_euler().y
 	for k: int in 2:
 		var f: Foot = feet[k]
@@ -80,8 +104,8 @@ func reset(figure: Transform3D) -> void:
 		f.step = -1.0
 		f.slip = Vector3.ZERO
 		f.turn = 0.0
-		f.yaw = yaw + TOE_OUT[k]
-		f.ball = figure * STANCE[k]
+		f.yaw = yaw + toe_out(k)
+		f.ball = figure * stance(k)
 		f.ball.y = _height(f.ball, figure.origin.y)
 		f.ground = f.ball.y
 
@@ -120,7 +144,7 @@ func pose(speed: float, delta: float, out: Array[Quaternion]) -> Vector3:
 	if going:
 		phase = fposmod(phase + speed * delta / stride, 1.0)
 	var root: Vector3 = _bank.sample(stand_clip, _stand_time * MotionBank.FPS, out)
-	root.x += weight * 0.030
+	root.x = root.x * 0.35 + weight * 0.044
 	if moving > 0.002:
 		var ra: Vector3 = _bank.sample(LADDER[first], phase * 40.0, _a)
 		if t > 0.002:
@@ -229,8 +253,8 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 				f.slip = Vector3.ZERO
 		else:
 			# Standing: feet stay where they are until standing like that would look wrong.
-			var ideal: Vector3 = figure * (STANCE[k] + Vector3((0.02 if k == 0 else -0.02) * stance_shift, 0.0, (0.05 if k == 0 else -0.05) * stance_shift))
-			var ideal_yaw: float = yaw + TOE_OUT[k]
+			var ideal: Vector3 = figure * stance(k)
+			var ideal_yaw: float = yaw + toe_out(k)
 			if not f.planted:
 				# Caught in mid-stride: put it down where she is stopping.
 				f.planted = true
@@ -243,8 +267,8 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 			var twist: float = wrapf(ideal_yaw - f.yaw, -PI, PI)
 			# Left far behind by a sudden stop, a foot does not wait its turn.
 			var free: bool = (other.step < 0.0 and _pause <= 0.0) or (other.step > 0.45 and off.length() > 0.30)
-			if f.step < 0.0 and free and (off.length() > 0.13 or absf(twist) > 0.50):
-				var worse: bool = off.length() + absf(twist) * 0.25 >= Vector3(figure * STANCE[1 - k] - other.ball).length() * 0.98 + absf(wrapf(yaw + TOE_OUT[1 - k] - other.yaw, -PI, PI)) * 0.25 - 0.02
+			if f.step < 0.0 and free and (off.length() > (0.035 if restless else 0.13) or absf(twist) > (0.16 if restless else 0.50)):
+				var worse: bool = off.length() + absf(twist) * 0.25 >= Vector3(figure * stance(1 - k) - other.ball).length() * 0.98 + absf(wrapf(yaw + toe_out(1 - k) - other.yaw, -PI, PI)) * 0.25 - 0.02
 				if worse:
 					f.step = 0.0
 					f.from = f.ball
@@ -294,12 +318,13 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 		# The heel comes up before the toes do.
 		var pitch: float = (turned * Vector3.BACK).y
 		toe[k] = clampf(-asin(clampf(pitch, -1.0, 1.0)), 0.0, 0.9) if f.planted else 0.0
+	_stand_up(ankles, delta, grip)
 	# Hips no higher than both legs can reach.
 	var drop: float = 0.0
 	for k: int in 2:
 		var hip: Vector3 = _body.at(&"thigh_l" if k == 0 else &"thigh_r")
 		var flat: float = Vector2(hip.x - ankles[k].x, hip.z - ankles[k].z).length()
-		var most: float = _body.leg_length * (0.992 if feet[k].planted else 0.997)
+		var most: float = _body.leg_length * (lerpf(0.9982, 0.992, moving) if feet[k].planted else 0.997)
 		var tall: float = sqrt(maxf(most * most - flat * flat, 0.04))
 		drop = maxf(drop, hip.y - (ankles[k].y + tall))
 	drop = clampf(drop, 0.0, 0.55)
@@ -308,6 +333,23 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 	for k: int in 2:
 		_body.reach_foot(k, ankles[k], turns[k], grip)
 		_body.toes(k, toe[k] * grip)
+
+## Raises or lowers her hips until the leg that carries her is all but straight, as anyone's is who is at ease.
+func _stand_up(ankles: Array[Vector3], delta: float, grip: float) -> void:
+	var up: float = INF
+	for k: int in 2:
+		if not feet[k].planted:
+			continue
+		var hip: Vector3 = _body.at(&"thigh_l" if k == 0 else &"thigh_r")
+		var flat: float = Vector2(hip.x - ankles[k].x, hip.z - ankles[k].z).length()
+		var most: float = _body.leg_length * cos(EASY_KNEE * 0.5)
+		up = minf(up, ankles[k].y + sqrt(maxf(most * most - flat * flat, 0.04)) - hip.y)
+	if not is_finite(up):
+		up = 0.0
+	# Walking, the captured stride already has it right to a centimetre or two.
+	up = clampf(up, lerpf(-0.08, 0.0, moving), lerpf(0.08, 0.018, moving)) * tall * (1.0 - stair)
+	_rise = lerpf(_rise, up, 1.0 - exp(-lerpf(9.0, 14.0, moving) * delta))
+	_body.shift(Vector3.UP * _rise * grip)
 
 func hip_drop() -> float:
 	return _hip_drop

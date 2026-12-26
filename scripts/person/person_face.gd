@@ -3,6 +3,7 @@ extends RefCounted
 ## Her face: blinking, where her eyes go, and small changes of expression.
 
 const RESTING: Dictionary = {&"squint": 0.18, &"smile": 0.12, &"press": 0.08}
+const THOUGHTS: Dictionary[StringName, float] = {&"smile": 0.24, &"brow_in": 0.16, &"brow_up": 0.20, &"press": 0.24, &"part": 0.22}
 
 var _meshes: Array[MeshInstance3D] = []
 var _shapes: Array[Dictionary] = []
@@ -14,6 +15,9 @@ var _next_blink: float = 2.0
 var _dart: Vector2 = Vector2.ZERO
 var _next_dart: float = 0.6
 var _eyes: Vector2 = Vector2.ZERO
+## What crosses her face when nothing is happening: a thought, not an expression.
+var _mien: Dictionary[StringName, float] = {}
+var _next_mien: float = 3.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 func _init(meshes: Array[MeshInstance3D]) -> void:
@@ -60,16 +64,24 @@ func update(body: PersonBody, look: Vector2, wince: float, delta: float) -> void
 		lid = smoothstep(0.0, 0.07, _blink) * (1.0 - smoothstep(0.10, 0.24, _blink))
 		if _blink > 0.25:
 			_blink = -1.0
+	_next_mien -= delta
+	if _next_mien <= 0.0:
+		_next_mien = _rng.randf_range(3.5, 9.0)
+		_mien.clear()
+		if _rng.randf() < 0.8:
+			var k: StringName = THOUGHTS.keys()[_rng.randi() % THOUGHTS.size()]
+			_mien[k] = THOUGHTS[k]
 	for k: StringName in _now:
 		if k == &"blink_l" or k == &"blink_r":
 			continue
-		var goal: float = maxf(float(RESTING.get(k, 0.0)), mood.get(k, 0.0))
-		_now[k] = lerpf(_now[k], goal, 1.0 - exp(-6.0 * delta))
+		var goal: float = maxf(maxf(float(RESTING.get(k, 0.0)), mood.get(k, 0.0)), float(_mien.get(k, 0.0)) if mood.is_empty() else 0.0)
+		_now[k] = lerpf(_now[k], goal, 1.0 - exp(-(6.0 if mood.has(k) else 2.2) * delta))
 	# Lids follow the eyes down, and lift as they look up.
 	var droop: float = clampf(0.05 + _eyes.y * 0.85, 0.0, 0.45)
 	var shut: float = maxf(maxf(lid, droop), maxf(wince, float(mood.get(&"shut", 0.0))))
 	_now[&"blink_l"] = shut
-	_now[&"blink_r"] = shut
+	# No two lids shut quite together.
+	_now[&"blink_r"] = lerpf(_now.get(&"blink_r", 0.0), shut, 1.0 - exp(-55.0 * delta))
 	var jaw: float = maxf(_now.get(&"open", 0.0), 0.0)
 	if jaw > 0.002:
 		body.rot[body.id[&"jaw"]] = body.way(&"head") * Quaternion(Vector3.RIGHT, 0.02 * jaw)

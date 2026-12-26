@@ -1,14 +1,17 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
-// Skin: painted colour, pores up close, light that spreads under the surface and glows through ears and fingers.
+render_mode specular_disabled;
+// Skin: painted colour and pores, light that spreads under the surface and turns red where it falls off, an oily
+// sheen under a softer one, fine down that catches light at the edge, and a glow through ears and fingers.
 #include "res://shaders/person/person.gdshaderinc"
 uniform sampler2D skin_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
-uniform sampler2D orm_tex : filter_linear_mipmap_anisotropic; // g rough, b thin
-uniform float scatter = 0.35;
+uniform sampler2D orm_tex : filter_linear_mipmap_anisotropic; // r how open to light, g rough, b thin
+uniform float scatter = 0.30;
+uniform float relief = 1.0;
 instance uniform float flush = 0.0;   // warmed by the fire or by running
 instance uniform float chill = 0.0;
 varying vec2 rest;
+varying float open;
 
 void vertex() {
 	rest = UV2;
@@ -20,21 +23,48 @@ void fragment() {
 	}
 	vec3 c = texture(skin_tex, UV).rgb;
 	vec3 orm = texture(orm_tex, UV).rgb;
-	float near = smoothstep(1.6, 0.35, -VERTEX.z);
-	float pore = near > 0.0 ? mottle(UV * 1500.0) * 0.6 + mottle(UV * 3100.0) * 0.4 : 0.5;
-	float cheek = exp(-pow((abs(rest.x) - 0.038) / 0.015, 2.0) - pow((rest.y - 1.560) / 0.020, 2.0)) + exp(-pow(rest.x / 0.012, 2.0) - pow((rest.y - 1.557) / 0.012, 2.0));
+	float cheek = exp(-pow((abs(rest.x) - 0.040) / 0.017, 2.0) - pow((rest.y - 1.556) / 0.020, 2.0)) + exp(-pow(rest.x / 0.012, 2.0) - pow((rest.y - 1.553) / 0.012, 2.0));
 	cheek = min(cheek, 1.0) * step(1.4, rest.y);
 	c = mix(c, c * vec3(1.06, 0.76, 0.72), cheek * flush * 0.5);
 	c = mix(c, c * vec3(0.93, 0.97, 1.03), chill * 0.5);
 	float wet = wetness(rest);
 	ALBEDO = c * mix(1.0, 0.90, wet);
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
-	NORMAL_MAP_DEPTH = 0.85;
-	ROUGHNESS = clamp(orm.g + (pore - 0.5) * 0.14 * near - wet * 0.26, 0.16, 1.0);
-	SPECULAR = 0.42;
+	NORMAL_MAP_DEPTH = relief;
+	ROUGHNESS = clamp(orm.g - wet * 0.26, 0.16, 1.0);
+	SPECULAR = 0.35;
 	SSS_STRENGTH = scatter;
 	// Shadowed under the collar and in the cuffs.
-	AO = mix(0.25, 1.0, smoothstep(1.375, 1.435, rest.y)) * COLOR.r + (1.0 - COLOR.r);
-	AO_LIGHT_AFFECT = 0.5;
+	open = orm.r * mix(1.0, mix(0.25, 1.0, smoothstep(1.375, 1.435, rest.y)), COLOR.r);
+	AO = open;
+	AO_LIGHT_AFFECT = 0.35;
 	BACKLIGHT = vec3(0.26, 0.075, 0.045) * smoothstep(0.55, 1.0, orm.b) * 0.42;
+}
+
+float shine(float nh, float nl, float nv, float rough) {
+	float a = rough * rough;
+	float a2 = a * a;
+	float d = nh * nh * (a2 - 1.0) + 1.0;
+	float k = a * 0.5;
+	return a2 / (PI * d * d) * 0.25 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k));
+}
+
+void light() {
+	float nl = dot(NORMAL, LIGHT);
+	float nv = max(dot(NORMAL, VIEW), 0.02);
+	vec3 h = normalize(LIGHT + VIEW);
+	float nh = max(dot(NORMAL, h), 0.0);
+	// Red light travels furthest inside skin, so the edge of a shadow is warm.
+	vec3 round_ = vec3(0.20, 0.11, 0.085);
+	vec3 soft = clamp((vec3(nl) + round_) / ((1.0 + round_) * (1.0 + round_)), 0.0, 1.0);
+	// Through ears and nostrils against the light.
+	vec3 through = BACKLIGHT * pow(clamp(dot(-LIGHT, normalize(VIEW + NORMAL * 0.4)) * 0.5 + 0.5, 0.0, 1.0), 2.0) * (1.0 - max(nl, 0.0));
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (soft / PI + through);
+	if (nl > 0.0) {
+		float f = 0.028 + 0.972 * pow(1.0 - max(dot(VIEW, h), 0.0), 5.0);
+		float s = shine(nh, nl, nv, ROUGHNESS) * 0.72 + shine(nh, nl, nv, ROUGHNESS * 0.62) * 0.28;
+		// Down: only seen at the very edge, where many hairs line up.
+		float down = pow(1.0 - nv, 4.0) * 0.045;
+		SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * nl * (s * f + down) * SPECULAR_AMOUNT * mix(0.35, 1.0, open);
+	}
 }

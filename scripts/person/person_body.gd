@@ -208,15 +208,16 @@ func palm_of(k: int) -> Vector3:
 func palm_way(k: int) -> Vector3:
 	return rot[id[&"hand_l" if k == 0 else &"hand_r"]] * _palm[k]
 
-## Brings the wrist to a point. The shoulder gives a little for far reaches. elbow: which way it points.
-func reach_hand(k: int, wrist: Vector3, elbow: Vector3, weight: float) -> void:
+## Brings the wrist to a point. The shoulder gives a little for far reaches, but not for an arm that only hangs (slack 0).
+## elbow: which way it points.
+func reach_hand(k: int, wrist: Vector3, elbow: Vector3, weight: float, slack: float = 1.0) -> void:
 	if weight < 0.002:
 		return
 	var s: String = "_" + String(SIDES[k])
 	var u: int = id[StringName("upperarm" + s)]
 	var c: StringName = StringName("clavicle" + s)
 	var far: float = (wrist - pos[u]).length() / arm_length
-	var give: float = smoothstep(0.65, 1.15, far) * 0.32 * weight
+	var give: float = smoothstep(0.65, 1.15, far) * 0.32 * weight * slack
 	if give > 0.001:
 		var a: Vector3 = (pos[u] - at(c)).normalized()
 		var b: Vector3 = (wrist - at(c)).normalized()

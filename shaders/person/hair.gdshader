@@ -35,7 +35,7 @@ void fragment() {
 	float shade = clamp(s.r * 0.85 + (COLOR.g - 0.5) * 0.85, 0.0, 1.0);
 	vec3 c = mix(root_colour, tip_colour, clamp(shade * 0.75 + COLOR.r * 0.30, 0.0, 1.0));
 	// The gaps between strands are dark.
-	c *= mix(mix(0.40, 1.15, s.g), 1.9, stray);
+	c *= mix(mix(0.40, 1.15, s.g), 1.15, stray);
 	ALBEDO = c * mix(1.0, 0.45, wetted);
 	strand = normalize(BINORMAL + (FRONT_FACING ? NORMAL : -NORMAL) * (s.r - 0.5) * 0.30);
 	// Strips are seen from both sides but always lit as the surface of the head of hair.

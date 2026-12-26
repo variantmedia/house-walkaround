@@ -34,6 +34,20 @@ def ground(body, G, root):
     """Lifts or drops the pelvis so that the lowest she stands is flat on the floor."""
     P = pose(body, G, root); low = np.minimum.reduce([P[f'foot_{a}'][:, 1] - body.J[INDEX['foot_l']][1] for a in 'lr'] + [P[f'ball_{a}'][:, 1] - body.J[INDEX['ball_l']][1] for a in 'lr']); root = root.copy(); root[:, 1] -= np.percentile(low, 8); return root
 
+def ease(body, name, G, root):
+    """Takes the crouch out of a stride. The captures come back with knees some 20 degrees more bent than people's
+    are, so the hips are raised until the leg that carries her is nearly straight and she vaults over it. Her feet stay
+    exactly where the capture had them."""
+    how = {'jog': .45, 'brisk': .9}.get(name, 1.); P = pose(body, G, root); J = lambda n: body.J[INDEX[n]]; rise = []
+    for a in 'lr':
+        A, B, L1 = P[f'thigh_{a}'], P[f'foot_{a}'], np.linalg.norm(J(f'calf_{a}') - J(f'thigh_{a}')); L2 = np.linalg.norm(J(f'foot_{a}') - J(f'calf_{a}')); most = math.sqrt(L1 * L1 + L2 * L2 + 2 * L1 * L2 * math.cos(math.radians(7))); rise.append(B[:, 1] + np.sqrt(np.maximum(most ** 2 - ((A - B)[:, [0, 2]] ** 2).sum(1), .01)) - A[:, 1])
+    up = np.minimum(*rise); up = gf(np.minimum(up, gf(up, 2.2, mode='wrap')), 1.6, mode='wrap'); new = root + np.outer(up * how, [0, 1, 0]); G = dict(G); foot = {a: P[f'foot_{a}'] for a in 'lr'}; Q = pose(body, G, new)
+    for a in 'lr':
+        A, K, E = Q[f'thigh_{a}'], Q[f'calf_{a}'], Q[f'foot_{a}']; L1, L2 = np.linalg.norm(K - A, axis=1), np.linalg.norm(E - K, axis=1); to = foot[a] - A; d = np.minimum(np.linalg.norm(to, axis=1), (L1 + L2) * .9985); u = to / np.linalg.norm(to, axis=1)[:, None]; h = G[f'thigh_{a}'].apply([.10 if a == 'l' else -.10, 0, 1.]); side = unit(h - u * (h * u).sum(1)[:, None]); x = (L1 ** 2 - L2 ** 2 + d ** 2) / (2 * d); N = A + u * x[:, None] + side * np.sqrt(np.maximum(L1 ** 2 - x ** 2, 0))[:, None]
+        for b, o, n in ((f'thigh_{a}', K - A, N - A), (f'calf_{a}', E - K, A + u * d[:, None] - N)):
+            o, n = unit(o), unit(n); c = np.cross(o, n); s = np.linalg.norm(c, axis=1, keepdims=True); G[b] = R.from_rotvec(c / np.maximum(s, 1e-9) * np.arctan2(s, (o * n).sum(1, keepdims=True))) * G[b]
+    return locals_(G), G, new
+
 def gait(body, name, clip):
     c = Clip(clip, body, 1); p = c.P['Hips']; fps = c.fps; v = np.gradient(gf(p[:, [0, 2]], 40, axis=0), axis=0) * fps; sp = np.linalg.norm(v, axis=1); h = v / np.maximum(sp, 1e-3)[:, None]
     f = ((c.P['LeftFoot'] - p)[:, [0, 2]] * h).sum(1); pk, _ = find_peaks(gf(f, 4), distance=50, prominence=.15); ang = np.unwrap(np.arctan2(h[:, 0], h[:, 1])); Ls, Rs, sps, pers = [], [], [], []
@@ -47,7 +61,7 @@ def gait(body, name, clip):
     Q, root = mean_q(np.stack(Ls)), np.mean(Rs, 0)
     # Its mirror image, half a stride later
     M = np.stack([flip(Q[:, BANK.index(MIRROR[b])]) for b in BANK], 1); M = np.roll(M, -CYCLE // 2, 0); mr = np.roll(root * [-1, 1, 1], -CYCLE // 2, 0); Q = mean_q(np.stack([Q, M])); root = (root + mr) / 2; root[:, [0, 2]] -= root[:, [0, 2]].mean(0)
-    G = globals_(Q); root = ground(body, G, root); P = pose(body, G, root); speed, period = float(np.mean(sps)), float(np.mean(pers)); con = {}
+    G = globals_(Q); root = ground(body, G, root); Q, G, root = ease(body, name, G, root); P = pose(body, G, root); speed, period = float(np.mean(sps)), float(np.mean(pers)); con = {}
     for a in 'lr':
         w = P[f'ball_{a}'] + np.outer(np.arange(CYCLE) / CYCLE, [0, 0, speed * period]); hi = np.minimum(P[f'foot_{a}'][:, 1] - body.J[INDEX['foot_l']][1], P[f'ball_{a}'][:, 1] - body.J[INDEX['ball_l']][1]); wrap = np.vstack([w[-1:] - [0, 0, speed * period], w, w[:1] + [0, 0, speed * period]]); vel = np.linalg.norm((wrap[2:] - wrap[:-2])[:, [0, 2]], axis=1) / (2 * period / CYCLE); on = (vel < max(.45, speed * .42)) & (hi < .045)
         # longest run of contact round the cycle

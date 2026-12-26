@@ -7,7 +7,9 @@ import numpy as np
 from body import Body, BONES, FACE, INDEX, NAMES, PARENT
 from clothes import unit, normals, compact, catmull_clark
 from outfit import SOLE, Part, join
-import hair, outfit
+from scipy.spatial import cKDTree
+import face, hair, outfit
+from face import along, lid_roots
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..')); OUT = ROOT + '/models/person/person.glb'
 VERSION = 1
 
@@ -47,7 +49,7 @@ def eyes(b):
         for f, t in zip(F, FT): d = (b.V[f] - c) / r; uv[t] = d[:, :2]
         used = np.unique(F); f, V, W = compact(F, b.V, b.W)
         for _ in range(2): V, f, W = catmull_clark(V, f, W)
-        d = unit(V - c); th = np.arccos(np.clip(d[:, 2], -1, 1)); bulge = .00115 * np.clip(1 - (th / .47) ** 2, 0, 1); V = c + d * (r * .985 + bulge)[:, None]
+        d = unit(V - c); th = np.arccos(np.clip(d[:, 2], -1, 1)); bulge = .00095 * np.clip(1 - (th / .43) ** 2, 0, 1); V = c + d * (r * .985 + bulge)[:, None]
         k = np.hypot(d[:, 0], d[:, 1]); rr = np.where(d[:, 2] > 0, k, 2 - k) / 1.0; s = d[:, :2] / np.maximum(k, 1e-6)[:, None] * np.minimum(rr, .98)[:, None]; T = np.c_[.5 + s[:, 0] * .5, .5 - s[:, 1] * .5]
         P.append(Part('eye', V, f, T, W, np.tile([1., 1, 1, 1], (len(V), 1))))
     return join('person_eye', *P)
@@ -55,21 +57,32 @@ def mouth(b):
     P = []
     for g, c in (('helper-upper-teeth', (.80, .76, .68, 1)), ('helper-lower-teeth', (.74, .70, .62, 1)), ('helper-tongue', (.50, .20, .18, 1))): F, FT = b.group(g); P.append(piece(b, g, F, FT, refine=1 if 'teeth' in g else 0, shapes=True)); P[-1].C[:] = c; P[-1].V = P[-1].V - [0, 0, .0035]
     return merge('person_mouth', P)
+def hairs(name, b, roots, ways, bends, length, wide, near, tone):
+    """Single hairs: each a narrow strip from its root along way, bending toward bend, that moves with the skin near its root.
+    near: for each hair, base points and how much it follows each."""
+    m = 6; g = np.linspace(0, 1, m)[None, :, None]; ln = np.asarray(length)[:, None, None]; Q = roots[:, None] + unit(ways)[:, None] * g * ln + bends[:, None] * g ** 2 * ln; T = unit(np.gradient(Q, axis=1).reshape(-1, 3)).reshape(Q.shape); out = unit(roots - b.J[INDEX['head']] - [0, .05, 0])[:, None]
+    face_ = np.broadcast_to(np.array([0, .15, 1.]), Q.shape); S = unit(np.cross(T, face_).reshape(-1, 3)).reshape(Q.shape); w = (np.asarray(wide)[:, None, None] * (1 - g ** 1.5 * .92)); V = np.concatenate([Q - S * w, Q + S * w], 1).reshape(-1, 3); k = len(roots)
+    F = (np.arange(k)[:, None, None] * 2 * m + np.array([(j, m + j, m + 1 + j, j + 1) for j in range(m - 1)])[None]).reshape(-1, 4); ids, ws = near; W = (b.W[ids] * ws[..., None]).sum(1); C = np.c_[np.repeat(tone, 2 * m, 0), np.ones(k * 2 * m)]; UV = np.tile(np.c_[np.tile(np.linspace(0, 1, m), 2), np.repeat([0, 1.], m)], (k, 1)); N = np.broadcast_to(unit(out[:, 0] * .5 + [0, .35, .8])[:, None], (k, 2 * m, 3)).reshape(-1, 3)
+    p = Part(name, V, F, UV, np.repeat(W, 2 * m, 0), C, N=N)
+    for kk in FACE:
+        d = np.repeat((b.face[kk][ids] * ws[..., None]).sum(1), 2 * m, 0)
+        if np.abs(d).max() > 2e-4: p.shapes[kk] = (d[p.src], np.zeros_like(d[p.src]))
+    return p
 def lashes(b):
-    """Lashes grow from the edge of each lid, hair by hair, and close with it."""
-    P = []; rng = np.random.default_rng(2)
+    """Lashes grow from the edge of each lid, a few to a tuft, dip and curl up; brows lie along the bone. All close and lift with the skin."""
+    P = []; rng = np.random.default_rng(2); F = np.unique(b.group('body')[0]); skin_ = F[(b.V[F][:, 1] > 1.5) & (b.V[F][:, 2] > .06)]; body_ = cKDTree(b.V[skin_])
+    fine = piece(b, 'head', *(lambda F, FT, c: (F[c], FT[c]))(*b.group('body'), (lambda c: (c[:, 1] > 1.54) & (c[:, 2] > .05))(b.V[b.group('body')[0]].mean(1))), refine=2, shapes=False); flat = cKDTree(fine.V[:, :2])
+    def follow(p): d, i = body_.query(p, k=4); w = 1 / (d + 5e-4) ** 2; return skin_[i], w / w.sum(1, keepdims=True)
     for a, sg in (('l', 1), ('r', -1)):
-        for row, L, cnt, up in ((2, .0076, 90, 1), (1, .0032, 44, -1)):
-            F, FT = b.group(f'helper-{a}-eyelashes-{row}'); used = np.unique(F); c = b.J[INDEX[f'eye_{a}']]; V = b.V[used]; W = b.W[used]; keys = list(FACE); D = np.stack([b.face[k][used] for k in keys], 1); rad = np.linalg.norm(V - c, axis=1)
-            root = np.argsort(rad)[:max(12, len(used) // 3)]; x = np.abs(V[root, 0]); o = np.argsort(x); root, x = root[o], x[o]; VV, FF, UU, SRC, NN = [], [], [], [], []
-            for k in range(cnt):
-                t = (k + rng.uniform(-.4, .4)) / cnt; X = np.interp(t, [0, 1], [x[1], x[-2]]); i = np.argsort(np.abs(x - X))[:3]; w = 1 / (np.abs(x[i] - X) + 4e-4); w /= w.sum(); p = (V[root[i]] * w[:, None]).sum(0); out = unit(p - c); ln = L * (.55 + .55 * np.sin(np.pi * np.clip(t * .85 + .12, 0, 1))) * rng.uniform(.75, 1.1) * (1 if row == 2 else .8); fan = np.array([sg * (t - .42) * .95 + rng.normal(0, .10), 0, 0])
-                g = np.linspace(0, 1, 5); d = unit(out * .75 + np.array([0, 0, .55]) + fan + [0, -.12 * up, 0]); lift = np.array([0, up * (1 if up > 0 else .5), 0]); Q = p + d * (g * ln)[:, None] + lift * (g ** 2.0 * ln * .62)[:, None]; wd = .00030 * (1 - g * .85) * (1 if up > 0 else .55); s = unit(np.cross(d, lift)); n0 = sum(map(len, VV)); VV.append(np.vstack([Q - s * wd[:, None], Q + s * wd[:, None]])); FF += [(n0 + j, n0 + j + 1, n0 + 6 + j, n0 + 5 + j) for j in range(4)]; UU.append(np.tile(np.c_[g, g], (2, 1))); SRC += [root[i[0]]] * 10; NN += [unit(out + [0, .3, .5])] * 10
-            VV, SRC = np.vstack(VV), np.array(SRC); p = Part('l', VV, np.array(FF), np.vstack(UU), W[SRC], np.tile([.02, .014, .012, 1], (len(VV), 1)), N=np.array(NN))
-            for i, kk in enumerate(keys):
-                d = D[SRC, i]
-                if np.abs(d).max() > 2e-4: p.shapes[kk] = (d[p.src], np.zeros_like(d[p.src]))
-            P.append(p)
+        c = b.J[INDEX[f'eye_{a}']]
+        for row, L, cnt, up in ((2, .0082, 150, 1), (1, .0040, 64, -1)):
+            r = lid_roots(b, a, row); t = np.sort(np.clip((np.arange(cnt) + rng.uniform(-.5, .5, cnt)) / cnt, .03, .985)); p = along(r, b.V, t); o = unit(p - c); tuft = np.round(t * cnt / 3.2) * 3.2 / cnt; lean = (tuft - .42) * .80 + (tuft - t) * 4
+            ln = L * np.interp(t, [0, .15, .55, .85, 1], [.40, .68, 1, .95, .50]) * rng.uniform(.72, 1.08, cnt); way = o * .55 + np.c_[sg * lean, np.full(cnt, -.26 * up if up > 0 else -.30), np.full(cnt, .72)] + rng.normal(0, .05, (cnt, 3)); bend = np.c_[sg * lean * .15, np.full(cnt, .66 if up > 0 else -.10), np.full(cnt, -.10)] * rng.uniform(.8, 1.2, (cnt, 1))
+            root = lambda A: along(r, A, t); idx = np.clip(t * (len(r) - 1), 0, len(r) - 1.001); i0 = idx.astype(int); f = idx - i0; near = (np.c_[r[i0], r[i0 + 1]], np.c_[1 - f, f]); P.append(hairs('l', b, p + o * .0002, way, bend, ln, np.where(up > 0, .000135, .000085) * rng.uniform(.8, 1.15, cnt), near, np.tile([.011, .008, .007], (cnt, 1)) * rng.uniform(.8, 1.6, (cnt, 1))))
+        # The brow: up from the root by the nose, then swept out along the bone, the top row combed down over the lower
+        k = 300; t = rng.uniform(0, 1, k) ** .92; x, y, h = face.brow(*b.J[INDEX['eye_l']][:2], t); s = rng.uniform(-1, 1, k); y = y + s * h * .92; i = flat.query(np.c_[sg * x, y])[1]; p, n = fine.V[i], fine.N[i]
+        ang = np.radians(72 - 62 * np.minimum(t * 1.6, 1) - 26 * np.maximum(s, 0) * np.minimum(t * 2, 1) + 12 * np.maximum(-s, 0) + rng.normal(0, 7, k)); way = np.c_[sg * np.cos(ang), np.sin(ang), np.zeros(k)]; way = way - n * (way * n).sum(1)[:, None] + n * .16; bend = np.c_[sg * np.full(k, .16), -.18 * np.sin(ang), np.zeros(k)] - n * .10
+        P.append(hairs('b', b, p - n * .0001, way, bend, rng.uniform(.0048, .0082, k) * (1 - .35 * t), rng.uniform(.000085, .000135, k), follow(p), np.tile([.062, .036, .024], (k, 1)) * rng.uniform(.6, 1.7, (k, 1))))
     return merge('person_lash', P)
 def merge(name, P):
     o = join(name, *P); n = np.cumsum([0] + [len(p.V) for p in P])
@@ -84,8 +97,8 @@ def skin(b):
     """Head and neck down to inside the collar, and the hands from inside the cuffs."""
     F, FT = b.group('body'); c = b.V[F].mean(1); head = (c[:, 1] > 1.355) & (np.abs(c[:, 0]) < .12)
     hand = np.zeros(len(F), bool)
-    for a in 'lr': h, e = b.J[INDEX[f'hand_{a}']], b.J[INDEX[f'forearm_{a}']]; hand |= ((c - h) @ unit(h - e) > -.045) & (np.sign(c[:, 0]) == np.sign(h[0])) & (np.abs(c[:, 0]) > .3)
-    h = piece(b, 'head', F[head], FT[head], refine=1); q = piece(b, 'hands', F[hand], FT[hand], refine=1, shapes=False); q.C[:, 0] = 0; return merge('person_skin', [h, q])
+    for a in 'lr': h, e = b.J[INDEX[f'hand_{a}']], b.J[INDEX[f'forearm_{a}']]; hand |= ((c - h) @ unit(h - e) > -.075) & (np.sign(c[:, 0]) == np.sign(h[0])) & (np.abs(c[:, 0]) > .3)
+    uv = face.sheet(b); h = piece(b, 'head', F[head], FT[head], uv=uv, refine=1); q = piece(b, 'hands', F[hand], FT[hand], uv=uv, refine=1, shapes=False); q.C[:, 0] = 0; return merge('person_skin', [h, q])
 
 def write(parts, J, names, parents, path):
     """A glTF with one skeleton."""

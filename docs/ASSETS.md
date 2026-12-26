@@ -116,7 +116,7 @@ The 535 titles and authors in `tools/pipeline/books.txt` are real books. Only th
 | Source | Licence | Used for |
 | --- | --- | --- |
 | [MakeHuman](https://static.makehumancommunity.org) base mesh, shape targets and joint positions, from the MPFB 2.0.18 add-on | CC0 | The starting shape of her head and body. Her own proportions and features are mixed in `tools/pipeline/person/body.py` |
-| [MakeHuman community skins](https://static.makehumancommunity.org/assets/assetpacks/skins01.html) | CC0 | The base of her skin texture, repainted by `paint.py` |
+| [MakeHuman community skins](https://static.makehumancommunity.org/assets/assetpacks/skins01.html) | CC0 | The base of her hands' skin and the outline of her lips, repainted by `face.py`. Her face itself is drawn from nothing |
 | [Carnegie Mellon motion capture database](http://mocap.cs.cmu.edu), in B. Hahne's BVH conversion | Free to use in any project, commercial ones too. The captures themselves may not be resold | Walking, running and the small habits, averaged and cleaned by `motion.py`. The original files aren't in this repository |
 
 Everything else about her is made here: jumper, jeans, boots, hair, eyelids, brows, shaders and all the movement that isn't walking, running or a habit.

@@ -6,6 +6,8 @@ var _shots: Array[Dictionary] = []
 var _out: String = "user://person"
 
 func _ready() -> void:
+	# As the High preset has it.
+	get_viewport().msaa_3d = Viewport.MSAA_2X
 	Settings.persist = false
 	Settings.set_preset(Settings.Preset.HIGH)
 	Settings.graphics["sdfgi"] = false
