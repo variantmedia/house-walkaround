@@ -117,7 +117,12 @@ func _find_pivot(person: Person, delta: float) -> void:
 func _clear(from: Vector3, move: Vector3) -> float:
 	if move.length() < 0.01:
 		return 1.0
-	_query.exclude = [_player.get_rid()]
+	var skip: Array[RID] = [_player.get_rid()]
+	# A door swinging past would otherwise throw the view into her face.
+	for d: Node in get_tree().get_nodes_in_group(&"doors"):
+		if (d as Door).is_moving():
+			skip.append((d as Door).get_rid())
+	_query.exclude = skip
 	_query.transform = Transform3D(Basis.IDENTITY, from)
 	_query.motion = move
 	var hit: PackedFloat32Array = get_world_3d().direct_space_state.cast_motion(_query)

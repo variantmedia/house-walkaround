@@ -1,6 +1,6 @@
 # Assets
 
-Every external picture and model in this project comes from [Poly Haven](https://polyhaven.com) and is
+Every external picture and model in this project, apart from what [the person](#the-person) is built from, comes from [Poly Haven](https://polyhaven.com) and is
 [CC0](https://polyhaven.com/license): free for any use, no attribution needed. Each one was
 downloaded and checked against the MD5 that Poly Haven publishes. The fonts on the books and bar labels
 have open licences and are listed below. `tools/pipeline/fetch_assets.py` holds the same lists and
@@ -110,6 +110,18 @@ EB Garamond, Playfair Display, Cinzel, Libre Baskerville, Josefin Sans, Abril Fa
 ## Book titles
 
 The 535 titles and authors in `tools/pipeline/books.txt` are real books. Only the title and author are used: every spine is an original design, with no cover art and no publisher names or logos. The list was checked against the [Open Library](https://openlibrary.org) catalogue with `tools/pipeline/check_books.py`.
+
+## The person
+
+| Source | Licence | Used for |
+| --- | --- | --- |
+| [MakeHuman](https://static.makehumancommunity.org) base mesh, shape targets and joint positions, from the MPFB 2.0.18 add-on | CC0 | The starting shape of her head and body. Her own proportions and features are mixed in `tools/pipeline/person/body.py` |
+| [MakeHuman community skins](https://static.makehumancommunity.org/assets/assetpacks/skins01.html) | CC0 | The base of her skin texture, repainted by `paint.py` |
+| [Carnegie Mellon motion capture database](http://mocap.cs.cmu.edu), in B. Hahne's BVH conversion | Free to use in any project, commercial ones too. The captures themselves may not be resold | Walking, running and the small habits, averaged and cleaned by `motion.py`. The original files aren't in this repository |
+
+Everything else about her is made here: jumper, jeans, boots, hair, eyelids, brows, shaders and all the movement that isn't walking, running or a habit.
+
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
 ## Made for this project
 

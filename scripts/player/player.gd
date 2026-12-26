@@ -181,7 +181,7 @@ func wish_direction() -> Vector3:
 		return _back * 0.62
 	elif _walk_up.is_valid():
 		var to: Vector3 = ((_walk_up.call() as Vector3) - global_position) * Vector3(1.0, 0.0, 1.0)
-		return to.normalized() * clampf((to.length() - _stand_off) * 2.0, 0.30, 0.85)
+		return to.normalized() * clampf((to.length() - _stand_off) * 1.5, 0.22, 0.62)
 	return (global_basis.x * i.x - global_basis.z * i.y).limit_length(1.0)
 
 ## What is left of the last stair to smooth over.
@@ -342,9 +342,9 @@ func find_ledge() -> Variant:
 			return place.origin
 	return null
 
-func _standing_blocked(at: Transform3D) -> bool:
+func _standing_blocked(at: Transform3D, radius: float = RADIUS - 0.03) -> bool:
 	var probe: CapsuleShape3D = CapsuleShape3D.new()
-	probe.radius = RADIUS - 0.03
+	probe.radius = radius
 	probe.height = STAND_HEIGHT - 0.1
 	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	q.shape = probe
@@ -354,8 +354,8 @@ func _standing_blocked(at: Transform3D) -> bool:
 	return not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 ## Whether there is floor and room for her at a spot.
-func can_stand_at(spot: Vector3) -> bool:
-	if _standing_blocked(Transform3D(Basis.IDENTITY, spot + Vector3.UP * 0.02)):
+func can_stand_at(spot: Vector3, radius: float = RADIUS - 0.03) -> bool:
+	if _standing_blocked(Transform3D(Basis.IDENTITY, spot + Vector3.UP * 0.02), radius):
 		return false
 	var under: Dictionary = _raycast(spot + Vector3.UP * 0.4, spot + Vector3.DOWN * 0.25)
 	return not under.is_empty()
@@ -379,7 +379,7 @@ func try_climb_out() -> bool:
 ## How far from her eyes something may be and still be used.
 const REACH: float = 2.3
 ## How near she goes to things to use them.
-const STAND_OFF: Dictionary[StringName, float] = {&"door": 0.62, &"switch": 0.55, &"leaves": 0.50, &"push": 0.52, &"poke": 0.95}
+const STAND_OFF: Dictionary[StringName, float] = {&"door": 0.52, &"switch": 0.50, &"leaves": 0.48, &"push": 0.52, &"poke": 0.95}
 
 func _update_target() -> void:
 	var text: String = ""

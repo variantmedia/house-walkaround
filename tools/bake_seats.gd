@@ -92,12 +92,16 @@ func _measure(eye: Vector3, yaw: float) -> Dictionary:
 		some.sort()
 		shape[part[0]] = some[1]
 	for part: Array in [["arm_left", 1.0], ["arm_right", -1.0]]:
-		shape[part[0]] = Vector2(INF, 0.0)
+		shape[part[0]] = Vector3(INF, 0.0, 0.0)
 		for i: int in range(6, 17):
 			var x: float = i * 0.03 * part[1]
 			var h: float = _drop(eye + way * 0.12 + left * x + Vector3.UP * (top + 0.42), eye, 0.8)
 			var h2: float = _drop(eye + way * 0.0 + left * x + Vector3.UP * (top + 0.42), eye, 0.8)
 			if is_finite(h) and h - top > 0.10 and absf(h - h2) < 0.10:
-				shape[part[0]] = Vector2(x + 0.035 * part[1], h)
+				# How far forward it goes before it ends or curls away.
+				var end: float = 0.12
+				while end < 0.60 and absf(_drop(eye + way * (end + 0.03) + left * (x + 0.02 * part[1]) + Vector3.UP * (top + 0.42), eye, 0.8) - h) < 0.06:
+					end += 0.03
+				shape[part[0]] = Vector3(x + 0.035 * part[1], h, end)
 				break
 	return shape

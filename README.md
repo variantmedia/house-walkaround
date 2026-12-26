@@ -2,7 +2,7 @@
 
 **Godot 4.8 stable** (`4.8.stable.official.6b1d9928d`, standard build, not .NET). Install this same version on your Mac.
 
-A first-person walk around Mimi's House, a stone cottage in a mountain forest at dusk. It's the first of a planned neighborhood. Follow the lantern path, read in the attic, sit by a roaring fire, browse shelves of real books, pull up a stool at the game room bar, ride the slide into the pool and warm up in the hot tub. There are no enemies, missions or scores.
+A third-person walk around Mimi's House, a stone cottage in a mountain forest at dusk. It's the first of a planned neighborhood. Follow the lantern path, read in the attic, sit by a roaring fire, browse shelves of real books, pull up a stool at the game room bar, ride the slide into the pool and warm up in the hot tub. There are no enemies, missions or scores.
 
 The house follows `reference/house-reference.png`. What's finished, what still needs a playtest and what to try first are in [docs/PROGRESS.md](docs/PROGRESS.md). Asset sources and licences are in [docs/ASSETS.md](docs/ASSETS.md).
 
@@ -31,7 +31,9 @@ The first minute can stutter while the Mac compiles shaders. Later runs start cl
 | Action | Keyboard and mouse | Gamepad |
 | --- | --- | --- |
 | Move | W A S D | Left stick |
-| Look | Mouse | Right stick |
+| Look round her | Mouse | Right stick |
+| Look closely, through her eyes | Hold right mouse | Hold left trigger |
+| Bring the view nearer or further | Mouse wheel | D-pad up and down |
 | Run | Shift | Left stick press |
 | Jump, swim up | Space | A / Cross |
 | Crouch, swim down | Ctrl | B / Circle |
@@ -40,7 +42,7 @@ The first minute can stutter while the Mac compiles shaders. Later runs start cl
 | Debug overlay | F3 | |
 | Fullscreen | F11 | |
 
-You can change the movement and action keys under **Pause > Controls**. Settings are saved in `user://settings.cfg`.
+You can change the movement and action keys under **Pause > Controls**. **Camera distance** there goes all the way down to a first-person view. Settings are saved in `user://settings.cfg`.
 
 ### Graphics presets
 
@@ -76,6 +78,8 @@ The report has average FPS, 1% low FPS and frame times. It's printed in the term
 | `tests/` | Automated tests, the screenshot tour and the draw call audit |
 | `tools/pipeline/` | Python scripts that generated the models, textures, sounds and world scenes |
 
+She has her own scene, `scenes/person/person.tscn`, and her own scripts in `scripts/person/`. How she works is in [docs/PROGRESS.md](docs/PROGRESS.md#how-she-works). If you move or add a seat, run `godot --headless --path . res://tools/bake_seats.tscn` so that she can fit herself to it.
+
 Everything is an ordinary Godot scene, so you can open `scenes/world/cottage.tscn` and move furniture, change lamps or add props in the editor.
 
 **Choose one way to edit the world scenes.** `tools/pipeline/assemble.py` writes `scenes/main.tscn` and the five scenes in `scenes/world/` from scratch. If you change them in the editor and then run that script, your changes are lost. You don't need the scripts to run or edit the game, so the editor is the simpler choice.
@@ -86,7 +90,7 @@ To rebuild from the scripts instead, see the notes at the top of `tools/build_al
 
 ```sh
 Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn              # all suites
-Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- world     # controller, world or interface
+Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- world     # controller, person, world or interface
 ```
 
 To save the fixed screenshot views, run `Godot --path . -- --shots out=/tmp/shots preset=1`. Presets are 0 Performance, 1 Balanced, 2 High Quality and 3 Mobile.

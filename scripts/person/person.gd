@@ -523,6 +523,9 @@ func _near_fire(within: float) -> Node3D:
 	for f: Node3D in fires:
 		var d: float = Vector2(f.global_position.x - _at.x, f.global_position.z - _at.z).length()
 		if d < within and absf(f.global_position.y - _at.y) < 1.6:
+			# A hearth only warms the side it opens to; a fire pit warms all round.
+			if f is Fireplace and not f is Campfire and (_at - f.global_position).dot(-f.global_basis.x) < 0.45 * d:
+				continue
 			within = d
 			best = f
 	return best
@@ -801,7 +804,13 @@ func take_seat(seat: Seat) -> void:
 func standing_place() -> Variant:
 	if _seat == null or seat_is_wet(_seat.eye_position()):
 		return null
-	return _at if _sit == Sit.COMING else _plan["spot"]
+	var spot: Vector3 = _at if _sit == Sit.COMING else _plan["spot"]
+	# Her calves touch the seat as she gets up; she needs a little more room than that to walk off.
+	var way: Vector3 = Basis(Vector3.UP, _seat_yaw) * Vector3.FORWARD
+	for out: float in [0.0, 0.07, 0.14, 0.22, 0.32, -0.1, -0.2]:
+		if _player.can_stand_at(spot + way * out):
+			return spot + way * out
+	return spot
 
 ## Turns a seat's measured shape into a pose. Lengths run from its eye point: x to her left, z the way it faces.
 func _fit(seat: Seat) -> Dictionary:
@@ -853,13 +862,18 @@ func _fit(seat: Seat) -> Dictionary:
 	var from: Vector2 = places[0]
 	var best: float = INF
 	var ground: float = eye.y - 1.14
+	var wet: bool = seat_is_wet(eye)
 	for i: int in places.size():
 		var p: Vector2 = places[i]
 		var at: Vector3 = eye + left * p.x + way * p.y
 		var floor_: Dictionary = _floor_under(at, eye.y + top)
 		if i == 0 and not floor_.is_empty():
 			ground = floor_["y"]
-		if floor_.is_empty() or (not _player.can_stand_at(Vector3(at.x, floor_["y"], at.z)) and not seat_is_wet(eye)):
+		if not wet:
+			# Not on the next cushion, and with room for her, though her legs may touch the seat.
+			if floor_.is_empty() or float(floor_["y"]) > eye.y + top - 0.22 or not _player.can_stand_at(Vector3(at.x, floor_["y"], at.z), 0.11 if i == 0 else 0.17):
+				continue
+		elif floor_.is_empty():
 			continue
 		var far: float = Vector2(at.x - _at.x, at.z - _at.z).length() * 0.5 + 0.35 * i * (1.0 if not (table or long_) else 0.25)
 		if far < best:
@@ -901,7 +915,8 @@ func _fit(seat: Seat) -> Dictionary:
 	plan["knees"] = knees
 	plan["lifts"] = long_ or hang or aside
 	plan["still"] = long_ or hang
-	plan["arms"] = [s.get("arm_left", Vector2(INF, 0.0)), s.get("arm_right", Vector2(INF, 0.0))]
+	plan["arms"] = [s.get("arm_left", Vector3(INF, 0.0, 0.0)), s.get("arm_right", Vector3(INF, 0.0, 0.0))]
+	plan["ahead"] = hips
 	plan["base"] = base
 	plan["braced"] = false
 	plan["seat"] = seat_h
@@ -926,7 +941,7 @@ func _rest_hands(plan: Dictionary, manner: int) -> void:
 	var palms: Array = []
 	for k: int in 2:
 		var side: float = 1.0 if k == 0 else -1.0
-		var arm: Vector2 = plan["arms"][k]
+		var arm: Vector3 = plan["arms"][k]
 		var thigh: Vector3 = Vector3(hips.x + side * 0.115, hips.y + 0.105, hips.z + 0.27)
 		var finger: Vector3 = Vector3(-side * 0.35, -0.12, 1.0)
 		var palm: Vector3 = Vector3(-side * 0.1, -1.0, 0.0)
@@ -938,7 +953,7 @@ func _rest_hands(plan: Dictionary, manner: int) -> void:
 			finger = Vector3(-side * 0.9, -0.35, 0.6)
 			palm = Vector3(-side * 0.6, -0.6, -0.2)
 		elif is_finite(arm.x) and absf(arm.x) < 0.46:
-			thigh = Vector3(hips.x + side * maxf(absf(arm.x), 0.25), (plan["base"] as float) + arm.y + 0.045, hips.z + 0.27)
+			thigh = Vector3(hips.x + side * maxf(absf(arm.x), 0.25), (plan["base"] as float) + arm.y + 0.045, hips.z + minf(0.27, arm.z - 0.07 - (plan["ahead"] as float)))
 			finger = Vector3(-side * 0.12, -0.18, 1.0)
 		wrists.append(thigh)
 		fingers.append(finger)
@@ -1044,6 +1059,9 @@ func _open(from: Vector3, to: Vector3) -> bool:
 func _walk_over(delta: float) -> void:
 	var speed: float = 0.0
 	var way: Vector3 = Vector3.ZERO
+	_sit_t += delta
+	if _sit_t > 3.0:
+		_path = PackedVector3Array()
 	if _path.is_empty():
 		# No way round on foot: she is simply there a moment later.
 		_at = _at.lerp(_plan["spot"], 1.0 - exp(-7.0 * delta))
@@ -1068,7 +1086,7 @@ func _walk_over(delta: float) -> void:
 	gait.place_feet(_figure, _velocity, delta)
 	_arms(delta)
 	var facing_it: bool = absf(wrapf(_seat_yaw - facing, -PI, PI)) < 0.35
-	if (Vector2(left.x, left.z).length() < 0.07 and facing_it) or _mode_time > 3.2:
+	if (Vector2(left.x, left.z).length() < 0.07 and facing_it) or _sit_t > 4.2:
 		_sit = Sit.LOWERING
 		_sit_t = 0.0
 		carry(0.45)

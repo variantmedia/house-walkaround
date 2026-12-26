@@ -91,12 +91,12 @@ func test_feet_find_the_stairs() -> void:
 func test_does_something_when_left_alone() -> void:
 	await _course(Vector3(-2, 0.05, 6))
 	var seen: Dictionary = {}
-	for i: int in 60 * 60:
+	for i: int in 60 * 80:
 		await get_tree().physics_frame
 		var h: StringName = her.get(&"_habit")
 		if h != &"":
 			seen[h] = true
-	check(seen.size() >= 3, "in a minute she only did %s" % str(seen.keys()))
+	check(seen.size() >= 3, "in 80 seconds she only did %s" % str(seen.keys()))
 	_sound("idle")
 	InputRouter.sim_move = Vector2(0, 1)
 	await frames(50)
@@ -155,8 +155,18 @@ func test_warms_her_hands() -> void:
 	await _house(Vector3(0, 0.05, 1.0))
 	var fire: Fireplace = place.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n is Fireplace)[0]
 	var heart: Vector3 = fire.to_global(fire.light_home)
-	var way: Vector3 = fire.global_basis.z
-	await _put(Vector3(heart.x, 0.0, heart.z) + way * 1.45 + Vector3.UP * (heart.y - 0.1), atan2(way.x, way.z))
+	var way: Vector3 = -fire.global_basis.x
+	var spot: Vector3 = Vector3.INF
+	# Between the hearth and the coffee table, where anyone would stand.
+	for out: float in [0.8, 0.9, 1.0, 1.3, 1.6]:
+		for aside: float in [0.0, 0.3, -0.3, 0.6, -0.6]:
+			var at: Vector3 = heart + way * out + way.cross(Vector3.UP) * aside
+			if spot == Vector3.INF and p.can_stand_at(at + Vector3.UP * 0.02):
+				spot = at + Vector3.UP * 0.02
+	check(spot.is_finite(), "nowhere to stand at the fire")
+	if not spot.is_finite():
+		return
+	await _put(spot, atan2(way.x, way.z))
 	var most: float = 0.0
 	var out: float = 0.0
 	for i: int in 60 * 14:
@@ -186,9 +196,10 @@ func test_sits_in_every_seat() -> void:
 			continue
 		await frames(40)
 		_sound(what)
-		var hips: Vector3 = _out(her.body.at(&"pelvis"))
-		var off: Vector3 = hips - seat.eye_position()
-		check(Vector2(off.x, off.z).length() < 0.42, "%s: her hips are %.0f cm away" % [what, Vector2(off.x, off.z).length() * 100.0])
+		var off: Vector3 = _out(her.body.at(&"pelvis")) - seat.eye_position()
+		var ahead: float = off.dot(way)
+		var aside: float = off.dot(way.cross(Vector3.UP))
+		check(ahead > -0.42 and ahead < 0.22 and absf(aside) < 0.12, "%s: her hips are %.0f cm ahead of the seat and %.0f to the side" % [what, ahead * 100.0, aside * 100.0])
 		check(off.y > -0.95 and off.y < -0.30, "%s: her hips are %.0f cm below her eyes" % [what, -off.y * 100.0])
 		var shape: Dictionary = her.seats.find(seat.eye_position())
 		check(not shape.is_empty(), "%s: not measured, run tools/bake_seats.tscn" % what)

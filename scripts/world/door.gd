@@ -45,6 +45,10 @@ func swings_at(from: Vector3) -> Vector3:
 		return Vector3.ZERO
 	return (global_basis * Vector3(0.25, 0.0, signf(local.z))).normalized()
 
+## True while it swings.
+func is_moving() -> bool:
+	return _tween != null and _tween.is_running()
+
 func interact(_player: Player) -> void:
 	is_open = not is_open
 	moved.emit(is_open)

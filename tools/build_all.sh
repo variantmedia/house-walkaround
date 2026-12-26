@@ -9,4 +9,9 @@ for step in "${@:-leafpaint botany foliage boards library bar cottage hearth ann
 done
 cd ../..
 godot --headless --path . --import 2>&1 | grep -iE "error|warning" || true
+# The person is separate, because her sources are a download of their own: tools/pipeline/person/fetch.sh, then
+#   (cd tools/pipeline/person && python3 clothes.py && python3 paint.py && python3 build.py && python3 motion.py)
+#   godot --headless --path . -s tools/bake_motion.gd
+# Seats are measured from the finished rooms, so that she can fit them.
+godot --headless --path . res://tools/bake_seats.tscn 2>&1 | grep -E "seats,|ERROR"
 godot --audio-driver Dummy --path . -s tools/bake_vegetation.gd 2>&1 | grep -E "vegetation|ERROR"

@@ -11,25 +11,32 @@ Everything here was built and checked in a cloud container with no graphics card
 ## What to try first
 
 1. Run the benchmark (see the README) and send me `benchmark.txt`. It decides what gets tuned.
-2. Walk from the start to the front door, past the Mimi's House sign.
-3. Stand by the hot tub and watch the steam, the jets and the overflow into the pool for a minute.
-4. Stand at the fireplace in the living room for a minute with the sound on, then press E to stir it. Open and close the front door and watch the fire catch the draught.
-5. Look around the redesigned rooms: sit on the daybed by the fire, walk through the panelled passage to the library, and climb to the sleeping loft.
-6. Go outside: sit by the fire pit over the valley for a minute with the sound on, press E at the pit to stir it, then follow the stepping stones from the front path through the kitchen garden and all the way round the house. Is anything too dark to find your way?
-7. Ride the slide from the game room. Stand at the start tub first and listen to the jets. Is the camera comfortable? Does the splash feel right?
-8. Swim: watch your wake reach the walls and bounce back, then dive and look up.
-9. Sit in the hot tub (E), then get out.
-10. Climb the cottage stairs slowly with a hand on the rail, then read a few spines in the attic.
-11. Stand at the game room bar, then sit down to dinner on the terrace. Does the glass look like glass?
-12. Stand still in the living room and watch the candles, the cocoa steam and the dust in the lamplight.
-13. Walk slowly through the rose bed and the lavender by the front path, then stop and watch them settle. Press E on a few houseplants, set the hanging pothos in the kitchen swinging, and shake the old oak by the path.
-14. Stand by the fire pit in a gust. Do the flames and the lavender lean the same way at about the same time?
-15. Try **Escape → Graphics → Water detail**, **Fire detail** and **Plant detail** on each setting.
+2. Walk from the start to the front door, past the Mimi's House sign. You now watch the person you are playing. Does she feel like someone walking home, and is the view comfortable? The mouse wheel moves it nearer or further, and holding the right mouse button looks through her eyes.
+3. Leave her standing for a minute, then by the fire for another. Then sit on the sofa, in an armchair, on a bar stool and in the hot tub, and get up again.
+4. Stand by the hot tub and watch the steam, the jets and the overflow into the pool for a minute.
+5. Stand at the fireplace in the living room for a minute with the sound on, then press E to stir it. Open and close the front door and watch the fire catch the draught.
+6. Look around the redesigned rooms: sit on the daybed by the fire, walk through the panelled passage to the library, and climb to the sleeping loft.
+7. Go outside: sit by the fire pit over the valley for a minute with the sound on, press E at the pit to stir it, then follow the stepping stones from the front path through the kitchen garden and all the way round the house. Is anything too dark to find your way?
+8. Ride the slide from the game room. Stand at the start tub first and listen to the jets. Is the camera comfortable? Does the splash feel right?
+9. Swim: watch your wake reach the walls and bounce back, then dive and look up.
+10. Sit in the hot tub (E), then get out.
+11. Climb the cottage stairs slowly with a hand on the rail, then read a few spines in the attic.
+12. Stand at the game room bar, then sit down to dinner on the terrace. Does the glass look like glass?
+13. Stand still in the living room and watch the candles, the cocoa steam and the dust in the lamplight.
+14. Walk slowly through the rose bed and the lavender by the front path, then stop and watch them settle. Press E on a few houseplants, set the hanging pothos in the kitchen swinging, and shake the old oak by the path.
+15. Stand by the fire pit in a gust. Do the flames and the lavender lean the same way at about the same time?
+16. Try **Escape → Graphics → Water detail**, **Fire detail** and **Plant detail** on each setting.
 
 ## Features
 
 | Feature | Tested | Looked at | Playtest |
 | --- | --- | --- | --- |
+| The person: walking, running, turning, stairs | planted feet don't slide, feet land on the stairs, length of step | yes, in still frames | movement: does she feel real? |
+| The person: doors, lamps, plants, stirring the fire, shaking the oak | her hand meets the front door's latch before it moves, she warms her hands | yes, in still frames | timing |
+| The person: seats | sits in and gets up from every one, hips on the seat | most of them | |
+| The person: swimming, slide, hot tub, wet and dry clothes | soaking, drying, no broken poses | yes, in still frames | movement |
+| The person: what she does when left alone | several habits a minute, stops when you walk | yes, in still frames | too much or too little? |
+| The view: over her shoulder, close look, camera distance | stays out of walls | yes | comfort |
 | Path, garden, forest, mountains, night sky | yes | yes | |
 | Mimi's House sign | | yes | |
 | Cottage rooms, doors, attic stairs and reading nook | yes | yes | |
@@ -58,6 +65,30 @@ Everything here was built and checked in a cloud container with no graphics card
 | Sound | files load | | listen to all of it |
 | Graphics presets and benchmark | | yes | frame rate |
 | iPhone export | | Mobile renderer only | everything |
+
+## How she works
+
+You play a woman in her early thirties with dark hair in a loose ponytail, a cream cable-knit jumper with a roll neck, blue jeans with turn-ups and brown lace-up boots. She has no name yet.
+
+Nothing she does is a finished animation played from start to end. Each frame starts from a pose and is then fitted to the place she is in. The scripts are in `scripts/person/`.
+
+- **Walking and running** come from real people: motion capture from Carnegie Mellon University, averaged over many strides and both sides (`motion_bank.gd`). Between a stroll and a run she blends from one to the next and chooses the length of her step.
+- **Feet** are planted. Once a foot is down it stays exactly where it landed until it lifts, on whatever is under it: a flagstone, a slope or a stair (`person_gait.gd`). She feels ahead for stairs and takes them one at a time.
+- **Hands** go to the thing itself. She walks up to a door if she isn't near enough, takes the latch, moves it, and steps back if it opens toward her. The same goes for lamps, houseplants, the poker and the old oak. The door, lamp or plant only reacts when her hand arrives.
+- **Seats** are measured. `tools/bake_seats.gd` feels each seat from the finished furniture: how high and deep it is, where the back is, how long the arms are. She walks round to it, sits, leans until her back meets the chair and puts her hands on its arms if it has any. She shifts now and then.
+- **The fire** warms her. Stand in front of it and after a few seconds she holds out her hands, turns them and rubs them together, and her cheeks flush.
+- **Plants**: she trails a hand through whatever grows beside the path. The leaves part round her as they did before.
+- **Water**: the jumper and jeans darken up to the line the water reached and drip. They dry in a few minutes, or in under one by a fire. Out of the water and still cold, she hugs herself and shivers.
+- **The slide**: she leans into the bends and throws her hands up when it gets steep.
+- **Left alone**, she shifts her weight, looks at things nearby, fixes her hair, folds her arms, stretches or yawns.
+- **Her head** turns late and settles, her eyes get there first, and she blinks. Hair, breath and shivering are worked out as she moves.
+- **The view** sits over her shoulder, comes in when a wall is close and fades her out rather than showing the inside of her head (`scripts/player/player_camera.gd`).
+
+She walks at 1.6 m a second and runs at 3.7, slower than the old first-person speeds of 2.6 and 5.2, because those are a jog and a sprint when you can see the legs doing it. Change `walk_speed` and `run_speed` on the player to taste.
+
+What's simplified: clothes were draped once by a cloth simulation and then follow her body, so the jumper doesn't swing by itself. Her hands can pass through small things on a table. She doesn't pick things up, apart from the poker.
+
+`scenes/person/person.tscn` is a scene of its own, so she can walk into the next house in the neighborhood. To change how she looks, edit `body.py`, `hair.py` or `paint.py` in `tools/pipeline/person/` and follow the notes in `tools/build_all.sh`.
 
 ## How the water works
 
@@ -211,7 +242,7 @@ These don't show the cost of moving the plants, which runs on the graphics card 
 - Steam can look slightly grainy up close on the lower water settings.
 - Small bright reflections can break up at the edge of the screen, because reflections only know what's in view.
 - Sounds are synthesised, not recorded.
-- The bar and hall mirrors don't reflect you.
+- The bar and hall mirrors hold a stored picture, so they don't reflect her. You notice this more now that you can see her.
 - On the Mobile preset, a few accent lights are off.
 - On the Mobile preset, some surfaces look dark the first time you see a room, until their shaders finish compiling. In the container that took up to 100 frames; on a second visit they're right at once. How long it takes on an iPhone is unknown.
 

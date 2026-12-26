@@ -25,6 +25,7 @@ class Foot:
 	var nudge: float = 0.0
 	var held: Quaternion = Quaternion.IDENTITY
 	var up: float = 0.0
+	var begun: float = 0.0               ## how far through its swing it left the ground
 
 var phase: float = 0.0
 ## 0 standing, 1 in full stride.
@@ -142,7 +143,8 @@ func _start(_speed: float) -> void:
 		k = 0
 	elif feet[1].step >= 0.0:
 		k = 1
-	phase = fposmod(contact[k * 2] + contact[k * 2 + 1], 1.0)
+	# From standing, the other foot is under her rather than out in front, so the first step is a short one.
+	phase = fposmod(contact[k * 2] + contact[k * 2 + 1] + (1.0 - contact[k * 2 + 1]) * 0.42, 1.0)
 	for f: Foot in feet:
 		f.step = -1.0
 
@@ -199,8 +201,15 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 					f.slip = Vector3(f.ball.x - raw.x, 0.0, f.ball.z - raw.z)
 					f.turn = wrapf(f.yaw - yaw, -PI, PI)
 					f.nudge = 0.0
+					f.begun = -1.0
 				var swing: float = (since - contact[k * 2 + 1]) / maxf(1.0 - contact[k * 2 + 1], 0.05)
+				if f.begun < 0.0:
+					f.begun = minf(swing, 0.6) if swing > 0.12 else 0.0
 				var left: float = (1.0 - swing) * (1.0 - contact[k * 2 + 1]) * stride / maxf(speed, 0.3)
+				if f.begun > 0.0:
+					swing = clampf((swing - f.begun) / (1.0 - f.begun), 0.0, 1.0)
+					up *= smoothstep(0.0, 0.4, swing)
+					turned = Quaternion.IDENTITY.slerp(turned, smoothstep(0.0, 0.4, swing))
 				# Look at where it will land, and move that off the edge of a stair.
 				var land: Vector3 = figure.origin + velocity * left + figure.basis * Vector3(0.09 if k == 0 else -0.09, 0.0, 0.0) + _forward * stride * contact[k * 2 + 1] * 0.52
 				var spot: Array = _footing(land, _forward, figure.origin.y)
@@ -232,14 +241,16 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 			var other: Foot = feet[1 - k]
 			var off: Vector3 = Vector3(ideal.x - f.ball.x, 0.0, ideal.z - f.ball.z)
 			var twist: float = wrapf(ideal_yaw - f.yaw, -PI, PI)
-			if f.step < 0.0 and other.step < 0.0 and _pause <= 0.0 and (off.length() > 0.13 or absf(twist) > 0.50):
+			# Left far behind by a sudden stop, a foot does not wait its turn.
+			var free: bool = (other.step < 0.0 and _pause <= 0.0) or (other.step > 0.45 and off.length() > 0.30)
+			if f.step < 0.0 and free and (off.length() > 0.13 or absf(twist) > 0.50):
 				var worse: bool = off.length() + absf(twist) * 0.25 >= Vector3(figure * STANCE[1 - k] - other.ball).length() * 0.98 + absf(wrapf(yaw + TOE_OUT[1 - k] - other.yaw, -PI, PI)) * 0.25 - 0.02
 				if worse:
 					f.step = 0.0
 					f.from = f.ball
 					f.from_yaw = f.yaw
 			if f.step >= 0.0:
-				f.step += delta / STEP_TIME
+				f.step += delta / lerpf(STEP_TIME, 0.28, smoothstep(0.25, 0.60, Vector2(ideal.x - f.from.x, ideal.z - f.from.z).length()))
 				var s: float = smoothstep(0.0, 1.0, clampf(f.step, 0.0, 1.0))
 				var goal: Vector3 = ideal
 				goal.y = _height(ideal, figure.origin.y)

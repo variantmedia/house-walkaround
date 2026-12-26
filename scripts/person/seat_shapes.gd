@@ -9,7 +9,8 @@ extends Resource
 const STEP: float = 0.05
 const FIRST: float = -0.30
 
-## key -> {heights: PackedFloat32Array, back_low, back_high, arm_left: Vector2, arm_right: Vector2}
+## key -> {heights: PackedFloat32Array, back_low, back_high, arm_left, arm_right}
+## An arm is (how far to her left, how high, how far forward it reaches).
 @export var shapes: Dictionary = {}
 
 static func key(at: Vector3) -> Vector3i:

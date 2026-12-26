@@ -3,7 +3,8 @@ extends Node3D
 ##   godot --fixed-fps 60 --path . res://tests/person_film.tscn -- out=/tmp/walk.png world=course cell=300x420 do="cam:2,1.2,0;move:0,1;wait:1;film:8:0.1"
 ## Steps, separated by semicolons:
 ##   at:x,y,z:YAW  yaw:DEG  pitch:DEG  move:x,y  run:0|1  jump:0|1  down:0|1  close:0|1  use  wait:SECONDS
-##   cam:x,y,z:FOV:HEIGHT  a camera beside her, in her own frame, looking at that height; cam:game is the game's own view
+##   cam:x,y,z:FOV:HEIGHT  a camera beside her, in her own frame, looking at that height; cam:game is the game's own view;
+##   cam:best:DISTANCE:HEIGHT finds a clear side to watch from
 ##   from:x,y,z:FOV  a camera that stays put and watches her     film:COUNT:GAP     sit:N or sit:x,y,z  the nearest seat
 ##   slide  soak:0..1  habit:NAME  look:x,y,z
 ## world: course for the grey-box course, house for the real place. hide=Vegetation,Garden leaves parts out.
@@ -102,7 +103,11 @@ func _run(args: Dictionary) -> void:
 			"cam":
 				_game = part[1] == "game"
 				_fixed = false
-				if not _game:
+				if part[1] == "best":
+					_beside = _best(float(part[2]) if part.size() > 2 else 1.9)
+					_camera.fov = 44.0
+					_height = float(part[3]) if part.size() > 3 else 0.6
+				elif not _game:
 					_beside = _numbers(part[1])
 					_camera.fov = float(part[2]) if part.size() > 2 else 40.0
 					_height = float(part[3]) if part.size() > 3 else 0.95
@@ -133,9 +138,28 @@ func _run(args: Dictionary) -> void:
 				_player.person.set(&"_habit", StringName(part[1]))
 				_player.person.set(&"_habit_at", 0.0)
 			"say":
+				if _player.person.mode == Person.Mode.SEAT:
+					var s: Seat = _player.person.get(&"_seat")
+					var h: Vector3 = _player.person.global_transform * _player.person.body.at(&"pelvis") - s.eye_position()
+					var fwd: Vector3 = Basis(Vector3.UP, s.facing_yaw()) * Vector3.FORWARD
+					print("  hips %.2f ahead, %.2f up; at %s spot %s sat %s" % [h.dot(fwd), h.y, _player.person.get(&"_at"), (_player.person.get(&"_plan") as Dictionary)["spot"], _player.person.is_sat()])
 				print(_player.state_name(), " at ", _player.global_position.snappedf(0.01), " prompt '", _player._prompt, "'")
 	_sheet(args["out"])
 	get_tree().quit()
+
+## A place to watch her from that nothing stands in front of.
+func _best(away: float) -> Vector3:
+	var top: float = -1.0
+	var best: Vector3 = Vector3(1, 1, 1)
+	var turn: Basis = Basis(Vector3.UP, _player.person.facing + PI)
+	var from: Vector3 = _player.person.eyes() + Vector3.DOWN * 0.15
+	for deg: float in [60.0, -60.0, 85.0, -85.0, 35.0, -35.0, 115.0, -115.0, 150.0]:
+		var out: Vector3 = Basis(Vector3.UP, deg_to_rad(deg)) * Vector3(0.0, 0.25, 1.0).normalized() * away
+		var room: float = _player.camera._clear(from, turn * out)
+		if room > top + 0.08:
+			top = room
+			best = (from - _player.person.position_now()) * Vector3.UP + out * room
+	return best
 
 func _seat(which: String) -> Seat:
 	var all: Array[Node] = _root.find_children("*", "Area3D", true, false).filter(func(n: Node) -> bool: return n is Seat)
