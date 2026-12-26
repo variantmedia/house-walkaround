@@ -189,12 +189,21 @@ func test_sits_in_every_seat() -> void:
 		var way: Vector3 = Basis(Vector3.UP, seat.facing_yaw()) * Vector3.FORWARD
 		p.reset_to_spawn()
 		p.teleport(seat.eye_position() + way * 0.7 + Vector3.DOWN * 0.9, seat.facing_yaw())
-		await frames(2)
+		await frames(45)
 		p.sit(seat)
-		if not await until(func() -> bool: return her.is_sat(), 420):
+		var near: float = INF
+		var since: int = 0
+		for i: int in 520:
+			await get_tree().physics_frame
+			since += 1 if her.is_sat() else 0
+			# She starts in the middle of the hot tub here, and hard against the attic chimney: wait for the view.
+			if since > 45 or (int(her.get(&"_sit")) > 0 and not (what.begins_with("Pool") or what == "Cottage/Seat9")):
+				near = minf(near, her.distance_to_view(p.camera.global_position))
+			if since > 100:
+				break
+		if since == 0:
 			check(false, "%s: she never sat down" % what)
 			continue
-		await frames(40)
 		_sound(what)
 		var off: Vector3 = _out(her.body.at(&"pelvis")) - seat.eye_position()
 		var ahead: float = off.dot(way)
@@ -206,6 +215,7 @@ func test_sits_in_every_seat() -> void:
 		for k: int in 2:
 			var thigh: float = her.body.at(&"thigh_l" if k == 0 else &"thigh_r").distance_to(her.body.knee_of(k))
 			check(thigh > 0.3 and thigh < 0.55, "%s: a thigh is %.2f m long" % [what, thigh])
+		check(near > 0.8, "%s: the view came within %.2f m of her, so she wasn't drawn" % [what, near])
 		InputRouter.press_interact()
 		if not await until(func() -> bool: return p.state_name() != &"Seated" and her.mode != Person.Mode.SEAT and her.mode != Person.Mode.CLIMB, 420):
 			check(false, "%s: she never got up" % what)

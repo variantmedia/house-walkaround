@@ -81,6 +81,7 @@ var _thrill: float = 0.0
 var _sway: float = 0.0
 var _steep: float = 0.0
 var _habit: StringName = &""
+var _last_habit: StringName = &""
 var _habit_at: float = 0.0
 var _habit_in: float = 0.0
 var _next_habit: float = 7.0
@@ -467,8 +468,12 @@ func _habits(root: Vector3, delta: float) -> Vector3:
 				for h: StringName in HABITS:
 					if _idle > HABITS[h]:
 						choices.append(h)
+			# Nobody does the same thing twice running.
+			if choices.size() > 1:
+				choices = choices.filter(func(h: StringName) -> bool: return h != _last_habit)
 			if not choices.is_empty():
 				_habit = choices[_rng.randi() % choices.size()]
+				_last_habit = _habit
 				_habit_at = 0.0
 		elif _habit != &"":
 			_habit_at += delta
@@ -477,7 +482,7 @@ func _habits(root: Vector3, delta: float) -> Vector3:
 			if left <= 0.0:
 				_habit = &""
 				_habit_in = 0.0
-				_next_habit = _idle + _rng.randf_range(7.0, 18.0) * (0.4 if soak > 0.3 else 1.0)
+				_next_habit = _idle + _rng.randf_range(5.0, 13.0) * (0.4 if soak > 0.3 else 1.0)
 	if _habit == &"" or _habit_in <= 0.0:
 		return root
 	var w: float = smoothstep(0.0, 1.0, _habit_in)

@@ -21,6 +21,8 @@ var _back: float = 2.0
 var _want: float = 2.0
 var _side: float = 0.3
 var _high: float = 1.45
+## Raised by this much, to be clear of a chair back or whatever else her head is against.
+var _lift: float = 0.0
 var _shape: SphereShape3D = SphereShape3D.new()
 var _query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 
@@ -58,6 +60,10 @@ func _process(delta: float) -> void:
 	_want = lerpf(_want, BACK.get(state, 2.2) * zoom, 1.0 - exp(-2.2 * delta))
 	_side = lerpf(_side, 0.10 if state == &"SlideRiding" else 0.0 if state == &"Underwater" or state == &"SurfaceSwimming" or state == &"Seated" else 0.30 * minf(zoom, 1.2), 1.0 - exp(-3.0 * delta))
 	# Looking up from low down, the view would sink into the ground: come in instead.
+	# Rising as she nears a chair back, before the view would touch it, and down again gently.
+	var room: float = _crowded(pivot, RADIUS + 0.09)
+	_lift = maxf(move_toward(_lift, room, delta * (1.6 if room > _lift else 0.25)), _crowded(pivot, RADIUS + 0.01) if room > 0.0 else 0.0)
+	pivot.y += _lift
 	var from: Vector3 = pivot
 	var shoulder: Vector3 = from + view.x * _side + Vector3.UP * 0.05
 	shoulder = from + (shoulder - from) * _clear(from, shoulder - from)
@@ -112,6 +118,19 @@ func _find_pivot(person: Person, delta: float) -> void:
 		_slip = Vector3.ZERO
 	_slip *= exp(-4.2 * delta)
 	pivot = next + _slip
+
+## How far up from a place there is room for the view to begin.
+func _crowded(from: Vector3, radius: float) -> float:
+	_shape.radius = radius
+	_query.exclude = [_player.get_rid()]
+	_query.motion = Vector3.ZERO
+	for up: float in [0.0, 0.04, 0.08, 0.12, 0.16, 0.20, 0.26, 0.32, 0.40, 0.50]:
+		_query.transform = Transform3D(Basis.IDENTITY, from + Vector3.UP * up)
+		if get_world_3d().direct_space_state.intersect_shape(_query, 1).is_empty():
+			_shape.radius = RADIUS
+			return up + 0.02 if up > 0.0 else 0.0
+	_shape.radius = RADIUS
+	return 0.0
 
 ## How much of a move the view can make before it meets something, 0 to 1.
 func _clear(from: Vector3, move: Vector3) -> float:

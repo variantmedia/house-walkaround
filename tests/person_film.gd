@@ -143,6 +143,7 @@ func _run(args: Dictionary) -> void:
 					var h: Vector3 = _player.person.global_transform * _player.person.body.at(&"pelvis") - s.eye_position()
 					var fwd: Vector3 = Basis(Vector3.UP, s.facing_yaw()) * Vector3.FORWARD
 					print("  hips %.2f ahead, %.2f up; at %s spot %s sat %s" % [h.dot(fwd), h.y, _player.person.get(&"_at"), (_player.person.get(&"_plan") as Dictionary)["spot"], _player.person.is_sat()])
+				print("  view %.2f m from her at %s, ghost %.2f" % [_player.person.distance_to_view(_player.camera.global_position), _player.camera.global_position.snappedf(0.01), _player.person.ghost])
 				print(_player.state_name(), " at ", _player.global_position.snappedf(0.01), " prompt '", _player._prompt, "'")
 	_sheet(args["out"])
 	get_tree().quit()
