@@ -56,6 +56,14 @@ var _target: Node
 var _air_speed: float = 1.6
 var _use_in: float = -1.0
 var _using: Node
+## What she is walking up to before she touches it, how near she wants to be, and how long she keeps trying.
+var _walk_up: Callable = Callable()
+var _stand_off: float = 0.6
+var _walk_left: float = 0.0
+var _stall: float = 0.0
+## Stepping out of the way of a door that opens toward her.
+var _back: Vector3 = Vector3.ZERO
+var _back_left: float = 0.0
 var _probe: SphereShape3D = SphereShape3D.new()
 
 @onready var _shape: CollisionShape3D = $Shape
@@ -156,6 +164,8 @@ func _settle() -> void:
 	reset_physics_interpolation()
 	if person != null:
 		person.snap()
+	_walk_up = Callable()
+	_back_left = 0.0
 	camera.snap()
 
 # --- Movement helpers ------------------------------------------------------
@@ -164,6 +174,14 @@ func wish_direction() -> Vector3:
 	if person != null and person.busy():
 		return Vector3.ZERO
 	var i: Vector2 = InputRouter.move_vector()
+	if i.length() > 0.05:
+		_walk_up = Callable()
+		_back_left = 0.0
+	elif _back_left > 0.0:
+		return _back * 0.62
+	elif _walk_up.is_valid():
+		var to: Vector3 = ((_walk_up.call() as Vector3) - global_position) * Vector3(1.0, 0.0, 1.0)
+		return to.normalized() * clampf((to.length() - _stand_off) * 2.0, 0.30, 0.85)
 	return (global_basis.x * i.x - global_basis.z * i.y).limit_length(1.0)
 
 ## What is left of the last stair to smooth over.
@@ -360,6 +378,8 @@ func try_climb_out() -> bool:
 
 ## How far from her eyes something may be and still be used.
 const REACH: float = 2.3
+## How near she goes to things to use them.
+const STAND_OFF: Dictionary[StringName, float] = {&"door": 0.62, &"switch": 0.55, &"leaves": 0.50, &"push": 0.52, &"poke": 0.95}
 
 func _update_target() -> void:
 	var text: String = ""
@@ -375,7 +395,7 @@ func _update_target() -> void:
 				text = String(_target.call(&"prompt"))
 			elif state_name() == &"SurfaceSwimming" and find_ledge() != null:
 				text = "Climb out"
-	if person != null and person.busy():
+	if _walk_up.is_valid() or (person != null and person.busy()):
 		text = ""
 	if text != _prompt:
 		_prompt = text
@@ -444,7 +464,7 @@ func _touch_point(node: Node) -> Vector3:
 	return (node as Node3D).global_position if node is Node3D else global_position
 
 func _on_interact() -> void:
-	if _use_in >= 0.0 or (person != null and person.busy()):
+	if _use_in >= 0.0 or _walk_up.is_valid() or (person != null and person.busy()):
 		return
 	if state_name() == &"Seated":
 		_state.call(&"stand")
@@ -455,19 +475,50 @@ func _on_interact() -> void:
 			var hand: Callable = _touch_point.bind(_using)
 			if _using is Door:
 				hand = (_using as Door).grip(global_position)
-			var kind: StringName = _using.call(&"touch_kind")
-			_use_in = person.reach(hand, kind, float(_using.call(&"touch_time")) if _using.has_method(&"touch_time") else 0.35)
+			_stand_off = float(STAND_OFF.get(_using.call(&"touch_kind"), 0.60))
+			_walk_up = hand
+			_walk_left = 2.6
+			_stall = 0.0
+			_back_left = 0.0
 		else:
 			_target.call(&"interact", self)
 	elif state_name() == &"SurfaceSwimming":
 		try_climb_out()
 
 func _update_use(delta: float) -> void:
+	_back_left = maxf(_back_left - delta, 0.0)
+	if _walk_up.is_valid():
+		_arrive(delta)
 	if _use_in < 0.0:
 		return
 	_use_in -= delta
 	if _use_in < 0.0 and is_instance_valid(_using):
+		if _using is Door:
+			_back = (_using as Door).swings_at(global_position)
+			_back_left = 0.62 if _back != Vector3.ZERO else 0.0
 		_using.call(&"interact", self)
+
+## Walks the last step or two up to a thing, then puts out a hand.
+func _arrive(delta: float) -> void:
+	if not is_instance_valid(_using) or not is_grounded_state():
+		_walk_up = Callable()
+		return
+	var to: Vector3 = ((_walk_up.call() as Vector3) - global_position) * Vector3(1.0, 0.0, 1.0)
+	_walk_left -= delta
+	# A table or a wall in the way is near enough: she leans over it.
+	_stall = _stall + delta if Vector2(velocity.x, velocity.z).length() < 0.22 else 0.0
+	if to.length() > _stand_off + 0.05 and _walk_left > 0.0 and _stall < 0.22:
+		return
+	var hand: Callable = _walk_up
+	_walk_up = Callable()
+	if to.length() < 1.5:
+		_use_in = person.reach(hand, _using.call(&"touch_kind"), float(_using.call(&"touch_time")) if _using.has_method(&"touch_time") else 0.35)
+	else:
+		_use_in = 0.0
+
+## True while she moves away from something she is still facing.
+func backing_off() -> bool:
+	return _back_left > 0.0
 
 # --- Footsteps -------------------------------------------------------------
 

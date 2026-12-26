@@ -12,7 +12,13 @@ const REACH: Vector3 = Vector3(0.12, 0.02, 0.12)
 @export var zones: Array[AABB] = []
 @export var on_every_renderer: bool = false
 
+## She walks from room to room, so her lamps change as she goes.
+var _walker: Person
+var _hers: Array[GeometryInstance3D] = []
+var _wait: float = 0.0
+
 func _ready() -> void:
+	set_process(false)
 	if on_every_renderer or RenderingServer.get_current_rendering_method() == "mobile":
 		apply.call_deferred(get_parent())
 
@@ -26,11 +32,26 @@ func apply(root: Node) -> void:
 		var light: Light3D = node as Light3D
 		light.light_cull_mask = zone_bit(light.global_position)
 	_thin_out(root)
+	var player: Player = get_tree().get_first_node_in_group(&"player") as Player
+	if player != null and player.person != null:
+		_walker = player.person
+		for node: Node in _walker.find_children("*", "GeometryInstance3D", true, false):
+			_hers.append(node as GeometryInstance3D)
+		set_process(true)
 	# There, a room's own soft light fades to night sky at the edges of its probe, which left the floors blue.
 	for node: Node in root.find_children("*", "ReflectionProbe", true, false):
 		var probe: ReflectionProbe = node as ReflectionProbe
 		probe.blend_distance = 0.01
 		probe.size.y += 0.12
+
+func _process(delta: float) -> void:
+	_wait -= delta
+	if _wait > 0.0:
+		return
+	_wait = 0.15
+	var bits: int = bits_of(AABB(_walker.position_now() + Vector3(-0.2, 0.1, -0.2), Vector3(0.4, 1.5, 0.4)))
+	for item: GeometryInstance3D in _hers:
+		item.layers = (item.layers & ((1 << FIRST_BIT) - 1)) | bits
 
 ## Keeps the strongest lamps of each room and drops the faint accents. With more than a mesh can use,
 ## neighbouring floor pieces would pick different ones and show a hard edge where they meet.

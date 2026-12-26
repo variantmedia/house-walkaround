@@ -380,7 +380,10 @@ func _on_ground(delta: float) -> void:
 	var flat: Vector3 = Vector3(_velocity.x, 0.0, _velocity.z)
 	var speed: float = flat.length()
 	_read_stairs(flat, delta)
-	if speed > 0.25:
+	if _player.backing_off() and not _gesture.is_empty():
+		_turn_to(_yaw_of(_gesture_point() - _at), 5.0, 2.5, delta)
+		_idle = 0.0
+	elif speed > 0.25:
 		_turn_to(_yaw_of(flat), 11.0, 8.5, delta)
 		_idle = 0.0
 	else:
@@ -493,7 +496,7 @@ func _gesture_point() -> Vector3:
 func _arms(delta: float) -> void:
 	var inverse: Transform3D = _figure.affine_inverse()
 	for k: int in 2:
-		body.curl[k] = lerpf(body.curl[k], lerpf(0.11 + 0.03 * k, 0.62, smoothstep(2.4, 3.4, Vector2(_velocity.x, _velocity.z).length())), 1.0 - exp(-8.0 * delta))
+		body.curl[k] = lerpf(body.curl[k], lerpf(0.14 + 0.04 * k, 0.62, smoothstep(2.4, 3.4, Vector2(_velocity.x, _velocity.z).length())), 1.0 - exp(-8.0 * delta))
 		body.splay[k] = lerpf(body.splay[k], 0.0, 1.0 - exp(-8.0 * delta))
 		body.thumb[k] = lerpf(body.thumb[k], 0.12, 1.0 - exp(-8.0 * delta))
 	body.ease_wrists(0.7 * (1.0 - _habit_in * 0.4))

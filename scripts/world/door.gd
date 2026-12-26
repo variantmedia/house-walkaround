@@ -38,6 +38,13 @@ func grip(from: Vector3) -> Callable:
 	var width: float = shape.position.x * 2.0 if shape != null else 0.9
 	return func() -> Vector3: return global_transform * Vector3(width * 0.90, 1.0, side * 0.055)
 
+## Which way someone standing there should step if it is about to open toward them, or nowhere.
+func swings_at(from: Vector3) -> Vector3:
+	var local: Vector3 = global_transform.affine_inverse() * from
+	if is_open or signf(local.z) == signf(open_angle) or absf(local.z) > 1.3:
+		return Vector3.ZERO
+	return (global_basis * Vector3(0.25, 0.0, signf(local.z))).normalized()
+
 func interact(_player: Player) -> void:
 	is_open = not is_open
 	moved.emit(is_open)

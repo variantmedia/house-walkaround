@@ -278,6 +278,9 @@ func apply() -> void:
 		for j: int in 3:
 			var i: int = id[StringName("thumb%d%s" % [j + 1, s])]
 			var base: Quaternion = rot[h] if j == 0 else rot[parent[i]]
+			if j == 0:
+				# Modelled stretched out; at rest it lies along the hand.
+				base *= Quaternion(_palm[k], (0.50 - 0.45 * splay[k]) * (-1.0 if k == 0 else 1.0))
 			rot[i] = base * Quaternion((across * 0.6 + _reach_dir[k] * (0.8 if k == 0 else -0.8)).normalized(), thumb[k] * [0.5, 0.55, 0.7][j])
 		# Forearm: the skin follows the hand's roll more and more toward the wrist.
 		_share(StringName("forearm_twist" + s), StringName("forearm" + s), h, 0.6)

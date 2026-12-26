@@ -111,7 +111,7 @@ func key_label(action: StringName) -> String:
 			return OS.get_keycode_string(k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode)
 		var m: InputEventMouseButton = e as InputEventMouseButton
 		if m != null:
-			return "Mouse %d" % m.button_index
+			return {MOUSE_BUTTON_LEFT: "Left mouse", MOUSE_BUTTON_RIGHT: "Right mouse", MOUSE_BUTTON_MIDDLE: "Middle mouse"}.get(m.button_index, "Mouse %d" % m.button_index)
 	return "-"
 
 ## Replaces the keyboard or mouse binding of an action, keeping gamepad bindings.

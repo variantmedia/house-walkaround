@@ -7,16 +7,19 @@ extends CanvasLayer
 @onready var _hint: Label = $Hint
 @onready var _tint: ColorRect = $Underwater
 
+var _player: Player
+var _dot_shown: float = 0.0
+
 func _ready() -> void:
-	var player: Player = get_tree().get_first_node_in_group(&"player") as Player
-	if player != null:
-		player.prompt_changed.connect(_on_prompt)
+	_player = get_tree().get_first_node_in_group(&"player") as Player
+	if _player != null:
+		_player.prompt_changed.connect(_on_prompt)
 	_prompt.text = ""
 	if DisplayServer.get_name() == "headless" or OS.get_cmdline_user_args().has("--no-intro"):
 		_fade.hide()
 		_hint.hide()
 		return
-	_hint.text = "WASD to walk, mouse to look, %s to interact" % Settings.key_label(&"interact")
+	_hint.text = "WASD to walk, mouse to look, %s to interact\n%s to look closely, wheel to move the view" % [Settings.key_label(&"interact"), Settings.key_label(&"look_close")]
 	if DisplayServer.is_touchscreen_available() and OS.has_feature("mobile"):
 		_hint.text = "Left thumb walks, right thumb looks"
 	var t: Tween = create_tween()
@@ -29,4 +32,9 @@ func _ready() -> void:
 func _on_prompt(text: String) -> void:
 	var key: String = Settings.key_label(&"interact")
 	_prompt.text = "" if text.is_empty() else ("%s: %s" % [key, text] if not OS.has_feature("mobile") else text)
-	_dot.modulate.a = 0.45 if text.is_empty() else 1.0
+
+## The dot is for aiming, so it only shows while she looks closely at something.
+func _process(delta: float) -> void:
+	var on: bool = _player != null and _player.first_person()
+	_dot_shown = move_toward(_dot_shown, 1.0 if on else 0.0, delta * 5.0)
+	_dot.modulate.a = _dot_shown * (0.45 if _prompt.text.is_empty() else 1.0)

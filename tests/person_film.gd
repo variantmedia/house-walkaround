@@ -116,7 +116,13 @@ func _run(args: Dictionary) -> void:
 					await _picture()
 					await _pass(float(part[2]))
 			"sit":
-				_player.sit(_seat(part[1]))
+				var seat: Seat = _seat(part[1])
+				if _player.state_name() == &"Seated":
+					_player.change_state(&"Walking")
+				var way: Vector3 = Basis(Vector3.UP, seat.facing_yaw()) * Vector3.FORWARD
+				_player.teleport(seat.eye_position() + way * float(part[2] if part.size() > 2 else "0.75") + Vector3.DOWN * 0.95, seat.facing_yaw())
+				await _pass(0.2)
+				_player.sit(seat)
 			"slide":
 				_player.ride_slide(_root.find_children("*", "Waterslide", true, false)[0] as Waterslide if args["world"] != "course" else (_root as TestCourse).slide)
 			"soak":
@@ -162,10 +168,12 @@ func _process(_delta: float) -> void:
 func _picture() -> void:
 	RenderingServer.render_loop_enabled = true
 	# The first drawn frame after a pause still shows the lighting of the last one.
-	for i: int in 2 if _pictures.size() > 0 else 12:
+	var began: int = Time.get_ticks_msec()
+	for i: int in 2 if _pictures.size() > 0 else 6:
 		await RenderingServer.frame_post_draw
 	_pictures.append(get_viewport().get_texture().get_image())
 	RenderingServer.render_loop_enabled = false
+	print("picture %d took %.1f s, at %.1f s" % [_pictures.size(), (Time.get_ticks_msec() - began) / 1000.0, Time.get_ticks_msec() / 1000.0])
 
 func _sheet(path: String) -> void:
 	if _pictures.is_empty():

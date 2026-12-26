@@ -22,9 +22,9 @@ void fragment() {
 	vec3 orm = texture(orm_tex, UV).rgb;
 	float near = smoothstep(1.6, 0.35, -VERTEX.z);
 	float pore = near > 0.0 ? mottle(UV * 1500.0) * 0.6 + mottle(UV * 3100.0) * 0.4 : 0.5;
-	float cheek = exp(-pow((abs(rest.x) - 0.045) / 0.020, 2.0) - pow((rest.y - 1.560) / 0.020, 2.0)) + exp(-pow(rest.x / 0.012, 2.0) - pow((rest.y - 1.557) / 0.012, 2.0));
+	float cheek = exp(-pow((abs(rest.x) - 0.038) / 0.015, 2.0) - pow((rest.y - 1.560) / 0.020, 2.0)) + exp(-pow(rest.x / 0.012, 2.0) - pow((rest.y - 1.557) / 0.012, 2.0));
 	cheek = min(cheek, 1.0) * step(1.4, rest.y);
-	c = mix(c, c * vec3(1.06, 0.76, 0.72), cheek * flush * 0.75);
+	c = mix(c, c * vec3(1.06, 0.76, 0.72), cheek * flush * 0.5);
 	c = mix(c, c * vec3(0.93, 0.97, 1.03), chill * 0.5);
 	float wet = wetness(rest);
 	ALBEDO = c * mix(1.0, 0.90, wet);
