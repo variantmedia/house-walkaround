@@ -251,6 +251,8 @@ The person, Balanced at 1280×720, from `--audit`:
 | By the front door | 11 draws, 0.14 M triangles | 485 draws, 0.59 M | 1,356 draws, 1.59 M |
 | In the living room | 10 draws, 0.24 M triangles | 586 draws, 2.10 M | 1,351 draws, 3.57 M |
 
+Measured again after her new face and her hands: 10 draws and 0.14 M, then 6 draws and 0.25 M, so she costs the same herself. That run used `only=person`, which starts before the house has settled, so its totals for the whole view (1,788 and 1,576 draws) can't be compared with these.
+
 She is cheap herself. The cost is that every lamp near her draws its room's shadows again on each frame, because something in the room is moving. That is the first thing to go after when she gets a **Person detail** setting. Her logic is part of the 0.7 ms a frame that all the game's scripts take in the container.
 
 ## Known issues
