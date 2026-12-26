@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://shaders/person/denim.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://textures/person/denim.jpg" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/person/denim_nor.png" id="t1"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/weave_tex = ExtResource("t0")
+shader_parameter/weave_nor = ExtResource("t1")
