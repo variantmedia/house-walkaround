@@ -1,0 +1,52 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/person/person.gd" id="1"]
+[ext_resource type="Resource" path="res://models/person/motion.res" id="2"]
+[ext_resource type="PackedScene" path="res://models/person/person.glb" id="3"]
+[ext_resource type="Material" path="res://materials/iron.tres" id="4"]
+[ext_resource type="Material" path="res://materials/droplet.tres" id="5"]
+
+[sub_resource type="ParticleProcessMaterial" id="drip"]
+emission_shape = 3
+emission_box_extents = Vector3(0.24, 0.32, 0.16)
+direction = Vector3(0, -1, 0)
+spread = 8.0
+initial_velocity_max = 0.15
+gravity = Vector3(0, -9.8, 0)
+scale_min = 0.5
+
+[sub_resource type="SphereMesh" id="drop"]
+material = ExtResource("5")
+radius = 0.004
+height = 0.011
+radial_segments = 6
+rings = 3
+
+[sub_resource type="CylinderMesh" id="rod"]
+material = ExtResource("4")
+top_radius = 0.0055
+bottom_radius = 0.0065
+height = 0.72
+radial_segments = 8
+
+[node name="Person" type="Node3D"]
+script = ExtResource("1")
+bank = ExtResource("2")
+
+[node name="Figure" parent="." instance=ExtResource("3")]
+
+[node name="Poker" type="MeshInstance3D" parent="."]
+visible = false
+
+[node name="Rod" type="MeshInstance3D" parent="Poker"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0.30)
+mesh = SubResource("rod")
+
+[node name="Drips" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+emitting = false
+amount = 26
+lifetime = 0.42
+local_coords = false
+process_material = SubResource("drip")
+draw_pass_1 = SubResource("drop")

@@ -1,0 +1,313 @@
+class_name PersonGait
+extends RefCounted
+## Walking, running, standing and stepping. The strides are captured; where each foot
+## lands is worked out here, on the ground that is really there, and it stays put until it lifts.
+
+const LADDER: Array[StringName] = [&"stroll", &"walk", &"brisk", &"jog"]
+const STEP_TIME: float = 0.40
+## Where each foot goes when she stands: the ball of the foot, left foot first.
+const STANCE: Array[Vector3] = [Vector3(0.108, 0.0, 0.075), Vector3(-0.100, 0.0, 0.040)]
+const TOE_OUT: Array[float] = [0.20, -0.16]
+
+class Foot:
+	var planted: bool = true
+	var ball: Vector3 = Vector3.ZERO     ## in the world, on the ground
+	var yaw: float = 0.0                 ## which way it points, in the world
+	var slip: Vector3 = Vector3.ZERO     ## what is left of the difference between plant and stride
+	var turn: float = 0.0
+	var ground: float = 0.0
+	var lift: float = 0.0
+	var aim: float = 0.0
+	var step: float = -1.0               ## progress of a step taken while standing, or -1
+	var from: Vector3 = Vector3.ZERO
+	var from_yaw: float = 0.0
+	var tilt: Quaternion = Quaternion.IDENTITY
+	var nudge: float = 0.0
+	var held: Quaternion = Quaternion.IDENTITY
+	var up: float = 0.0
+
+var phase: float = 0.0
+## 0 standing, 1 in full stride.
+var moving: float = 0.0
+var feet: Array[Foot] = [Foot.new(), Foot.new()]
+var stride: float = 1.3
+var contact: PackedFloat32Array = PackedFloat32Array([0, 0.55, 0.5, 0.55])
+## Which leg carries her while she stands: -1 right to 1 left.
+var weight: float = 0.6
+var stand_clip: StringName = &"stand"
+## How far apart and how turned her feet stand; a little different each time she settles.
+var stance_shift: float = 0.0
+## Told when a foot comes down: which, and where.
+var on_step: Callable = Callable()
+
+var _body: PersonBody
+var _bank: MotionBank
+var _ground: Callable
+var _a: Array[Quaternion] = []
+var _b: Array[Quaternion] = []
+var _stand_time: float = 0.0
+var _was_moving: bool = false
+var _pause: float = 0.0
+var _hip_drop: float = 0.0
+var _sole: Array[Vector3] = []
+
+## ground: a function from a place in the world to {y, normal}, or an empty dictionary over nothing.
+func _init(body: PersonBody, ground: Callable) -> void:
+	_body = body
+	_bank = body.bank
+	_ground = ground
+	for k: int in 2:
+		_sole.append(body.rest[body.id[&"ball_l" if k == 0 else &"ball_r"]] - body.rest[body.id[&"foot_l" if k == 0 else &"foot_r"]])
+	for i: int in _bank.bones.size():
+		_a.append(Quaternion.IDENTITY)
+		_b.append(Quaternion.IDENTITY)
+
+## Plants both feet afresh, for when she has been moved.
+func reset(figure: Transform3D) -> void:
+	moving = 0.0
+	_was_moving = false
+	_hip_drop = 0.0
+	var yaw: float = figure.basis.get_euler().y
+	for k: int in 2:
+		var f: Foot = feet[k]
+		f.planted = true
+		f.step = -1.0
+		f.slip = Vector3.ZERO
+		f.turn = 0.0
+		f.yaw = yaw + TOE_OUT[k]
+		f.ball = figure * STANCE[k]
+		f.ball.y = _height(f.ball, figure.origin.y)
+		f.ground = f.ball.y
+
+## The stride at a speed, before feet are placed. Returns where the pelvis is.
+func pose(speed: float, delta: float, out: Array[Quaternion]) -> Vector3:
+	_stand_time += delta
+	var first: int = 0
+	for i: int in LADDER.size() - 1:
+		if speed > float(_bank.clips[LADDER[i]]["speed"]):
+			first = i
+	var lo: Dictionary = _bank.clips[LADDER[first]]
+	var hi: Dictionary = _bank.clips[LADDER[first + 1]]
+	var t: float = clampf((speed - float(lo["speed"])) / (float(hi["speed"]) - float(lo["speed"])), 0.0, 1.0)
+	# Walking turns into running all at once, not by degrees.
+	if first == 2:
+		t = smoothstep(0.25, 0.60, t)
+	stride = lerpf(lo["stride"], hi["stride"], t)
+	var top: float = _bank.clips[LADDER[-1]]["speed"]
+	var slow: float = _bank.clips[LADDER[0]]["speed"]
+	if speed > top:
+		stride *= pow(speed / top, 0.55)
+	elif speed < slow:
+		stride *= lerpf(0.42, 1.0, speed / slow)
+	for i: int in 4:
+		contact[i] = lerpf(lo["contact"][i], hi["contact"][i], t)
+	var want: float = smoothstep(0.06, 0.55, speed)
+	moving = move_toward(lerpf(moving, want, 1.0 - exp(-11.0 * delta)), want, delta * 0.5)
+	var going: bool = speed > (0.10 if _was_moving else 0.22)
+	if going and not _was_moving:
+		_start(speed)
+	_was_moving = going
+	if going:
+		phase = fposmod(phase + speed * delta / stride, 1.0)
+	var root: Vector3 = _bank.sample(stand_clip, _stand_time * MotionBank.FPS, out)
+	root.x += weight * 0.030
+	if moving > 0.002:
+		var ra: Vector3 = _bank.sample(LADDER[first], phase * 40.0, _a)
+		if t > 0.002:
+			var rb: Vector3 = _bank.sample(LADDER[first + 1], phase * 40.0, _b)
+			ra = ra.lerp(rb, t)
+			for i: int in _a.size():
+				_a[i] = MotionBank.blend(_a[i], _b[i], t)
+		for i: int in out.size():
+			out[i] = MotionBank.blend(out[i], _a[i], moving)
+		root = root.lerp(ra, moving)
+	return root
+
+var _forward: Vector3 = Vector3.FORWARD
+
+## The foot that is further behind goes first.
+func _start(_speed: float) -> void:
+	var gap: float = (feet[0].ball - feet[1].ball).dot(_forward)
+	var k: int = 0 if gap < 0.0 else 1
+	if feet[0].step >= 0.0:
+		k = 0
+	elif feet[1].step >= 0.0:
+		k = 1
+	phase = fposmod(contact[k * 2] + contact[k * 2 + 1], 1.0)
+	for f: Foot in feet:
+		f.step = -1.0
+
+## Puts her feet on the ground and sits her hips where both can reach it. Call after the trunk is posed.
+## figure: figure space to world. grip: 0 leaves the legs as posed.
+func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: float = 1.0) -> void:
+	var yaw: float = figure.basis.get_euler().y
+	var speed: float = Vector2(velocity.x, velocity.z).length()
+	_forward = velocity / speed if speed > 0.05 else figure.basis.z
+	var inverse: Transform3D = figure.affine_inverse()
+	var ankles: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var turns: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
+	var toe: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
+	_pause -= delta
+	for k: int in 2:
+		var f: Foot = feet[k]
+		var side: StringName = &"foot_l" if k == 0 else &"foot_r"
+		var ball: Vector3 = _body.ball_of(k)
+		var turned: Quaternion = _body.way(side)
+		var since: float = fposmod(phase - contact[k * 2], 1.0)
+		var on: bool = since < contact[k * 2 + 1]
+		var up: float = maxf(ball.y - _body.ball_height, 0.0)
+		var target: Vector3
+		var face: float = yaw
+		if _was_moving:
+			f.step = -1.0
+			var raw: Vector3 = figure * Vector3(ball.x, 0.0, ball.z)
+			if on:
+				if not f.planted:
+					f.planted = true
+					f.ball = raw + f.slip
+					f.yaw = yaw + f.turn
+					f.ground = _height(f.ball, figure.origin.y)
+					f.ball.y = f.ground
+					if on_step.is_valid():
+						on_step.call(k, f.ball)
+				# A sharp turn drags the planted foot round a little rather than twisting the knee.
+				var off: Vector3 = Vector3(raw.x - f.ball.x, 0.0, raw.z - f.ball.z)
+				if off.length() > 0.16:
+					f.ball += off.normalized() * (off.length() - 0.16) * minf(delta * 14.0, 1.0)
+				var twist: float = wrapf(yaw - f.yaw, -PI, PI)
+				if absf(twist) > 0.55:
+					f.yaw += (twist - signf(twist) * 0.55) * minf(delta * 14.0, 1.0)
+				target = f.ball
+				f.ground = lerpf(f.ground, _height(f.ball, f.ground), minf(delta * 10.0, 1.0))
+				f.lift = f.ground
+				face = f.yaw
+			else:
+				if f.planted:
+					f.planted = false
+					f.slip = Vector3(f.ball.x - raw.x, 0.0, f.ball.z - raw.z)
+					f.turn = wrapf(f.yaw - yaw, -PI, PI)
+					f.nudge = 0.0
+				var swing: float = (since - contact[k * 2 + 1]) / maxf(1.0 - contact[k * 2 + 1], 0.05)
+				var left: float = (1.0 - swing) * (1.0 - contact[k * 2 + 1]) * stride / maxf(speed, 0.3)
+				# Look at where it will land, and move that off the edge of a stair.
+				var land: Vector3 = figure.origin + velocity * left + figure.basis * Vector3(0.09 if k == 0 else -0.09, 0.0, 0.0) + _forward * stride * contact[k * 2 + 1] * 0.52
+				var spot: Array = _footing(land, _forward, figure.origin.y)
+				f.aim = lerpf(f.aim, spot[0], 1.0 - exp(-14.0 * delta)) if swing > 0.05 else spot[0]
+				f.nudge = lerpf(f.nudge, spot[1], 1.0 - exp(-10.0 * delta))
+				var fade: float = 1.0 - smoothstep(0.0, 0.85, swing)
+				target = raw + f.slip * fade + _forward * f.nudge * smoothstep(0.25, 0.95, swing)
+				var level: float = lerpf(f.lift, f.aim, smoothstep(0.02, 0.62, swing))
+				# Clear a riser before reaching it.
+				var climb: float = maxf(f.aim - f.lift, 0.0)
+				level += climb * 0.35 * sin(PI * clampf(swing * 1.15, 0.0, 1.0))
+				var here: float = _height(target + _forward * 0.05, level)
+				f.ground = maxf(level, minf(here, level + 0.10) - up)
+				face = yaw + f.turn * fade
+			target.y = f.ground
+			if on:
+				f.slip = Vector3.ZERO
+		else:
+			# Standing: feet stay where they are until standing like that would look wrong.
+			var ideal: Vector3 = figure * (STANCE[k] + Vector3((0.02 if k == 0 else -0.02) * stance_shift, 0.0, (0.05 if k == 0 else -0.05) * stance_shift))
+			var ideal_yaw: float = yaw + TOE_OUT[k]
+			if not f.planted:
+				# Caught in mid-stride: put it down where she is stopping.
+				f.planted = true
+				f.step = 0.35
+				f.from = figure * Vector3(ball.x, 0.0, ball.z) + f.slip * 0.3
+				f.from.y = f.ground + up
+				f.from_yaw = yaw
+			var other: Foot = feet[1 - k]
+			var off: Vector3 = Vector3(ideal.x - f.ball.x, 0.0, ideal.z - f.ball.z)
+			var twist: float = wrapf(ideal_yaw - f.yaw, -PI, PI)
+			if f.step < 0.0 and other.step < 0.0 and _pause <= 0.0 and (off.length() > 0.13 or absf(twist) > 0.50):
+				var worse: bool = off.length() + absf(twist) * 0.25 >= Vector3(figure * STANCE[1 - k] - other.ball).length() * 0.98 + absf(wrapf(yaw + TOE_OUT[1 - k] - other.yaw, -PI, PI)) * 0.25 - 0.02
+				if worse:
+					f.step = 0.0
+					f.from = f.ball
+					f.from_yaw = f.yaw
+			if f.step >= 0.0:
+				f.step += delta / STEP_TIME
+				var s: float = smoothstep(0.0, 1.0, clampf(f.step, 0.0, 1.0))
+				var goal: Vector3 = ideal
+				goal.y = _height(ideal, figure.origin.y)
+				target = f.from.lerp(goal, s)
+				var reach: float = Vector2(goal.x - f.from.x, goal.z - f.from.z).length()
+				up = sin(PI * clampf(f.step, 0.0, 1.0)) * (0.035 + 0.10 * reach + maxf(goal.y - f.from.y, 0.0) * 0.5)
+				turned = Quaternion(Vector3.RIGHT, 0.45 * sin(PI * clampf(f.step, 0.0, 1.0)) * (1.0 - f.step))
+				face = f.from_yaw + wrapf(ideal_yaw - f.from_yaw, -PI, PI) * s
+				f.ground = target.y
+				if f.step >= 1.0:
+					f.step = -1.0
+					f.ball = goal
+					f.yaw = ideal_yaw
+					f.ground = goal.y
+					_pause = 0.06
+					up = 0.0
+					if on_step.is_valid():
+						on_step.call(k, f.ball)
+			else:
+				f.ground = lerpf(f.ground, _height(f.ball, f.ground), minf(delta * 10.0, 1.0))
+				f.ball.y = f.ground
+				target = f.ball
+				face = f.yaw
+				up = 0.0
+				turned = Quaternion.IDENTITY
+				f.lift = f.ground
+		# Turn it to face its way, and lay it to the slope when it is down.
+		var slope: Quaternion = _slope(target) if f.planted and f.step < 0.0 else Quaternion.IDENTITY
+		f.tilt = f.tilt.slerp(slope, 1.0 - exp(-16.0 * delta))
+		var level_turn: Quaternion = Quaternion(Vector3.UP, wrapf(face - yaw, -PI, PI))
+		# A foot caught mid-roll settles flat instead of snapping.
+		f.held = f.held.slerp(turned, 1.0 - exp(-(90.0 if _was_moving else 16.0) * delta))
+		f.up = lerpf(f.up, up, 1.0 - exp(-(90.0 if _was_moving else 24.0) * delta))
+		turned = level_turn * f.held
+		var local_tilt: Quaternion = Quaternion(inverse.basis) * f.tilt * Quaternion(figure.basis)
+		turned = local_tilt * turned
+		var place: Vector3 = inverse * target
+		place.y += _body.ball_height + f.up
+		ankles[k] = place - turned * _sole[k]
+		turns[k] = turned
+		# The heel comes up before the toes do.
+		var pitch: float = (turned * Vector3.BACK).y
+		toe[k] = clampf(-asin(clampf(pitch, -1.0, 1.0)), 0.0, 0.9) if f.planted else 0.0
+	# Hips no higher than both legs can reach.
+	var drop: float = 0.0
+	for k: int in 2:
+		var hip: Vector3 = _body.at(&"thigh_l" if k == 0 else &"thigh_r")
+		var flat: float = Vector2(hip.x - ankles[k].x, hip.z - ankles[k].z).length()
+		var most: float = _body.leg_length * (0.992 if feet[k].planted else 0.997)
+		var tall: float = sqrt(maxf(most * most - flat * flat, 0.04))
+		drop = maxf(drop, hip.y - (ankles[k].y + tall))
+	drop = clampf(drop, 0.0, 0.55)
+	_hip_drop = lerpf(_hip_drop, drop, 1.0 - exp(-(28.0 if drop > _hip_drop else 9.0) * delta))
+	_body.shift(Vector3.DOWN * maxf(_hip_drop, drop * 0.7) * grip)
+	for k: int in 2:
+		_body.reach_foot(k, ankles[k], turns[k], grip)
+		_body.toes(k, toe[k] * grip)
+
+func hip_drop() -> float:
+	return _hip_drop
+
+func _height(at: Vector3, near: float) -> float:
+	var hit: Dictionary = _ground.call(Vector3(at.x, near, at.z))
+	return hit["y"] if not hit.is_empty() else near
+
+func _slope(at: Vector3) -> Quaternion:
+	var hit: Dictionary = _ground.call(at)
+	if hit.is_empty() or (hit["normal"] as Vector3).y < 0.75:
+		return Quaternion.IDENTITY
+	return Quaternion(Vector3.UP, hit["normal"])
+
+## The best place near a landing spot: [height, how far to move it along the way she is going].
+func _footing(land: Vector3, along: Vector3, near: float) -> Array:
+	var here: float = _height(land, near)
+	var heel: float = _height(land - along * 0.17, near)
+	var tip: float = _height(land + along * 0.06, near)
+	if absf(here - heel) < 0.07 and absf(here - tip) < 0.07:
+		return [here, 0.0]
+	for by: float in [0.07, -0.07, 0.13, -0.13, 0.18]:
+		var h: float = _height(land + along * by, near)
+		if absf(h - _height(land + along * (by - 0.16), near)) < 0.05 and absf(h - _height(land + along * (by + 0.05), near)) < 0.05:
+			return [h, by]
+	return [maxf(here, heel), 0.0]
