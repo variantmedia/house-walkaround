@@ -155,13 +155,18 @@ def side_table(k):
     k.box('oak', (-.22, .12, -.22), (.22, .14, .22), .006, (.5, .33, .2)); k.colbox('wood', (0, .23, 0), np.eye(3), (.26, .23, .26))
 @prop
 def umbrella(k): import terrace; terrace.umbrella(k)
+def pull(k, z, y1, y0):
+    """The lamp's switch: a brass arm from the socket with a bead chain hanging from it, and a small weight to take hold of."""
+    k.tube('brass', [(0, y1, 0), (0, y1 + .004, z * .6), (0, y1, z)], .0028, 8); n = int((y1 - y0) / .0062)
+    for i in range(n): k.lathe('brass', [(0, -.0021), (.0021, 0), (0, .0021)], (0, y1 - (i + .5) * (y1 - y0) / n, z), 6)
+    k.lathe('brass', [(0, -.013), (.0052, -.0095), (.0068, -.003), (.0055, .004), (.0024, .010), (0, .011)], (0, y0, z), 14); k.touch('pull', (0, y0 - .003, z + .0068), Z, Y, .0136)
 @prop
 def table_lamp(k):
-    k.lathe('ceramic', [(0, 0), (.07, 0), (.075, .015), (.05, .03), (.085, .09), (.1, .15), (.08, .22), (.035, .27), (.02, .29), (.015, .33)], sides=24, tint=(.75, .62, .45)); k.tube('brass', [(0, .3, 0), (0, .42, 0)], .008, 8); k.lathe('bulb', [(0, .36), (.025, .38), (.03, .41), (0, .44)], sides=12)
+    k.lathe('ceramic', [(0, 0), (.07, 0), (.075, .015), (.05, .03), (.085, .09), (.1, .15), (.08, .22), (.035, .27), (.02, .29), (.015, .33)], sides=24, tint=(.75, .62, .45)); k.tube('brass', [(0, .3, 0), (0, .42, 0)], .008, 8); k.lathe('bulb', [(0, .36), (.025, .38), (.03, .41), (0, .44)], sides=12); pull(k, .125, .365, .215)
 @prop
 def lamp_shade(k): k.lathe('lampshade', [(.17, .33), (.105, .55)], sides=32); pr = np.array([(.168, .33), (.103, .55)]); k.lathe('lampshade', pr[::-1], sides=32)
 @prop
-def floor_lamp(k): k.lathe('iron', [(0, 0), (.14, 0), (.14, .015), (.02, .035), (.012, .06), (.012, 1.35), (0, 1.36)], sides=20); k.colbox('wood', (0, .7, 0), np.eye(3), (.06, .7, .06))
+def floor_lamp(k): k.lathe('iron', [(0, 0), (.14, 0), (.14, .015), (.02, .035), (.012, .06), (.012, 1.35), (0, 1.36)], sides=20); pull(k, .11, 1.325, 1.17); k.colbox('wood', (0, .7, 0), np.eye(3), (.06, .7, .06))
 @prop
 def television(k):
     k.box('plastic', (-.72, 0, -.03), (.72, .82, .02), .008); k.add('tv_screen', [(-.70, .02, .0215), (.70, .02, .0215), (.70, .80, .0215), (-.70, .80, .0215)], [0, 1, 2, 0, 2, 3], np.broadcast_to(Z, (4, 3)), [(0, 1), (1, 1), (1, 0), (0, 0)])

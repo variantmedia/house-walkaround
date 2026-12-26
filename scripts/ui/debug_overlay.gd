@@ -1,6 +1,7 @@
 extends CanvasLayer
-## F3: frame rate, frame time and render counters.
+## F3: frame rate, frame time and render counters. Again: also everything the person can touch, drawn in the world.
 
+var _touches: ContactView
 var _times: PackedFloat32Array = PackedFloat32Array()
 @onready var _label: Label = $Panel/Label
 
@@ -10,7 +11,15 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"debug_overlay"):
-		visible = not visible
+		if not visible:
+			show()
+		elif _touches == null:
+			_touches = ContactView.new()
+			get_tree().current_scene.add_child(_touches)
+		else:
+			_touches.queue_free()
+			_touches = null
+			hide()
 
 func _process(delta: float) -> void:
 	_times.append(delta * 1000.0)

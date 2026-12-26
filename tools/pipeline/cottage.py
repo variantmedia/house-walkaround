@@ -70,6 +70,8 @@ def shell(k):
     for x in (-WIN_X, WIN_X):
         window(k, F, x, WIN_Y0, WIN_W, WIN_Y1 - WIN_Y0)
         for sd in (-1, 1): curtain(k, x + sd * .81, x + sd * .42, FLOOR + .015, WIN_Y1 + .125, -WALL - .082)
+        # Cloth stops nobody, but the view must not end up behind it: solid to the camera alone (see post_import.gd)
+        for sd in (-1, 1): k.colbox('view', (x + sd * .615, (FLOOR + WIN_Y1) / 2, -WALL - .070), np.eye(3), (.22, (WIN_Y1 - FLOOR) / 2 + .1, .060))
         k.tube('brass', [(x - .93, WIN_Y1 + .16, -WALL - .082), (x + .93, WIN_Y1 + .16, -WALL - .082)], .0095, 12); [k.lathe('brass', [(.0095, 0), (.014, .004), (.010, .010), (.019, .024), (.019, .034), (.008, .047), (0, .049)], (x + sd * .93, WIN_Y1 + .16, -WALL - .082), 16, axis=np.array([Y, X * sd, -Z * sd])) for sd in (-1, 1)]; [k.tube('brass', [(x + sd * .86, WIN_Y1 + .16, -WALL), (x + sd * .86, WIN_Y1 + .16, -WALL - .082)], .006, 8) for sd in (-1, 1)]
     window(k, L, 5.6, 1.45, 1.2, 1.3); window(k, L, 3.5, 4.6, 1.0, 1.2, 2, 3); window(k, B, CX + 1.15, 1.65, 1.3, 1.1, 2, 3)
     # Attic gable window: posts, mullions and a small triangular light
@@ -182,6 +184,7 @@ def door_frame(k):
     k.box('timber', (-w - .1, y + h, -WALL - .02), (w + .1, y + h + .1, .05), .012, T_DARK)
     k.box('timber', (-w - .2, y + h + .1, -.02), (w + .2, y + h + .26, .09), .02, T_DARK)
     k.box('flagstone', (-w, y - .03, -WALL), (w, y + .012, .04), .006)
+    for s_ in (-1, 1): [k.touch('jamb', [(s_ * (w + .05), y, z), (s_ * (w + .05), y + h, z)], v3(0, 0, o), size=.1) for z, o in ((.05, 1), (-WALL - .02, -1))]
 
 def door_leaf(path, w, glazed=True, tint=(.78, .55, .38)):
     """A plank door with a glazed upper half. Origin on the hinge; opens about +Y."""
@@ -199,6 +202,7 @@ def door_leaf(path, w, glazed=True, tint=(.78, .55, .38)):
     b(.13, g1, w - .13, h - .13)
     for s_ in (-1, 1):
         k.lathe('brass', [(0, 0), (.03, 0), (.03, .008), (.011, .014), (.011, .045), (.027, .055), (.03, .07), (.02, .085), (0, .088)], (w - .065, 1.0, s_ * t / 2), 14, axis=np.array([[1, 0, 0], [0, 0, s_], [0, -s_, 0]], float))
+        k.touch('knob', (w - .065, 1.0, s_ * (t / 2 + .088)), v3(0, 0, s_), X, .06)
         for y in (.32, 1.72): k.box('iron', (.01, y - .02, s_ * (t / 2)), (.42, y + .02, s_ * (t / 2 + .006)), .003)
     k.write(path)
 
@@ -250,6 +254,7 @@ def interior(k):
     # Interior side door frame to the library
     z = SIDE_DOOR_Z
     for q in (-1, 1): k.box('timber', (xi - .02, FLOOR, z + q * .5), (CX + .04, FLOOR + 2.12, z + q * .42), .01, T_INT)
+    for q in (-1, 1): [k.touch('jamb', [(x, FLOOR, z + q * .46), (x, FLOOR + 2.0, z + q * .46)], v3(o, 0, 0), size=.08) for x, o in ((xi - .02, -1), (CX + .04, 1))]
     k.box('timber', (xi - .02, FLOOR + 2.05, z - .52), (CX + .04, FLOOR + 2.15, z + .52), .01, T_INT)
 
 def joinery(k):
@@ -308,6 +313,7 @@ def railing(k, pts, mat='timber', tint=T_DARK, h=1.02, simple=False, posts=True,
         m = int(L / gap)
         for i in range(1, m): c = a + d * L * i / m; k.box(baluster, c + v3(-.011, .12, -.011), c + v3(.011, h - .04, .011), .003, tint if baluster == mat else None)
         k.colbox('wood', (a + b) / 2 + Y * h / 2, [d, Y, np.cross(d, Y)], [L / 2 + .03, h / 2, .04])
+        if L > .5: k.touch('rail', [a + Y * (h - .0025), b + Y * (h - .0025)], Y, size=.1 if not simple else .06)
 
 def flower_boxes(k):
     k.node = 'Trim'

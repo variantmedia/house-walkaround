@@ -11,9 +11,11 @@ def wine_glass(k, at, s=1., wine=None, coupe=False, sides=20):
     """Stem, foot and a thin bowl; wine is the colour of what's in it."""
     b = [(.004, .095), (.018, .102), (.034, .122), (.040, .150), (.037, .185), (.032, .212)] if not coupe else [(.004, .105), (.020, .110), (.042, .126), (.050, .146), (.052, .160)]
     S = lambda P: [(x * s, y * s) for x, y in P]; turned(k, 'glassware', S([(.036, 0), (.036, .0015), (.010, .006), (.0042, .016), (.0036, .060)] + b), at, sides)
+    k.touch('cup', np.asarray(at, float) + v3(0, .150 * s, (.040 if not coupe else .0505) * s), Z, Y, (.080 if not coupe else .101) * s)
     if wine is not None: lv = 3 if not coupe else 3; I = [(x - .0014, y + .0010) for x, y in b[:lv + 1]]; turned(k, 'liquor', S([(0, .0965 if not coupe else .1065)] + I + [(0, I[-1][1])]), at, sides, wine)
 def tumbler(k, at, r=.036, h=.095, fill=None, c=None, sides=20, m='glassware'):
     turned(k, m, [(0, .0), (r * .86, 0), (r * .90, .003), (r, h), (r - .0018, h), (r * .88, .010), (0, .010)], at, sides, c)
+    k.touch('cup', np.asarray(at, float) + v3(0, h * .5, r * .95), Z, Y, r * 1.9)
     if fill is not None: turned(k, 'liquor', [(0, .0105), (r * .87, .0105), (r * .93, h * .62), (0, h * .62)], at, sides, fill)
 def fork(k, at, d, m='steel_brushed'):
     """Lies along d (unit vector in the plane of the table), handle first."""

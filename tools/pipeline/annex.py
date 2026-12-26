@@ -16,7 +16,7 @@ def stairs(k, y0):
     for i in range(m): j = (i + 1) % m; F += [i, j + m, j, i, i + m, j + m]
     F += [0, 1, 2, 0, 2, 3, 0, 3, 4, 5, 7, 6, 5, 8, 7, 5, 9, 8]; k.collide('wood', V, F)
     for z in (z0 + .06, z1 - .05):   # handrails
-        k.beam('timber', (S['x0'], y0 + 1.0, z), (x1, y0 + S['rise'] + .95, z), .05, .06, .015, T_MID)
+        k.beam('timber', (S['x0'], y0 + 1.0, z), (x1, y0 + S['rise'] + .95, z), .05, .06, .015, T_MID); up = norm(v3(.05 - S['rise'], x1 - S['x0'], 0)); k.touch('rail', [v3(S['x0'], y0 + 1.0, z) + up * .03, v3(x1, y0 + S['rise'] + .95, z) + up * .03], up, size=.05)
 
 def build(k):
     zf, zb = AZ1, AZ0; up = Frame((0, 0, 0), X, -Z); plan = lambda x0, z0, x1, z1: sbox(x0, -z1, x1, -z0)
@@ -68,7 +68,7 @@ def build(k):
     k.node = 'Trim'
     for y, xs in ((0, [(AX0 + .04, 5.32)]), (GAME, [(AX0 + .04, 5.32), (9.6, 10.65)])):
         for a, b in xs:
-            for x in (a, b): k.box('timber', (x - .05, y, PART_Z - .15), (x + .05, y + 2.1, PART_Z + .04), .01, T_DARK)
+            for x in (a, b): k.box('timber', (x - .05, y, PART_Z - .15), (x + .05, y + 2.1, PART_Z + .04), .01, T_DARK); [k.touch('jamb', [(x, y, z), (x, y + 2.1, z)], v3(0, 0, o), size=.1) for z, o in ((PART_Z + .04, 1), (PART_Z - .15, -1))]
             k.box('timber', (a - .1, y + 2.1, PART_Z - .15), (b + .1, y + 2.24, PART_Z + .05), .012, T_DARK)
     for y in (0, GAME): k.box('timber', (AX0 + .02, y, -7.06), (AX0 + .27, y + 2.76, -6.90), .012, T_DARK, col='wood')   # corner posts where plank meets stone
     # Library ground: warm boards over the stone inside, floor of flagstones comes from the deck

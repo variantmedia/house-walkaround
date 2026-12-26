@@ -37,7 +37,31 @@ func _ready() -> void:
 			print("AUDIT %-18s %5d draws  %.2f M" % [part, base.x - now.x, base.y - now.y])
 		for n: Node in parts[part]:
 			(n as Node3D).show()
+	await _her()
 	get_tree().quit()
+
+## What the person costs, with the view the game gives of her.
+func _her() -> void:
+	var player: Player = get_parent().get_node("Player") as Player
+	player.camera.make_current()
+	for spot: Array in [["by the front door", Vector3(0.0, 0.3, 2.6), 0.0], ["in the living room", Vector3(0.6, 0.62, -3.0), 0.8]]:
+		player.teleport(spot[1], spot[2])
+		for i: int in 30:
+			await get_tree().process_frame
+		var with: Vector2 = await _measure()
+		player.person.hide()
+		var without: Vector2 = await _measure()
+		player.person.show()
+		# Her own drawing, apart from the shadows: a lamp she moves near also has to draw the whole room's again.
+		player.person.set_process(false)
+		for m: Node in player.person.find_children("*", "GeometryInstance3D", true, false):
+			(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var plain: Vector2 = await _measure()
+		for m: Node in player.person.find_children("*", "GeometryInstance3D", true, false):
+			(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		player.person.set_process(true)
+		print("AUDIT person %s without shadows: %d draws, %.2f M" % [spot[0], plain.x - without.x, plain.y - without.y])
+		print("AUDIT person %s: %d draws, %.2f M of %d draws, %.2f M" % [spot[0], with.x - without.x, with.y - without.y, with.x, with.y])
 
 func _measure() -> Vector2:
 	for i: int in 3:

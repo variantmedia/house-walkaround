@@ -70,7 +70,7 @@ def rails(k):
     for s in (-1, 1):
         c = np.array([(XS + .055, STEP_Y - .01, .628), (XS + .050, STEP_Y + .42, .630), (XS + .085, STEP_Y + .74, .632), (XS + .22, STEP_Y + .86, .640), (XS + .40, STEP_Y + .80, .652), (XS + .60, STEP_Y + .56, half(XS + .62) + .035), (XS + .65, rim(XS + .65) + .042, half(XS + .65) + .022)]); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; P = CubicSpline(t, c)(np.linspace(0, t[-1], 44)); P[:, 2] = ZC + s * P[:, 2]
         k.tube('steel_brushed', P, .0185, 14); k.lathe('steel_brushed', [(.044, 0), (.044, .006), (.038, .010), (.022, .012), (.019, .024)], (P[0][0], STEP_Y, P[0][2]), 20); d = norm(P[-1] - P[-2]); k.lathe('steel_brushed', [(.027, -.016), (.027, .010), (.024, .014), (.019, .016)], P[-1] - d * .020, 18, axis=np.array([norm(np.cross(d, Z)), -d, Z]))
-        k.tube('rubber', P[9:19], .0215, 14, (.06, .20, .22))         # a soft grip where the hand goes
+        k.touch('bar', [P[i] + (o := norm(-X + (q := norm(P[i + 1] - P[i - 1])) * q[0])) * .0215 for i in range(10, 18)], -X, size=.043); k.tube('rubber', P[9:19], .0215, 14, (.06, .20, .22))         # a soft grip where the hand goes
 
 def nozzle(i): x, s = JETS[i]; y = LEVEL + .155; return np.array([x, y, zmid(x) + s * width_at(x, y)]), norm(v3(.62, -.10, -s))
 def jet_path(i, n=16):

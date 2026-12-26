@@ -5,7 +5,7 @@ in metres; tiling lives in the Godot materials. Vertex colours carry tint.
 Materials are referenced by name only: tools/post_import.gd attaches
 materials/<name>.tres when Godot imports the file.
 """
-import json, math, struct
+import json, math, os, struct
 import numpy as np
 import mapbox_earcut as earcut
 from shapely.geometry import Polygon, MultiPolygon, box as sbox
@@ -65,7 +65,7 @@ class Frame:
 
 class Kit:
     def __init__(s, seed=1):
-        s.parts, s.cols, s.node, s.rng = {}, {}, 'Main', np.random.default_rng(seed)
+        s.parts, s.cols, s.node, s.rng, s.touches = {}, {}, 'Main', np.random.default_rng(seed), []
     def add(s, mat, V, F, N=None, UV=None, C=None, col=None, anchor=None):
         """anchor: where a leaf is attached, for shaders/plants. It travels as three extra UV columns."""
         V = np.asarray(V, float).reshape(-1, 3); F = np.asarray(F, int).reshape(-1, 3)
@@ -85,7 +85,14 @@ class Kit:
                 s.parts.setdefault((node or s.node, m), []).append((V @ A + at, norm(N @ np.linalg.inv(A).T), UV, C, F))
         for c, L in q.cols.items():
             for V, F in L: s.collide(c, V @ A + at, F)
+        for t in q.touches: s.touches.append({**t, 'pts': np.asarray(t['pts']) @ A + at, 'out': t['out'] @ A, 'along': t['along'] @ A})
     def collide(s, surface, V, F): s.cols.setdefault(surface, []).append((np.asarray(V, float), np.asarray(F, int).reshape(-1, 3)))
+    def touch(s, kind, pts, out, along=None, size=.05):
+        """Says where a person uses this: tools/bake_contacts.gd finds every copy in the house and checks it against the mesh.
+        pts lie on the surface (one, or a line of them), out points away from it, along is what the fingers close round,
+        and size is how thick that is. Kinds: rail, edge (to lean on), jamb, knob, pull, bar and cup."""
+        P = np.asarray(pts, float).reshape(-1, 3); a = P[-1] - P[0] if along is None else np.asarray(along, float)
+        s.touches.append(dict(kind=kind, pts=P, out=norm(np.asarray(out, float)), along=norm(a) if np.linalg.norm(a) > 0 else v3(0, 1, 0), size=size))
     def tint(s, spread=0.12, base=(1, 1, 1)):
         k = 1 + s.rng.uniform(-spread, spread); h = s.rng.uniform(-spread, spread) * 0.25
         return np.clip(np.array(base) * k * np.array([1 + h, 1, 1 - h]), 0, 1.6)
@@ -353,7 +360,14 @@ class Kit:
                     f = F[(g == c).all(1)]; u, i = np.unique(f, return_inverse=True)
                     s.parts.setdefault((node + ''.join(f'_{int(v)}' for v in c).replace('-', 'm'), key[1]), []).append((V[u], N[u], UV[u], C[u], i.reshape(-1, 3)))
     def tris(s): return sum(len(p[4]) for L in s.parts.values() for p in L)
+    def record(s, path):
+        """Keeps the touches of each model in build_touches.json, under the name the game knows the model by."""
+        here = os.path.dirname(os.path.abspath(__file__)); f = os.path.join(here, 'build_touches.json'); all_ = json.load(open(f)) if os.path.exists(f) else {}
+        key = 'res://' + os.path.relpath(os.path.abspath(path), os.path.join(here, '../..')); r = lambda q: np.round(q, 5).tolist(); all_.pop(key, None)
+        if s.touches: all_[key] = [dict(kind=t['kind'], pts=r(t['pts']), out=r(t['out']), along=r(t['along']), size=round(float(t['size']), 4)) for t in s.touches]
+        open(f, 'w').write('{\n' + ',\n'.join(f'{json.dumps(q)}: {json.dumps(v, separators=(",", ":"))}' for q, v in sorted(all_.items())) + '\n}\n')
     def write(s, path):
+        s.record(path)
         g = {'asset': {'version': '2.0', 'generator': 'moonlit-cottage pipeline'}, 'scene': 0, 'scenes': [{'nodes': []}], 'nodes': [], 'meshes': [], 'materials': [], 'accessors': [], 'bufferViews': [], 'buffers': []}
         blob = bytearray(); mats = {}
         def acc(a, ct, ty, tgt, mm=False, normalized=False):

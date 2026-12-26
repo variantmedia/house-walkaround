@@ -28,5 +28,8 @@ func _visit(node: Node) -> void:
 	var body: StaticBody3D = node as StaticBody3D
 	if body != null and String(body.name).begins_with("col_"):
 		body.set_meta(&"surface", StringName(String(body.name).trim_prefix("col_")))
+		# Curtains and the like: only the camera minds them.
+		if String(body.name).begins_with("col_view"):
+			body.collision_layer = 8
 	for child: Node in node.get_children():
 		_visit(child)

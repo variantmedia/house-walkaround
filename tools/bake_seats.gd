@@ -3,8 +3,9 @@ extends Node
 ## Writes models/person/seats.res. Run after the world or its furniture changes:
 ##   godot --headless --path . res://tools/bake_seats.tscn
 
-const LAYER: int = 1 << 19
 const STEPS: int = 34
+
+var probe: MeshProbe
 
 func _ready() -> void:
 	Settings.persist = false
@@ -13,30 +14,10 @@ func _ready() -> void:
 	add_child(world)
 	await get_tree().physics_frame
 	var seats: Array[Node] = world.find_children("*", "Area3D", true, false).filter(func(n: Node) -> bool: return n is Seat)
-	var meshes: Array[MeshInstance3D] = []
-	for n: Node in world.find_children("*", "MeshInstance3D", true, false):
-		var m: MeshInstance3D = n as MeshInstance3D
-		if m.mesh != null and m.is_visible_in_tree() and not world.get_node("Player").is_ancestor_of(m) and not _is_water(m):
-			meshes.append(m)
-	var done: Dictionary = {}
+	probe = MeshProbe.new(world)
+	add_child(probe)
 	for n: Node in seats:
-		var near: AABB = AABB((n as Seat).global_position - Vector3(1.4, 1.7, 1.4), Vector3(2.8, 2.6, 2.8))
-		for m: MeshInstance3D in meshes:
-			if done.has(m) or not near.intersects(m.global_transform * m.get_aabb()):
-				continue
-			done[m] = true
-			var body: StaticBody3D = StaticBody3D.new()
-			body.collision_layer = LAYER
-			body.collision_mask = 0
-			var shape: CollisionShape3D = CollisionShape3D.new()
-			var tri: ConcavePolygonShape3D = m.mesh.create_trimesh_shape()
-			if tri == null:
-				continue
-			tri.backface_collision = true
-			shape.shape = tri
-			body.add_child(shape)
-			add_child(body)
-			body.global_transform = m.global_transform
+		probe.feel(AABB((n as Seat).global_position - Vector3(1.4, 1.7, 1.4), Vector3(2.8, 2.6, 2.8)))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var out: SeatShapes = SeatShapes.new()
@@ -49,22 +30,11 @@ func _ready() -> void:
 			line.append("%.2f" % h if is_finite(h) else "-")
 		print("%s/%s %s back %.2f %.2f arms %s %s\n   %s" % [s.get_parent().name, s.name, s.global_position.snappedf(0.01), shape["back_low"], shape["back_high"], shape["arm_left"], shape["arm_right"], " ".join(line)])
 	var err: Error = ResourceSaver.save(out, "res://models/person/seats.res")
-	print("%d seats, %d meshes, %s" % [out.shapes.size(), done.size(), error_string(err)])
+	print("%d seats, %d meshes, %s" % [out.shapes.size(), probe.count(), error_string(err)])
 	get_tree().quit()
 
-## She sits on what is under the water, not on the water.
-func _is_water(m: MeshInstance3D) -> bool:
-	for i: int in m.mesh.get_surface_count():
-		var mat: Material = m.get_active_material(i)
-		if mat != null and ("water" in mat.resource_path or "foam" in mat.resource_path or "mist" in mat.resource_path):
-			return true
-	return "Water" in m.name or "Steam" in m.name
-
-func _ray(from: Vector3, to: Vector3) -> Dictionary:
-	return get_viewport().world_3d.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, LAYER))
-
 func _drop(from: Vector3, eye: Vector3, reach: float) -> float:
-	var hit: Dictionary = _ray(from, from + Vector3.DOWN * reach)
+	var hit: Dictionary = probe.ray(from, from + Vector3.DOWN * reach)
 	return (hit["position"] as Vector3).y - eye.y if not hit.is_empty() else INF
 
 func _measure(eye: Vector3, yaw: float) -> Dictionary:
@@ -87,7 +57,7 @@ func _measure(eye: Vector3, yaw: float) -> Dictionary:
 		var some: Array[float] = []
 		for x: float in [-0.10, 0.0, 0.10]:
 			var from: Vector3 = Vector3(eye.x, eye.y + top + part[1], eye.z) + way * 0.10 + left * x
-			var hit: Dictionary = _ray(from, from - way * 0.95)
+			var hit: Dictionary = probe.ray(from, from - way * 0.95)
 			some.append(-(hit["position"] as Vector3 - eye).dot(way) if not hit.is_empty() else 9.0)
 		some.sort()
 		shape[part[0]] = some[1]

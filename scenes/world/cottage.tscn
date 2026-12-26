@@ -812,7 +812,7 @@ transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, -2.75, 0.6, -3.52)
 transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, -2.965, 1.62, -3.18)
 
 [node name="Lamp" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -2.76, 1.415, -4.12)
+transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, -2.76, 1.415, -4.12)
 
 [node name="Base" parent="Lamp" instance=ExtResource("39")]
 
@@ -1111,7 +1111,7 @@ metadata/surface = &"wood"
 shape = SubResource("r22")
 
 [node name="Lamp2" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -1.18, 1.36, -0.58)
+transform = Transform3D(-0.93969, 0, -0.34202, 0, 1, -0, 0.34202, -0, -0.93969, -1.18, 1.36, -0.58)
 
 [node name="Base" parent="Lamp2" instance=ExtResource("39")]
 
@@ -1206,7 +1206,7 @@ transform = Transform3D(0.19752, -0.2248, 0.90164, 0, 0.92178, 0.22983, -0.92924
 transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, -0.86, 0.6, -4.2)
 
 [node name="Lamp3" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -0.86, 1.34, -4.72)
+transform = Transform3D(0, -0, -1, 0, 1, -0, 1, 0, 0, -0.86, 1.34, -4.72)
 
 [node name="Base" parent="Lamp3" instance=ExtResource("39")]
 
@@ -1496,7 +1496,7 @@ metadata/surface = &"wood"
 shape = SubResource("r29")
 
 [node name="Lamp4" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -0.42, 4.37, -1.45)
+transform = Transform3D(-0.5, 0, 0.86603, 0, 1, -0, -0.86603, 0, -0.5, -0.42, 4.37, -1.45)
 
 [node name="Base" parent="Lamp4" instance=ExtResource("39")]
 
@@ -1805,7 +1805,7 @@ metadata/surface = &"wood"
 shape = SubResource("r36")
 
 [node name="Lamp5" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -1.5, 4.05, -5.7)
+transform = Transform3D(0.70711, 0, 0.70711, 0, 1, -0, -0.70711, 0, 0.70711, -1.5, 4.05, -5.7)
 
 [node name="Base" parent="Lamp5" instance=ExtResource("39")]
 
@@ -1915,7 +1915,7 @@ transform = Transform3D(0, 0, 0.62, 0, 0.62, -0, -0.62, 0, 0, 1.62, 3.5, -4)
 transform = Transform3D(0.8, 0, 0, 0, 0.8, -0, 0, 0, 0.8, 1.62, 3.76, -4)
 
 [node name="Lamp6" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 2.85, 3.5, -3.55)
+transform = Transform3D(0, -0, -1, 0, 1, -0, 1, 0, 0, 2.85, 3.5, -3.55)
 
 [node name="Base" parent="Lamp6" instance=ExtResource("100")]
 

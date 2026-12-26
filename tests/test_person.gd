@@ -196,8 +196,8 @@ func test_sits_in_every_seat() -> void:
 		for i: int in 520:
 			await get_tree().physics_frame
 			since += 1 if her.is_sat() else 0
-			# She starts in the middle of the hot tub here, and hard against the attic chimney: wait for the view.
-			if since > 45 or (int(her.get(&"_sit")) > 0 and not (what.begins_with("Pool") or what == "Cottage/Seat9")):
+			# She starts in the middle of the hot tub here: wait for the view.
+			if since > 45 or (int(her.get(&"_sit")) > 0 and not what.begins_with("Pool")):
 				near = minf(near, her.distance_to_view(p.camera.global_position))
 			if since > 100:
 				break
@@ -238,3 +238,83 @@ func test_view_keeps_out_of_walls() -> void:
 			if first == "":
 				first = "%s from %s" % [view.global_position.snappedf(0.01), view.pivot.snappedf(0.01)]
 	check(bad < 9, "the view was behind something in %d of 900 frames, first at %s" % [bad, first])
+
+## Everything the bake wrote down is on something real, and nothing she should be able to touch was left out.
+func test_everything_has_somewhere_to_hold() -> void:
+	await _house(Vector3(0, 0.05, 1.0))
+	var c: Contacts = load("res://models/person/contacts.res") as Contacts
+	for d: Node in get_tree().get_nodes_in_group(&"doors"):
+		(d as Door).shut()
+	var probe: MeshProbe = MeshProbe.new(place)
+	place.add_child(probe)
+	var spots: Array[Array] = []
+	for r: Dictionary in c.rails:
+		for q: Vector3 in r["points"]:
+			spots.append(["rail", q, r["out"]])
+	for r: Dictionary in c.rests:
+		# An edge has nothing under half of it: ask just inside.
+		spots.append(["%s of %s" % [r["kind"], r["model"]], (r["at"] as Vector3) - (r["out"] as Vector3) * (0.0 if r["kind"] == &"back" else 0.012), Vector3.UP])
+	for r: Dictionary in c.jambs:
+		spots.append(["door frame", (r["at"] as Vector3) + Vector3.UP * 1.26, r["out"]])
+	for h: Dictionary in c.holds:
+		var n: Node3D = place.get_node_or_null(NodePath(String(h["owner"]))) as Node3D
+		if n == null:
+			check(false, "a %s belongs to %s, which is not there" % [h["kind"], h["owner"]])
+			continue
+		spots.append(["%s of %s" % [h["kind"], h["owner"]], n.global_transform * (h["at"] as Vector3), (n.global_basis * (h["out"] as Vector3)).normalized()])
+	for s: Array in spots:
+		probe.feel(AABB((s[1] as Vector3) - Vector3.ONE * 0.05, Vector3.ONE * 0.1))
+	for n: Node in place.find_children("*", "Seat", true, false):
+		probe.feel(AABB((n as Node3D).global_position - Vector3(1.3, 1.7, 1.3), Vector3(2.6, 2.6, 2.6)))
+	await frames(3)
+	var off: int = 0
+	var first: String = ""
+	for s: Array in spots:
+		var hit: Dictionary = probe.snap(s[1], s[2], 0.018)
+		if hit.is_empty() or (hit["position"] as Vector3).distance_to(s[1]) > 0.01:
+			off += 1
+			if first == "":
+				first = "%s at %s" % [s[0], (s[1] as Vector3).snappedf(0.01)]
+	check(off == 0, "%d of %d contacts have no surface within 1 cm, first the %s" % [off, spots.size(), first])
+	# Every rail, latch and switch.
+	var wanted: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/pipeline/build_touches.json"))
+	var rails: int = 0
+	for n: Node in place.find_children("*", "Node3D", true, false):
+		rails += (wanted.get(n.scene_file_path, []) as Array).filter(func(t: Dictionary) -> bool: return t["kind"] == "rail").size()
+	check(rails > 10 and c.rails.size() == rails, "%d handrails, but contacts for %d" % [rails, c.rails.size()])
+	for d: Node in get_tree().get_nodes_in_group(&"doors"):
+		check(c.holds_of(d, place).size() == 2, "%s has %d knobs" % [d.name, c.holds_of(d, place).size()])
+	var lamps: Array[Node] = place.find_children("*", "Lamp", true, false)
+	check(lamps.size() >= 9, "only %d lamps" % lamps.size())
+	for l: Node in lamps:
+		var pulls: int = c.holds.filter(func(h: Dictionary) -> bool: return h["kind"] == &"pull" and (place.get_node(NodePath(String(h["owner"]))) as Node3D).global_position.distance_to((l as Node3D).global_position) < 1.8).size()
+		check(pulls > 0, "%s has no switch" % place.get_path_to(l))
+	# Every counter, and every chair back she can get behind.
+	for what: String in ["bar.glb", "kitchen.glb", "console.glb", "sideboard.glb", "pool_table.glb"]:
+		check(c.rests.any(func(r: Dictionary) -> bool: return String(r["model"]).get_file() == what), "nowhere to lean on %s" % what)
+	var backs: int = 0
+	for n: Node in place.find_children("*", "Seat", true, false):
+		var s: Seat = n as Seat
+		var way: Vector3 = Basis(Vector3.UP, s.facing_yaw()) * Vector3.FORWARD
+		var ridge: Vector3 = probe.ridge(s.eye_position(), way)
+		# A bean bag has no back to speak of.
+		if not ridge.is_finite() or "beanbag" in probe.model_of(probe.snap(ridge, Vector3.UP, 0.03)):
+			continue
+		var under: Dictionary = p._raycast(ridge - way * 0.42, ridge - way * 0.42 + Vector3.DOWN * 1.35)
+		if under.is_empty() or ridge.y - (under["position"] as Vector3).y < 0.7 or ridge.y - (under["position"] as Vector3).y > 1.18 or not p.can_stand_at((under["position"] as Vector3) + Vector3.UP * 0.02, 0.17):
+			continue
+		backs += 1
+		check(not c.rests_near(ridge, 0.2).is_empty(), "%s: nothing to rest a hand on along its back" % place.get_path_to(s))
+	# The dining chairs too, though two of them have no seat of their own and two stand in the corner.
+	var table: Node3D = place.find_children("RoundWoodenTable01*", "Node3D", true, false)[0] as Node3D
+	var chairs: int = 0
+	for n: Node in place.find_children("DiningChair02*", "Node3D", true, false):
+		var at: Vector3 = (n as Node3D).global_position
+		var behind: Vector3 = at + (at - table.global_position).slide(Vector3.UP).normalized() * 0.72
+		if n.scene_file_path == "" or not p.can_stand_at(behind + Vector3.UP * 0.02, 0.17):
+			continue
+		chairs += 1
+		check(c.rests.any(func(r: Dictionary) -> bool: return r["model"] == n.scene_file_path and (r["at"] as Vector3).distance_to(at) < 1.2), "nothing to rest a hand on along %s" % place.get_path_to(n))
+	check(chairs > 0, "no dining chair she can get behind")
+	check(backs >= 8, "only %d chair backs she can get behind" % backs)
+	probe.queue_free()

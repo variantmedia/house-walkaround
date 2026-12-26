@@ -45,6 +45,11 @@ func swings_at(from: Vector3) -> Vector3:
 		return Vector3.ZERO
 	return (global_basis * Vector3(0.25, 0.0, signf(local.z))).normalized()
 
+## Shut at once and without a sound, for tools that measure the house.
+func shut() -> void:
+	rotation.y = _closed_yaw
+	is_open = false
+
 ## True while it swings.
 func is_moving() -> bool:
 	return _tween != null and _tween.is_running()

@@ -34,9 +34,10 @@ Everything here was built and checked in a cloud container with no graphics card
 | The person: walking, running, turning, stairs | planted feet don't slide, feet land on the stairs, length of step | yes, in still frames | movement: does she feel real? |
 | The person: doors, lamps, plants, stirring the fire, shaking the oak | her hand meets the front door's latch before it moves, she warms her hands | yes, in still frames | timing |
 | The person: seats | sits in and gets up from every one, hips on the seat | most of them | |
+| The person: what she can touch | every point is within 1 cm of a surface; every rail, doorknob, lamp, counter and reachable chair back has some | yes, drawn in the house | |
 | The person: swimming, slide, hot tub, wet and dry clothes | soaking, drying, no broken poses | yes, in still frames | movement |
 | The person: what she does when left alone | several habits a minute, stops when you walk | yes, in still frames | too much or too little? |
-| The view: over her shoulder, close look, camera distance | stays out of walls | yes | comfort |
+| The view: over her shoulder, close look, camera distance | stays out of walls, keeps its distance as she sits down | yes | comfort |
 | Path, garden, forest, mountains, night sky | yes | yes | |
 | Mimi's House sign | | yes | |
 | Cottage rooms, doors, attic stairs and reading nook | yes | yes | |
@@ -76,6 +77,7 @@ Nothing she does is a finished animation played from start to end. Each frame st
 - **Feet** are planted. Once a foot is down it stays exactly where it landed until it lifts, on whatever is under it: a flagstone, a slope or a stair (`person_gait.gd`). She feels ahead for stairs and takes them one at a time.
 - **Hands** go to the thing itself. She walks up to a door if she isn't near enough, takes the latch, moves it, and steps back if it opens toward her. The same goes for lamps, houseplants, the poker and the old oak. The door, lamp or plant only reacts when her hand arrives.
 - **Seats** are measured. `tools/bake_seats.gd` feels each seat from the finished furniture: how high and deep it is, where the back is, how long the arms are. She walks round to it, sits, leans until her back meets the chair and puts her hands on its arms if it has any. She shifts now and then.
+- **Everything she can touch** is worked out by the build (`contacts.gd`, `models/person/contacts.res`). The Python that makes a rail, doorknob, lamp pull, bar or glass also says where a hand goes, and `tools/bake_contacts.gd` finds each copy in the finished house and checks the point against what you see. The furniture that was downloaded can't say, so its edges are found by feeling round the rooms from everywhere she can stand. There are 16 handrails, 59 things to take hold of, 428 places to lean or rest a hand and 20 sides of door frames. Press **F3** twice to see them. She doesn't use them yet: that comes next.
 - **The fire** warms her. Stand in front of it and after a few seconds she holds out her hands, turns them and rubs them together, and her cheeks flush.
 - **Plants**: she trails a hand through whatever grows beside the path. The leaves part round her as they did before.
 - **Water**: the jumper and jeans darken up to the line the water reached and drip. They dry in a few minutes, or in under one by a fire. Out of the water and still cold, she hugs herself and shivers.
@@ -88,7 +90,7 @@ She walks at 1.6 m a second and runs at 3.7, slower than the old first-person sp
 
 What's simplified: clothes were draped once by a cloth simulation and then follow her body, so the jumper doesn't swing by itself. Her hands can pass through small things on a table. She doesn't pick things up, apart from the poker.
 
-`scenes/person/person.tscn` is a scene of its own, so she can walk into the next house in the neighborhood. To change how she looks, edit `body.py`, `hair.py` or `paint.py` in `tools/pipeline/person/` and follow the notes in `tools/build_all.sh`.
+`scenes/person/person.tscn` is a scene of its own, so she can walk into the next house in the neighborhood. To change how she looks, edit `body.py`, `hair.py` or `paint.py` in `tools/pipeline/person/` and run `tools/build_all.sh`, which rebuilds her with everything else. After moving furniture, run `tools/bake_contacts.tscn` and `tools/bake_seats.tscn` again.
 
 ## How the water works
 
@@ -236,8 +238,20 @@ The houseplants took the living room from 2,267 to 2,376 draw calls and from 2.5
 
 These don't show the cost of moving the plants, which runs on the graphics card and can only be timed on real hardware. They also can't be compared with the table above, which used a smaller picture and waited longer. Don't turn on alpha to coverage for the leaves: Godot then draws them with the transparent things, which added about 12% more draw calls.
 
+The person, Balanced at 1280×720, from `--audit`:
+
+| Where | Her own | With the shadows redrawn because she moves | Whole view |
+| --- | --- | --- | --- |
+| By the front door | 11 draws, 0.14 M triangles | 485 draws, 0.59 M | 1,356 draws, 1.59 M |
+| In the living room | 10 draws, 0.24 M triangles | 586 draws, 2.10 M | 1,351 draws, 3.57 M |
+
+She is cheap herself. The cost is that every lamp near her draws its room's shadows again on each frame, because something in the room is moving. That is the first thing to go after when she gets a **Person detail** setting. Her logic is part of the 0.7 ms a frame that all the game's scripts take in the container.
+
 ## Known issues
 
+- She makes nearby lamps redraw their shadows (see the table above).
+- On the Mobile preset her skin is flatter, because that renderer has no light passing through skin.
+- The library side door stands open with its far knob inside the wall.
 - Speed is unmeasured on real hardware. The water and the fire are the heaviest parts when you stand close to them. If it's slow, lower **Water detail**, **Fire detail** or **Plant detail** first.
 - Steam can look slightly grainy up close on the lower water settings.
 - Small bright reflections can break up at the edge of the screen, because reflections only know what's in view.

@@ -94,7 +94,7 @@ def dining(k):
     for a, r, h in ((95, .150, .085), (185, .135, .060), (275, .150, .105), (5, .14, .05)): q = math.radians(a); p = (r * math.sin(q), 0, r * math.cos(q)); k.lathe('brass', [(0, .001), (.040, .001), (.046, .006), (.044, .008), (.038, .004), (0, .004)], p, 24); tw.candle(k, np.array(p) + Y * .004, .022, h)
 
 def mug(k, at, c, fill, turn=0., r=.041, h=.088):
-    at = np.asarray(at, float); k.lathe('ceramic', [(0, 0), (r * .86, 0), (r * .97, .006), (r, .03), (r, h - .002), (r - .0015, h), (r - .0035, h - .002), (r - .004, .01), (0, .008)], at, 28, c); d = v3(math.sin(turn), 0, math.cos(turn)); k.tube('ceramic', [at + d * (r * a) + Y * h * b for a, b in ((.93, .82), (1.35, .86), (1.72, .66), (1.62, .36), (1.22, .20), (.95, .22))], .0052, 9, c); k.lathe('paint', [(r - .0036, h - .014), (0, h - .0135)], at, 24, fill)
+    at = np.asarray(at, float); k.touch('cup', at + Y * h * .5 - v3(math.sin(turn), 0, math.cos(turn)) * r, -v3(math.sin(turn), 0, math.cos(turn)), Y, r * 2); k.lathe('ceramic', [(0, 0), (r * .86, 0), (r * .97, .006), (r, .03), (r, h - .002), (r - .0015, h), (r - .0035, h - .002), (r - .004, .01), (0, .008)], at, 28, c); d = v3(math.sin(turn), 0, math.cos(turn)); k.tube('ceramic', [at + d * (r * a) + Y * h * b for a, b in ((.93, .82), (1.35, .86), (1.72, .66), (1.62, .36), (1.22, .20), (.95, .22))], .0052, 9, c); k.lathe('paint', [(r - .0036, h - .014), (0, h - .0135)], at, 24, fill)
 def cocoa(k):
     """Two mugs of cocoa with marshmallows, on a slate each."""
     k.node = 'Fine'

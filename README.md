@@ -8,6 +8,8 @@ The house follows `reference/house-reference.png`. What's finished, what still n
 
 ![The cottage, pool and annex at dusk](docs/screenshots/reference_view.jpg)
 
+![Sitting by the fire pit over the valley](docs/screenshots/person_fire_pit.jpg)
+
 ## Run it
 
 Textures, models and sounds are stored with Git LFS, so install that before you pull. Without it the game opens with errors and no textures.
@@ -78,7 +80,7 @@ The report has average FPS, 1% low FPS and frame times. It's printed in the term
 | `tests/` | Automated tests, the screenshot tour and the draw call audit |
 | `tools/pipeline/` | Python scripts that generated the models, textures, sounds and world scenes |
 
-She has her own scene, `scenes/person/person.tscn`, and her own scripts in `scripts/person/`. How she works is in [docs/PROGRESS.md](docs/PROGRESS.md#how-she-works). If you move or add a seat, run `godot --headless --path . res://tools/bake_seats.tscn` so that she can fit herself to it.
+She has her own scene, `scenes/person/person.tscn`, and her own scripts in `scripts/person/`. How she works is in [docs/PROGRESS.md](docs/PROGRESS.md#how-she-works). If you move or add furniture, run `godot --headless --path . res://tools/bake_seats.tscn` and then `res://tools/bake_contacts.tscn` the same way, so that she can fit herself to it and find what to hold. **F3** shows the frame rate; press it again to see everything she can touch.
 
 Everything is an ordinary Godot scene, so you can open `scenes/world/cottage.tscn` and move furniture, change lamps or add props in the editor.
 

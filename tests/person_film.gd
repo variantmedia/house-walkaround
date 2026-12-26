@@ -8,6 +8,7 @@ extends Node3D
 ##   from:x,y,z:FOV  a camera that stays put and watches her     film:COUNT:GAP     sit:N or sit:x,y,z  the nearest seat
 ##   slide  soak:0..1  habit:NAME  look:x,y,z
 ## world: course for the grey-box course, house for the real place. hide=Vegetation,Garden leaves parts out.
+##   touches=1 draws everything she can take hold of or lean on (contacts.res).
 
 var _player: Player
 var _camera: Camera3D
@@ -42,6 +43,10 @@ func _ready() -> void:
 		(_root.get_node(part) as Node3D).hide()
 	if args["world"] == "course":
 		_light()
+	elif args.has("touches"):
+		var view: ContactView = ContactView.new()
+		view.world = _root
+		add_child(view)
 	for layer: Node in _root.find_children("*", "CanvasLayer", false):
 		(layer as CanvasLayer).hide()
 	_player = get_tree().get_first_node_in_group(&"player") as Player

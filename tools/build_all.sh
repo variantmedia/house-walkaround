@@ -7,11 +7,16 @@ cd "$(dirname "$0")/pipeline"
 for step in "${@:-leafpaint botany foliage boards library bar cottage hearth annex water waterfields props terrain grounds place materials assemble materials}"; do
 	for s in $step; do python3 "$s.py" > /tmp/pipeline_step.log 2>&1 || { cat /tmp/pipeline_step.log; echo "FAILED: $s"; exit 1; }; done
 done
+# The person: her clothes are draped first, then fitted, painted and built, and her movement averaged from the captures.
+if [ $# -eq 0 ]; then
+	for s in clothes outfit paint build motion; do (cd person && python3 "$s.py") > /tmp/pipeline_step.log 2>&1 || { cat /tmp/pipeline_step.log; echo "FAILED: person/$s"; exit 1; }; done
+fi
 cd ../..
 godot --headless --path . --import 2>&1 | grep -iE "error|warning" || true
-# The person is separate, because her sources are a download of their own: tools/pipeline/person/fetch.sh, then
-#   (cd tools/pipeline/person && python3 clothes.py && python3 paint.py && python3 build.py && python3 motion.py)
-#   godot --headless --path . -s tools/bake_motion.gd
-# Seats are measured from the finished rooms, so that she can fit them.
+godot --headless --path . -s tools/bake_motion.gd 2>&1 | grep -E "ERROR" || true
+# Seats and everything a hand can meet are measured from the finished rooms, so that she can fit them.
+# It fails if something the pipeline described is not there.
+godot --headless --path . res://tools/bake_contacts.tscn > /tmp/pipeline_step.log 2>&1 || { grep -E "MISSED|ERROR" /tmp/pipeline_step.log; echo "FAILED: bake_contacts"; exit 1; }
+grep "contacts:" /tmp/pipeline_step.log
 godot --headless --path . res://tools/bake_seats.tscn 2>&1 | grep -E "seats,|ERROR"
 godot --audio-driver Dummy --path . -s tools/bake_vegetation.gd 2>&1 | grep -E "vegetation|ERROR"
