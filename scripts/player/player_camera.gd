@@ -138,7 +138,7 @@ func _crowded(from: Vector3, radius: float) -> float:
 	return 0.0
 
 ## How far to slide aside so that the view passes a post or the corner of a shelf. It feels a hand's width wider
-## than the view is, so there is time to move before anything catches. 0 if nothing is near, or if it is a wall.
+## than the view is, so there is time to move before anything catches. 0 if nothing is near, or if it is a wall she is walking by.
 func _aside(from: Vector3, line: Vector3, side: Vector3) -> float:
 	_shape.radius = RADIUS + 0.12
 	var best: float = 0.0
@@ -147,6 +147,17 @@ func _aside(from: Vector3, line: Vector3, side: Vector3) -> float:
 			best = off
 			break
 	_shape.radius = RADIUS
+	# Turning to sit down with a wall close behind the view, or on stairs with the handrail rising behind her
+	# shoulder: step away from it rather than into her.
+	if best == 0.0 and (_player.person.mode == Person.Mode.SEAT or _player.person.on_stairs() > 0.5):
+		var most: float = _clear(from, line) * line.length()
+		if most < 1.1:
+			most += 0.25
+			for off: float in [_dodge, 0.35, -0.35, 0.55, -0.55, -0.2]:
+				var free: float = _clear(from + side * off, line) * line.length() * _clear(from, side * off)
+				if free > most + 0.05:
+					most = free
+					best = off
 	return best
 
 ## How much of a move the view can make before it meets something, 0 to 1.

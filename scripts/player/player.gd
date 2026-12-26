@@ -47,6 +47,9 @@ var spawn_transform: Transform3D
 var _state: PlayerState
 var _head_height: float = EYE_HEIGHT
 var _smooth_offset: float = 0.0
+## How far the last stair threw her forward of where a steady climb would have her.
+var _ahead: Vector3 = Vector3.ZERO
+var _ahead_was: Vector3 = Vector3.ZERO
 var _eye_offset: float = 0.0
 var _roll: float = 0.0
 var _bob_phase: float = 0.0
@@ -159,6 +162,8 @@ func teleport(position_: Vector3, yaw: float, pitch_: float = 0.0) -> void:
 ## After being put somewhere: nothing glides there from the old place.
 func _settle() -> void:
 	_smooth_offset = 0.0
+	_ahead = Vector3.ZERO
+	_ahead_was = Vector3.ZERO
 	_eye_offset = 0.0
 	_use_in = -1.0
 	reset_physics_interpolation()
@@ -187,6 +192,10 @@ func wish_direction() -> Vector3:
 ## What is left of the last stair to smooth over.
 func step_offset() -> float:
 	return _smooth_offset
+
+## The same for the ground covered: take this off to get an even climb.
+func step_lead() -> Vector3:
+	return _ahead_was.lerp(_ahead, Engine.get_physics_interpolation_fraction())
 
 func camera_roll() -> float:
 	return _roll
@@ -222,15 +231,42 @@ func air_speed() -> float:
 ## move_and_slide that also climbs ledges up to STEP_HEIGHT.
 func move_with_steps(delta: float) -> void:
 	var grounded: bool = is_on_floor()
+	_ahead_was = _ahead
 	var before: Vector3 = global_position
 	var flat: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
-	var motion: Vector3 = flat * delta
+	# Getting onto a stair throws her forward; she gives that back over the next moments, or she would shoot up them.
+	var owed: float = _ahead.length()
+	var paid: float = minf(owed, flat.length() * delta * 0.9)
+	if owed > 0.0:
+		_ahead *= 1.0 - maxf(paid, minf(owed, 0.4 * delta) if flat.length() < 0.1 else 0.0) / owed
+		if flat.length() > 0.1:
+			velocity -= flat.normalized() * paid / delta
+	var motion: Vector3 = Vector3(velocity.x, 0.0, velocity.z) * delta
 	var vertical: float = velocity.y
+	# Walk along an upward slope, not into it, or most of the pace is lost and stairs come in jerks.
+	var slope: Vector3 = get_floor_normal() if grounded else Vector3.UP
+	var uphill: bool = vertical <= 0.0 and slope.y < 0.98 and slope.y > 0.65 and velocity.dot(Vector3(slope.x, 0.0, slope.z)) < -0.01
+	if uphill:
+		velocity.y = -(velocity.x * slope.x + velocity.z * slope.z) / slope.y
 	move_and_slide()
+	if uphill:
+		if not is_on_floor():
+			apply_floor_snap()
+		velocity = Vector3(velocity.x, 0.0, velocity.z)
+	if paid > 0.0 and flat.length() > 0.1:
+		# Whatever stopped her stops her; otherwise she goes on at the speed she had.
+		var kept: float = Vector2(velocity.x, velocity.z).length() * delta / maxf(motion.length(), 1e-5)
+		velocity.x = flat.x * minf(kept, 1.0)
+		velocity.z = flat.z * minf(kept, 1.0)
 	if not grounded or flat.length() < 0.1 or vertical > 0.5:
 		return
 	var moved: Vector3 = global_position - before
 	if Vector2(moved.x, moved.z).length() > motion.length() * 0.75:
+		return
+	# Not onto the next one before the last is paid for. To the eye she is still moving.
+	if owed - paid > flat.length() * delta:
+		velocity.x = flat.x
+		velocity.z = flat.z
 		return
 	# Blocked: try the same motion from one step higher, then settle down.
 	var result: Transform3D = global_transform
@@ -259,6 +295,8 @@ func move_with_steps(delta: float) -> void:
 		return
 	global_position = result.origin
 	_smooth_offset -= rise
+	var leap: Vector3 = (global_position - before) * Vector3(1.0, 0.0, 1.0)
+	_ahead += leap.normalized() * maxf(leap.length() - motion.length(), 0.0)
 	velocity.x = flat.x
 	velocity.z = flat.z
 	velocity.y = 0.0
@@ -512,7 +550,7 @@ func _arrive(delta: float) -> void:
 	var hand: Callable = _walk_up
 	_walk_up = Callable()
 	if to.length() < 1.5:
-		_use_in = person.reach(hand, _using.call(&"touch_kind"), float(_using.call(&"touch_time")) if _using.has_method(&"touch_time") else 0.35)
+		_use_in = person.reach(hand, _using.call(&"touch_kind"), float(_using.call(&"touch_time")) if _using.has_method(&"touch_time") else 0.35, _using.call(&"hold", global_position) if _using.has_method(&"hold") else {})
 	else:
 		_use_in = 0.0
 

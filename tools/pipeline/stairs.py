@@ -82,6 +82,7 @@ def staircase(k):
     ra, rb = v3(XF, nosing(ZB + .05) + RAIL_H - .0325, ZB + .05), v3(XF, nosing(ZN - .078) + RAIL_H - .0325, ZN - .078); k.sweep('oak', RAIL, [ra, rb], OAK, uvo=(1.3, .2))
     yg = ATTIC + GUARD_H - .0325; k.sweep('oak', RAIL, [(XG, yg, ZN - .078), (XG, yg, ZC + .05)], OAK, uvo=(2.1, .7)); k.sweep('oak', RAIL, [(XG - .05, yg, ZC), (xw + .02, yg, ZC)], OAK, uvo=(3.3, .1))
     k.lathe('oak', [(0, 0), (.056, 0), (.056, .010), (.046, .018), (.040, .022), (0, .022)], (xw, yg, ZC), 24, OAK, axis=np.array([Y, X, -Z]))      # rosette where the rail meets the wall
+    k.touch('flight', [((xw + xs) / 2, FLOOR + (i + 1) * RISE, S['z0'] + i * RUN - NOSE + .03) for i in range(n)], Y, size=xs - xw)
     up = norm(v3(0, RUN, -RISE)); k.touch('rail', [ra + up * .0325, rb + up * .0325], up, size=.057)
     k.touch('rail', [(XG, yg + .0325, ZN - .078), (XG, yg + .0325, ZC + .05)], Y, size=.057); k.touch('rail', [(XG - .05, yg + .0325, ZC), (xw + .02, yg + .0325, ZC)], Y, size=.057)
     slope = RISE / RUN

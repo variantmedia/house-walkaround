@@ -131,8 +131,13 @@ func test_feet_find_the_stairs() -> void:
 	await _course(Vector3(-6, 0.05, -2.5))
 	InputRouter.sim_move = Vector2(0, 1)
 	var deepest: float = 0.0
-	for i: int in 260:
+	var took: int = 0
+	var began: int = 0
+	for i: int in 480:
 		await get_tree().physics_frame
+		took = i
+		if p.global_position.z > -4.0:
+			began = i
 		if p.global_position.z < -7.4:
 			break
 		for k: int in 2:
@@ -143,6 +148,8 @@ func test_feet_find_the_stairs() -> void:
 					deepest = maxf(deepest, float(floor_["y"]) + her.body.ball_height - ball.y)
 	check(p.global_position.z < -7.0, "climbed only to %s" % p.global_position)
 	check(deepest < 0.07, "a foot sank %.0f cm into a stair" % (deepest * 100.0))
+	var pace: float = 3.4 / maxf((took - began) / 60.0, 0.01)
+	check(pace > 0.55 and pace < 1.5, "she climbs at %.1f m a second" % pace)
 
 func test_does_something_when_left_alone() -> void:
 	await _course(Vector3(-2, 0.05, 6))
@@ -202,10 +209,154 @@ func test_hand_meets_the_door() -> void:
 		if door.is_open and moved_at > 8.0:
 			moved_at = gap
 	check(door.is_open, "the door is still shut")
-	check(near < 0.07, "her hand came no nearer the handle than %.0f cm" % (near * 100.0))
+	check(near < 0.055, "her hand came no nearer the handle than %.0f cm" % (near * 100.0))
 	await frames(50)
 	check(p.global_position.distance_to(hold.call()) > 0.3, "the door ran into her")
 	check(moved_at < 0.12, "the door moved with her hand %.0f cm off" % (moved_at * 100.0))
+
+## Where a joint of the skeleton is as it is drawn, not as her code means it to be.
+func _joint(k: int, bone: String) -> Transform3D:
+	var b: int = her.body.skeleton.find_bone(bone + ("_l" if k == 0 else "_r"))
+	return her.body.skeleton.global_transform * her.body.skeleton.get_bone_global_pose(b)
+
+## How far her skin is from the surface of what she holds, in metres: the palm, or for a pinch the nearer of finger and thumb,
+## then the deepest any finger goes in.
+func _touching(k: int, middle: Vector3, axis: Vector3, size: float, kind: StringName) -> Vector2:
+	var hand: Transform3D = _joint(k, "hand")
+	var off: Callable = func(at: Vector3, bone: float) -> float:
+		var to: Vector3 = at - middle
+		if kind != &"knob" and kind != &"pull":
+			to -= axis * to.dot(axis)
+		return to.length() - size * 0.5 - bone
+	var palm: float = off.call(hand * (her.body.reach_way(k) * 0.072), PersonGrip.PALM)
+	var deepest: float = 0.0
+	var tips: PackedFloat32Array = PackedFloat32Array()
+	for f: int in 5:
+		var name_: String = "thumb" if f == 4 else String(PersonBody.FINGERS[f])
+		var a: Vector3 = _joint(k, name_ + "2").origin
+		var b: Transform3D = _joint(k, name_ + "3")
+		var rest_way: Vector3 = (her.body.rest[her.body.id[StringName(name_ + "3" + ("_l" if k == 0 else "_r"))]] - her.body.rest[her.body.id[StringName(name_ + "2" + ("_l" if k == 0 else "_r"))]]).normalized()
+		var tip: Vector3 = b * (rest_way * PersonGrip.TIP[f])
+		var pad: float = PersonGrip.THUMB_PAD if f == 4 else PersonGrip.PAD[2]
+		var near: float = INF
+		for j: int in 9:
+			near = minf(near, off.call(a.lerp(b.origin, j / 8.0), PersonGrip.PAD[1]))
+			near = minf(near, off.call(b.origin.lerp(tip, j / 8.0), pad))
+		tips.append(near)
+		if kind != &"pull" or f == 0 or f == 4:
+			deepest = maxf(deepest, -near)
+	return Vector2(palm if kind != &"pull" else maxf(tips[0], tips[4]), deepest)
+
+## Every knob, pull, bar, cup and glass in the house, wherever she can stand to reach it: does her hand really close on it?
+func test_every_grip_fits() -> void:
+	await _house(Vector3(0, 0.05, 1.0))
+	for d: Node in get_tree().get_nodes_in_group(&"doors"):
+		(d as Door).shut()
+	await frames(2)
+	var c: Contacts = Contacts.of_house()
+	var tried: Dictionary[StringName, int] = {}
+	var out_of_reach: int = 0
+	for h: Dictionary in c.holds:
+		var hold: Dictionary = h.duplicate()
+		var n: Node3D = place.get_node(NodePath(String(h["owner"]))) as Node3D
+		hold["node"] = n
+		var middle: Vector3 = Contacts.middle_of(hold)
+		var out: Vector3 = ((n.global_basis * (h["out"] as Vector3)) * Vector3(1.0, 0.0, 1.0)).normalized()
+		# In front of it if there is room, else wherever there is.
+		var spot: Vector3 = Vector3.INF
+		for far: float in [0.50, 0.42, 0.58, 0.68, 0.80]:
+			for turn: int in 12:
+				var way: Vector3 = out.rotated(Vector3.UP, (turn + 1) / 2 * (0.35 if turn % 2 == 0 else -0.35))
+				if h["kind"] == &"knob" and way.dot(out) < 0.8:
+					continue
+				for low: float in [0.90, 1.05, 1.20, 0.75, 1.35]:
+					var at: Vector3 = middle + way * far + Vector3.DOWN * low
+					var floor_: Dictionary = p._raycast(at + Vector3.UP * 0.3, at + Vector3.DOWN * 0.3)
+					if spot == Vector3.INF and not floor_.is_empty() and p.can_stand_at((floor_["position"] as Vector3) + Vector3.UP * 0.02):
+						spot = (floor_["position"] as Vector3) + Vector3.UP * 0.02
+		if not spot.is_finite():
+			out_of_reach += 1
+			continue
+		var to: Vector3 = middle - spot
+		InputRouter.clear_simulation()
+		p.teleport(spot, atan2(-to.x, -to.z))
+		await frames(12)
+		her.reach(func() -> Vector3: return Contacts.middle_of(hold), &"door" if h["kind"] == &"knob" else &"switch", 0.4, hold)
+		var gap: float = INF
+		var deep: float = INF
+		for i: int in 62:
+			await get_tree().physics_frame
+			var g: Dictionary = her.get(&"_gesture")
+			if g.is_empty() or float(g["time"]) < float(g["before"]) + 0.16 or float(g["time"]) > float(g["before"]) + 0.38:
+				continue
+			var found: Vector2 = _touching(int(g["hand"]), Contacts.middle_of(hold), (n.global_basis * (h["along"] as Vector3)).normalized(), h["size"], h["kind"])
+			if absf(found.x) < gap:
+				gap = absf(found.x)
+				deep = found.y
+		tried[h["kind"]] = tried.get(h["kind"], 0) + 1
+		check(gap < 0.01, "%s of %s: her hand is %.1f cm off it" % [h["kind"], h["owner"], gap * 100.0])
+		check(deep < 0.006, "%s of %s: a finger is %.1f cm inside it" % [h["kind"], h["owner"], deep * 100.0])
+	print("   held: %s; no room to stand by %d" % [tried, out_of_reach])
+	check(tried.get(&"knob", 0) >= 3 and tried.get(&"pull", 0) >= 8, "only tried %s" % tried)
+
+## Up and down both kinds of stairs: once her hand is on the rail it stays there to the end.
+func test_holds_the_stair_rail() -> void:
+	await _house(Vector3(0, 0.05, 1.0))
+	var c: Contacts = Contacts.of_house()
+	for f: Array in [["the cottage stairs", Vector3(-3.45, 0.65, -6.15), Vector3(-3.45, 3.55, -1.9)], ["the annex stairs", Vector3(4.9, 0.1, -9.38), Vector3(10.1, 3.05, -9.38)]]:
+		for down: bool in [false, true]:
+			var from: Vector3 = f[2] if down else f[1]
+			var to: Vector3 = f[1] if down else f[2]
+			var way: Vector3 = ((to - from) * Vector3(1.0, 0.0, 1.0)).normalized()
+			var what: String = "%s %s" % ["down" if down else "up", f[0]]
+			await _put(from, atan2(-way.x, -way.z))
+			var worst: float = 0.0
+			var deepest: float = 0.0
+			var hips: float = 9.0
+			var at_hips: Vector3 = Vector3.ZERO
+			var held: int = 0
+			var let_go: int = 0
+			var stillest: float = 9.0
+			var unseen: int = 0
+			var was: Vector3 = Vector3.INF
+			for i: int in 700:
+				InputRouter.sim_move = Vector2(0, 0.7)
+				await get_tree().physics_frame
+				if (to - p.global_position).dot(way) < 0.1:
+					break
+				var r: int = her.get(&"_rail")
+				var on: bool = r >= 0 and float(her.get(&"_rail_in")) >= 1.0
+				if on:
+					held += 1
+					unseen += 1 if her.ghost > 0.5 else 0
+					var points: PackedVector3Array = c.rails[r]["points"]
+					var k: int = her.get(&"_rail_hand")
+					var axis: Vector3 = (points[-1] - points[0]).normalized()
+					var size: float = c.rails[r]["size"]
+					var middle: Vector3 = points[0] - (c.rails[r]["out"] as Vector3) * size * 0.5
+					var t: Vector2 = _touching(k, middle, axis, size, &"rail")
+					worst = maxf(worst, absf(t.x))
+					deepest = maxf(deepest, t.y)
+					var at: Vector3 = _joint(k, "hand").origin
+					if was.is_finite():
+						stillest = minf(stillest, was.distance_to(at) * 60.0)
+					was = at
+				elif held > 0:
+					# The end of the rail is the only reason to.
+					var along: float = (p.global_position - from).dot(way)
+					let_go += 1 if along < from.distance_to(Vector3(to.x, from.y, to.z)) - 1.3 else 0
+				if her.gait.stair > 0.95:
+					if her.body.at(&"pelvis").y < hips:
+						hips = her.body.at(&"pelvis").y
+						at_hips = p.global_position
+			InputRouter.clear_simulation()
+			check(held > 150, "%s: her hand was on the rail for only %d frames" % [what, held])
+			check(let_go == 0, "%s: she let go of the rail for %d frames" % [what, let_go])
+			check(unseen < held * 0.2, "%s: the view is too close to see her for %d of %d frames" % [what, unseen, held])
+			check(worst < 0.01, "%s: her palm came %.1f cm off the rail" % [what, worst * 100.0])
+			check(deepest < 0.008, "%s: a finger went %.1f cm into the rail" % [what, deepest * 100.0])
+			check(stillest < 0.12, "%s: her hand never holds still on the rail, %.2f m a second at best" % [what, stillest])
+			check(hips > 0.66, "%s: her hips sink to %.2f m at %s" % [what, hips, at_hips.snappedf(0.01)])
 
 func test_warms_her_hands() -> void:
 	await _house(Vector3(0, 0.05, 1.0))

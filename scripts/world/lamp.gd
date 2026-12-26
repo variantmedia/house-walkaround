@@ -19,7 +19,14 @@ func prompt() -> String:
 func touch_kind() -> StringName:
 	return &"switch"
 
-func touch_point(_from: Vector3) -> Vector3:
+## Its pull. The switch is part of the lamp it belongs to.
+func hold(from: Vector3) -> Dictionary:
+	return Contacts.hold_on(get_parent() as Node3D, from)
+
+func touch_point(from: Vector3) -> Vector3:
+	var pull: Dictionary = hold(from)
+	if not pull.is_empty():
+		return Contacts.middle_of(pull)
 	return global_position + Vector3.DOWN * 0.08
 
 func interact(_player: Player) -> void:

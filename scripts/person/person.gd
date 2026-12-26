@@ -17,6 +17,10 @@ const LOWER_TIME: float = 1.15
 const RISE_TIME: float = 0.95
 const CLIMB_TIME: float = 1.35
 const REACH_BEFORE: float = 0.26
+const TURN_KNOB: float = 0.18
+## Her hand on a rail is this far ahead of her, and holds on for about this much of the way before it moves up.
+const RAIL_LEAD: float = 0.20
+const RAIL_HOLD: float = 0.50
 ## Things she can do with nothing else to do: clip -> how long she must have stood first.
 const HABITS: Dictionary[StringName, float] = {&"hair": 8.0, &"hair2": 14.0, &"folded": 10.0, &"hips": 12.0, &"wait": 9.0, &"stretch": 32.0, &"yawn": 45.0}
 ## Habits captured from someone standing on their left leg.
@@ -30,6 +34,7 @@ const CHILLS: Array[StringName] = [&"cold", &"cold2", &"rub"]
 
 var body: PersonBody
 var gait: PersonGait
+var grips: PersonGrip
 var poses: PersonPoses
 var hair: PersonHair
 var face: PersonFace
@@ -70,6 +75,7 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _landing: float = 0.0
 var _landing_speed: float = 0.0
 var _crouch: float = 0.0
+var _breathed: bool = false
 var _breath: float = 0.0
 var _shiver: float = 0.0
 var _fall_rise: float = 0.0
@@ -92,6 +98,13 @@ var _next_habit: float = 7.0
 var _next_shift: float = 5.0
 var _weight_goal: float = 0.8
 var _weight_speed: float = 0.0
+var _contacts: Contacts
+## The stair rail she has a hand on, which hand, how firmly, and where on it.
+var _rail: int = -1
+var _rail_hand: int = 0
+var _rail_in: float = 0.0
+var _rail_at: Vector3 = Vector3.ZERO
+var _rail_heading: float = 1.0
 var _arms_at: Arms = Arms.HANG
 var _arms_next: Arms = Arms.HANG
 var _arms_in: float = 0.0
@@ -145,6 +158,11 @@ func _ready() -> void:
 			mesh.lod_bias = 6.0
 	body = PersonBody.new(skeleton, bank)
 	gait = PersonGait.new(body, ground_at)
+	grips = PersonGrip.new(body)
+	# The one that takes a moment to work out.
+	for k: int in 2:
+		grips.find(k, &"pull", 0.0136, Vector3.ZERO)
+	_contacts = Contacts.of_house()
 	gait.on_step = _on_foot_down
 	poses = PersonPoses.new(body)
 	hair = PersonHair.new(body)
@@ -248,15 +266,19 @@ func _on_foot_down(k: int, where: Vector3) -> void:
 
 ## Reaches out and touches something. point: where, or a Callable that says where from moment to moment.
 ## Returns how long until her hand is there.
-func reach(point: Variant, kind: StringName, hold: float = 0.35) -> float:
+func reach(point: Variant, kind: StringName, hold: float = 0.35, thing: Dictionary = {}) -> float:
 	var there: Vector3 = point.call() if point is Callable else point
 	var local: Vector3 = _figure.affine_inverse() * there
-	var k: int = 0 if local.x > 0.03 else 1
+	# Right-handed, unless it is well over to her left.
+	var k: int = 0 if local.x > 0.10 else 1
 	if kind == &"poke":
 		k = 1
 	var low: float = clampf((0.80 - local.y) / 0.8, 0.0, 1.0)
 	var before: float = REACH_BEFORE + 0.22 * low
-	_gesture = {"point": point, "kind": kind, "hand": k, "time": 0.0, "before": before, "hold": hold, "after": 0.42 + 0.2 * low, "both": kind == &"push"}
+	# A knob has to be turned first.
+	if not thing.is_empty():
+		before += TURN_KNOB if thing["kind"] == &"knob" else 0.06
+	_gesture = {"point": point, "kind": kind, "hand": k, "time": 0.0, "before": before, "hold": hold, "after": 0.42 + 0.2 * low, "both": kind == &"push", "thing": thing}
 	_habit = &""
 	_idle = 0.0
 	return before
@@ -316,7 +338,7 @@ func _process(delta: float) -> void:
 
 func _follow(delta: float) -> void:
 	var t: Transform3D = _player.get_global_transform_interpolated()
-	var want: Vector3 = t.origin + Vector3.UP * _player.step_offset()
+	var want: Vector3 = t.origin + Vector3.UP * _player.step_offset() - _player.step_lead()
 	_was_velocity = _velocity
 	if mode == Mode.SEAT or mode == Mode.CLIMB:
 		return
@@ -332,6 +354,10 @@ func _follow(delta: float) -> void:
 		hair.wake()
 		return
 	if mode == Mode.GROUND:
+		# The ramp she is moved along lies well above the treads where it is steep.
+		var climb_: float = _contacts.climb_at(want, want.y - 0.1)
+		if is_finite(climb_):
+			want.y = climb_
 		# Stairs are a series of steps to her feet, but a slope to the rest of her.
 		want.y = lerpf(_at.y, want.y, 1.0 - exp(-15.0 * delta))
 		moved.y = want.y - _at.y
@@ -357,6 +383,10 @@ func ground_at(at: Vector3) -> Dictionary:
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(_query)
 	if hit.is_empty() or (hit["normal"] as Vector3).y < 0.3:
 		return {}
+	# Stairs are a ramp to walk on. Her feet go on the treads.
+	var tread: float = _contacts.tread_at(at, (hit["position"] as Vector3).y) if (hit["normal"] as Vector3).y < 0.9 else INF
+	if is_finite(tread):
+		return {"y": tread, "normal": Vector3.UP}
 	return {"y": (hit["position"] as Vector3).y, "normal": hit["normal"]}
 
 # --- On her feet ----------------------------------------------------------------
@@ -372,10 +402,15 @@ func _read_stairs(flat: Vector3, delta: float) -> void:
 		_stair_goal = 0.0
 		if flat.length() > 0.3:
 			var way: Vector3 = flat.normalized()
+			var deep: float = _contacts.treads_ahead(_at, _at.y, way)
+			if deep > 0.0:
+				_stair_goal = 1.0
+				gait.tread = lerpf(gait.tread, deep, 0.5)
+				way = Vector3.ZERO
 			var last: float = _at.y
 			var edges: PackedFloat32Array = PackedFloat32Array()
 			var turns: float = 0.0
-			for i: int in 23:
+			for i: int in (23 if way != Vector3.ZERO else 0):
 				var d: float = -0.30 + 0.05 * i
 				var hit: Dictionary = ground_at(Vector3(_at.x, last if i > 0 else _at.y, _at.z) + way * d)
 				if hit.is_empty():
@@ -560,15 +595,18 @@ func _gesture_point() -> Vector3:
 
 ## Reaches, warms and brushes, on top of whatever the arms were doing.
 func _arms(delta: float) -> void:
+	_breathe()
 	var inverse: Transform3D = _figure.affine_inverse()
 	for k: int in 2:
 		body.curl[k] = lerpf(body.curl[k], lerpf(0.40 + 0.05 * k, 0.62, smoothstep(2.4, 3.4, Vector2(_velocity.x, _velocity.z).length())), 1.0 - exp(-8.0 * delta))
 		body.splay[k] = lerpf(body.splay[k], 0.0, 1.0 - exp(-8.0 * delta))
 		body.thumb[k] = lerpf(body.thumb[k], 0.30, 1.0 - exp(-8.0 * delta))
+		body.grip_in[k] = maxf(body.grip_in[k] - delta * 7.0, 0.0)
 	body.ease_wrists(0.7 * (1.0 - _habit_in * 0.4))
 	_hang(delta)
 	_warming(inverse, delta)
 	_brushing(inverse, delta)
+	_railing(inverse, delta)
 	_reaching(inverse, delta)
 
 ## Arms hang from the shoulder by their own weight, all but straight, palms toward her legs. Standing about, now and then
@@ -752,22 +790,24 @@ func _reaching(inverse: Transform3D, delta: float) -> void:
 	var there: Vector3 = inverse * _gesture_point()
 	var kind: StringName = _gesture["kind"]
 	var k: int = _gesture["hand"]
+	# Her chest goes with the arm: that shoulder leads.
+	var lead: float = 0.0 if _gesture["both"] else (0.13 if k == 1 else -0.13) * w
+	poses.spine(0.03 * w, 0.0, lead)
 	# Bend to things that are low down or a step away.
 	var shoulder: Vector3 = body.at(&"upperarm_l" if k == 0 else &"upperarm_r")
-	var low: float = clampf((shoulder.y - 0.52 - there.y) / 0.75, 0.0, 1.0) * w
+	var held_on: bool = not (_gesture["thing"] as Dictionary).is_empty()
+	var low: float = clampf((shoulder.y - 0.52 - there.y) / 0.75, 0.0, 1.0) * w * (0.35 if held_on else 1.0)
 	var far: float = clampf((Vector2(there.x - shoulder.x, there.z - shoulder.z).length() - 0.42) / 0.5, 0.0, 1.0) * w
 	if low > 0.01 or far > 0.01:
 		body.shift(Vector3(0.0, -0.34 * low, -0.16 * low))
 		body.turn(&"pelvis", Quaternion(Vector3.RIGHT, 0.46 * low + 0.12 * far))
-		poses.spine(0.55 * low + 0.30 * far, 0.0, (0.25 if k == 1 else -0.25) * far)
+		poses.spine(0.55 * low + 0.30 * far, 0.0, (0.34 if k == 1 else -0.34) * far)
 		poses.nod(-0.35 * low)
-		for f: int in 2:
-			# Bending moved the hips, so the legs must find the ground again.
-			var foot: PersonGait.Foot = gait.feet[f]
-			var s: StringName = &"foot_l" if f == 0 else &"foot_r"
-			var ball: Vector3 = inverse * foot.ball + Vector3.UP * body.ball_height
-			var turned: Quaternion = Quaternion(Vector3.UP, wrapf(foot.yaw - _figure.basis.get_euler().y, -PI, PI))
-			body.reach_foot(f, ball - turned * (body.rest[body.id[&"ball_l" if f == 0 else &"ball_r"]] - body.rest[body.id[s]]), turned, 1.0)
+		_feet_down(inverse)
+	var thing: Dictionary = _gesture["thing"]
+	if not thing.is_empty() and is_instance_valid(thing["node"]):
+		_take_hold(inverse, k, thing, t, before, hold, after, w)
+		return
 	for h: int in 2:
 		if h != k and not _gesture["both"]:
 			continue
@@ -817,9 +857,155 @@ func _reaching(inverse: Transform3D, delta: float) -> void:
 		body.curl[h] = lerpf(body.curl[h], curl, w)
 		if kind == &"poke" and _poker != null and w > 0.5:
 			_poker.visible = true
-			var grip: Vector3 = body.palm_of(h)
+			var turned: Quaternion = body.way(&"hand_l" if h == 0 else &"hand_r")
+			body.grip[h] = grips.find(h, &"bar", 0.022, turned.inverse() * (there - body.palm_of(h)).normalized())
+			body.grip_in[h] = 1.0
+			var grip: Vector3 = body.hand_of(h) + turned * body.grip[h].middle
 			var tip: Vector3 = (there - grip).normalized()
 			_poker.transform = Transform3D(Basis(Quaternion(Vector3.BACK, tip)), grip)
+
+## Opens her hand on the way to a knob or a pull, closes it there, and turns the knob before the door moves.
+func _take_hold(inverse: Transform3D, k: int, thing: Dictionary, t: float, before: float, hold: float, after: float, w: float) -> void:
+	var side: float = 1.0 if k == 0 else -1.0
+	var kind: StringName = thing["kind"]
+	var n: Node3D = thing["node"]
+	var turned_in: Basis = inverse.basis * n.global_basis
+	var out: Vector3 = (turned_in * (thing["out"] as Vector3)).normalized()
+	var along: Vector3 = (turned_in * (thing["along"] as Vector3)).normalized()
+	var middle: Vector3 = inverse * Contacts.middle_of(thing)
+	# A pull hangs on whatever side of the lamp it is: she comes at it from where she stands.
+	if kind == &"pull" or kind == &"cup":
+		out = ((body.at(&"upperarm_l" if k == 0 else &"upperarm_r") - middle) * Vector3(1.0, 0.0, 1.0)).normalized()
+	var ways: Array[Vector3] = PersonGrip.way_to(kind, k, out, along)
+	var there: float = before - (TURN_KNOB if kind == &"knob" else 0.06)
+	var shut: float = smoothstep(there * 0.72, there, t) * (1.0 - smoothstep(before + hold, before + hold + after * 0.35, t))
+	var turned: Quaternion = body.hand_turn(k, ways[0], ways[1])
+	var grip: PersonGrip.Hold = grips.find(k, kind, thing["size"], Vector3.ZERO if kind == &"knob" else turned.inverse() * along)
+	if kind == &"knob":
+		var twist: float = 0.62 * smoothstep(there, before, t) * (1.0 - smoothstep(before + 0.15, before + hold, t))
+		turned = Quaternion(out, twist * side) * turned
+	elif kind == &"pull":
+		# One short tug.
+		middle.y -= 0.018 * smoothstep(there, before, t) * (1.0 - smoothstep(before, before + 0.14, t))
+	# In from the front, a little high, with the hand open.
+	var way_in: float = 1.0 - smoothstep(there * 0.45, there * 0.95, t) * (1.0 - smoothstep(before + hold + after * 0.2, before + hold + after, t))
+	middle += out * 0.07 * way_in + Vector3.UP * 0.02 * way_in
+	_lean_to(inverse, k, middle - turned * grip.middle, w)
+	body.take(k, grip, middle, turned, Vector3(side * 0.6, -0.9, -0.3), w, shut)
+	body.curl[k] = lerpf(body.curl[k], 0.16, w * (1.0 - shut))
+
+## Leans from the hips, just far enough that her wrist gets there without her arm being stretched.
+func _lean_to(inverse: Transform3D, k: int, wrist: Vector3, w: float) -> void:
+	var hips: Vector3 = body.at(&"pelvis")
+	var shoulder: Vector3 = body.at(&"upperarm_l" if k == 0 else &"upperarm_r")
+	var way: Vector3 = ((wrist - shoulder) * Vector3(1.0, 0.0, 1.0)).normalized()
+	if way == Vector3.ZERO or shoulder.distance_to(wrist) < body.arm_length * 0.95:
+		return
+	var axis: Vector3 = Vector3.UP.cross(way)
+	var lean: float = 0.0
+	var nearest: float = INF
+	var best: float = 0.0
+	while lean < 1.05:
+		var back: Vector3 = -way * 0.16 * lean
+		var gap: float = (hips + back + (shoulder - hips).rotated(axis, lean)).distance_to(wrist)
+		if gap < nearest:
+			nearest = gap
+			best = lean
+		if gap < body.arm_length * 0.95:
+			break
+		lean += 0.02
+	best *= w
+	# Her hips go back as her shoulders go forward, and her head stays up.
+	body.shift(-way * 0.16 * best + Vector3.DOWN * 0.03 * best)
+	body.turn(&"pelvis", Quaternion(axis, best * 0.70))
+	body.turn(&"spine1", Quaternion(axis, best * 0.30))
+	poses.nod(-0.40 * best)
+	_feet_down(inverse)
+
+## The hips have moved, so the legs must find the ground again.
+func _feet_down(inverse: Transform3D) -> void:
+	for f: int in 2:
+		var foot: PersonGait.Foot = gait.feet[f]
+		var s: StringName = &"foot_l" if f == 0 else &"foot_r"
+		var ball: Vector3 = inverse * foot.ball + Vector3.UP * body.ball_height
+		var turned: Quaternion = Quaternion(Vector3.UP, wrapf(foot.yaw - _figure.basis.get_euler().y, -PI, PI))
+		body.reach_foot(f, ball - turned * (body.rest[body.id[&"ball_l" if f == 0 else &"ball_r"]] - body.rest[body.id[s]]), turned, 1.0)
+
+## A hand on the stair rail. It never lifts, but it does not glide either: it holds a place while her weight goes
+## past, then slides on to the next, once for each stair or so. Which way the rail runs says all of it, so it holds
+## just as well when she stops, turns round or comes down.
+func _railing(inverse: Transform3D, delta: float) -> void:
+	var rails: Array[Dictionary] = _contacts.rails
+	var ahead: Vector3 = Basis(Vector3.UP, facing) * Vector3.FORWARD
+	var busy_hand: int = -1 if _gesture.is_empty() else int(_gesture["hand"])
+	if _rail < 0 or _rail_in <= 0.0:
+		_rail = -1
+		var nearest: float = 0.60
+		for i: int in rails.size():
+			if not rails[i]["sloped"]:
+				continue
+			var r: Vector4 = _beside_rail(i, ahead)
+			# On the stair, or about to be, with the rail at a height for a hand.
+			if r.w > 0.55 and r.w < 1.25 and absf(r.y) > 0.10 and absf(r.y) < nearest and r.z > 0.6 and r.x > 0.0 and r.x < _rail_length(i) - 0.10:
+				nearest = absf(r.y)
+				_rail = i
+				_rail_hand = 0 if (inverse.basis * _rail_across(i)).x * r.y > 0.0 else 1
+	var held: bool = false
+	if _rail >= 0:
+		var r: Vector4 = _beside_rail(_rail, ahead)
+		var run: float = _rail_length(_rail)
+		held = absf(r.y) < 0.70 and absf(r.z) > 0.35 and r.w > 0.40 and r.w < 1.35 and r.x > -0.06 and r.x < run + RAIL_LEAD - 0.04 and _habit == &"" and _crouch < 0.5 and busy_hand != _rail_hand
+		var points: PackedVector3Array = rails[_rail]["points"]
+		var up: float = signf(points[-1].y - points[0].y)
+		var heading: float = signf(ahead.dot(_rail_along(_rail)))
+		_rail_heading = lerpf(_rail_heading, heading, 1.0 - exp(-5.0 * delta)) if _rail_in > 0.0 else heading
+		var s: float = _rail_way(_rail)
+		s += RAIL_LEAD * _rail_heading * (1.0 if heading * up > 0.0 else 0.25) # going down it is beside her: ahead, the rail falls away
+		s += RAIL_HOLD / TAU * sin(TAU * s / RAIL_HOLD)
+		s = clampf(s, 0.05, run - 0.05)
+		_rail_at = points[0].lerp(points[-1], s / run)
+	_rail_in = move_toward(_rail_in, 1.0 if held else 0.0, delta * (lerpf(1.3, 2.6, gait.stair) if held else 3.2))
+	if _rail < 0 or _rail_in <= 0.0:
+		return
+	_arms_next = Arms.HANG
+	var w: float = smoothstep(0.0, 1.0, _rail_in)
+	var k: int = _rail_hand
+	var side: float = 1.0 if k == 0 else -1.0
+	var out: Vector3 = (inverse.basis * (rails[_rail]["out"] as Vector3)).normalized()
+	var along: Vector3 = inverse.basis * ((rails[_rail]["points"] as PackedVector3Array)[-1] - (rails[_rail]["points"] as PackedVector3Array)[0]).normalized()
+	var size: float = rails[_rail]["size"]
+	var middle: Vector3 = inverse * _rail_at - out * size * 0.5
+	var shoulder: Vector3 = body.at(&"upperarm_l" if k == 0 else &"upperarm_r")
+	var far: float = clampf((shoulder.distance_to(middle) - 0.44) / 0.20, 0.0, 1.0) * w
+	poses.spine(0.14 * far, 0.14 * side * far, -0.16 * side * far)
+	var ways: Array[Vector3] = PersonGrip.way_to(&"rail", k, out, along)
+	var turned: Quaternion = body.hand_turn(k, ways[0], ways[1])
+	var grip: PersonGrip.Hold = grips.find(k, &"rail", size, turned.inverse() * along)
+	body.take(k, grip, middle + out * 0.10 * (1.0 - w), turned, Vector3(side * 0.7, -0.45, -0.8), w, smoothstep(0.55, 1.0, _rail_in))
+
+func _rail_along(i: int) -> Vector3:
+	var points: PackedVector3Array = _contacts.rails[i]["points"]
+	return ((points[-1] - points[0]) * Vector3(1.0, 0.0, 1.0)).normalized()
+
+func _rail_across(i: int) -> Vector3:
+	return Vector3.UP.cross(_rail_along(i))
+
+func _rail_length(i: int) -> float:
+	var points: PackedVector3Array = _contacts.rails[i]["points"]
+	return Vector2(points[-1].x - points[0].x, points[-1].z - points[0].z).length()
+
+## How far along a rail she is, level.
+func _rail_way(i: int) -> float:
+	return (_at - (_contacts.rails[i]["points"] as PackedVector3Array)[0]).dot(_rail_along(i))
+
+## Where she is by a rail: how far along it the way she is going, how far to the side it is, how well she faces along it, and how high it is there.
+func _beside_rail(i: int, ahead: Vector3) -> Vector4:
+	var points: PackedVector3Array = _contacts.rails[i]["points"]
+	var run: float = _rail_length(i)
+	var s: float = _rail_way(i)
+	var to: float = ahead.dot(_rail_along(i))
+	var high: float = lerpf(points[0].y, points[-1].y, clampf(s / run, 0.0, 1.0)) - _at.y
+	return Vector4((s if to > 0.0 else run - s) + RAIL_LEAD, (points[0] - _at).dot(_rail_across(i)), absf(to), high)
 
 # --- In the air, in the water, on the slide --------------------------------------------
 
@@ -1413,8 +1599,9 @@ func _carry_over(delta: float) -> void:
 	_take[0] = turned.inverse() * _take[0]
 	body.compose(_take, _figure.affine_inverse() * (root + _carry_root * w))
 
-func _finish(delta: float) -> void:
-	_gaze(delta)
+## Before her hands are placed, where they are: what she holds must not rise and fall with her shoulders.
+func _breathe() -> void:
+	_breathed = true
 	# Breathing: ribs open and shoulders lift; harder after a run. Shivering is quick and small.
 	var air: float = sin(_breath) * lerpf(0.011, 0.034, exertion) * (1.0 - _under)
 	body.turn(&"clavicle_l", Quaternion(Vector3.BACK, air * 1.1))
@@ -1422,6 +1609,12 @@ func _finish(delta: float) -> void:
 	if _shiver > 0.02:
 		var s: float = sin(_time * 61.0) * sin(_time * 7.3) * 0.010 * _shiver
 		body.turn(&"spine3", Quaternion(Vector3.UP, s))
+
+func _finish(delta: float) -> void:
+	_gaze(delta)
+	if not _breathed:
+		_breathe()
+	_breathed = false
 	body.locals_of(_last)
 	_last[0] = _figure.basis.get_rotation_quaternion() * _last[0]
 	_last_root = _figure * body.pos[0]

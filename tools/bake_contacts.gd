@@ -131,6 +131,8 @@ func _declared(node: Node3D, t: Dictionary) -> void:
 				for q: Vector3 in on:
 					for s: float in [1.0, -1.0]:
 						_offer(q + side * s * float(t["size"]) * 0.5, side * s, float(t["size"]), &"rail", node.scene_file_path)
+		&"flight":
+			out.flights.append({"edges": on, "wide": float(t["size"])})
 		&"edge":
 			for q: Vector3 in on:
 				_offer(q, way_out if absf(way_out.y) < 0.5 else along, 0.3, &"edge", node.scene_file_path)

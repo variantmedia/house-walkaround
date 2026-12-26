@@ -32,11 +32,12 @@ Everything here was built and checked in a cloud container with no graphics card
 | Feature | Tested | Looked at | Playtest |
 | --- | --- | --- | --- |
 | The person: walking, running, turning, stairs | planted feet don't slide, feet land on the stairs, length of step | yes, in still frames | movement: does she feel real? |
-| The person: doors, lamps, plants, stirring the fire, shaking the oak | her hand meets the front door's latch before it moves, she warms her hands | yes, in still frames | timing |
+| The person: doors, lamps, plants, stirring the fire, shaking the oak | her hand meets the front door's latch before it moves; it closes within 1 cm on every knob, lamp pull, glass and bar she can stand near, with no finger inside; she warms her hands | yes, in still frames | timing |
 | The person: how she stands and walks | weight on one leg, that knee nearly straight, hips and shoulders opposed, arms hanging; upright in stride | yes, in still frames | does she look relaxed? |
 | The person: her face | | yes, close up and in the house | up close, moving |
 | The person: seats | sits in and gets up from every one, hips on the seat | most of them | |
 | The person: what she can touch | every point is within 1 cm of a surface; every rail, doorknob, lamp, counter and reachable chair back has some | yes, drawn in the house | |
+| The person: the stair rail | up and down the cottage and annex stairs, her palm stays within 1 cm of the rail for as long as it is beside her, and the view keeps her in sight | yes, in still frames | does it look natural moving? |
 | The person: swimming, slide, hot tub, wet and dry clothes | soaking, drying, no broken poses | yes, in still frames | movement |
 | The person: what she does when left alone | several habits a minute, stops when you walk | yes, in still frames | too much or too little? |
 | The view: over her shoulder, close look, camera distance | stays out of walls, keeps its distance as she sits down | yes | comfort |
@@ -76,12 +77,13 @@ You play a woman in her early thirties with dark hair in a loose ponytail, a cre
 Nothing she does is a finished animation played from start to end. Each frame starts from a pose and is then fitted to the place she is in. The scripts are in `scripts/person/`.
 
 - **Walking and running** come from real people: motion capture from Carnegie Mellon University, averaged over many strides and both sides (`motion_bank.gd`). Between a stroll and a run she blends from one to the next and chooses the length of her step.
-- **Feet** are planted. Once a foot is down it stays exactly where it landed until it lifts, on whatever is under it: a flagstone, a slope or a stair (`person_gait.gd`). She feels ahead for stairs and takes them one at a time.
+- **Feet** are planted. Once a foot is down it stays exactly where it landed until it lifts, on whatever is under it: a flagstone, a slope or a stair (`person_gait.gd`). She feels ahead for stairs and takes them one at a time. The house's stairs are smooth ramps to walk on, so the build also tells her where the front of every tread is.
 - **How she stands**: at ease. One leg carries her, nearly straight, and the other rests with its knee loose and foot turned out; her hips tip one way and her shoulders the other, and her arms hang. Every ten seconds or so her weight goes over to the other leg, sometimes with a small step. Now and then she folds her hands in front of her or holds one wrist. The captures came back with knees some 20 degrees more bent than people's are, so `ease` in `motion.py` straightens each stride where it is built, and `_stand_up` in `person_gait.gd` does it when she stands.
 - **Her face** is painted by where things are on it: distance from the lids, the lips, the brow (`tools/pipeline/person/face.py`). Her head and hands have a sheet of their own that gives the front of her face about five dots to the millimetre, enough for pores, freckles and creases in the lips. Brows and lashes are single hairs that move with the skin. Her two sides don't quite match, and small thoughts cross her face when nothing is happening.
-- **Hands** go to the thing itself. She walks up to a door if she isn't near enough, takes the latch, moves it, and steps back if it opens toward her. The same goes for lamps, houseplants, the poker and the old oak. The door, lamp or plant only reacts when her hand arrives.
+- **Hands** go to the thing itself. She walks up to a door if she isn't near enough, takes the latch, moves it, and steps back if it opens toward her. The same goes for lamps, houseplants, the poker and the old oak. The door, lamp or plant only reacts when her hand arrives. No grip is a stored pose: `person_grip.gd` folds each finger until it touches the thing and brings the thumb round to the other side, so the same code holds a 5 cm rail, a doorknob or a lamp's small pull. She turns a knob before the door moves. If the thing is low or far she leans from the hips to it.
+- **The stair rail**: her hand takes it as she starts to climb or go down. It holds one spot while her weight goes past, slides on to the next, and lets go at the end.
 - **Seats** are measured. `tools/bake_seats.gd` feels each seat from the finished furniture: how high and deep it is, where the back is, how long the arms are. She walks round to it, sits, leans until her back meets the chair and puts her hands on its arms if it has any. Once down she makes herself comfortable: one foot further out, ankles crossed or one knee over the other, hands loose in her lap, and she changes it now and then.
-- **Everything she can touch** is worked out by the build (`contacts.gd`, `models/person/contacts.res`). The Python that makes a rail, doorknob, lamp pull, bar or glass also says where a hand goes, and `tools/bake_contacts.gd` finds each copy in the finished house and checks the point against what you see. The furniture that was downloaded can't say, so its edges are found by feeling round the rooms from everywhere she can stand. There are 16 handrails, 59 things to take hold of, 428 places to lean or rest a hand and 20 sides of door frames. Press **F3** twice to see them. She doesn't use them yet: that comes next.
+- **Everything she can touch** is worked out by the build (`contacts.gd`, `models/person/contacts.res`). The Python that makes a rail, doorknob, lamp pull, bar or glass also says where a hand goes, and `tools/bake_contacts.gd` finds each copy in the finished house and checks the point against what you see. The furniture that was downloaded can't say, so its edges are found by feeling round the rooms from everywhere she can stand. There are 16 handrails, 59 things to take hold of, 451 places to lean or rest a hand and 20 sides of door frames. Press **F3** twice to see them. She uses the rails, knobs, pulls and poker. Glasses and cups have a tested grip but she doesn't pick them up yet, and she doesn't lean on edges yet.
 - **The fire** warms her. Stand in front of it and after a few seconds she holds out her hands, turns them and rubs them together, and her cheeks flush.
 - **Plants**: she trails a hand through whatever grows beside the path. The leaves part round her as they did before.
 - **Water**: the jumper and jeans darken up to the line the water reached and drip. They dry in a few minutes, or in under one by a fire. Out of the water and still cold, she hugs herself and shivers.
@@ -170,7 +172,7 @@ Positions are in the grounds section of `tools/pipeline/layout.py`; the stonewor
 
 ## Detail pass
 
-- **Stairs and floors**: one balustrade runs from a newel at the foot, through the ceiling opening, to a landing newel and the attic guard rail. The flight has nosed treads, risers, strings and trim. The floors are laid board by board, so no pattern repeats, and wear follows the walking routes. See `tools/pipeline/cottage.py` and `boards.py`.
+- **Stairs and floors**: one balustrade runs from a newel at the foot, through the ceiling opening, to a landing newel and the attic guard rail. The flight has nosed treads, risers, strings and trim. The floors are laid board by board, so no pattern repeats, and wear follows the walking routes. See `tools/pipeline/cottage.py` and `boards.py`. In the annex, the top step of each flight is a board of its own, and you walk on the top of the ramp under the treads (it was built inside out until the hand rail work showed it). Climbing is even: the walk goes along the slope.
 - **Back garden**: crook lamps, lanterns, wall brackets and low lights on plants, trees and stone, all in `grounds()` in `assemble.py`.
 - **Books**: `books.txt` holds the titles, one per line. `library.py` draws the spines on one shared sheet and models each book. Close up you see the detailed version; further off a simple one takes over. To change the list, edit it, then run `library.py`, `props.py` and `cottage.py`.
 - **Terrace**: a trestle table for ten with matching chairs, a larger umbrella and a small lounge corner. See `terrace.py`.
@@ -253,6 +255,8 @@ She is cheap herself. The cost is that every lamp near her draws its room's shad
 
 ## Known issues
 
+- At the top of the stairs going down, the view passes the edge of the floor above and she fades from it for a moment.
+- Her hand is only on the rail while she is on the stairs; level rails and balconies are for later.
 - She makes nearby lamps redraw their shadows (see the table above).
 - On the Mobile preset her skin is flatter, because that renderer has no light passing through skin.
 - The library side door stands open with its far knob inside the wall.

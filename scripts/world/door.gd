@@ -31,8 +31,15 @@ func touch_time() -> float:
 func touch_point(from: Vector3) -> Vector3:
 	return (grip(from) as Callable).call()
 
-## The latch, on the side she stands on: a function, because the door moves.
+## Its knob on the side she stands on, as Contacts.hold_on gives it.
+func hold(from: Vector3) -> Dictionary:
+	return Contacts.hold_on(self, from)
+
+## The knob, on the side she stands on: a function, because the door moves.
 func grip(from: Vector3) -> Callable:
+	var knob: Dictionary = hold(from)
+	if not knob.is_empty():
+		return func() -> Vector3: return Contacts.middle_of(knob)
 	var side: float = signf((global_transform.affine_inverse() * from).z)
 	var shape: CollisionShape3D = find_children("*", "CollisionShape3D", false, false)[0] if not find_children("*", "CollisionShape3D", false, false).is_empty() else null
 	var width: float = shape.position.x * 2.0 if shape != null else 0.9

@@ -90,7 +90,8 @@ class Kit:
     def touch(s, kind, pts, out, along=None, size=.05):
         """Says where a person uses this: tools/bake_contacts.gd finds every copy in the house and checks it against the mesh.
         pts lie on the surface (one, or a line of them), out points away from it, along is what the fingers close round,
-        and size is how thick that is. Kinds: rail, edge (to lean on), jamb, knob, pull, bar and cup."""
+        and size is how thick that is. Kinds: rail, edge (to lean on), jamb, knob, pull, bar, cup, and flight:
+        the front of every tread, for her feet, because what you walk on there is a smooth ramp. Its size is how wide it is."""
         P = np.asarray(pts, float).reshape(-1, 3); a = P[-1] - P[0] if along is None else np.asarray(along, float)
         s.touches.append(dict(kind=kind, pts=P, out=norm(np.asarray(out, float)), along=norm(a) if np.linalg.norm(a) > 0 else v3(0, 1, 0), size=size))
     def tint(s, spread=0.12, base=(1, 1, 1)):

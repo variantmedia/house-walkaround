@@ -87,7 +87,9 @@ func test_attic_by_the_stairs() -> void:
 	_near(p.global_position.y, 3.5, 0.08, "attic floor")
 	await _walk([Vector3(-2.4, 0, -2.0), Vector3(-2.3, 0, -2.8), Vector3(-0.85, 0, -2.75), Vector3(-0.85, 0, -0.9)], false)
 	_near(p.global_position.y, 3.84, 0.08, "attic by the window")
-	await _walk([Vector3(-0.85, 0, -2.75), Vector3(-2.3, 0, -2.8), Vector3(-2.4, 0, -2.0), Vector3(-3.45, 0, -2.0), Vector3(-3.4, 0, -6.2)], false)
+	await _walk([Vector3(-0.85, 0, -2.75), Vector3(-2.3, 0, -2.8), Vector3(-2.4, 0, -2.0), Vector3(-3.45, 0, -2.0)], false)
+	# Right off the last step: she no longer coasts there, now that she takes stairs at a stair's pace.
+	await _walk([Vector3(-3.4, 0, -6.2)], false, 0.12)
 	_near(p.global_position.y, 0.6, 0.08, "back downstairs")
 
 ## Walks the whole flight up and down at three distances from the wall, and expects an even climb.

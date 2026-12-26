@@ -7,14 +7,15 @@ def stairs(k, y0):
     S = AST; r = S['rise'] / S['n']; z0, z1 = S['z0'], S['z1']
     for i in range(S['n']):
         x, y = S['x0'] + i * S['run'], y0 + (i + 1) * r
-        if i < S['n'] - 1: k.box('deckboards', (x - .025, y - .04, z0), (x + S['run'], y, z1), .008, T_MID)
+        k.box('deckboards', (x - .025, y - .04, z0), (x + S['run'], y, z1), .008, T_MID)
         k.box('boards', (x, y - r, z0), (x + .02, y - .035, z1), 0, T_MID)
     x1 = S['x0'] + S['n'] * S['run']
     for z in (z0 - .0, z1): k.beam('timber', (S['x0'] - .05, y0 + .1, z), (x1, y0 + S['rise'] - .06, z), .05, .3, .01, T_DARK)
     a = [(S['x0'] - S['run'] * .5, y0), (x1 - S['run'] * .5, y0 + S['rise']), (x1 + .02, y0 + S['rise']), (x1 + .02, y0 + S['rise'] - .3), (S['x0'] + .2, y0 - .05)]
     V = [(x, y, z) for z in (z1, z0) for x, y in a]; m = 5; F = []
     for i in range(m): j = (i + 1) % m; F += [i, j + m, j, i, i + m, j + m]
-    F += [0, 1, 2, 0, 2, 3, 0, 3, 4, 5, 7, 6, 5, 8, 7, 5, 9, 8]; k.collide('wood', V, F)
+    F += [0, 1, 2, 0, 2, 3, 0, 3, 4, 5, 7, 6, 5, 8, 7, 5, 9, 8]; k.collide('wood', V, F[::-1])   # the way round that makes the top of it solid
+    k.touch('flight', [(S['x0'] + i * S['run'], y0 + (i + 1) * r, (z0 + z1) / 2) for i in range(S['n'])], Y, size=z1 - z0)
     for z in (z0 + .06, z1 - .05):   # handrails
         k.beam('timber', (S['x0'], y0 + 1.0, z), (x1, y0 + S['rise'] + .95, z), .05, .06, .015, T_MID); up = norm(v3(.05 - S['rise'], x1 - S['x0'], 0)); k.touch('rail', [v3(S['x0'], y0 + 1.0, z) + up * .03, v3(x1, y0 + S['rise'] + .95, z) + up * .03], up, size=.05)
 

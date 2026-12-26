@@ -27,6 +27,10 @@ var curl: PackedFloat32Array = PackedFloat32Array([0.32, 0.32])
 var thumb: PackedFloat32Array = PackedFloat32Array([0.25, 0.25])
 var splay: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
 
+## What each hand holds, and how far it has closed on it.
+var grip: Array[PersonGrip.Hold] = [null, null]
+var grip_in: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
+
 var _bank_id: PackedInt32Array = PackedInt32Array()
 var _bank_up: PackedInt32Array = PackedInt32Array()
 var _thigh: float = 0.0
@@ -203,7 +207,7 @@ func hand_of(k: int) -> Vector3:
 ## The middle of the palm.
 func palm_of(k: int) -> Vector3:
 	var h: int = id[&"hand_l" if k == 0 else &"hand_r"]
-	return pos[h] + rot[h] * (_reach_dir[k] * 0.075 + _palm[k] * 0.022)
+	return pos[h] + rot[h] * (_reach_dir[k] * 0.075 + _palm[k] * PersonGrip.PALM)
 
 func palm_way(k: int) -> Vector3:
 	return rot[id[&"hand_l" if k == 0 else &"hand_r"]] * _palm[k]
@@ -253,27 +257,99 @@ func aim_hand(k: int, fingers: Vector3, palm: Vector3, weight: float) -> void:
 	if weight < 0.002:
 		return
 	var h: int = id[&"hand_l" if k == 0 else &"hand_r"]
+	rot[h] = rot[h].slerp(hand_turn(k, fingers, palm), weight)
+	_carry_hand(k)
+
+## The turn that points a hand's fingers one way and its palm another.
+func hand_turn(k: int, fingers: Vector3, palm: Vector3) -> Quaternion:
 	var x: Vector3 = fingers.normalized()
 	var y: Vector3 = (palm - x * palm.dot(x)).normalized()
 	var x0: Vector3 = _reach_dir[k]
 	var y0: Vector3 = (_palm[k] - x0 * _palm[k].dot(x0)).normalized()
 	var want: Basis = Basis(x, y, x.cross(y)) * Basis(x0, y0, x0.cross(y0)).transposed()
-	rot[h] = rot[h].slerp(want.get_rotation_quaternion(), weight)
+	return want.get_rotation_quaternion()
+
+## Brings a hand to a thing and closes it. middle: of the thing; out and along: how it lies; closed: 0 open to 1 held.
+func take(k: int, hold: PersonGrip.Hold, middle: Vector3, turned: Quaternion, elbow: Vector3, weight: float, closed: float) -> void:
+	if weight < 0.002:
+		return
+	reach_hand(k, middle - turned * hold.middle, elbow, weight)
+	var h: int = id[&"hand_l" if k == 0 else &"hand_r"]
+	rot[h] = rot[h].slerp(turned, weight)
 	_carry_hand(k)
+	grip[k] = hold
+	grip_in[k] = maxf(grip_in[k], closed)
+
+func reach_way(k: int) -> Vector3:
+	return _reach_dir[k]
+
+func palm_rest(k: int) -> Vector3:
+	return _palm[k]
+
+func finger_axis(k: int, f: int) -> Vector3:
+	return _curl_axis[id[StringName("%s1_%s" % [FINGERS[f], SIDES[k]])]]
+
+func _fan(k: int, f: int, wide: float) -> Quaternion:
+	return Quaternion(_palm[k], (f - 1.5) * (0.035 + 0.10 * wide) * (-1.0 if k == 0 else 1.0))
+
+## Where a finger's joints and its tip are when it folds this far, in hand space.
+func finger_joints(k: int, f: int, fold: PackedFloat32Array, tip: float) -> PackedVector3Array:
+	var q: Quaternion = _fan(k, f, 0.0)
+	var out: PackedVector3Array = PackedVector3Array()
+	var hand: Vector3 = rest[id[StringName("hand_" + SIDES[k])]]
+	var p: Vector3 = Vector3.ZERO
+	var was: Vector3 = Vector3.ZERO
+	for j: int in 3:
+		var i: int = id[StringName("%s%d_%s" % [FINGERS[f], j + 1, SIDES[k]])]
+		p = rest[i] - hand if j == 0 else p + q * (rest[i] - was)
+		was = rest[i]
+		q = q * Quaternion(_curl_axis[i], fold[j])
+		out.append(p)
+		if j == 2:
+			out.append(p + q * (rest[i] - rest[parent[i]]).normalized() * tip)
+	return out
+
+## Each thumb joint's turn. p: swung out from the hand, round to face the fingers, and folded twice.
+func thumb_turns(k: int, p: PackedFloat32Array) -> Array[Quaternion]:
+	var s: float = -1.0 if k == 0 else 1.0
+	var fold: Vector3 = _thumb_axis(k)
+	return [Quaternion(_reach_dir[k], p[1] * -s) * Quaternion(_palm[k], p[0] * s), Quaternion(fold, p[2]), Quaternion(fold, p[3])]
+
+func _thumb_axis(k: int) -> Vector3:
+	return (finger_axis(k, 0) * 0.6 + _reach_dir[k] * (0.8 if k == 0 else -0.8)).normalized()
+
+func thumb_joints(k: int, turns: Array[Quaternion], tip: float) -> PackedVector3Array:
+	var q: Quaternion = Quaternion.IDENTITY
+	var out: PackedVector3Array = PackedVector3Array()
+	var hand: Vector3 = rest[id[StringName("hand_" + SIDES[k])]]
+	var p: Vector3 = Vector3.ZERO
+	var was: Vector3 = Vector3.ZERO
+	for j: int in 3:
+		var i: int = id[StringName("thumb%d_%s" % [j + 1, SIDES[k]])]
+		p = rest[i] - hand if j == 0 else p + q * (rest[i] - was)
+		was = rest[i]
+		q = q * turns[j]
+		out.append(p)
+		if j == 2:
+			out.append(p + q * (rest[i] - rest[parent[i]]).normalized() * tip)
+	return out
 
 ## Closes the fingers, shares each limb's twist along it, and hands the pose to the skeleton.
 func apply() -> void:
 	for k: int in 2:
 		var s: String = "_" + String(SIDES[k])
 		var h: int = id[StringName("hand" + s)]
+		var held: float = grip_in[k] if grip[k] != null else 0.0
 		for f: int in 4:
 			for j: int in 3:
 				var i: int = id[StringName("%s%d%s" % [FINGERS[f], j + 1, s])]
 				# Little fingers close further than index fingers, and a relaxed hand never lies flat.
 				var amount: float = curl[k] * [1.15, 1.55, 0.95][j] * (0.86 + 0.09 * f)
+				if held > 0.0:
+					amount = lerpf(amount, grip[k].fingers[f * 3 + j], held)
 				var q: Quaternion = Quaternion(_curl_axis[i], amount)
 				if j == 0:
-					q = Quaternion(_palm[k], (f - 1.5) * (0.035 + 0.10 * splay[k]) * (-1.0 if k == 0 else 1.0)) * q
+					q = _fan(k, f, splay[k] * (1.0 - held)) * q
 				rot[i] = (rot[h] if j == 0 else rot[parent[i]]) * q
 		var across: Vector3 = _curl_axis[id[StringName("index1" + s)]]
 		for j: int in 3:
@@ -283,6 +359,9 @@ func apply() -> void:
 				# Modelled stretched out; at rest it lies along the hand.
 				base *= Quaternion(_palm[k], (0.50 - 0.45 * splay[k]) * (-1.0 if k == 0 else 1.0))
 			rot[i] = base * Quaternion((across * 0.6 + _reach_dir[k] * (0.8 if k == 0 else -0.8)).normalized(), thumb[k] * [0.5, 0.55, 0.7][j])
+			if held > 0.0:
+				var above: Quaternion = rot[h] if j == 0 else rot[parent[i]]
+				rot[i] = rot[i].slerp(above * grip[k].thumb[j], held)
 		# Forearm: the skin follows the hand's roll more and more toward the wrist.
 		_share(StringName("forearm_twist" + s), StringName("forearm" + s), h, 0.6)
 		_share(StringName("upperarm_twist" + s), StringName("upperarm" + s), id[StringName("forearm" + s)], 0.45)

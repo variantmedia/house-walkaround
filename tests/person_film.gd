@@ -3,7 +3,7 @@ extends Node3D
 ##   godot --fixed-fps 60 --path . res://tests/person_film.tscn -- out=/tmp/walk.png world=course cell=300x420 do="cam:2,1.2,0;move:0,1;wait:1;film:8:0.1"
 ## Steps, separated by semicolons:
 ##   at:x,y,z:YAW  yaw:DEG  pitch:DEG  move:x,y  run:0|1  jump:0|1  down:0|1  close:0|1  use  wait:SECONDS
-##   cam:x,y,z:FOV:HEIGHT  a camera beside her, in her own frame, looking at that height; cam:game is the game's own view;
+##   cam:x,y,z:FOV:HEIGHT:AHEAD  a camera beside her, in her own frame, looking at that height and that far in front; cam:game is the game's own view;
 ##   cam:best:DISTANCE:HEIGHT finds a clear side to watch from
 ##   from:x,y,z:FOV  a camera that stays put and watches her     film:COUNT:GAP     sit:N or sit:x,y,z  the nearest seat
 ##   slide  soak:0..1  arms:0|1|2 (hang, hands together, holding a wrist)  weight:-1..1  habit:NAME  settle:HANDS:FEET (once sat)  look:x,y,z
@@ -14,6 +14,7 @@ var _player: Player
 var _camera: Camera3D
 var _beside: Vector3 = Vector3(1.8, 1.1, 2.2)
 var _height: float = 0.95
+var _ahead: float = 0.0
 var _fixed: bool = false
 var _game: bool = false
 var _pictures: Array[Image] = []
@@ -116,6 +117,7 @@ func _run(args: Dictionary) -> void:
 					_beside = _numbers(part[1])
 					_camera.fov = float(part[2]) if part.size() > 2 else 40.0
 					_height = float(part[3]) if part.size() > 3 else 0.95
+					_ahead = float(part[4]) if part.size() > 4 else 0.0
 			"from":
 				_fixed = true
 				_game = false
@@ -205,7 +207,7 @@ func _process(_delta: float) -> void:
 		at = _player.person.global_position
 	if not _fixed:
 		_camera.global_position = at + Basis(Vector3.UP, _player.person.facing + PI) * _beside
-	_camera.look_at(at + Vector3.UP * _height)
+	_camera.look_at(at + Basis(Vector3.UP, _player.person.facing + PI) * Vector3(0.0, _height, _ahead))
 
 func _picture() -> void:
 	RenderingServer.render_loop_enabled = true
