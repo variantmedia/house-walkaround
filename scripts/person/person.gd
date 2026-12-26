@@ -1278,8 +1278,10 @@ func _finish(delta: float) -> void:
 	hair.update(_figure, delta, maxf(_under, 0.55 if mode == Mode.SWIM else 0.0), wind, soak if soak_line > 1.4 else 0.0)
 	body.apply()
 	var gone: bool = ghost > 0.985
+	var casts: GeometryInstance3D.ShadowCastingSetting = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if gone else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for m: MeshInstance3D in _meshes:
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if gone else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if m.cast_shadow != casts:
+			m.cast_shadow = casts
 		m.set_instance_shader_parameter(&"ghost", 0.0 if gone else ghost)
 		m.set_instance_shader_parameter(&"soak", soak)
 		m.set_instance_shader_parameter(&"soak_line", soak_line)

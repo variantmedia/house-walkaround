@@ -124,6 +124,10 @@ def face(b, n=2048):
     # Scalp under the hair
     from hair import hairline; D = unit(pos - np.array([0, 1.60, .035])); sc = np.where(head, np.clip(hairline(D.reshape(-1, 3)).reshape(n, n) / .16, 0, 1), 0).astype(np.float32); sc = cv2.GaussianBlur(sc, (0, 0), 6) * (.75 + .25 * noise(n, 3, 3)); skin = skin * (1 - .80 * sc[..., None]) + bgr(.09, .055, .04) * .80 * sc[..., None]
     # Nails
+    # Only her head and hands are ever drawn: nothing of the rest of the source sheet goes into the game
+    wear = np.zeros((n, n), np.uint8); some = b.V[F].mean(1); some = (some[:, 1] > 1.30) & (np.abs(some[:, 0]) < .22) | (np.abs(some[:, 0]) > .36)
+    for t in T[some]: cv2.fillPoly(wear, [np.round(px[t]).astype(np.int32)], 1)
+    wear = cv2.dilate(wear, np.ones((17, 17), np.uint8)) > 0; skin = np.where(wear[..., None], skin, want)
     save('skin.jpg', skin, 94)
     pores = noise(n, 3.2, 41) * .6 + noise(n, 6, 42) * .4; fine = noise(n, 9, 43); lum = cv2.cvtColor(skin.astype(np.float32), cv2.COLOR_BGR2GRAY); hp = lum - cv2.GaussianBlur(lum, (0, 0), 5); H = -.30 * np.clip(pores - .35, 0, 1) + .05 * fine + hp * .55 * (1 - np.clip(br * 2 + sc, 0, 1)) + br * .35; tz = np.clip(G(0, nose[1] + .02, .018, .05) + G(0, ey + .045, .035, .018), 0, 1)
     save('skin_nor.png', bumps(cv2.GaussianBlur(H, (0, 0), .8), 1.5, False)); rough = .56 - .13 * tz - .20 * lips + .05 * fine + .10 * sc + .06 * np.clip(pores, 0, 1) - .05 * hands + .25 * np.clip(br * 2, 0, 1); thin = np.clip(np.exp(-((np.abs(X) - .075) / .012) ** 2) * np.exp(-((Y - ey + .015) / .026) ** 4) + G(0, nose[1], .016, .012) + hands * .5 + lips * .5, 0, 1); save('skin_orm.jpg', orm(np.ones((n, n), np.float32), rough, .35 + .65 * thin))

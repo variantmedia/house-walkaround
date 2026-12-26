@@ -23,6 +23,8 @@ var _side: float = 0.3
 var _high: float = 1.45
 ## Raised by this much, to be clear of a chair back or whatever else her head is against.
 var _lift: float = 0.0
+## Slid this far to the side, to pass a corner that would otherwise catch the view.
+var _dodge: float = 0.0
 var _shape: SphereShape3D = SphereShape3D.new()
 var _query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 
@@ -33,7 +35,8 @@ func _ready() -> void:
 	process_priority = 10
 	_shape.radius = RADIUS
 	_query.shape = _shape
-	_query.collision_mask = 1
+	# The house, and the curtains that only the view minds.
+	_query.collision_mask = 1 | 8
 
 ## Forgets where it was, after she is put somewhere else.
 func snap() -> void:
@@ -66,8 +69,10 @@ func _process(delta: float) -> void:
 	pivot.y += _lift
 	var from: Vector3 = pivot
 	var shoulder: Vector3 = from + view.x * _side + Vector3.UP * 0.05
-	shoulder = from + (shoulder - from) * _clear(from, shoulder - from)
 	var line: Vector3 = view.z * _want
+	_dodge = move_toward(_dodge, _aside(shoulder, line, view.x), delta * 1.4)
+	shoulder += view.x * _dodge
+	shoulder = from + (shoulder - from) * _clear(from, shoulder - from)
 	var free: float = _clear(shoulder, line) * _want
 	# In at once, so that nothing is seen through; out again gently.
 	_back = minf(free, lerpf(_back, free, 1.0 - exp(-3.5 * delta)))
@@ -132,6 +137,18 @@ func _crowded(from: Vector3, radius: float) -> float:
 	_shape.radius = RADIUS
 	return 0.0
 
+## How far to slide aside so that the view passes a post or the corner of a shelf. It feels a hand's width wider
+## than the view is, so there is time to move before anything catches. 0 if nothing is near, or if it is a wall.
+func _aside(from: Vector3, line: Vector3, side: Vector3) -> float:
+	_shape.radius = RADIUS + 0.12
+	var best: float = 0.0
+	for off: float in [0.0, _dodge, 0.16, -0.16, 0.32, -0.32]:
+		if _clear(from + side * off, line) > 0.95:
+			best = off
+			break
+	_shape.radius = RADIUS
+	return best
+
 ## How much of a move the view can make before it meets something, 0 to 1.
 func _clear(from: Vector3, move: Vector3) -> float:
 	if move.length() < 0.01:
@@ -165,7 +182,11 @@ func yaw_for_seat(eye: Vector3, facing: float, now: float) -> float:
 	for off: float in [0.45, -0.45, 0.85, -0.85, 1.25, -1.25, 1.7, -1.7, 2.15, -2.15, 2.6, -2.6]:
 		var yaw: float = facing + off
 		var view: Basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -0.16)
+		# Clear of things where she sits, and from where she stands and turns to get there.
 		var room: float = _clear(eye, view.z * 2.2) * 2.2
+		for step: float in [0.5, 1.0]:
+			var on_way: Vector3 = (eye + Vector3.UP * 0.35).lerp(pivot, step) if pivot.distance_to(eye) < 1.8 else eye
+			room = minf(room, 0.4 + _clear(on_way, view.z * 2.2) * 2.2)
 		var score: float = minf(room, 2.0) - 0.16 * absf(off) - 0.10 * absf(wrapf(yaw - now, -PI, PI))
 		if score > top:
 			top = score

@@ -20,13 +20,8 @@ func _ready() -> void:
 	# Aim straight at the nearest seat, so the prompt has to appear.
 	var seat: Area3D = root.get_node("Garden/Seat") as Area3D
 	var target: Vector3 = (seat.get_node("Shape") as Node3D).global_position
-	player.teleport(Vector3(target.x - 1.3, 0.05, target.z), 0.0, 0.0)
-	for i: int in 4:
-		await get_tree().physics_frame
-	var eye: Vector3 = get_viewport().get_camera_3d().global_position
-	var to: Vector3 = target - eye
-	player.teleport(player.global_position, atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
-	for i: int in 6:
+	player.teleport(Vector3(target.x - 1.0, 0.05, target.z), -PI * 0.5, -0.3)
+	for i: int in 30:
 		await get_tree().physics_frame
 	print("prompt text: ", (root.get_node("HUD/Prompt") as Label).text)
 	await _shot(out + "/prompt.png")
