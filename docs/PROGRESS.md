@@ -32,7 +32,7 @@ Everything here was built and checked in a cloud container with no graphics card
 | Feature | Tested | Looked at | Playtest |
 | --- | --- | --- | --- |
 | The person: walking, running, turning, stairs | planted feet don't slide, feet land on the stairs, length of step | yes, in still frames | movement: does she feel real? |
-| The person: doors, lamps, plants, stirring the fire, shaking the oak | her hand meets the front door's latch before it moves; it closes within 1 cm on every knob, lamp pull, glass and bar she can stand near, with no finger inside; she warms her hands | yes, in still frames | timing |
+| The person: doors, lamps, plants, stirring the fire, shaking the oak | her hand is within 1 cm of the knob or lamp pull when the front door moves or the lamp switches; it closes within 1 cm on every knob, lamp pull, glass and bar she can stand near, with no finger inside; she warms her hands | yes, in still frames | timing |
 | The person: how she stands and walks | weight on one leg, that knee nearly straight, hips and shoulders opposed, arms hanging; upright in stride | yes, in still frames | does she look relaxed? |
 | The person: her face | | yes, close up and in the house | up close, moving |
 | The person: seats | sits in and gets up from every one, hips on the seat | most of them | |

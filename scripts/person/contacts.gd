@@ -31,9 +31,12 @@ static func of_house() -> Contacts:
 
 ## The hold of a thing that someone at from would take, as {node, at, out, along, size, kind}, or empty.
 static func hold_on(thing: Node3D, from: Vector3) -> Dictionary:
-	var world: Node = thing
-	while world.get_parent() != null and world.get_parent() != thing.get_tree().root:
+	# The house may be a part of something larger, such as a test or a neighborhood.
+	var world: Node = thing.get_parent()
+	while world != null and of_house().holds_of(thing, world).is_empty():
 		world = world.get_parent()
+	if world == null:
+		return {}
 	var best: Dictionary = {}
 	var least: float = INF
 	for h: Dictionary in of_house().holds_of(thing, world):

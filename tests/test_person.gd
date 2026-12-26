@@ -198,21 +198,42 @@ func test_hand_meets_the_door() -> void:
 	p.pitch = -0.2
 	await frames(20)
 	InputRouter.press_interact()
-	var near: float = 9.0
-	var moved_at: float = 9.0
-	for i: int in 200:
-		await get_tree().physics_frame
-		var gap: float = 9.0
-		for k: int in 2:
-			gap = minf(gap, _out(her.body.palm_of(k)).distance_to(hold.call()))
-		near = minf(near, gap)
-		if door.is_open and moved_at > 8.0:
-			moved_at = gap
+	var moved_at: Vector2 = await _when_it_moves(func() -> bool: return door.is_open)
 	check(door.is_open, "the door is still shut")
-	check(near < 0.055, "her hand came no nearer the handle than %.0f cm" % (near * 100.0))
+	check(absf(moved_at.x) < 0.01, "the door moved with her hand %.1f cm off the knob" % (moved_at.x * 100.0))
+	check(moved_at.y < 0.006, "a finger was %.1f cm inside the knob" % (moved_at.y * 100.0))
 	await frames(50)
 	check(p.global_position.distance_to(hold.call()) > 0.3, "the door ran into her")
-	check(moved_at < 0.12, "the door moved with her hand %.0f cm off" % (moved_at * 100.0))
+
+## How her hand lies on what she uses, as _touching has it, at the moment that it answers. Both are 9 if she never took hold.
+func _when_it_moves(moved: Callable) -> Vector2:
+	var last: Vector2 = Vector2(9.0, 9.0)
+	for i: int in 240:
+		await get_tree().physics_frame
+		var g: Dictionary = her.get(&"_gesture")
+		if moved.call():
+			break
+		if not g.is_empty() and not (g["thing"] as Dictionary).is_empty():
+			var hold: Dictionary = g["thing"]
+			var axis: Vector3 = ((hold["node"] as Node3D).global_basis * (hold["along"] as Vector3)).normalized()
+			last = _touching(int(g["hand"]), Contacts.middle_of(hold), axis, hold["size"], hold["kind"])
+	return last
+
+## The way the player does it, by looking at a lamp and pressing the button.
+func test_switches_lamps_by_the_pull() -> void:
+	await _house(Vector3(0, 0.05, 1.0))
+	for spot: Array in [["Cottage/Lamp", Vector3(-2.1, 0.65, -4.1), PI * 0.5], ["Cottage/Lamp3", Vector3(-1.5, 0.65, -4.72), -PI * 0.5]]:
+		await _put(spot[1], spot[2])
+		p.pitch = -0.2
+		await frames(20)
+		var lamp: Lamp = place.get_node(NodePath(String(spot[0]))).find_children("*", "Lamp", true, false)[0] as Lamp
+		var was: bool = lamp.lit
+		InputRouter.press_interact()
+		var at: Vector2 = await _when_it_moves(func() -> bool: return lamp.lit != was)
+		check(lamp.lit != was, "%s: it was never switched" % spot[0])
+		check(absf(at.x) < 0.01, "%s: it went out with her fingers %.1f cm off the pull" % [spot[0], at.x * 100.0])
+		check(at.y < 0.006, "%s: a finger was %.1f cm inside the pull" % [spot[0], at.y * 100.0])
+		await frames(70)
 
 ## Where a joint of the skeleton is as it is drawn, not as her code means it to be.
 func _joint(k: int, bone: String) -> Transform3D:
