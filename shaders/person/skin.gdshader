@@ -23,12 +23,12 @@ void fragment() {
 	}
 	vec3 c = texture(skin_tex, UV).rgb;
 	vec3 orm = texture(orm_tex, UV).rgb;
-	float cheek = exp(-pow((abs(rest.x) - 0.040) / 0.017, 2.0) - pow((rest.y - 1.556) / 0.020, 2.0)) + exp(-pow(rest.x / 0.012, 2.0) - pow((rest.y - 1.553) / 0.012, 2.0));
+	float cheek = exp(-pow((abs(rest.x) - 0.040) / 0.017, 2.0) - pow((rest.y - 1.556) / 0.020, 2.0)) + exp(-pow(rest.x / 0.012, 2.0) - pow((rest.y - 1.553) / 0.012, 2.0)) * 0.35;
 	cheek = min(cheek, 1.0) * step(1.4, rest.y);
 	c = mix(c, c * vec3(1.06, 0.76, 0.72), cheek * flush * 0.5);
 	c = mix(c, c * vec3(0.93, 0.97, 1.03), chill * 0.5);
 	float wet = wetness(rest);
-	ALBEDO = c * mix(1.0, 0.90, wet);
+	ALBEDO = c * 0.90 * mix(1.0, 0.90, wet);
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	NORMAL_MAP_DEPTH = relief;
 	ROUGHNESS = clamp(orm.g - wet * 0.26, 0.16, 1.0);

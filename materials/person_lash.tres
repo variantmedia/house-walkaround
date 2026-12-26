@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" load_steps=2 format=3]
 
-[ext_resource type="Shader" path="res://shaders/person/plain.gdshader" id="s"]
+[ext_resource type="Shader" path="res://shaders/person/lash.gdshader" id="s"]
 
 [resource]
 shader = ExtResource("s")

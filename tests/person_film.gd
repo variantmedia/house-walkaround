@@ -6,7 +6,7 @@ extends Node3D
 ##   cam:x,y,z:FOV:HEIGHT  a camera beside her, in her own frame, looking at that height; cam:game is the game's own view;
 ##   cam:best:DISTANCE:HEIGHT finds a clear side to watch from
 ##   from:x,y,z:FOV  a camera that stays put and watches her     film:COUNT:GAP     sit:N or sit:x,y,z  the nearest seat
-##   slide  soak:0..1  arms:0|1|2 (hang, hands together, holding a wrist)  weight:-1..1  habit:NAME  look:x,y,z
+##   slide  soak:0..1  arms:0|1|2 (hang, hands together, holding a wrist)  weight:-1..1  habit:NAME  settle:HANDS:FEET (once sat)  look:x,y,z
 ## world: course for the grey-box course, house for the real place. hide=Vegetation,Garden leaves parts out.
 ##   touches=1 draws everything she can take hold of or lean on (contacts.res).
 
@@ -147,6 +147,9 @@ func _run(args: Dictionary) -> void:
 				else:
 					_player.person.set(&"_weight_goal", float(part[1]))
 					_player.person.call(&"_settle_feet", signf(float(part[1])))
+			"settle":
+				_player.person.set(&"_next_seat_habit", 9999.0)
+				_player.person.make_comfortable(int(part[1]), int(part[2]))
 			"habit":
 				_player.person.set(&"_idle", 20.0)
 				_player.person.set(&"_habit", StringName(part[1]))

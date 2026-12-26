@@ -926,7 +926,7 @@ func take_seat(seat: Seat) -> void:
 	_sit = Sit.COMING
 	_sit_t = 0.0
 	_seat_habit = 0
-	_next_seat_habit = _rng.randf_range(7.0, 13.0)
+	_next_seat_habit = _rng.randf_range(1.0, 2.2) # once down she makes herself comfortable
 	_plan = _fit(seat)
 	_plan_now = _plan.duplicate(true)
 	_path = _way_to(_plan["spot"])
@@ -985,6 +985,9 @@ func _fit(seat: Seat) -> Dictionary:
 	# Lean back until her shoulders find the back of it.
 	var gap: float = maxf(hips + behind_high - 0.13, 0.0)
 	var lean: float = -clampf(atan2(gap, 0.46), 0.04, 0.62) if behind_high < 0.75 else 0.03
+	# A low back only catches her waist: she sinks into it and lets her shoulders go a little beyond.
+	if behind_high >= 0.75 and behind < 0.5:
+		lean = -0.20
 	# Where she stands to sit down and get up: in front if there is room, else beside it.
 	var places: Array[Vector2] = [Vector2(0.0, edge + 0.17)]
 	if table:
@@ -1020,7 +1023,7 @@ func _fit(seat: Seat) -> Dictionary:
 	var seat_h: float = base + top
 	var origin: Vector3 = Vector3(from.x, 0.0, from.y)
 	var aside: bool = absf(from.x) > 0.1 or from.y < 0.0
-	var plan: Dictionary = {"spot": spot, "long": long_, "hips": Vector3(0.0, seat_h + 0.090, hips) - origin, "lean": lean if lean < 0.0 else -0.05, "slump": 0.18 if lean < 0.0 else 0.27, "curl": 0.12, "aside": aside}
+	var plan: Dictionary = {"spot": spot, "long": long_, "hips": Vector3(0.0, seat_h + 0.090, hips) - origin, "lean": lean if lean < 0.0 else -0.05, "slump": 0.18 if lean < 0.0 else 0.27, "curl": 0.36, "aside": aside}
 	var hang: bool = seat_h > 0.58
 	var ankles: Array = []
 	var turns: Array = []
@@ -1041,9 +1044,9 @@ func _fit(seat: Seat) -> Dictionary:
 			turns.append(Quaternion(Vector3.UP, side * 0.12) * Quaternion(Vector3.RIGHT, 0.32))
 			knees.append(Vector3(side * 0.08, 0.3, 1.0))
 		else:
-			ankles.append(Vector3(side * 0.095, body.ankle_height, edge + 0.075 + (0.05 if k == 0 else -0.01)) - origin)
-			turns.append(Quaternion(Vector3.UP, side * 0.16))
-			knees.append(Vector3(side * 0.10, 0.45, 1.0))
+			ankles.append(Vector3(side * 0.095, body.ankle_height, edge + 0.085 + (0.13 if k == 0 else 0.0)) - origin)
+			turns.append(Quaternion(Vector3.UP, side * 0.24))
+			knees.append(Vector3(side * 0.20, 0.45, 1.0))
 	plan["ankles"] = ankles
 	plan["turns"] = turns
 	plan["knees"] = knees
@@ -1077,7 +1080,11 @@ func _rest_hands(plan: Dictionary, manner: int) -> void:
 		var side: float = 1.0 if k == 0 else -1.0
 		var arm: Vector3 = plan["arms"][k]
 		var thigh: Vector3 = Vector3(hips.x + side * 0.115, hips.y + 0.105, hips.z + 0.27)
-		var finger: Vector3 = Vector3(-side * 0.35, -0.12, 1.0)
+		var finger: Vector3 = Vector3(-side * 0.55, -0.22, 1.0)
+		if manner == 0 and k == 0:
+			# One hand lies in her lap, half open.
+			thigh = Vector3(hips.x + 0.085, hips.y + 0.100, hips.z + 0.155)
+			finger = Vector3(-1.0, -0.12, 0.55)
 		var palm: Vector3 = Vector3(-side * 0.1, -1.0, 0.0)
 		if manner == 1 or manner == 4:
 			thigh = Vector3(hips.x + side * 0.060, hips.y + 0.115 + (0.03 if k == 0 else 0.0), hips.z + 0.17)
@@ -1142,28 +1149,46 @@ func _fidget(delta: float) -> void:
 			choices.append(2)
 		if fire != null and not _plan["long"]:
 			choices.append_array([4, 4, 4])
-		_seat_habit = choices[_rng.randi() % choices.size()]
-		_plan = _plan.duplicate(true)
-		_rest_hands(_plan, _seat_habit)
-		if not _plan.has("lean0"):
-			_plan["lean0"] = _plan["lean"]
-		_plan["lean"] = 0.62 if _seat_habit == 2 else 0.30 if _seat_habit == 4 else float(_plan["lean0"]) + _rng.randf_range(-0.05, 0.05)
-		_plan["slump"] = 0.30 if _seat_habit == 2 else _rng.randf_range(0.14, 0.30)
-		if not _plan["still"]:
-			# Feet: together, one forward, or crossed at the ankle.
-			var way: int = _rng.randi() % 3
-			var ankles: Array = _plan["ankles"]
-			var z: float = (_plan["hips"] as Vector3).z + 0.50
-			var x: float = (_plan["hips"] as Vector3).x
-			for k: int in 2:
-				var side: float = 1.0 if k == 0 else -1.0
-				ankles[k] = Vector3(x, 0.0, 0.0) + [Vector3(side * 0.095, body.ankle_height, z + 0.02), Vector3(side * 0.10, body.ankle_height, z + (0.16 if k == 0 else -0.05)), Vector3(-side * 0.045, body.ankle_height + (0.05 if k == 0 else 0.0), z + 0.22 + (0.03 if k == 0 else 0.0))][way]
+		var manner: int = choices[_rng.randi() % choices.size()]
+		make_comfortable(manner, _rng.randi() % (4 if manner < 2 and not _plan["lifts"] else 3))
 	var ease_: float = 1.0 - exp(-2.6 * delta)
 	for key: StringName in [&"lean", &"slump", &"curl"]:
 		_plan_now[String(key)] = lerpf(_plan_now[String(key)], _plan[String(key)], ease_)
+	for k: int in 2:
+		_plan_now["turns"][k] = (_plan_now["turns"][k] as Quaternion).slerp(_plan["turns"][k], ease_)
 	for key: String in ["ankles", "wrists", "fingers", "palms", "knees"]:
 		for k: int in 2:
 			_plan_now[key][k] = (_plan_now[key][k] as Vector3).lerp(_plan[key][k], ease_)
+
+## Settles into another way of sitting. manner: see _rest_hands. way: what her feet do.
+func make_comfortable(manner: int, way: int) -> void:
+	_seat_habit = manner
+	_plan = _plan.duplicate(true)
+	_rest_hands(_plan, _seat_habit)
+	if not _plan.has("lean0"):
+		_plan["lean0"] = _plan["lean"]
+	_plan["lean"] = 0.62 if _seat_habit == 2 else 0.30 if _seat_habit == 4 else float(_plan["lean0"]) + _rng.randf_range(-0.05, 0.05)
+	_plan["slump"] = 0.30 if _seat_habit == 2 else _rng.randf_range(0.14, 0.30)
+	if not _plan["still"]:
+		# Feet: together, one forward, crossed at the ankle, or one knee over the other.
+		var ankles: Array = _plan["ankles"]
+		var z: float = (_plan["hips"] as Vector3).z + 0.50
+		var x: float = (_plan["hips"] as Vector3).x
+		for k: int in 2:
+			var side: float = 1.0 if k == 0 else -1.0
+			_plan["turns"][k] = Quaternion(Vector3.UP, side * 0.24)
+			_plan["knees"][k] = Vector3(side * 0.20, 0.45, 1.0)
+			if way == 3:
+				# One knee over the other, that foot hanging.
+				ankles[k] = Vector3(x, 0.0, 0.0) + (Vector3(-0.150, body.ankle_height + 0.235, z + 0.16) if k == 0 else Vector3(-0.055, body.ankle_height, z + 0.02))
+				_plan["knees"][k] = Vector3(-0.42, 1.0, 0.55) if k == 0 else Vector3(-0.05, 0.45, 1.0)
+				if k == 0:
+					_plan["turns"][k] = Quaternion(Vector3.UP, -0.12) * Quaternion(Vector3.RIGHT, 0.42)
+				# Her hands lie on the upper thigh.
+				_plan["wrists"][k] = Vector3(x + side * 0.035 - 0.02, (_plan["hips"] as Vector3).y + 0.185 + (0.025 if k == 1 else 0.0), (_plan["hips"] as Vector3).z + 0.20)
+				_plan["fingers"][k] = Vector3(-side, 0.12, 0.35)
+				continue
+			ankles[k] = Vector3(x, 0.0, 0.0) + [Vector3(side * 0.095, body.ankle_height, z + 0.02), Vector3(side * 0.10, body.ankle_height, z + (0.16 if k == 0 else -0.05)), Vector3(-side * 0.045, body.ankle_height + (0.05 if k == 0 else 0.0), z + 0.22 + (0.03 if k == 0 else 0.0))][way]
 
 ## Straight there if the way is clear, else round whichever end of it is.
 func _way_to(spot: Vector3) -> PackedVector3Array:
