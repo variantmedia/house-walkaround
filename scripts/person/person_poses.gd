@@ -71,9 +71,15 @@ func sit(t: float, s: Dictionary, rising: bool, sway: Vector2) -> void:
 	for k: int in 2:
 		var stand: Vector3 = Vector3(PersonGait.STANCE[k].x, body.ankle_height, PersonGait.STANCE[k].z - 0.12)
 		var late: float = smoothstep(0.62, 1.0, t) if s["lifts"] else 0.0
-		var from: Vector3 = stand if s["lifts"] else (ankles[k] as Vector3).lerp(stand, 1.0 - smoothstep(0.0, 0.3, t))
-		var ankle: Vector3 = from.lerp(ankles[k], late if s["lifts"] else 1.0)
-		if not s["lifts"]:
+		if s["aside"] and not s["long"]:
+			# Round into a place at a table: one foot, then the other.
+			var first: bool = ((ankles[k] as Vector3).x > 0.0) == (k == 0)
+			late = smoothstep(0.02, 0.42, t) if first else smoothstep(0.40, 0.85, t)
+		var ankle: Vector3
+		if s["lifts"]:
+			ankle = stand.lerp(ankles[k], late)
+			ankle.y += (0.07 if s["aside"] else 0.02) * sin(PI * late)
+		else:
 			ankle = stand.lerp(ankles[k], smoothstep(0.0, 1.0, t))
 			ankle.y += 0.02 * sin(PI * t)
 		body.reach_foot(k, ankle, Quaternion.IDENTITY.slerp(turns[k], late if s["lifts"] else t), 1.0, Vector3(0.0, 0.25, 1.0).lerp(knees[k], t))

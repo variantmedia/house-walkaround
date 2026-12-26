@@ -1,0 +1,179 @@
+extends Node3D
+## Directs her through a list of things to do and lays pictures of it side by side.
+##   godot --fixed-fps 60 --path . res://tests/person_film.tscn -- out=/tmp/walk.png world=course cell=300x420 do="cam:2,1.2,0;move:0,1;wait:1;film:8:0.1"
+## Steps, separated by semicolons:
+##   at:x,y,z:YAW  yaw:DEG  pitch:DEG  move:x,y  run:0|1  jump:0|1  down:0|1  close:0|1  use  wait:SECONDS
+##   cam:x,y,z:FOV:HEIGHT  a camera beside her, in her own frame, looking at that height; cam:game is the game's own view
+##   from:x,y,z:FOV  a camera that stays put and watches her     film:COUNT:GAP     sit:N or sit:x,y,z  the nearest seat
+##   slide  soak:0..1  habit:NAME  look:x,y,z
+## world: course for the grey-box course, house for the real place. hide=Vegetation,Garden leaves parts out.
+
+var _player: Player
+var _camera: Camera3D
+var _beside: Vector3 = Vector3(1.8, 1.1, 2.2)
+var _height: float = 0.95
+var _fixed: bool = false
+var _game: bool = false
+var _pictures: Array[Image] = []
+var _cell: Vector2i = Vector2i(300, 420)
+var _across: int = 0
+var _root: Node
+
+func _ready() -> void:
+	Settings.persist = false
+	InputRouter.simulated = true
+	var args: Dictionary = {"out": "user://film.png", "world": "course", "do": "film:1:0", "preset": "1", "hide": ""}
+	for a: String in OS.get_cmdline_user_args():
+		if a.contains("="):
+			args[a.get_slice("=", 0)] = a.substr(a.find("=") + 1)
+	if args.has("cell"):
+		_cell = Vector2i(int(String(args["cell"]).get_slice("x", 0)), int(String(args["cell"]).get_slice("x", 1)))
+	_across = int(args.get("across", 0))
+	Settings.set_preset(int(args["preset"]) as Settings.Preset)
+	Settings.graphics["render_scale"] = 1.0
+	Settings.graphics["max_fps"] = 0
+	Settings.commit()
+	get_window().size = _cell
+	RenderingServer.render_loop_enabled = false
+	_root = (load("res://tests/test_course.tscn" if args["world"] == "course" else "res://scenes/main.tscn") as PackedScene).instantiate()
+	add_child(_root)
+	for part: String in String(args["hide"]).split(",", false):
+		(_root.get_node(part) as Node3D).hide()
+	if args["world"] == "course":
+		_light()
+	for layer: Node in _root.find_children("*", "CanvasLayer", false):
+		(layer as CanvasLayer).hide()
+	_player = get_tree().get_first_node_in_group(&"player") as Player
+	_camera = Camera3D.new()
+	_camera.fov = 40.0
+	_camera.near = 0.04
+	_camera.process_priority = 100
+	add_child(_camera)
+	_camera.make_current()
+	_run.call_deferred(args)
+
+func _light() -> void:
+	var env: Environment = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.45, 0.50, 0.56)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.75, 0.80, 0.9)
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	var w: WorldEnvironment = WorldEnvironment.new()
+	w.environment = env
+	add_child(w)
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation = Vector3(-0.9, 0.7, 0.0)
+	sun.light_energy = 1.7
+	sun.shadow_enabled = true
+	add_child(sun)
+
+func _numbers(text: String) -> Vector3:
+	var p: PackedStringArray = text.split(",")
+	return Vector3(float(p[0]), float(p[1]), float(p[2]) if p.size() > 2 else 0.0)
+
+func _run(args: Dictionary) -> void:
+	await _pass(0.3)
+	for step: String in String(args["do"]).split(";", false):
+		var part: PackedStringArray = step.strip_edges().split(":")
+		match part[0]:
+			"at":
+				_player.teleport(_numbers(part[1]), deg_to_rad(float(part[2])))
+			"yaw":
+				_player.rotation.y = deg_to_rad(float(part[1]))
+			"pitch":
+				_player.pitch = deg_to_rad(float(part[1]))
+			"move":
+				var m: Vector3 = _numbers(part[1])
+				InputRouter.sim_move = Vector2(m.x, m.y)
+			"run":
+				InputRouter.sim_run = part[1] == "1"
+			"jump":
+				InputRouter.sim_jump = part[1] == "1"
+			"down":
+				InputRouter.sim_descend = part[1] == "1"
+			"close":
+				InputRouter.sim_close = part[1] == "1"
+			"use":
+				InputRouter.press_interact()
+			"wait":
+				await _pass(float(part[1]))
+			"cam":
+				_game = part[1] == "game"
+				_fixed = false
+				if not _game:
+					_beside = _numbers(part[1])
+					_camera.fov = float(part[2]) if part.size() > 2 else 40.0
+					_height = float(part[3]) if part.size() > 3 else 0.95
+			"from":
+				_fixed = true
+				_game = false
+				_camera.global_position = _numbers(part[1])
+				_camera.fov = float(part[2]) if part.size() > 2 else 40.0
+			"film":
+				for i: int in int(part[1]):
+					await _picture()
+					await _pass(float(part[2]))
+			"sit":
+				_player.sit(_seat(part[1]))
+			"slide":
+				_player.ride_slide(_root.find_children("*", "Waterslide", true, false)[0] as Waterslide if args["world"] != "course" else (_root as TestCourse).slide)
+			"soak":
+				_player.person.soak = float(part[1])
+				_player.person.soak_line = 1.5
+			"habit":
+				_player.person.set(&"_idle", 20.0)
+				_player.person.set(&"_habit", StringName(part[1]))
+				_player.person.set(&"_habit_at", 0.0)
+			"say":
+				print(_player.state_name(), " at ", _player.global_position.snappedf(0.01), " prompt '", _player._prompt, "'")
+	_sheet(args["out"])
+	get_tree().quit()
+
+func _seat(which: String) -> Seat:
+	var all: Array[Node] = _root.find_children("*", "Area3D", true, false).filter(func(n: Node) -> bool: return n is Seat)
+	if (_root as TestCourse) != null:
+		return (_root as TestCourse).seat
+	if not which.contains(","):
+		return all[int(which)] as Seat
+	var at: Vector3 = _numbers(which)
+	all.sort_custom(func(a: Node, b: Node) -> bool: return (a as Node3D).global_position.distance_to(at) < (b as Node3D).global_position.distance_to(at))
+	return all[0] as Seat
+
+func _pass(seconds: float) -> void:
+	for i: int in roundi(seconds * 60.0):
+		await get_tree().process_frame
+
+func _process(_delta: float) -> void:
+	if _player == null or _camera == null:
+		return
+	if _game:
+		_camera.global_transform = _player.camera.global_transform
+		_camera.fov = _player.camera.fov
+		return
+	var at: Vector3 = _player.person.position_now()
+	if _player.person.mode == Person.Mode.SEAT:
+		at = _player.person.global_position
+	if not _fixed:
+		_camera.global_position = at + Basis(Vector3.UP, _player.person.facing + PI) * _beside
+	_camera.look_at(at + Vector3.UP * _height)
+
+func _picture() -> void:
+	RenderingServer.render_loop_enabled = true
+	# The first drawn frame after a pause still shows the lighting of the last one.
+	for i: int in 2 if _pictures.size() > 0 else 12:
+		await RenderingServer.frame_post_draw
+	_pictures.append(get_viewport().get_texture().get_image())
+	RenderingServer.render_loop_enabled = false
+
+func _sheet(path: String) -> void:
+	if _pictures.is_empty():
+		return
+	var wide: int = _across if _across > 0 else mini(_pictures.size(), 8)
+	var size: Vector2i = _pictures[0].get_size()
+	var sheet: Image = Image.create(size.x * wide, size.y * ceili(float(_pictures.size()) / wide), false, _pictures[0].get_format())
+	for i: int in _pictures.size():
+		sheet.blit_rect(_pictures[i], Rect2i(Vector2i.ZERO, size), Vector2i(size.x * (i % wide), size.y * (i / wide)))
+	sheet.save_png(path)
+	print("saved ", path, " ", sheet.get_size())

@@ -5,6 +5,9 @@ var _return_position: Vector3 = Vector3.ZERO
 var _time: float = 0.0
 var _base_yaw: float = 0.0
 var _yaw_offset: float = 0.0
+## Swings the view round to where she can be seen, until you look about yourself.
+var _swing: float = 0.0
+var _swing_to: float = 0.0
 
 func begin(target: Seat) -> void:
 	seat = target
@@ -19,22 +22,41 @@ func enter(_previous: StringName) -> void:
 	player.global_position = seat.eye_position()
 	_base_yaw = seat.facing_yaw()
 	_yaw_offset = wrapf(player.rotation.y - _base_yaw, -PI, PI)
+	_swing = 0.0
+	if player.person != null:
+		player.person.take_seat(seat)
+		_swing_to = wrapf(player.camera.yaw_for_seat(seat.eye_position(), _base_yaw, player.rotation.y) - _base_yaw, -PI, PI)
+		_swing = 2.4
 
 func exit(_next: StringName) -> void:
 	player.head_height_target = Player.EYE_HEIGHT
 	var spot: Vector3 = seat.exit_position(_return_position)
+	var stood: Variant = player.person.standing_place() if player.person != null else null
+	if stood != null and player.can_stand_at(stood):
+		spot = stood
 	player.hide_height_change(spot + Vector3.UP * Player.EYE_HEIGHT)
 	player.global_position = spot
 	player.set_solid(true)
 	player.reset_physics_interpolation()
 
 func apply_look(look: Vector2) -> void:
-	_yaw_offset = clampf(_yaw_offset - look.x, -seat.look_limit, seat.look_limit)
+	if look.length() > 0.004:
+		_swing = 0.0
+	_yaw_offset -= look.x
+	if player.first_person():
+		# Through her own eyes, no further round than her neck goes.
+		var limit: float = maxf(seat.look_limit, absf(wrapf(_yaw_offset, -PI, PI)) - 0.08)
+		_yaw_offset = clampf(wrapf(_yaw_offset, -PI, PI), -limit, limit)
 	player.pitch = clampf(player.pitch - look.y, -1.2, 1.3)
 
 func physics_update(delta: float) -> void:
 	_time += delta
-	if absf(_yaw_offset) > 0.9 and _time < 0.8 and seat.look_limit < 3.0:
+	if _swing > 0.0:
+		_swing -= delta
+		if not player.first_person():
+			_yaw_offset += wrapf(_swing_to - _yaw_offset, -PI, PI) * (1.0 - exp(-2.6 * delta))
+			player.pitch = lerpf(player.pitch, -0.16, 1.0 - exp(-2.0 * delta))
+	elif player.person == null and absf(_yaw_offset) > 0.9 and _time < 0.8 and seat.look_limit < 3.0:
 		_yaw_offset = lerpf(_yaw_offset, 0.0, 1.0 - exp(-6.0 * delta))
 	player.rotation.y = _base_yaw + _yaw_offset
 	if _time > 0.4 and (InputRouter.move_vector().length() > 0.5 or InputRouter.jump_just_pressed()):

@@ -31,6 +31,9 @@ var phase: float = 0.0
 var moving: float = 0.0
 var feet: Array[Foot] = [Foot.new(), Foot.new()]
 var stride: float = 1.3
+## On stairs: 0 to 1, and how deep each tread is. One stair a step at a walk, two at a run.
+var stair: float = 0.0
+var tread: float = 0.3
 var contact: PackedFloat32Array = PackedFloat32Array([0, 0.55, 0.5, 0.55])
 ## Which leg carries her while she stands: -1 right to 1 left.
 var weight: float = 0.6
@@ -50,6 +53,8 @@ var _was_moving: bool = false
 var _pause: float = 0.0
 var _hip_drop: float = 0.0
 var _sole: Array[Vector3] = []
+## This stride against the captured one: shorter steps swing the feet less.
+var _reach: float = 1.0
 
 ## ground: a function from a place in the world to {y, normal}, or an empty dictionary over nothing.
 func _init(body: PersonBody, ground: Callable) -> void:
@@ -99,6 +104,10 @@ func pose(speed: float, delta: float, out: Array[Quaternion]) -> Vector3:
 		stride *= pow(speed / top, 0.55)
 	elif speed < slow:
 		stride *= lerpf(0.42, 1.0, speed / slow)
+	var natural: float = lerpf(lo["stride"], hi["stride"], t)
+	if stair > 0.01:
+		stride = lerpf(stride, tread * (2.0 if speed < 1.45 else 4.0), stair)
+	_reach = stride / natural
 	for i: int in 4:
 		contact[i] = lerpf(lo["contact"][i], hi["contact"][i], t)
 	var want: float = smoothstep(0.06, 0.55, speed)
@@ -160,12 +169,15 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 		var face: float = yaw
 		if _was_moving:
 			f.step = -1.0
-			var raw: Vector3 = figure * Vector3(ball.x, 0.0, ball.z)
+			var raw: Vector3 = figure * Vector3(ball.x, 0.0, ball.z * _reach)
+			if _reach < 0.99:
+				up *= lerpf(0.45, 1.0, _reach)
+				turned = Quaternion.IDENTITY.slerp(turned, lerpf(0.4, 1.0, _reach))
 			if on:
 				if not f.planted:
 					f.planted = true
-					f.ball = raw + f.slip
-					f.yaw = yaw + f.turn
+					f.ball = raw + _forward * f.nudge
+					f.yaw = yaw
 					f.ground = _height(f.ball, figure.origin.y)
 					f.ball.y = f.ground
 					if on_step.is_valid():

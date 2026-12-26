@@ -12,6 +12,11 @@ func _pad(button: JoyButton) -> InputEventJoypadButton:
 	e.button_index = button
 	return e
 
+func _click(button: MouseButton) -> InputEventMouseButton:
+	var e: InputEventMouseButton = InputEventMouseButton.new()
+	e.button_index = button
+	return e
+
 func _axis(axis: JoyAxis, value: float) -> InputEventJoypadMotion:
 	var e: InputEventJoypadMotion = InputEventJoypadMotion.new()
 	e.axis = axis
@@ -23,7 +28,7 @@ func _action(action: String, events: Array, deadzone: float = 0.2) -> void:
 
 func _initialize() -> void:
 	var s: Dictionary = {
-		"application/config/description": "A first-person evening at a hilltop stone cottage.",
+		"application/config/description": "An evening at a hilltop stone cottage.",
 		"application/run/main_scene": "res://scenes/main.tscn",
 		"application/config/icon": "res://ui/icon.svg",
 		"autoload/InputRouter": "*res://scripts/core/input_router.gd",
@@ -77,6 +82,9 @@ func _initialize() -> void:
 	_action("jump", [_key(KEY_SPACE), _pad(JOY_BUTTON_A)])
 	_action("descend", [_key(KEY_CTRL), _key(KEY_C), _pad(JOY_BUTTON_B)])
 	_action("interact", [_key(KEY_E), _pad(JOY_BUTTON_X)])
+	_action("look_close", [_click(MOUSE_BUTTON_RIGHT), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)], 0.4)
+	_action("zoom_in", [_click(MOUSE_BUTTON_WHEEL_UP), _pad(JOY_BUTTON_DPAD_UP)])
+	_action("zoom_out", [_click(MOUSE_BUTTON_WHEEL_DOWN), _pad(JOY_BUTTON_DPAD_DOWN)])
 	_action("pause", [_key(KEY_ESCAPE), _pad(JOY_BUTTON_START)])
 	_action("debug_overlay", [_key(KEY_F3)])
 	_action("fullscreen", [_key(KEY_F11)])

@@ -36,5 +36,5 @@ void fragment() {
 	// Shadowed under the collar and in the cuffs.
 	AO = mix(0.25, 1.0, smoothstep(1.375, 1.435, rest.y)) * COLOR.r + (1.0 - COLOR.r);
 	AO_LIGHT_AFFECT = 0.5;
-	BACKLIGHT = vec3(0.30, 0.055, 0.025) * max(orm.b - 0.35, 0.0) * 1.5;
+	BACKLIGHT = vec3(0.26, 0.075, 0.045) * smoothstep(0.55, 1.0, orm.b) * 0.42;
 }

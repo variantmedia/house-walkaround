@@ -1,7 +1,7 @@
 extends PlayerState
 ## Follows the waterslide's curve. The same curve generates the visible flume.
 
-const LOOK_LIMIT: float = 1.2
+const LOOK_LIMIT: float = 2.6
 
 var slide: Waterslide
 var progress: float = 0.0

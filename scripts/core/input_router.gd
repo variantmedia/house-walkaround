@@ -14,6 +14,7 @@ var sim_move: Vector2 = Vector2.ZERO
 var sim_run: bool = false
 var sim_jump: bool = false
 var sim_descend: bool = false
+var sim_close: bool = false
 ## False while a menu is open.
 var enabled: bool = true
 
@@ -33,6 +34,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		add_look(motion.screen_relative * 0.0022 * Settings.mouse_sensitivity)
 	elif event.is_action_pressed(&"interact"):
 		interact_pressed.emit()
+	elif event.is_action_pressed(&"zoom_in"):
+		zoom(-0.15)
+	elif event.is_action_pressed(&"zoom_out"):
+		zoom(0.15)
+
+## Moves the view nearer to her or further off. All the way in sees through her eyes.
+func zoom(by: float) -> void:
+	var next: float = Settings.camera_distance + by
+	# Nothing useful lies between her shoulder and her eyes.
+	if next < 0.45:
+		next = 0.0 if by < 0.0 else 0.45
+	Settings.camera_distance = clampf(next, 0.0, 1.8)
+	Settings.save_file()
 
 func _physics_process(_delta: float) -> void:
 	var held: bool = jump_held()
@@ -78,6 +92,10 @@ func jump_just_pressed() -> bool:
 func descend_held() -> bool:
 	return sim_descend if simulated else enabled and (touch_descend or Input.is_action_pressed(&"descend"))
 
+## Looking closely: through her eyes for as long as it is held.
+func close_held() -> bool:
+	return sim_close if simulated else enabled and Input.is_action_pressed(&"look_close")
+
 func press_interact() -> void:
 	interact_pressed.emit()
 
@@ -86,4 +104,5 @@ func clear_simulation() -> void:
 	sim_run = false
 	sim_jump = false
 	sim_descend = false
+	sim_close = false
 	_look = Vector2.ZERO

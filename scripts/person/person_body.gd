@@ -81,7 +81,7 @@ func _find_fingers() -> void:
 		var a: Vector3 = rest[id[StringName("index1" + s)]] - hand
 		var b: Vector3 = rest[id[StringName("little1" + s)]] - hand
 		# Out of the palm.
-		var palm: Vector3 = a.cross(b).normalized() * (1.0 if k == 0 else -1.0)
+		var palm: Vector3 = a.cross(b).normalized() * (-1.0 if k == 0 else 1.0)
 		_palm[k] = palm
 		_reach_dir[k] = (rest[id[StringName("middle1" + s)]] - hand).normalized()
 		for f: int in 4:
@@ -122,7 +122,8 @@ func shift(by: Vector3) -> void:
 ## Turns a bone, and everything that hangs from it, by a rotation in figure space.
 func turn(bone: StringName, by: Quaternion) -> void:
 	var b: int = id[bone]
-	rot[b] = by * rot[b]
+	by = by.normalized()
+	rot[b] = (by * rot[b]).normalized()
 	for i: int in _below[b]:
 		rot[i] = by * rot[i]
 		pos[i] = pos[b] + by * (pos[i] - pos[b])
@@ -227,6 +228,24 @@ func _carry_hand(k: int) -> void:
 	var h: int = id[&"hand_l" if k == 0 else &"hand_r"]
 	for i: int in _below[h]:
 		rot[i] = rot[h]
+
+## A hand hangs in line with its forearm, more or less. amount: how far to straighten the wrist.
+func ease_wrists(amount: float) -> void:
+	for k: int in 2:
+		var h: int = id[&"hand_l" if k == 0 else &"hand_r"]
+		var f: Quaternion = rot[id[&"forearm_l" if k == 0 else &"forearm_r"]]
+		var bent: Quaternion = f.inverse() * rot[h]
+		rot[h] = (f * bent.slerp(Quaternion.IDENTITY, amount)).normalized()
+		_carry_hand(k)
+
+## Turns the head to face a way, sharing the movement along the neck.
+func aim_head(want: Quaternion) -> void:
+	var by: Quaternion = (want * rot[id[&"head"]].inverse()).normalized()
+	if by.w < 0.0:
+		by = -by
+	turn(&"neck", Quaternion.IDENTITY.slerp(by, 0.28))
+	turn(&"neck2", Quaternion.IDENTITY.slerp(by, 0.32))
+	turn(&"head", (want * rot[id[&"head"]].inverse()).normalized())
 
 ## Turns a hand so its fingers point one way and its palm faces another.
 func aim_hand(k: int, fingers: Vector3, palm: Vector3, weight: float) -> void:

@@ -16,6 +16,12 @@ func _ready() -> void:
 func prompt() -> String:
 	return "Switch off" if lit else "Switch on"
 
+func touch_kind() -> StringName:
+	return &"switch"
+
+func touch_point(_from: Vector3) -> Vector3:
+	return global_position + Vector3.DOWN * 0.08
+
 func interact(_player: Player) -> void:
 	lit = not lit
 	_apply()

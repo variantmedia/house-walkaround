@@ -1,9 +1,10 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/person/person.gd" id="1"]
 [ext_resource type="Resource" path="res://models/person/motion.res" id="2"]
 [ext_resource type="PackedScene" path="res://models/person/person.glb" id="3"]
 [ext_resource type="Material" path="res://materials/iron.tres" id="4"]
+[ext_resource type="Resource" path="res://models/person/seats.res" id="6"]
 [ext_resource type="Material" path="res://materials/droplet.tres" id="5"]
 
 [sub_resource type="ParticleProcessMaterial" id="drip"]
@@ -32,10 +33,11 @@ radial_segments = 8
 [node name="Person" type="Node3D"]
 script = ExtResource("1")
 bank = ExtResource("2")
+seats = ExtResource("6")
 
 [node name="Figure" parent="." instance=ExtResource("3")]
 
-[node name="Poker" type="MeshInstance3D" parent="."]
+[node name="Poker" type="Node3D" parent="."]
 visible = false
 
 [node name="Rod" type="MeshInstance3D" parent="Poker"]

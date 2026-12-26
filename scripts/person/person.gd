@@ -69,6 +69,8 @@ var _crouch: float = 0.0
 var _breath: float = 0.0
 var _shiver: float = 0.0
 var _fall_rise: float = 0.0
+var _stair_clock: int = 0
+var _stair_goal: float = 0.0
 var _under: float = 0.0
 var _going: float = 0.0
 var _tip: float = 0.0
@@ -101,14 +103,18 @@ var _sit_t: float = 0.0
 var _plan: Dictionary = {}
 var _plan_now: Dictionary = {}
 var _path: PackedVector3Array = PackedVector3Array()
+## Climbing over something on the way, such as the rim of the tub.
+var _over: bool = false
 var _seat_yaw: float = 0.0
+## Where she still has to climb out to once she is up, or nowhere.
+var _after: Vector3 = Vector3.INF
 var _seat_habit: int = 0
 var _next_seat_habit: float = 9.0
 var _climb_from: Vector3 = Vector3.ZERO
 var _climb_to: Vector3 = Vector3.ZERO
 var _climb_edge: Vector3 = Vector3.ZERO
 var _drips: GPUParticles3D
-var _poker: MeshInstance3D
+var _poker: Node3D
 var _query: PhysicsRayQueryParameters3D
 
 func _ready() -> void:
@@ -117,7 +123,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_rng.randomize()
 	var skeleton: Skeleton3D = find_children("*", "Skeleton3D", true, false)[0]
-	for m: Node in find_children("*", "MeshInstance3D", true, false):
+	for m: Node in $Figure.find_children("*", "MeshInstance3D", true, false):
 		var mesh: MeshInstance3D = m as MeshInstance3D
 		_meshes.append(mesh)
 		# Her pose reaches well outside the resting figure.
@@ -189,6 +195,7 @@ func _on_state(next: StringName) -> void:
 			_become(Mode.SEAT, 0.2)
 		_:
 			if mode == Mode.SEAT and _sit != Sit.COMING:
+				_after = _player.global_position if seat_is_wet(_seat.eye_position()) else Vector3.INF
 				if _sit != Sit.RISING:
 					_sit = Sit.RISING
 					_sit_t = minf(_sit_t, 1.0)
@@ -201,7 +208,7 @@ func _become(next: Mode, over: float) -> void:
 	if next == Mode.GROUND:
 		if mode == Mode.AIR or mode == Mode.SWIM or mode == Mode.SLIDE:
 			facing = _yaw_of(_player.velocity) if Vector2(_player.velocity.x, _player.velocity.z).length() > 0.5 else facing
-		_at = _player.global_position if mode != Mode.SEAT else _at
+		_at = _player.global_position
 		_figure = _stand_frame()
 		gait.reset(_figure)
 	mode = next
@@ -242,7 +249,7 @@ func reach(point: Variant, kind: StringName, hold: float = 0.35) -> float:
 
 ## Rising from a chair or climbing out takes a moment, and she cannot walk off in the middle of it.
 func busy() -> bool:
-	return mode == Mode.CLIMB or (mode == Mode.SEAT and _sit == Sit.RISING and _sit_t > 0.25)
+	return mode == Mode.CLIMB or (mode == Mode.SEAT and _sit == Sit.RISING and (_sit_t > 0.25 or _after.is_finite()))
 
 func is_sat() -> bool:
 	return mode == Mode.SEAT and _sit == Sit.SAT
@@ -310,6 +317,10 @@ func _follow(delta: float) -> void:
 		gait.reset(_figure)
 		hair.wake()
 		return
+	if mode == Mode.GROUND:
+		# Stairs are a series of steps to her feet, but a slope to the rest of her.
+		want.y = lerpf(_at.y, want.y, 1.0 - exp(-15.0 * delta))
+		moved.y = want.y - _at.y
 	_at = want
 	var now: Vector3 = moved / maxf(delta, 1e-4)
 	_velocity = _velocity.lerp(now.limit_length(12.0), 1.0 - exp(-22.0 * delta))
@@ -336,9 +347,39 @@ func ground_at(at: Vector3) -> Dictionary:
 
 # --- On her feet ----------------------------------------------------------------
 
+## 0 on the flat, 1 on stairs. The Player slows for it.
+func on_stairs() -> float:
+	return gait.stair if mode == Mode.GROUND else 0.0
+
+## Looks along her way for treads, and measures one.
+func _read_stairs(flat: Vector3, delta: float) -> void:
+	_stair_clock += 1
+	if _stair_clock % 4 == 0:
+		_stair_goal = 0.0
+		if flat.length() > 0.3:
+			var way: Vector3 = flat.normalized()
+			var last: float = _at.y
+			var edges: PackedFloat32Array = PackedFloat32Array()
+			var turns: float = 0.0
+			for i: int in 23:
+				var d: float = -0.30 + 0.05 * i
+				var hit: Dictionary = ground_at(Vector3(_at.x, last if i > 0 else _at.y, _at.z) + way * d)
+				if hit.is_empty():
+					break
+				var h: float = hit["y"]
+				if i > 0 and absf(h - last) > 0.09 and absf(h - last) < 0.30:
+					edges.append(d)
+					turns += signf(h - last)
+				last = h
+			if edges.size() >= 2 and absf(turns) == edges.size():
+				_stair_goal = 1.0
+				gait.tread = clampf(lerpf(gait.tread, (edges[-1] - edges[0]) / (edges.size() - 1), 0.5), 0.20, 0.42)
+	gait.stair = move_toward(gait.stair, _stair_goal, delta * 4.0)
+
 func _on_ground(delta: float) -> void:
 	var flat: Vector3 = Vector3(_velocity.x, 0.0, _velocity.z)
 	var speed: float = flat.length()
+	_read_stairs(flat, delta)
 	if speed > 0.25:
 		_turn_to(_yaw_of(flat), 11.0, 8.5, delta)
 		_idle = 0.0
@@ -452,9 +493,10 @@ func _gesture_point() -> Vector3:
 func _arms(delta: float) -> void:
 	var inverse: Transform3D = _figure.affine_inverse()
 	for k: int in 2:
-		body.curl[k] = lerpf(body.curl[k], lerpf(0.34, 0.75, smoothstep(2.4, 3.4, Vector2(_velocity.x, _velocity.z).length())), 1.0 - exp(-8.0 * delta))
+		body.curl[k] = lerpf(body.curl[k], lerpf(0.11 + 0.03 * k, 0.62, smoothstep(2.4, 3.4, Vector2(_velocity.x, _velocity.z).length())), 1.0 - exp(-8.0 * delta))
 		body.splay[k] = lerpf(body.splay[k], 0.0, 1.0 - exp(-8.0 * delta))
-		body.thumb[k] = lerpf(body.thumb[k], 0.28, 1.0 - exp(-8.0 * delta))
+		body.thumb[k] = lerpf(body.thumb[k], 0.12, 1.0 - exp(-8.0 * delta))
+	body.ease_wrists(0.7 * (1.0 - _habit_in * 0.4))
 	_clear_hips()
 	_warming(inverse, delta)
 	_brushing(inverse, delta)
@@ -748,14 +790,17 @@ func take_seat(seat: Seat) -> void:
 	_plan = _fit(seat)
 	_plan_now = _plan.duplicate(true)
 	_path = _way_to(_plan["spot"])
+	_over = _path.is_empty() and seat_is_wet(seat.eye_position())
+	if _over:
+		_path = PackedVector3Array([_plan["spot"]])
 
 ## Where to stand when getting up, or null if she has not moved from where she was.
 func standing_place() -> Variant:
-	if _seat == null:
+	if _seat == null or seat_is_wet(_seat.eye_position()):
 		return null
 	return _at if _sit == Sit.COMING else _plan["spot"]
 
-## Turns a seat's measured shape into a pose. Lengths run from its eye point: z along the way it faces.
+## Turns a seat's measured shape into a pose. Lengths run from its eye point: x to her left, z the way it faces.
 func _fit(seat: Seat) -> Dictionary:
 	var eye: Vector3 = seat.eye_position()
 	var way: Vector3 = Basis(Vector3.UP, _seat_yaw) * Vector3.FORWARD
@@ -766,9 +811,10 @@ func _fit(seat: Seat) -> Dictionary:
 	var edge: float = 0.24
 	var behind: float = s.get("back_low", 0.30)
 	var behind_high: float = s.get("back_high", 0.40)
+	var table: bool = false
 	if heights.size() > 8:
 		# The seat itself is what lies under and just in front of her.
-		var under: PackedFloat32Array = PackedFloat32Array()
+		var under: Array[float] = []
 		for i: int in range(4, 10):
 			if is_finite(heights[i]):
 				under.append(heights[i])
@@ -778,38 +824,52 @@ func _fit(seat: Seat) -> Dictionary:
 		edge = 0.0
 		for i: int in range(6, heights.size()):
 			if not is_finite(heights[i]) or absf(heights[i] - top) > 0.16:
+				for j: int in range(i, mini(i + 4, heights.size())):
+					table = table or (is_finite(heights[j]) and heights[j] > top + 0.18)
 				break
 			edge = SeatShapes.FIRST + i * SeatShapes.STEP
-	var long_: bool = edge > 0.82
-	var hips: float = -behind + 0.155
+	var long_: bool = edge > 0.70
+	var hips: float
+	if behind > 0.75:
+		hips = edge - 0.27
+	else:
+		hips = -behind + 0.155
 	if not long_:
-		hips = maxf(hips, edge - 0.475)
-	hips = minf(hips, edge - 0.18)
+		hips = clampf(hips, edge - 0.475, edge - 0.17)
 	# Lean back until her shoulders find the back of it.
 	var gap: float = maxf(hips + behind_high - 0.13, 0.0)
 	var lean: float = -clampf(atan2(gap, 0.46), 0.04, 0.62) if behind_high < 0.75 else 0.03
-	var spot_z: float = (edge if not long_ else 0.55) + 0.17
-	var spot: Vector3 = eye + way * spot_z
+	# Where she stands to sit down and get up: in front if there is room, else beside it.
+	var places: Array[Vector2] = [Vector2(0.0, edge + 0.17)]
+	if table:
+		places = []
 	if long_:
-		# Loungers are sat on from the side.
-		spot = eye + way * 0.35 + left * 0.62
-	var floor_: Dictionary = {}
-	for d: float in [1.1, 0.8, 1.6, 0.4]:
-		_query.from = spot + Vector3.DOWN * 0.35
-		_query.to = spot + Vector3.DOWN * (0.35 + d + 0.6)
-		_query.exclude = [_player.get_rid()]
-		floor_ = get_world_3d().direct_space_state.intersect_ray(_query)
-		if not floor_.is_empty():
-			break
-	spot.y = (floor_["position"] as Vector3).y if not floor_.is_empty() else eye.y - 1.14
+		places = [Vector2(0.62, 0.35), Vector2(-0.62, 0.35)]
+	else:
+		places.append_array([Vector2(0.50, 0.05), Vector2(-0.50, 0.05), Vector2(0.50, -0.22), Vector2(-0.50, -0.22), Vector2(0.0, -0.62), Vector2(0.62, 0.35), Vector2(-0.62, 0.35)])
+	var from: Vector2 = places[0]
+	var best: float = INF
+	var ground: float = eye.y - 1.14
+	for i: int in places.size():
+		var p: Vector2 = places[i]
+		var at: Vector3 = eye + left * p.x + way * p.y
+		var floor_: Dictionary = _floor_under(at, eye.y + top)
+		if i == 0 and not floor_.is_empty():
+			ground = floor_["y"]
+		if floor_.is_empty() or (not _player.can_stand_at(Vector3(at.x, floor_["y"], at.z)) and not seat_is_wet(eye)):
+			continue
+		var far: float = Vector2(at.x - _at.x, at.z - _at.z).length() * 0.5 + 0.35 * i * (1.0 if not (table or long_) else 0.25)
+		if far < best:
+			best = far
+			from = p
+			ground = floor_["y"]
+	var spot: Vector3 = eye + left * from.x + way * from.y
+	spot.y = ground
 	var base: float = eye.y - spot.y        # figure height of the eye point
 	var seat_h: float = base + top
-	var to_fig: float = spot_z
-	if long_:
-		to_fig = 0.35
-	var plan: Dictionary = {"spot": spot, "long": long_, "hips": Vector3(0.0, seat_h + 0.090, hips - to_fig), "lean": lean, "slump": 0.10, "curl": 0.34}
-	if long_:
-		plan["hips"] = Vector3(-0.62, seat_h + 0.090, hips - to_fig)
+	var origin: Vector3 = Vector3(from.x, 0.0, from.y)
+	var aside: bool = absf(from.x) > 0.1 or from.y < 0.0
+	var plan: Dictionary = {"spot": spot, "long": long_, "hips": Vector3(0.0, seat_h + 0.090, hips) - origin, "lean": lean, "slump": 0.10, "curl": 0.12, "aside": aside}
 	var hang: bool = seat_h > 0.58
 	var ankles: Array = []
 	var turns: Array = []
@@ -822,27 +882,38 @@ func _fit(seat: Seat) -> Dictionary:
 			var i: int = roundi((z - SeatShapes.FIRST) / SeatShapes.STEP)
 			if i < heights.size() and is_finite(heights[i]):
 				h = heights[i]
-			ankles.append(Vector3(-0.62 + side * 0.075, base + h + 0.075, z - to_fig))
+			ankles.append(Vector3(side * 0.075, base + h + 0.075, z) - origin)
 			turns.append(Quaternion(Vector3.UP, side * 0.22) * Quaternion(Vector3.RIGHT, -1.05))
 			knees.append(Vector3(side * 0.12, 1.0, 0.0))
 		elif hang:
-			ankles.append(Vector3(side * 0.085, seat_h - 0.36, edge - to_fig + 0.03))
+			ankles.append(Vector3(side * 0.085, seat_h - 0.36, edge + 0.03) - origin)
 			turns.append(Quaternion(Vector3.UP, side * 0.12) * Quaternion(Vector3.RIGHT, 0.32))
 			knees.append(Vector3(side * 0.08, 0.3, 1.0))
 		else:
-			ankles.append(Vector3(side * 0.095, body.ankle_height, edge - to_fig + 0.075 + (0.05 if k == 0 else -0.01)))
+			ankles.append(Vector3(side * 0.095, body.ankle_height, edge + 0.075 + (0.05 if k == 0 else -0.01)) - origin)
 			turns.append(Quaternion(Vector3.UP, side * 0.16))
 			knees.append(Vector3(side * 0.10, 0.45, 1.0))
 	plan["ankles"] = ankles
 	plan["turns"] = turns
 	plan["knees"] = knees
-	plan["lifts"] = long_ or hang
+	plan["lifts"] = long_ or hang or aside
+	plan["still"] = long_ or hang
 	plan["arms"] = [s.get("arm_left", Vector2(INF, 0.0)), s.get("arm_right", Vector2(INF, 0.0))]
 	plan["base"] = base
 	plan["braced"] = false
 	plan["seat"] = seat_h
 	_rest_hands(plan, 0)
 	return plan
+
+func _floor_under(at: Vector3, seat_y: float) -> Dictionary:
+	_query.from = Vector3(at.x, seat_y + 0.22, at.z)
+	_query.to = _query.from + Vector3.DOWN * 1.6
+	_query.exclude = [_player.get_rid()]
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(_query)
+	return {"y": (hit["position"] as Vector3).y} if not hit.is_empty() else {}
+
+func seat_is_wet(eye: Vector3) -> bool:
+	return WaterVolume.find_at(get_tree(), eye + Vector3.DOWN * 0.5, 0.0) != null
 
 ## Ways to sit. 0: hands where they fall; 1: hands together; 2: leaning forward on her knees; 3: sunk back; 4: warming her hands.
 func _rest_hands(plan: Dictionary, manner: int) -> void:
@@ -903,8 +974,11 @@ func _on_seat(delta: float) -> void:
 	_warm_hands = move_toward(_warm_hands, 1.0 if _seat_habit == 4 and _sit == Sit.SAT else 0.0, delta * 0.8)
 	_carry_over(delta)
 	if _sit == Sit.RISING and _sit_t <= 0.0:
-		mode = Mode.SEAT
-		_become(Mode.GROUND, 0.30)
+		if _after.is_finite():
+			climb(_at, _after)
+			_after = Vector3.INF
+		else:
+			_become(Mode.GROUND, 0.30)
 
 ## Changes how she sits every so often, and eases into it.
 func _fidget(delta: float) -> void:
@@ -923,14 +997,15 @@ func _fidget(delta: float) -> void:
 			_plan["lean0"] = _plan["lean"]
 		_plan["lean"] = 0.62 if _seat_habit == 2 else 0.30 if _seat_habit == 4 else float(_plan["lean0"]) + _rng.randf_range(-0.05, 0.05)
 		_plan["slump"] = 0.30 if _seat_habit == 2 else _rng.randf_range(0.04, 0.18)
-		if not _plan["lifts"]:
+		if not _plan["still"]:
 			# Feet: together, one forward, or crossed at the ankle.
 			var way: int = _rng.randi() % 3
 			var ankles: Array = _plan["ankles"]
 			var z: float = (_plan["hips"] as Vector3).z + 0.50
+			var x: float = (_plan["hips"] as Vector3).x
 			for k: int in 2:
 				var side: float = 1.0 if k == 0 else -1.0
-				ankles[k] = [Vector3(side * 0.095, body.ankle_height, z + 0.02), Vector3(side * 0.10, body.ankle_height, z + (0.16 if k == 0 else -0.05)), Vector3(-side * 0.045, body.ankle_height + (0.05 if k == 0 else 0.0), z + 0.22 + (0.03 if k == 0 else 0.0))][way]
+				ankles[k] = Vector3(x, 0.0, 0.0) + [Vector3(side * 0.095, body.ankle_height, z + 0.02), Vector3(side * 0.10, body.ankle_height, z + (0.16 if k == 0 else -0.05)), Vector3(-side * 0.045, body.ankle_height + (0.05 if k == 0 else 0.0), z + 0.22 + (0.03 if k == 0 else 0.0))][way]
 	var ease_: float = 1.0 - exp(-2.6 * delta)
 	for key: StringName in [&"lean", &"slump", &"curl"]:
 		_plan_now[String(key)] = lerpf(_plan_now[String(key)], _plan[String(key)], ease_)
@@ -978,7 +1053,8 @@ func _walk_over(delta: float) -> void:
 		way = Vector3(to.x, 0.0, to.z).normalized() if gap > 0.01 else Vector3.ZERO
 		speed = minf(clampf(gap * 4.5, 0.0, 1.55 if _path.size() > 1 or gap > 0.5 else 1.0), Vector2(_velocity.x, _velocity.z).length() + 6.0 * delta)
 		_at += way * minf(speed * delta, gap)
-		_at.y = lerpf(_at.y, (_plan["spot"] as Vector3).y, 1.0 - exp(-6.0 * delta))
+		var under: Dictionary = ground_at(_at) if _over else {}
+		_at.y = lerpf(_at.y, float(under.get("y", (_plan["spot"] as Vector3).y)), 1.0 - exp(-7.0 * delta))
 	_velocity = way * speed
 	var left: Vector3 = (_plan["spot"] as Vector3) - _at
 	var close: bool = Vector2(left.x, left.z).length() < 0.5
@@ -1080,7 +1156,12 @@ func _interest(delta: float) -> Vector3:
 		if not near.is_empty() and _rng.randf() < 0.65:
 			_glance = near[_rng.randi() % near.size()]
 		else:
-			_glance = head + Basis(Vector3.UP, facing + _rng.randf_range(-0.9, 0.9)) * Vector3(0.0, _rng.randf_range(-0.9, 0.7), -5.0)
+			_glance = head + Basis(Vector3.UP, facing + _rng.randf_range(-0.9, 0.9)) * Vector3(0.0, _rng.randf_range(-1.6, 1.0), -9.0)
+	if _glance.is_finite():
+		# Something she has walked up to or past is let go.
+		var to: Vector3 = _glance - eyes()
+		if to.length() < 1.1 or absf(wrapf(_yaw_of(to) - facing, -PI, PI)) > 1.5:
+			_glance = Vector3.INF
 	if _glance_left > 0.0 and _glance.is_finite() and mode != Mode.SLIDE and mode != Mode.SWIM:
 		return _glance
 	# Otherwise she looks where you are looking, as far as her neck allows.
@@ -1105,20 +1186,20 @@ func _gaze(delta: float) -> void:
 	var free: float = 1.0
 	if mode == Mode.SWIM or mode == Mode.CLIMB:
 		free = 1.0 - _going * 0.8 if mode == Mode.SWIM else 0.2
-	if _habit != &"" and _habit != &"wait":
-		free = 1.0 - 0.8 * _habit_in
+	if _habit != &"":
+		free = 1.0 - 0.45 * _habit_in
 	want.x = clampf(wrapf(want.x - chest_yaw, -PI, PI), -1.25, 1.25)
 	want.y = clampf(want.y, -0.55, 0.85)
 	# The head is heavy: it starts late, passes a little beyond and comes back.
 	var goal: Vector2 = Vector2(want.x * 0.72, want.y * 0.62) * free
 	_look_speed += ((goal - _look) * 58.0 - _look_speed * 13.0) * delta
 	_look += _look_speed * delta
-	var head_way: Vector3 = body.way(&"head") * Vector3.BACK
-	var now_yaw: float = wrapf(atan2(head_way.x, head_way.z) - chest_yaw, -PI, PI)
-	var now_pitch: float = -asin(clampf(head_way.y, -1.0, 1.0))
-	var turn_: float = (_look.x - now_yaw * 0.9 * free)
-	var tip: float = (_look.y - now_pitch * 0.85 * free) if mode != Mode.SWIM else _look.y * free
-	poses.nod(tip, turn_, -_look.x * 0.10)
+	if mode == Mode.SWIM or mode == Mode.SLIDE or mode == Mode.CLIMB:
+		poses.nod(_look.y, _look.x, 0.0)
+	else:
+		# She holds it level, whatever her shoulders do; a trace of the captured movement stays in.
+		var level_head: Quaternion = Quaternion(Vector3.UP, chest_yaw + _look.x) * Quaternion(Vector3.RIGHT, _look.y) * Quaternion(Vector3.BACK, -_look.x * 0.08)
+		body.aim_head(body.way(&"head").slerp(level_head, 0.84 * free))
 	var after: Vector3 = (body.way(&"head").inverse() * (target - from)).normalized()
 	var eyes_to: Vector2 = Vector2(atan2(after.x, after.z), -asin(clampf(after.y, -1.0, 1.0)))
 	if absf(eyes_to.x) > 1.2:
@@ -1180,3 +1261,9 @@ func _finish(delta: float) -> void:
 		if m.name == &"Skin":
 			m.set_instance_shader_parameter(&"flush", clampf(warmth * 0.7 + exertion, 0.0, 1.0))
 			m.set_instance_shader_parameter(&"chill", _shiver)
+
+## How far a point is from the nearest part of her head and trunk.
+func distance_to_view(from: Vector3) -> float:
+	var local: Vector3 = _figure.affine_inverse() * from
+	var near: Vector3 = Geometry3D.get_closest_point_to_segment(local, body.at(&"head") + Vector3.UP * 0.05, body.at(&"pelvis"))
+	return local.distance_to(near)

@@ -13,8 +13,3 @@ func _ready() -> void:
 		add_child((load("res://tests/ui_shots.gd") as GDScript).new())
 	elif args.has("--audit"):
 		add_child((load("res://tests/render_audit.gd") as GDScript).new())
-	Settings.changed.connect(_apply_fov)
-	_apply_fov()
-
-func _apply_fov() -> void:
-	(get_node(^"Player/Head/Camera") as Camera3D).fov = Settings.field_of_view

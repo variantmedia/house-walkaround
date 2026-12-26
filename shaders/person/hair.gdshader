@@ -27,16 +27,19 @@ void fragment() {
 	ALPHA = s.a;
 	// Hold the cover steady as strands get smaller than a pixel.
 	float lod = textureQueryLod(strand_tex, UV).x;
-	ALPHA_SCISSOR_THRESHOLD = cut / (1.0 + max(lod, 0.0) * 0.30);
+	// Strands on their own thin out with distance instead, or they turn into wires.
+	float stray = smoothstep(0.91, 1.0, COLOR.b);
+	float far = smoothstep(0.7, 2.2, -VERTEX.z);
+	ALPHA_SCISSOR_THRESHOLD = mix(cut / (1.0 + max(lod, 0.0) * 0.30), cut + far * 0.75, stray);
 	wetted = wetness(rest);
 	float shade = clamp(s.r * 0.85 + (COLOR.g - 0.5) * 0.85, 0.0, 1.0);
 	vec3 c = mix(root_colour, tip_colour, clamp(shade * 0.75 + COLOR.r * 0.30, 0.0, 1.0));
 	// The gaps between strands are dark.
-	c *= mix(0.40, 1.15, s.g);
+	c *= mix(mix(0.40, 1.15, s.g), 1.9, stray);
 	ALBEDO = c * mix(1.0, 0.45, wetted);
 	strand = normalize(BINORMAL + (FRONT_FACING ? NORMAL : -NORMAL) * (s.r - 0.5) * 0.30);
 	// Strips are seen from both sides but always lit as the surface of the head of hair.
-	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
+	NORMAL = normalize(mix(FRONT_FACING ? NORMAL : -NORMAL, VIEW, stray * 0.75));
 	ROUGHNESS = mix(0.52, 0.30, wetted);
 	AO = mix(0.55, 1.0, s.g);
 	AO_LIGHT_AFFECT = 0.35;

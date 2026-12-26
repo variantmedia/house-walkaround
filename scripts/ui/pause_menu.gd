@@ -114,6 +114,9 @@ func _controls_page() -> void:
 	_slider("Sensitivity", 0.2, 3.0, Settings.mouse_sensitivity, func(v: float) -> void:
 		Settings.mouse_sensitivity = v
 		Settings.commit())
+	_slider("Camera distance", 0.0, 1.8, Settings.camera_distance, func(v: float) -> void:
+		Settings.camera_distance = 0.0 if v < 0.45 else v
+		Settings.commit())
 	_check("Invert vertical look", Settings.invert_y, func(on: bool) -> void:
 		Settings.invert_y = on
 		Settings.commit())

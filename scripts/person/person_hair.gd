@@ -43,7 +43,7 @@ func update(figure: Transform3D, delta: float, float_up: float, wind: Vector3, h
 	var steps: int = int(_owed / STEP)
 	_owed -= steps * STEP
 	var pull: Vector3 = Vector3.DOWN * lerpf(9.8, -0.5, float_up)
-	var keep: float = exp(-STEP * lerpf(lerpf(2.6, 1.6, heavy), 5.0, float_up))
+	var keep: float = exp(-STEP * lerpf(lerpf(5.2, 4.0, heavy), 6.0, float_up))
 	# What it rests against: the back of the head, the neck in its collar, and the back.
 	var skull: Vector3 = figure * (_body.at(&"head") + head * Vector3(0.0, 0.085, 0.022))
 	var collar: Vector3 = figure * (_body.at(&"neck") + _body.way(&"neck") * Vector3(0.0, 0.045, 0.0))
@@ -55,7 +55,7 @@ func update(figure: Transform3D, delta: float, float_up: float, wind: Vector3, h
 		for i: int in range(1, BONES + 1):
 			var speed: Vector3 = (_at[i] - _was[i]) * keep
 			_was[i] = _at[i]
-			_at[i] += speed + (pull + wind * (1.1 - 0.6 * heavy)) * STEP * STEP
+			_at[i] += speed.limit_length(4.0 * STEP + _at[0].distance_to(_was[0])) + (pull + wind * (1.1 - 0.6 * heavy)) * STEP * STEP
 		for pass_: int in 2:
 			for i: int in BONES:
 				var gap: Vector3 = _at[i + 1] - _at[i]

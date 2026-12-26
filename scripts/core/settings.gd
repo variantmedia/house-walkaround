@@ -11,6 +11,7 @@ const PRESET_NAMES: PackedStringArray = ["Performance", "Balanced", "High Qualit
 const REMAPPABLE: Dictionary = {
 	&"move_forward": "Forward", &"move_back": "Back", &"move_left": "Left", &"move_right": "Right",
 	&"run": "Run", &"jump": "Jump / swim up", &"descend": "Crouch / swim down", &"interact": "Interact",
+	&"look_close": "Look closely",
 }
 ## What each preset switches. Scenes read these through the graphics dictionary.
 const PRESETS: Dictionary = {
@@ -46,6 +47,8 @@ var invert_y: bool = false
 var head_bob: bool = true
 var footsteps: bool = true
 var field_of_view: float = 62.0
+## How far back you watch her from: 1 is usual, 0 sees through her eyes.
+var camera_distance: float = 1.0
 var volumes: Dictionary = {"Master": 0.9, "Ambience": 0.8, "Water": 0.8, "Effects": 0.8}
 ## Tests and the benchmark turn this off so they never touch saved preferences.
 var persist: bool = true
@@ -149,6 +152,7 @@ func save_file() -> void:
 	f.set_value("graphics", "field_of_view", field_of_view)
 	f.set_value("controls", "sensitivity", mouse_sensitivity)
 	f.set_value("controls", "invert_y", invert_y)
+	f.set_value("controls", "camera_distance", camera_distance)
 	f.set_value("comfort", "head_bob", head_bob)
 	f.set_value("comfort", "footsteps", footsteps)
 	f.set_value("audio", "volumes", volumes)
@@ -171,6 +175,7 @@ func load_file() -> void:
 	field_of_view = f.get_value("graphics", "field_of_view", field_of_view)
 	mouse_sensitivity = f.get_value("controls", "sensitivity", 1.0)
 	invert_y = f.get_value("controls", "invert_y", false)
+	camera_distance = clampf(f.get_value("controls", "camera_distance", 1.0), 0.0, 1.8)
 	head_bob = f.get_value("comfort", "head_bob", true)
 	footsteps = f.get_value("comfort", "footsteps", true)
 	volumes.merge(f.get_value("audio", "volumes", {}), true)

@@ -21,6 +21,23 @@ func _ready() -> void:
 func prompt() -> String:
 	return "Close door" if is_open else "Open door"
 
+func touch_kind() -> StringName:
+	return &"door"
+
+## Her hand goes with the door for the first part of its swing.
+func touch_time() -> float:
+	return 0.42
+
+func touch_point(from: Vector3) -> Vector3:
+	return (grip(from) as Callable).call()
+
+## The latch, on the side she stands on: a function, because the door moves.
+func grip(from: Vector3) -> Callable:
+	var side: float = signf((global_transform.affine_inverse() * from).z)
+	var shape: CollisionShape3D = find_children("*", "CollisionShape3D", false, false)[0] if not find_children("*", "CollisionShape3D", false, false).is_empty() else null
+	var width: float = shape.position.x * 2.0 if shape != null else 0.9
+	return func() -> Vector3: return global_transform * Vector3(width * 0.90, 1.0, side * 0.055)
+
 func interact(_player: Player) -> void:
 	is_open = not is_open
 	moved.emit(is_open)

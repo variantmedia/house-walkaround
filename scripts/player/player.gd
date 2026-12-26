@@ -1,7 +1,8 @@
 class_name Player
 extends CharacterBody3D
-## First-person body. Movement lives in the child states; this holds the shared
-## physics helpers, water queries, camera smoothing and interaction.
+## Where she is and what she is doing. Movement lives in the child states; this holds the shared
+## physics helpers, water queries, view angles and interaction. Person gives it a body to look at,
+## and PlayerCamera watches her. The node's own yaw is where you look, not where she faces.
 
 signal state_changed(state: StringName)
 signal jumped
@@ -24,13 +25,15 @@ const STEP_HEIGHT: float = 0.34
 const STAND_HEIGHT: float = 1.72
 const RADIUS: float = 0.26
 
-@export var walk_speed: float = 2.6
-@export var run_speed: float = 5.2
+@export var walk_speed: float = 1.6
+@export var run_speed: float = 3.7
 @export var swim_speed: float = 1.7
 @export var dive_speed: float = 2.1
 @export var jump_velocity: float = 4.1
 @export var gravity: float = 11.5
-@export var ground_accel: float = 14.0
+@export var ground_accel: float = 10.0
+## The hardest she can push off or brake, in metres a second, each second.
+@export var most_push: float = 12.0
 @export var air_accel: float = 2.6
 @export var swim_accel: float = 2.4
 
@@ -44,17 +47,22 @@ var spawn_transform: Transform3D
 var _state: PlayerState
 var _head_height: float = EYE_HEIGHT
 var _smooth_offset: float = 0.0
+var _eye_offset: float = 0.0
 var _roll: float = 0.0
 var _bob_phase: float = 0.0
 var _stride: float = 0.0
 var _prompt: String = ""
 var _target: Node
-var _air_speed: float = 2.6
+var _air_speed: float = 1.6
+var _use_in: float = -1.0
+var _using: Node
+var _probe: SphereShape3D = SphereShape3D.new()
 
 @onready var _shape: CollisionShape3D = $Shape
 @onready var _body_shape: CylinderShape3D = _shape.shape
 @onready var head: Node3D = $Head
-@onready var camera: Camera3D = $Head/Camera
+@onready var camera: PlayerCamera = $Head/Camera
+@onready var person: Person = get_node_or_null(^"Person")
 @onready var _ray: RayCast3D = $Head/InteractRay
 @onready var _states: Node = $States
 
@@ -66,6 +74,8 @@ func _ready() -> void:
 	InputRouter.interact_pressed.connect(_on_interact)
 	_state = _states.get_node(^"Walking")
 	_state.enter(&"")
+	if person != null:
+		person.foot_down.connect(_on_foot_down)
 
 func _physics_process(delta: float) -> void:
 	refresh_water()
@@ -73,6 +83,7 @@ func _physics_process(delta: float) -> void:
 	_state.physics_update(delta)
 	_update_steps(delta)
 	_update_target()
+	_update_use(delta)
 	if global_position.y < -14.0:
 		reset_to_spawn()
 
@@ -80,12 +91,13 @@ func _process(delta: float) -> void:
 	_state.apply_look(InputRouter.consume_look())
 	_head_height = lerpf(_head_height, head_height_target, 1.0 - exp(-9.0 * delta))
 	_smooth_offset = lerpf(_smooth_offset, 0.0, 1.0 - exp(-13.0 * delta))
+	_eye_offset = lerpf(_eye_offset, 0.0, 1.0 - exp(-13.0 * delta))
 	_roll = lerpf(_roll, camera_roll_target, 1.0 - exp(-5.0 * delta))
 	var bob: Vector2 = Vector2.ZERO
 	if Settings.head_bob and is_grounded_state():
 		var amount: float = clampf(Vector2(velocity.x, velocity.z).length() / run_speed, 0.0, 1.0)
 		bob = Vector2(cos(_bob_phase * 0.5) * 0.012, sin(_bob_phase) * 0.022) * amount
-	head.position = Vector3(bob.x, _head_height + _smooth_offset + bob.y, 0.0)
+	head.position = Vector3(bob.x, _head_height + _smooth_offset + _eye_offset + bob.y, 0.0)
 	head.rotation = Vector3(pitch, 0.0, _roll)
 
 # --- State machine ---------------------------------------------------------
@@ -125,7 +137,7 @@ func reset_to_spawn() -> void:
 		change_state(&"Walking")
 	global_transform = spawn_transform
 	pitch = 0.0
-	reset_physics_interpolation()
+	_settle()
 
 func teleport(position_: Vector3, yaw: float, pitch_: float = 0.0) -> void:
 	velocity = Vector3.ZERO
@@ -134,13 +146,43 @@ func teleport(position_: Vector3, yaw: float, pitch_: float = 0.0) -> void:
 	global_position = position_
 	rotation.y = yaw
 	pitch = pitch_
+	_settle()
+
+## After being put somewhere: nothing glides there from the old place.
+func _settle() -> void:
+	_smooth_offset = 0.0
+	_eye_offset = 0.0
+	_use_in = -1.0
 	reset_physics_interpolation()
+	if person != null:
+		person.snap()
+	camera.snap()
 
 # --- Movement helpers ------------------------------------------------------
 
 func wish_direction() -> Vector3:
+	if person != null and person.busy():
+		return Vector3.ZERO
 	var i: Vector2 = InputRouter.move_vector()
 	return (global_basis.x * i.x - global_basis.z * i.y).limit_length(1.0)
+
+## What is left of the last stair to smooth over.
+func step_offset() -> float:
+	return _smooth_offset
+
+func camera_roll() -> float:
+	return _roll
+
+## The view through her own eyes.
+func head_transform() -> Transform3D:
+	return get_global_transform_interpolated() * head.transform
+
+func view_yaw() -> float:
+	return get_global_transform_interpolated().basis.get_euler().y
+
+## True while you see through her eyes instead of watching her.
+func first_person() -> bool:
+	return person == null or camera.first_person()
 
 func camera_basis() -> Basis:
 	return global_basis * Basis(Vector3.RIGHT, pitch)
@@ -238,7 +280,8 @@ func stand_on(floor_y: float) -> void:
 ## Keeps the camera height continuous when the body is about to jump to an eye point.
 func hide_height_change(eye: Vector3) -> void:
 	_head_height = head_height_target
-	_smooth_offset = clampf(global_position.y + head.position.y - eye.y, -1.2, 1.2)
+	_smooth_offset = 0.0
+	_eye_offset = clampf(global_position.y + head.position.y - eye.y, -1.2, 1.2)
 
 # --- Water -----------------------------------------------------------------
 
@@ -292,11 +335,20 @@ func _standing_blocked(at: Transform3D) -> bool:
 	q.transform = at.translated(Vector3.UP * (STAND_HEIGHT * 0.5 + 0.06))
 	return not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
+## Whether there is floor and room for her at a spot.
+func can_stand_at(spot: Vector3) -> bool:
+	if _standing_blocked(Transform3D(Basis.IDENTITY, spot + Vector3.UP * 0.02)):
+		return false
+	var under: Dictionary = _raycast(spot + Vector3.UP * 0.4, spot + Vector3.DOWN * 0.25)
+	return not under.is_empty()
+
 func try_climb_out() -> bool:
 	var spot: Variant = find_ledge()
 	if spot == null:
 		return false
 	var place: Vector3 = spot
+	if person != null:
+		person.climb(person.position_now(), place)
 	hide_height_change(place + Vector3.UP * EYE_HEIGHT)
 	global_position = place
 	velocity = Vector3.ZERO
@@ -305,6 +357,9 @@ func try_climb_out() -> bool:
 	return true
 
 # --- Interaction -----------------------------------------------------------
+
+## How far from her eyes something may be and still be used.
+const REACH: float = 2.3
 
 func _update_target() -> void:
 	var text: String = ""
@@ -315,25 +370,104 @@ func _update_target() -> void:
 		&"SlideRiding":
 			pass
 		_:
-			var node: Node = _ray.get_collider() as Node if _ray.is_colliding() else null
-			while node != null and not node.has_method(&"interact"):
-				node = node.get_parent()
-			if node != null:
-				_target = node
-				text = String(node.call(&"prompt"))
+			_target = _find_target()
+			if _target != null:
+				text = String(_target.call(&"prompt"))
 			elif state_name() == &"SurfaceSwimming" and find_ledge() != null:
 				text = "Climb out"
+	if person != null and person.busy():
+		text = ""
 	if text != _prompt:
 		_prompt = text
 		prompt_changed.emit(text)
 
+## Whatever lies under the middle of the view if she can reach it, else what she is standing next to.
+func _find_target() -> Node:
+	if not first_person():
+		var from: Vector3 = camera.global_position
+		var ahead: Vector3 = -camera.global_basis.z
+		var eye: Vector3 = global_position + Vector3.UP * _head_height
+		# Nothing between her and the view counts.
+		var skip: float = maxf((eye - from).dot(ahead) - 0.25, 0.0)
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from + ahead * skip, from + ahead * (skip + REACH + 0.6), 3, [get_rid()])
+		q.collide_with_areas = true
+		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty() and (hit["position"] as Vector3).distance_to(eye) < REACH:
+			var found: Node = _usable(hit["collider"])
+			if found != null:
+				return found
+	var node: Node = _usable(_ray.get_collider()) if _ray.is_colliding() else null
+	return node if node != null or first_person() else _beside()
+
+func _usable(thing: Object) -> Node:
+	var node: Node = thing as Node
+	while node != null and not node.has_method(&"interact"):
+		node = node.get_parent()
+	return node if node != null and not String(node.call(&"prompt")).is_empty() else null
+
+## The nearest usable thing close by that is roughly the way she faces or the way you look.
+func _beside() -> Node:
+	_probe.radius = 1.25
+	var chest: Vector3 = global_position + Vector3.UP * 1.0
+	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	q.shape = _probe
+	q.transform = Transform3D(Basis.IDENTITY, chest)
+	q.collision_mask = 3
+	q.collide_with_areas = true
+	q.exclude = [get_rid()]
+	var view: Vector3 = -global_basis.z
+	var face: Vector3 = Basis(Vector3.UP, person.facing) * Vector3.FORWARD
+	var best: Node = null
+	var top: float = 0.62
+	for hit: Dictionary in get_world_3d().direct_space_state.intersect_shape(q, 24):
+		var node: Node = _usable(hit["collider"])
+		if node == null:
+			continue
+		var at: Vector3 = _touch_point(node)
+		var way: Vector3 = Vector3(at.x - chest.x, 0.0, at.z - chest.z)
+		if way.length() > 1.5:
+			continue
+		var score: float = maxf(face.dot(way.normalized()), view.dot(way.normalized())) - 0.12 * way.length()
+		if score <= top:
+			continue
+		var wall: Dictionary = _raycast(global_position + Vector3.UP * 1.45, at)
+		if not wall.is_empty() and _usable(wall["collider"]) != node and (wall["position"] as Vector3).distance_to(at) > 0.45:
+			continue
+		top = score
+		best = node
+	return best
+
+## Where a hand goes to use something.
+func _touch_point(node: Node) -> Vector3:
+	if node.has_method(&"touch_point"):
+		return node.call(&"touch_point", global_position)
+	return (node as Node3D).global_position if node is Node3D else global_position
+
 func _on_interact() -> void:
+	if _use_in >= 0.0 or (person != null and person.busy()):
+		return
 	if state_name() == &"Seated":
 		_state.call(&"stand")
 	elif _target != null:
-		_target.call(&"interact", self)
+		if person != null and _target.has_method(&"touch_kind") and is_grounded_state():
+			# Her hand has to get there first.
+			_using = _target
+			var hand: Callable = _touch_point.bind(_using)
+			if _using is Door:
+				hand = (_using as Door).grip(global_position)
+			var kind: StringName = _using.call(&"touch_kind")
+			_use_in = person.reach(hand, kind, float(_using.call(&"touch_time")) if _using.has_method(&"touch_time") else 0.35)
+		else:
+			_target.call(&"interact", self)
 	elif state_name() == &"SurfaceSwimming":
 		try_climb_out()
+
+func _update_use(delta: float) -> void:
+	if _use_in < 0.0:
+		return
+	_use_in -= delta
+	if _use_in < 0.0 and is_instance_valid(_using):
+		_using.call(&"interact", self)
 
 # --- Footsteps -------------------------------------------------------------
 
@@ -342,11 +476,16 @@ func _update_steps(delta: float) -> void:
 		return
 	var speed: float = Vector2(velocity.x, velocity.z).length()
 	_bob_phase += speed * delta * 4.2
+	if person != null:
+		return
 	_stride += speed * delta
-	var stride_length: float = 1.15 if state_name() == &"Running" else 0.78
-	if _stride > stride_length:
+	if _stride > (1.15 if state_name() == &"Running" else 0.70):
 		_stride = 0.0
 		stepped.emit(surface_below(), state_name() == &"Running")
+
+func _on_foot_down(_where: Vector3, _left: bool, pace: float) -> void:
+	if is_grounded_state() and pace > 0.3:
+		stepped.emit(surface_below(), pace > 2.6)
 
 func surface_below() -> StringName:
 	if feet_water_depth() > 0.05:
