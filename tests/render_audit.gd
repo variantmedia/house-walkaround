@@ -1,6 +1,7 @@
 extends Node
 ## Developer check: what each part of the world costs in the reference view.
 ##   godot --path . -- --audit preset=1 --no-intro
+## With only=person it measures nothing but her, which is much quicker.
 
 func _ready() -> void:
 	Settings.persist = false
@@ -16,6 +17,10 @@ func _ready() -> void:
 	add_child(camera)
 	camera.global_position = Vector3(2.7, 2.35, 16.0)
 	camera.make_current()
+	if OS.get_cmdline_user_args().has("only=person"):
+		await _her()
+		get_tree().quit()
+		return
 	var base: Vector2 = await _measure()
 	print("AUDIT everything: %d draws, %.2f M" % [base.x, base.y])
 	var world: Node = get_parent()

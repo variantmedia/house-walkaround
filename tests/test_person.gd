@@ -352,7 +352,7 @@ func test_holds_the_stair_rail() -> void:
 			InputRouter.clear_simulation()
 			check(held > 150, "%s: her hand was on the rail for only %d frames" % [what, held])
 			check(let_go == 0, "%s: she let go of the rail for %d frames" % [what, let_go])
-			check(unseen < held * 0.2, "%s: the view is too close to see her for %d of %d frames" % [what, unseen, held])
+			check(unseen < held * 0.15, "%s: the view is too close to see her for %d of %d frames" % [what, unseen, held])
 			check(worst < 0.01, "%s: her palm came %.1f cm off the rail" % [what, worst * 100.0])
 			check(deepest < 0.008, "%s: a finger went %.1f cm into the rail" % [what, deepest * 100.0])
 			check(stillest < 0.12, "%s: her hand never holds still on the rail, %.2f m a second at best" % [what, stillest])
