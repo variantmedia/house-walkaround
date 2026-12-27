@@ -3,7 +3,7 @@ extends Node3D
 ## godot --path . res://tests/person_stage.tscn -- out=/tmp/p cam=NAME:x,y,z:x,y,z:FOV ...
 ## light=studio, or the light that reaches her face in the house: lamp (the chair by the fire), fire (the same, lamps out),
 ## moon (the garden's fire pit). expose=E as the portrait's light meter would. head=YAW:PITCH turns it and eyes=YAW:PITCH the eyes in it, in degrees.
-## plain: her as Performance and Mobile show her.
+## blink=0..1 shuts her eyes that far. plain: her as Performance and Mobile show her.
 
 var _shots: Array[Dictionary] = []
 var _out: String = "user://person"
@@ -12,6 +12,7 @@ var _expose: float = 1.0
 var _head: Vector2 = Vector2.ZERO
 var _eyes: Vector2 = Vector2.ZERO
 var _plain: bool = false
+var _blink: float = 0.05
 
 ## As measured beside her in the house: where each stands from her eyes (x to her left, z ahead), its colour, strength, reach and falling off.
 const HOUSE: Dictionary = {
@@ -41,6 +42,8 @@ func _ready() -> void:
 		elif a.begins_with("cam="):
 			var p: PackedStringArray = a.trim_prefix("cam=").split(":")
 			_shots.append({"name": p[0], "from": _vec(p[1]), "to": _vec(p[2]), "fov": float(p[3])})
+		elif a.begins_with("blink="):
+			_blink = float(a.trim_prefix("blink="))
 		elif a == "plain":
 			_plain = true
 		elif a.begins_with("eyes="):
@@ -51,7 +54,7 @@ func _ready() -> void:
 	for m: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = m as MeshInstance3D
 		mi.lod_bias = 6.0 if String(mi.name) in ["Hair", "Lash", "Strands"] else 1.0 # as person.gd has it
-		for k: Array in [[&"squint", 0.18], [&"blink_l", 0.05], [&"blink_r", 0.05], [&"smile", 0.16], [&"press", 0.1]]:
+		for k: Array in [[&"squint", 0.18], [&"blink_l", _blink], [&"blink_r", _blink], [&"smile", 0.16], [&"press", 0.1]]:
 			var i: int = mi.find_blend_shape_by_name(k[0])
 			if i >= 0:
 				mi.set_blend_shape_value(i, k[1])

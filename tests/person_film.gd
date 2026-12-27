@@ -9,6 +9,7 @@ extends Node3D
 ##   lean:WAY:HEIGHT:DEPTH on the course, a block to lean on (forearms, hands, back, one, shoulder); lean alone, whatever is near
 ##   warm:FRAMES  draws that many without keeping them: the Mobile renderer shows some things unlit until its shaders are ready
 ##   portrait:SECONDS  the view comes round to her face by a fire (use with cam:game)     lamps:0|1  puts the lamps out, or lights them
+##   soft:0|1  the soft background off or on, whatever the preset says (it shows in cam:game)
 ##   thing:MODEL:x,h,z once sat on the course, a table with a thing on it: x to her left, h over the seat, z ahead of her hips
 ##   pick  put  sip  turn  what she does with the thing beside her     slide  soak:0..1  arms:0|1|2 (hang, hands together, holding a wrist)  weight:-1..1  habit:NAME  settle:HANDS:FEET (once sat)  look:x,y,z
 ## world: course for the grey-box course, house for the real place. hide=Vegetation,Garden leaves parts out.
@@ -195,6 +196,8 @@ func _run(args: Dictionary) -> void:
 				InputRouter.quiet = Portrait.WAIT
 				await _pass(float(part[1]) if part.size() > 1 else 9.0)
 				print("  portrait %.2f, light %.2f, exposure %.2f" % [_player.camera.portrait.mix, _player.camera.portrait.reading, (_player.camera.attributes as CameraAttributesPractical).exposure_multiplier])
+			"soft":
+				Settings.set_graphic("focus", part[1] == "1")
 			"lamps":
 				# Puts out, or lights, every lamp but the fires.
 				for l: Node in _root.find_children("*", "OmniLight3D", true, false):

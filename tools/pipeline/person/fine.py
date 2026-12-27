@@ -48,6 +48,8 @@ class FineBody(Body):
             k = f'blink_{a}'; d = s.face[k]; U, L = lid_roots(s, a, 2), lid_roots(s, a, 1); t = np.linspace(.08, .92, 22); at = lambda r, A: np.stack([np.interp(t, np.linspace(0, 1, len(r)), A[r][:, q]) for q in range(3)], 1)
             for _ in range(2):
                 gap = (at(U, s.V) - at(L, s.V))[:, 1]; shut = (at(L, d) - at(U, d))[:, 1]; need = np.clip((gap + .0004) / np.maximum(shut, 1e-4), .9, 1.7); need = np.convolve(np.pad(need, 3, 'edge'), np.ones(7) / 7, 'valid'); x = np.abs(at(U, s.V)[:, 0]); o = np.argsort(x); d = d * np.interp(np.abs(s.V[:, 0]), x[o], need[o])[:, None]
+            # Nothing of the upper lid goes past the lower one, which at the outer corner it would.
+            low = at(L, s.V + d); x = np.abs(low[:, 0]); o = np.argsort(x); stop = np.interp(np.abs(s.V[:, 0] + d[:, 0]), x[o], low[o, 1]) - .0006; past = (d[:, 1] < -.0008) & (s.V[:, 1] + d[:, 1] < stop); d[past] *= np.clip((stop - s.V[:, 1])[past] / d[past, 1], 0, 1)[:, None]
             s.need = float(np.median(gap / np.maximum(shut, 1e-5))); s.face[k] = d
 
 def measure(b):
