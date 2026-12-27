@@ -180,7 +180,7 @@ func _run(args: Dictionary) -> void:
 				_player.person.set(&"_habit_at", 0.0)
 			"warm":
 				RenderingServer.render_loop_enabled = true
-				for i: int in int(a[0]):
+				for i: int in int(part[1]):
 					await RenderingServer.frame_post_draw
 				RenderingServer.render_loop_enabled = false
 			"portrait":
