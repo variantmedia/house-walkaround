@@ -63,9 +63,9 @@ func follow(body: PersonBody, figure: Transform3D) -> void:
 	if not _has_moved(body, figure):
 		return
 	follows += 1
-	_crown = figure * _crown_of(body)
 	for i: int in body.pos.size():
 		_at[i] = figure * _place(body, i)
+	_crown = figure * _crown_of(body)
 	global_transform = _of.global_transform
 	for i: int in get_bone_count():
 		set_bone_pose(i, _of.get_bone_pose(i))
@@ -82,10 +82,8 @@ func _has_moved(body: PersonBody, figure: Transform3D) -> bool:
 func _crown_of(body: PersonBody) -> Vector3:
 	return body.pos[_head] + body.rot[_head] * Vector3(0.0, 0.16, 0.09)
 
-## Where a joint is. Her ponytail swings by turning alone, so each of its joints is found from the one above.
+## Where a joint is, from the one above it, as the skeleton itself works it out: fingers and her ponytail are only turned.
 func _place(body: PersonBody, i: int) -> Vector3:
-	_now[i] = body.pos[i]
-	if _allowed[i] > FAR * FAR:
-		var up: int = body.parent[i]
-		_now[i] = _now[up] + body.rot[up] * get_bone_rest(i).origin
+	var up: int = body.parent[i]
+	_now[i] = body.pos[i] if up < 0 else _now[up] + body.rot[up] * get_bone_rest(i).origin
 	return _now[i]

@@ -38,6 +38,7 @@ var _face_speed: Vector3 = Vector3.ZERO
 var _turn: float = 0.0
 var _held: float = 0.0
 var _usual_at: Vector3 = Vector3.INF
+var _usual_speed: Vector3 = Vector3.ZERO
 var _tuck: float = 1.0
 var _expose: float = 1.0
 var _next_try: float = 0.0
@@ -107,7 +108,16 @@ func update(usual: Transform3D, delta: float) -> Transform3D:
 	_face += _face_speed * delta
 	_meter(her, delta)
 	# The usual view darts in when something comes before it; from here that would show as a jolt.
-	_usual_at = usual.origin if not _usual_at.is_finite() else _usual_at.lerp(usual.origin, 1.0 - exp(-delta * lerpf(90.0, 10.0, smoothstep(0.0, 0.2, mix))))
+	if not _usual_at.is_finite():
+		_usual_at = usual.origin
+		_usual_speed = Vector3.ZERO
+	elif _on:
+		_usual_speed += ((usual.origin - _usual_at) * 64.0 - _usual_speed * 16.0) * delta
+		_usual_at += _usual_speed * delta
+	else:
+		# On the way back it has to have caught up by the end.
+		_usual_speed = Vector3.ZERO
+		_usual_at = _usual_at.lerp(usual.origin, 1.0 - exp(-delta * lerpf(90.0, 10.0, smoothstep(0.0, 0.2, mix))))
 	return _between(Transform3D(usual.basis, _usual_at), mix)
 
 ## About how many metres the view goes between the two.

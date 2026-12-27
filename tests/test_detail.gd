@@ -116,9 +116,11 @@ func test_furniture_shadows_match_the_furniture() -> void:
 			check(s.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and s.layers == 4, "%s: a joined shadow can be seen" % house)
 			check(filled.grow(0.01).encloses(s.mesh.get_aabb()), "%s: a joined shadow is bigger than the furniture" % house)
 
+## By what is seen, not by the simpler shapes she collides with.
 func test_doors_open_clear_of_the_walls() -> void:
 	await _house()
-	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	var probe: MeshProbe = MeshProbe.new(place)
+	add_child(probe)
 	for n: Node in get_tree().get_nodes_in_group(&"doors"):
 		var d: Door = n as Door
 		if not d.is_open:
@@ -126,11 +128,19 @@ func test_doors_open_clear_of_the_walls() -> void:
 			await frames(70)
 		for side: float in [-0.6, 0.6]:
 			var hold: Dictionary = d.hold(d.global_transform * Vector3(0.7, 1.0, side))
-			var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
-			var ball: SphereShape3D = SphereShape3D.new()
-			ball.radius = 0.03
-			q.shape = ball
-			q.transform.origin = Contacts.middle_of(hold)
-			q.exclude = [d.get_rid(), player.get_rid()]
-			var hits: Array[Dictionary] = space.intersect_shape(q, 4)
-			check(hits.is_empty(), "%s: open, a knob is inside %s" % [d.name, (hits[0]["collider"] as Node).name if not hits.is_empty() else ""])
+			var knob: Vector3 = Contacts.middle_of(hold)
+			var out: Vector3 = d.global_basis * Vector3(0.0, 0.0, signf(side))
+			probe.feel(AABB(knob - Vector3.ONE * 0.3, Vector3.ONE * 0.6))
+			await frames(2)
+			# From the face of the door outward, past the knob.
+			var room: float = 0.25
+			for at: Vector3 in [Vector3(0.0, 0.0, 0.0), Vector3(0.0, 0.08, 0.0), Vector3(0.0, -0.08, 0.0)]:
+				var from: Vector3 = knob + at + out * 0.005
+				var hit: Dictionary = probe.ray(from, from + out * 0.25)
+				while not hit.is_empty() and d.is_ancestor_of((hit["collider"] as Node).get_meta(&"mesh") as Node):
+					from = (hit["position"] as Vector3) + out * 0.002
+					hit = probe.ray(from, from + out * 0.25)
+				if not hit.is_empty():
+					room = minf(room, ((hit["position"] as Vector3) - knob).dot(out))
+			print("     %s: %.1f cm from the middle of its knob to the wall" % [d.name, room * 100.0])
+			check(room > 0.045, "%s: open, a knob is %.1f cm from the wall" % [d.name, room * 100.0])

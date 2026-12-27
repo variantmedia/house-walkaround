@@ -12,6 +12,7 @@ extends Node3D
 ##   thing:MODEL:x,h,z once sat on the course, a table with a thing on it: x to her left, h over the seat, z ahead of her hips
 ##   pick  put  sip  turn  what she does with the thing beside her     slide  soak:0..1  arms:0|1|2 (hang, hands together, holding a wrist)  weight:-1..1  habit:NAME  settle:HANDS:FEET (once sat)  look:x,y,z
 ## world: course for the grey-box course, house for the real place. hide=Vegetation,Garden leaves parts out.
+##   smooth=1 smooths edges; as_is=1 keeps the preset's own sharpness; seed=7 gives her the same whims every time.
 ##   touches=1 draws everything she can take hold of or lean on (contacts.res).
 
 var _player: Player
@@ -38,7 +39,9 @@ func _ready() -> void:
 		_cell = Vector2i(int(String(args["cell"]).get_slice("x", 0)), int(String(args["cell"]).get_slice("x", 1)))
 	_across = int(args.get("across", 0))
 	Settings.set_preset(int(args["preset"]) as Settings.Preset)
-	Settings.graphics["render_scale"] = 1.0
+	# as_is=1 keeps the sharpness of the preset itself.
+	if not args.has("as_is"):
+		Settings.graphics["render_scale"] = 1.0
 	Settings.graphics["max_fps"] = 0
 	# The software renderer has no 2x smoothing of edges, and quietly does none; 4x it can do.
 	Settings.graphics["msaa"] = 2 if args.has("smooth") else Settings.graphics["msaa"]
@@ -58,6 +61,10 @@ func _ready() -> void:
 	for layer: Node in _root.find_children("*", "CanvasLayer", false):
 		(layer as CanvasLayer).hide()
 	_player = get_tree().get_first_node_in_group(&"player") as Player
+	# seed=N: she has the same whims every time, so that two films can be compared.
+	if args.has("seed"):
+		for whims: RandomNumberGenerator in [_player.person.get(&"_rng"), _player.person.face.get(&"_rng"), _player.person.things.get(&"_rng")]:
+			whims.seed = int(args["seed"])
 	_camera = Camera3D.new()
 	_camera.fov = 40.0
 	_camera.near = 0.04
