@@ -48,6 +48,7 @@ var leans: PersonLean
 var hair: PersonHair
 var cloth: PersonCloth
 var face: PersonFace
+var things: PersonThings
 var mode: Mode = Mode.GROUND
 ## Which way she faces, as a Godot yaw: 0 looks along -z.
 var facing: float = 0.0
@@ -194,6 +195,7 @@ func _ready() -> void:
 	hair = PersonHair.new(body)
 	cloth = PersonCloth.new(body)
 	face = PersonFace.new(_meshes)
+	things = PersonThings.new(self)
 	for list: Array in [_locals, _take, _last, _carry]:
 		for i: int in bank.bones.size():
 			list.append(Quaternion.IDENTITY)
@@ -226,6 +228,7 @@ func snap() -> void:
 	if _player == null:
 		return
 	_at = _player.global_position
+	things.drop()
 	_stand_free()
 	facing = _player.global_rotation.y
 	_velocity = Vector3.ZERO
@@ -258,6 +261,7 @@ func _on_state(next: StringName) -> void:
 		&"Seated":
 			_become(Mode.SEAT, 0.2)
 		_:
+			things.drop()
 			if mode == Mode.SEAT and _sit != Sit.COMING:
 				_after = _player.global_position if seat_is_wet(_seat.eye_position()) else Vector3.INF
 				if _sit != Sit.RISING:
@@ -318,6 +322,26 @@ func reach(point: Variant, kind: StringName, hold: float = 0.35, thing: Dictiona
 	_habit = &""
 	_idle = 0.0
 	return before
+
+## The mug, glass or book that stands within her reach where she sits, or null.
+func thing_here() -> Thing:
+	if mode != Mode.SEAT or _seat == null or Things.current == null:
+		return null
+	return Things.current.at_seat(_seat.eye_position())
+
+func pick_up() -> void:
+	var what: Thing = thing_here()
+	if what == null or not is_sat() or things.doing != PersonThings.Do.NOTHING:
+		return
+	# Both hands free, and her knees where a book can lie.
+	make_comfortable(0, _rng.randi() % 3)
+	if not what.is_cup():
+		_plan["lean"] = float(_plan["lean"]) * 0.75
+		_plan["slump"] = 0.26
+	things.pick_up(what)
+
+func frame() -> Transform3D:
+	return _figure
 
 ## Rising from a chair or climbing out takes a moment, and she cannot walk off in the middle of it.
 func busy() -> bool:
@@ -1538,6 +1562,9 @@ func _on_seat(delta: float) -> void:
 			hold_to_heat(((_figure.affine_inverse() * _fire_heart(fire)) * Vector3(1.0, 0.0, 1.0)).normalized(), smoothstep(0.0, 1.0, _warm_hands) * t)
 	_warm_hands = move_toward(_warm_hands, 1.0 if _seat_habit == 4 and _sit == Sit.SAT else 0.0, delta * 0.8)
 	_carry_over(delta)
+	if things.doing != PersonThings.Do.NOTHING:
+		_breathe()
+		things.update(delta)
 	if _sit == Sit.RISING and _sit_t <= 0.0:
 		if _after.is_finite():
 			climb(_at, _after)
@@ -1549,7 +1576,7 @@ func _on_seat(delta: float) -> void:
 
 ## Changes how she sits every so often, and eases into it.
 func _fidget(delta: float) -> void:
-	if _idle > _next_seat_habit:
+	if _idle > _next_seat_habit and things.doing == PersonThings.Do.NOTHING:
 		_next_seat_habit = _idle + _rng.randf_range(9.0, 22.0)
 		var fire: Node3D = _near_fire(3.2)
 		var choices: Array[int] = [0, 1, 1, 0]
@@ -1681,6 +1708,8 @@ func _moods(delta: float) -> void:
 	elif _habit == &"yawn":
 		var y: float = sin(PI * clampf(_habit_at / 3.6, 0.0, 1.0))
 		m = {&"open": 0.95 * y, &"brow_in": 0.4 * y, &"shut": 0.9 * smoothstep(0.4, 0.9, y)}
+	elif things.is_sipping():
+		m = {&"pucker": 0.55 * things.at_lips(), &"part": 0.35 * things.at_lips(), &"smile": 0.35 * smoothstep(3.0, 3.4, things.sip_at)}
 	elif warmth > 0.4:
 		m = {&"smile": 0.38, &"squint": 0.28}
 	elif _shiver > 0.3:
@@ -1720,6 +1749,9 @@ func _get_wet(delta: float) -> void:
 		_drips.amount_ratio = clampf((soak - 0.72) / 0.28, 0.05, 1.0)
 
 func _interest(delta: float) -> Vector3:
+	var held: Vector3 = things.look(true)
+	if held.is_finite():
+		return held
 	if not _gesture.is_empty():
 		return _gesture_point()
 	if _brush[0] > 0.5 or _brush[1] > 0.5:
@@ -1790,6 +1822,10 @@ func _gaze(delta: float) -> void:
 		# She holds it level, whatever her shoulders do; a trace of the captured movement stays in.
 		var level_head: Quaternion = Quaternion(Vector3.UP, chest_yaw + _look.x) * Quaternion(Vector3.RIGHT, _look.y) * Quaternion(Vector3.BACK, -_look.x * 0.08)
 		body.aim_head(body.way(&"head").slerp(level_head, 0.84 * free))
+	var held: Vector3 = things.look(false)
+	if held.is_finite():
+		target = _figure.affine_inverse() * held
+		from = body.at(&"head") + body.way(&"head") * Vector3(0.0, 0.034, 0.09)
 	var after: Vector3 = (body.way(&"head").inverse() * (target - from)).normalized()
 	var eyes_to: Vector2 = Vector2(atan2(after.x, after.z), -asin(clampf(after.y, -1.0, 1.0)))
 	if absf(eyes_to.x) > 1.2:
@@ -1839,6 +1875,7 @@ func _finish(delta: float) -> void:
 	if not _breathed:
 		_breathe()
 	_breathed = false
+	things.after()
 	body.locals_of(_last)
 	_last[0] = _figure.basis.get_rotation_quaternion() * _last[0]
 	_last_root = _figure * body.pos[0]

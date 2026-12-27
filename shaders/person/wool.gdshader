@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
+render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
 // Cable-knit wool. UV is in metres along the knitting. COLOR.r: 1 on the ribbed collar, cuffs and hem.
 #include "res://shaders/person/person.gdshaderinc"
 uniform sampler2D knit_nor : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -51,6 +51,11 @@ void fragment() {
 	ROUGHNESS = mix(0.95, 0.48, wet);
 	SPECULAR = mix(0.12, 0.40, wet);
 	AO = orm.r;
+	if (!FRONT_FACING) {
+		// The inside of a cuff or the hem, seen past her wrist: plain knitting in the shade.
+		ALBEDO *= 0.42;
+		AO = 0.35;
+	}
 	AO_LIGHT_AFFECT = 0.45;
 	BACKLIGHT = c * 0.05 * (1.0 - wet);
 }

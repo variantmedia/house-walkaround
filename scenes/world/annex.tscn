@@ -208,13 +208,13 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.5, 0, -8.8)
 transform = Transform3D(1.35, 0, 0, 0, 1.35, -0, 0, 0, 1.35, 8.15, 0.012, -5)
 
 [node name="Beanbag" parent="." instance=ExtResource("5")]
-transform = Transform3D(0.85797, 0, 0.71992, 0, 1.12, -0, -0.71992, 0, 0.85797, 6.95, 0, -5)
+transform = Transform3D(0.85797, 0, 0.71992, 0, 1.12, -0, -0.71992, 0, 0.85797, 7.05, 0, -4.98)
 
 [node name="Beanbag2" parent="." instance=ExtResource("5")]
-transform = Transform3D(0.88257, -0, -0.68954, 0, 1.12, -0, 0.68954, 0, 0.88257, 9.4, 0, -4.95)
+transform = Transform3D(0.88257, -0, -0.68954, 0, 1.12, -0, 0.68954, 0, 0.88257, 9.28, 0, -4.93)
 
 [node name="Seat" type="Area3D" parent="."]
-transform = Transform3D(-0.76604, 0, -0.64279, 0, 1, -0, 0.64279, -0, -0.76604, 6.95, 1, -5)
+transform = Transform3D(-0.76604, 0, -0.64279, 0, 1, -0, 0.64279, -0, -0.76604, 7.05, 1, -4.98)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
@@ -227,7 +227,7 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("r0")
 
 [node name="Seat2" type="Area3D" parent="."]
-transform = Transform3D(-0.78801, 0, 0.61566, 0, 1, -0, -0.61566, 0, -0.78801, 9.4, 1, -4.95)
+transform = Transform3D(-0.78801, 0, 0.61566, 0, 1, -0, -0.61566, 0, -0.78801, 9.28, 1, -4.93)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
@@ -764,10 +764,10 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
 shape = SubResource("r4")
 
 [node name="CoffeeTable" parent="." instance=ExtResource("43")]
-transform = Transform3D(0.85, 0, 0, 0, 0.85, -0, 0, 0, 0.85, 7.46, 3, -7.65)
+transform = Transform3D(0.85, 0, 0, 0, 0.85, -0, 0, 0, 0.85, 7.46, 3, -7.56)
 
 [node name="ChessSet" parent="." instance=ExtResource("44")]
-transform = Transform3D(0.72444, 0, 0.19411, 0, 0.75, -0, -0.19411, 0, 0.72444, 7.46, 3.36, -7.65)
+transform = Transform3D(0.72444, 0, 0.19411, 0, 0.75, -0, -0.19411, 0, 0.72444, 7.46, 3.36, -7.6)
 
 [node name="Bar" parent="." instance=ExtResource("45")]
 transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 5.66, 3, -4.98)
@@ -1372,10 +1372,10 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("r26")
 
 [node name="DrumTable2" parent="." instance=ExtResource("7")]
-transform = Transform3D(0.8, 0, 0, 0, 0.8, -0, 0, 0, 0.8, 5.95, 6, -7.98)
+transform = Transform3D(0.8, 0, 0, 0, 0.8, -0, 0, 0, 0.8, 5.82, 6, -7.98)
 
 [node name="TableLantern4" parent="." instance=ExtResource("8")]
-transform = Transform3D(0.86603, 0, 0.5, 0, 1, -0, -0.5, 0, 0.86603, 5.86, 6.345, -8.05)
+transform = Transform3D(0.86603, 0, 0.5, 0, 1, -0, -0.5, 0, 0.86603, 5.92, 6.345, -7.98)
 
 [node name="LoungeLight2" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.75, 6.85, -7.95)
@@ -1390,10 +1390,10 @@ distance_fade_begin = 26
 distance_fade_length = 8
 
 [node name="Adirondack" parent="." instance=ExtResource("64")]
-transform = Transform3D(0.34202, -0, -0.93969, 0, 1, -0, 0.93969, 0, 0.34202, 6.98, 6, -8.06)
+transform = Transform3D(0.34202, -0, -0.93969, 0, 1, -0, 0.93969, 0, 0.34202, 6.84, 6, -8.04)
 
 [node name="Seat23" type="Area3D" parent="."]
-transform = Transform3D(-0.34202, 0, 0.93969, 0, 1, -0, -0.93969, 0, -0.34202, 6.98, 7.08, -8.06)
+transform = Transform3D(-0.34202, 0, 0.93969, 0, 1, -0, -0.93969, 0, -0.34202, 6.84, 7.08, -8.04)
 collision_layer = 2
 collision_mask = 0
 monitoring = false

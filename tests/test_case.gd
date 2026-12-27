@@ -24,3 +24,9 @@ func until(condition: Callable, max_frames: int = 600) -> bool:
 			return true
 		await get_tree().physics_frame
 	return false
+
+## Gets up from a seat, as a player would: a mug beside it is what E is for.
+func get_up() -> void:
+	InputRouter.sim_jump = true
+	await frames(3)
+	InputRouter.sim_jump = false

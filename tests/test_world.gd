@@ -342,10 +342,10 @@ func test_every_seat() -> void:
 		await frames(6)
 		stand = p.global_position
 		p.sit(seat)
-		await frames(20)
+		await frames(26)
 		check(p.state_name() == &"Seated", "%s did not seat the player" % seat.name)
-		p.call(&"_on_interact")
-		await frames(20)
+		await get_up()
+		await frames(17)
 		check(p.is_grounded_state() and absf(p.global_position.y - (0.0 if seat.exit_offset != Vector3.ZERO else stand.y)) < 0.3, "%s/%s left the player %s at %s" % [seat.get_parent().name, seat.name, p.state_name(), p.global_position.snappedf(0.01)])
 
 func _standing_spot(seat: Seat) -> Vector3:
@@ -383,7 +383,7 @@ func test_lamps_switch() -> void:
 
 ## The small things that make the rooms look lived in stay cheap, and stay on the furniture.
 func test_lived_in_touches() -> void:
-	for n: String in ["KitchenTouches", "HallTouches", "DiningTouches", "Cocoa", "Yarn", "FairyLights", "MotesLiving", "MotesAttic", "MotesLibrary", "MotesGame", "LibraryLadder", "Darts", "PrintRobin", "PrintBalloon"]:
+	for n: String in ["KitchenTouches", "HallTouches", "DiningTouches", "MugRed", "Yarn", "FairyLights", "MotesLiving", "MotesAttic", "MotesLibrary", "MotesGame", "LibraryLadder", "Darts", "PrintRobin", "PrintBalloon"]:
 		var prop: Node = world.find_child(n, true, false)
 		check(prop != null, "%s is missing" % n)
 		if prop == null:
@@ -395,7 +395,7 @@ func test_lived_in_touches() -> void:
 				check(mesh.visibility_range_end > 0.0 and mesh.visibility_range_end < 30.0, "%s never fades out" % mesh.get_path())
 	# The cups and plates stand on the tables: something solid lies just below each.
 	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
-	for n: String in ["Cocoa", "DiningTouches", "SteamWisp"]:
+	for n: String in ["MugRed", "MugGreen", "DiningTouches"]:
 		var at: Vector3 = (world.find_child(n, true, false) as Node3D).global_position
 		var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.2, at + Vector3.DOWN * 0.6, 1))
 		check(not hit.is_empty(), "%s has nothing under it" % n)

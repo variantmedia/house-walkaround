@@ -3,6 +3,8 @@ extends PlayerState
 var seat: Seat
 var _return_position: Vector3 = Vector3.ZERO
 var _time: float = 0.0
+## Asked to get up, but with something in her hand that has to go back first.
+var _leaving: bool = false
 var _base_yaw: float = 0.0
 var _yaw_offset: float = 0.0
 ## Swings the view round to where she can be seen, until you look about yourself.
@@ -15,6 +17,7 @@ func begin(target: Seat) -> void:
 
 func enter(_previous: StringName) -> void:
 	_time = 0.0
+	_leaving = false
 	player.velocity = Vector3.ZERO
 	player.set_solid(false)
 	player.head_height_target = 0.0
@@ -59,8 +62,36 @@ func physics_update(delta: float) -> void:
 	elif player.person == null and absf(_yaw_offset) > 0.9 and _time < 0.8 and seat.look_limit < 3.0:
 		_yaw_offset = lerpf(_yaw_offset, 0.0, 1.0 - exp(-6.0 * delta))
 	player.rotation.y = _base_yaw + _yaw_offset
-	if _time > 0.4 and (InputRouter.move_vector().length() > 0.5 or InputRouter.jump_just_pressed()):
+	if _leaving:
+		if player.person.things.doing == PersonThings.Do.NOTHING:
+			player.change_state(&"Walking")
+	elif _time > 0.4 and (InputRouter.move_vector().length() > 0.5 or InputRouter.jump_just_pressed()):
 		stand()
 
 func stand() -> void:
+	if player.person != null and player.person.things.doing != PersonThings.Do.NOTHING:
+		player.person.things.put_down()
+		_leaving = true
+		return
 	player.change_state(&"Walking")
+
+## Picks up what is on the table beside her, puts it down again, or gets up if there is nothing there.
+func use() -> void:
+	var her: Person = player.person
+	if her == null or _leaving:
+		return
+	if her.things.doing == PersonThings.Do.HOLD:
+		her.things.put_down()
+	elif her.things.doing == PersonThings.Do.NOTHING and her.thing_here() != null:
+		her.pick_up()
+	elif her.thing_here() == null:
+		stand()
+
+func prompt() -> String:
+	var her: Person = player.person
+	var there: Thing = her.thing_here() if her != null else null
+	if there == null:
+		return "Stand up"
+	if _leaving or her.things.moving() or not her.is_sat():
+		return ""
+	return ("Put down the " if her.things.doing == PersonThings.Do.HOLD else "Pick up the ") + there.label()

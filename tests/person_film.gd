@@ -7,7 +7,8 @@ extends Node3D
 ##   cam:best:DISTANCE:HEIGHT finds a clear side to watch from
 ##   from:x,y,z:FOV  a camera that stays put and watches her; from:x,y,z:FOV:x,y,z  one that watches a place     film:COUNT:GAP     sit:N or sit:x,y,z  the nearest seat
 ##   lean:WAY:HEIGHT:DEPTH on the course, a block to lean on (forearms, hands, back, one, shoulder); lean alone, whatever is near
-##   slide  soak:0..1  arms:0|1|2 (hang, hands together, holding a wrist)  weight:-1..1  habit:NAME  settle:HANDS:FEET (once sat)  look:x,y,z
+##   thing:MODEL:x,h,z once sat on the course, a table with a thing on it: x to her left, h over the seat, z ahead of her hips
+##   pick  put  sip  turn  what she does with the thing beside her     slide  soak:0..1  arms:0|1|2 (hang, hands together, holding a wrist)  weight:-1..1  habit:NAME  settle:HANDS:FEET (once sat)  look:x,y,z
 ## world: course for the grey-box course, house for the real place. hide=Vegetation,Garden leaves parts out.
 ##   touches=1 draws everything she can take hold of or lean on (contacts.res).
 
@@ -138,6 +139,16 @@ func _run(args: Dictionary) -> void:
 				_player.teleport(seat.eye_position() + way * float(part[2] if part.size() > 2 else "0.75") + Vector3.DOWN * 0.95, seat.facing_yaw())
 				await _pass(0.2)
 				_player.sit(seat)
+			"thing":
+				_table(part[1], _numbers(part[2]))
+			"pick":
+				_player.person.pick_up()
+			"put":
+				_player.person.things.put_down()
+			"sip":
+				_player.person.things.set(&"_next_sip", 0.0)
+			"turn":
+				_player.person.things.turn()
 			"slide":
 				_player.ride_slide(_root.find_children("*", "Waterslide", true, false)[0] as Waterslide if args["world"] != "course" else (_root as TestCourse).slide)
 			"soak":
@@ -216,6 +227,34 @@ func _block(which: String, high: float, deep: float) -> PersonLean.Plan:
 	add_child(box)
 	box.global_transform = Transform3D(Basis.looking_at(into), at + by + into * deep * 0.5 + Vector3.UP * (high - mesh.size.y * 0.5))
 	return plan
+
+## A table on the course beside where she sits, and something on it.
+func _table(model: String, at: Vector3) -> void:
+	var her: Person = _player.person
+	var things: Things = Things.current
+	if things == null:
+		things = Things.new()
+		things.bare = true
+		add_child(things)
+	var hips: Vector3 = her.body.at(&"pelvis")
+	var top: Vector3 = her.frame() * (hips + at)
+	var k: int = 0 if at.x > 0.1 else 1
+	var way: Vector3 = (her.frame().basis * (at * Vector3(1.0, 0.0, 1.0) - Vector3(0.165 if k == 0 else -0.165, 0.0, 0.0))).normalized()
+	var spot: Dictionary = {"seat": SeatShapes.key((her.get(&"_seat") as Seat).eye_position()), "model": model, "hand": k}
+	if model.begins_with("book"):
+		var turn: Basis = Basis(Vector3.UP, atan2(way.x, way.z) - (PI * 0.5 - PersonThings.SKEW))
+		spot["under"] = Transform3D(turn, top + way * 0.035)
+		spot["at"] = Transform3D(turn, top - way * 0.02 + Vector3.UP * 0.0518 - turn * Vector3(-0.07, 0.0, 0.0))
+	else:
+		var palm: Vector3 = her.frame().basis * PersonGrip.way_to(&"cup", k, her.frame().basis.inverse() * -way, Vector3.UP)[1]
+		spot["at"] = Transform3D(Basis(Vector3.UP, atan2(palm.x, palm.z)), top + Vector3.UP * 0.0055)
+	things.add(spot)
+	var box: MeshInstance3D = MeshInstance3D.new()
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.size = Vector3(0.5, 0.04, 0.4)
+	box.mesh = mesh
+	add_child(box)
+	box.global_transform = Transform3D(her.frame().basis, top + way * 0.12 * Vector3(1.0, 0.0, 1.0) + Vector3.DOWN * 0.02)
 
 func _seat(which: String) -> Seat:
 	var all: Array[Node] = _root.find_children("*", "Area3D", true, false).filter(func(n: Node) -> bool: return n is Seat)

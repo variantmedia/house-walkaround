@@ -243,6 +243,47 @@ func ease_wrists(amount: float) -> void:
 		rot[h] = (f * bent.slerp(Quaternion.IDENTITY, amount)).normalized()
 		_carry_hand(k)
 
+## How far a wrist is bent out of line with its forearm, in radians. Past about 1.1 it hurts.
+func wrist_bend(k: int) -> float:
+	var h: int = id[&"hand_l" if k == 0 else &"hand_r"]
+	var l: int = id[&"forearm_l" if k == 0 else &"forearm_r"]
+	return (pos[h] - pos[l]).angle_to(rot[h] * (rest[h] - rest[l]))
+
+## Which way to put the elbow so that the wrist is easy, for a hand that must be here and turned like this.
+## Down by her side if that will do, and only as far out as it helps.
+func easy_elbow(k: int, wrist: Vector3, turned: Quaternion) -> Vector3:
+	var s: String = "_" + String(SIDES[k])
+	var h: int = id[StringName("hand" + s)]
+	var from: Vector3 = pos[id[StringName("upperarm" + s)]]
+	var side: float = 1.0 if k == 0 else -1.0
+	var along: Vector3 = turned * (rest[h] - rest[id[StringName("forearm" + s)]]).normalized()
+	var to: Vector3 = wrist - from
+	var d: float = clampf(to.length(), absf(_upper - _fore) + 0.02, (_upper + _fore) * 0.9985)
+	var dir: Vector3 = to.normalized()
+	var x: float = (_upper * _upper - _fore * _fore + d * d) / (2.0 * d)
+	var out: float = sqrt(maxf(_upper * _upper - x * x, 0.0))
+	# Once her wrist is over her shoulder, down is hardly a direction: there it goes out and in front.
+	var down: Vector3 = Vector3(side * 0.12, -1.0, -0.22).lerp(Vector3(side * 0.62, -0.72, 0.42), smoothstep(-0.35, 0.60, dir.y))
+	down = (down - dir * down.dot(dir)).normalized()
+	# Square to that, on the side away from her.
+	var aside: Vector3 = dir.cross(down)
+	if aside.x * side < 0.0:
+		aside = -aside
+	var ways: PackedVector3Array = PackedVector3Array()
+	var costs: PackedFloat32Array = PackedFloat32Array()
+	var least: float = INF
+	for i: int in 19:
+		var a: float = -0.25 + 0.075 * i
+		ways.append(down * cos(a) + aside * sin(a))
+		var bent: float = (dir * (d - x) - ways[i] * out).angle_to(along)
+		costs.append(pow(maxf(bent - 0.75, 0.0), 2.0) * 1.6 + a * a * 0.75)
+		least = minf(least, costs[i])
+	# Every place it could be has a say, the easier the louder, so it never flips from one to another.
+	var sum: Vector3 = Vector3.ZERO
+	for i: int in ways.size():
+		sum += ways[i] * exp((least - costs[i]) * 20.0)
+	return sum.normalized()
+
 ## Turns the head to face a way, sharing the movement along the neck.
 func aim_head(want: Quaternion) -> void:
 	var by: Quaternion = (want * rot[id[&"head"]].inverse()).normalized()

@@ -62,7 +62,7 @@ def setting(k):
         d = norm(v3(-1 if x > 1.3 else 1 if x < -1.3 else 0, 0, 0 if abs(x) > 1.3 else -math.copysign(1, z))); s = np.cross(d, Y); c = v3(math.copysign(L_ / 2 - .20, x), H_, 0) if abs(x) > 1.3 else v3(x, H_, math.copysign(W_ / 2 - .185, z)); c = c + v3(r.normal(0, .004), 0, r.normal(0, .004)); at = lambda a, b, y=0.: c + s * a + d * b + Y * y
         plate(k, at(0, 0), .134, (.90, .90, .86), (.40, .50, .44)); plate(k, at(.002, .001, .0075), .100, (.99, .97, .92), (.40, .50, .44)); napkin(k, at(.0, -.085, .0135), norm(d + s * r.normal(0, .06)), (.60, .68, .56) if i % 2 else (.86, .62, .42), (.062, .17))
         fork(k, at(-.165, -.095), d); fork(k, at(-.192, -.095), d); knife(k, at(.162, -.095), d); spoon(k, at(.188, -.092), d)
-        wine_glass(k, at(.135, .165), .98, (wine if i % 3 else gold) if i % 5 else None, sides=16); tumbler(k, at(.205, .125), .032, .092, (.80, .90, .92) if False else None, sides=16)
+        tumbler(k, at(.205, .125), .032, .092, (.80, .90, .92) if False else None, sides=16)
     for x, h in ((-1.02, .13), (-.93, .085), (-.72, .10), (.74, .09), (.95, .13), (1.03, .08)): z = r.uniform(-.05, .05); turned(k, 'ceramic', [(0, 0), (.044, 0), (.050, .010), (.046, .010), (.036, .004), (0, .004)], (x, H_ + .003, z), 20, (.52, .48, .42)); candle(k, (x, H_ + .007, z), .026, h)
     k.box('oak', (.23, H_ + .003, -.115), (.65, H_ + .025, .105), .008, (.95, .74, .54)); loaf(k, (.46, H_ + .024, -.012), .30, .115, .085, norm(v3(1, 0, .14)))
     for i in range(3): a = .25 * i; q = np.eye(3); k.obox('crust', (.275 - .012 * i, H_ + .031 + .013 * i, .035 - .01 * i), [norm(v3(.95, 0, .3 + a)), norm(v3(-.06, 1, 0)), norm(np.cross(norm(v3(.95, 0, .3 + a)), norm(v3(-.06, 1, 0))))], [.042, .0065, .034], .005, (1.15, .92, .62))

@@ -1,4 +1,4 @@
-[gd_scene load_steps=66 format=3]
+[gd_scene load_steps=68 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/main.gd" id="1"]
 [ext_resource type="Material" path="res://materials/sky.tres" id="2"]
@@ -37,21 +37,23 @@
 [ext_resource type="AudioStream" path="res://audio/rustle_soft.wav" id="35"]
 [ext_resource type="AudioStream" path="res://audio/brush.wav" id="36"]
 [ext_resource type="Script" path="res://scripts/world/cushions.gd" id="37"]
-[ext_resource type="Script" path="res://scripts/world/wet_prints.gd" id="38"]
-[ext_resource type="Material" path="res://materials/wet_print.tres" id="39"]
-[ext_resource type="Script" path="res://scripts/world/tree_shake.gd" id="40"]
-[ext_resource type="AudioStream" path="res://audio/canopy.wav" id="41"]
-[ext_resource type="Material" path="res://materials/mist.tres" id="42"]
-[ext_resource type="PackedScene" path="res://scenes/world/cottage.tscn" id="43"]
-[ext_resource type="PackedScene" path="res://scenes/world/annex.tscn" id="44"]
-[ext_resource type="PackedScene" path="res://scenes/world/pool.tscn" id="45"]
-[ext_resource type="PackedScene" path="res://scenes/world/garden.tscn" id="46"]
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="47"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="48"]
-[ext_resource type="PackedScene" path="res://scenes/ui/touch_controls.tscn" id="49"]
-[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="50"]
-[ext_resource type="PackedScene" path="res://scenes/ui/debug_overlay.tscn" id="51"]
-[ext_resource type="Script" path="res://scripts/world/light_zones.gd" id="52"]
+[ext_resource type="Script" path="res://scripts/world/things.gd" id="38"]
+[ext_resource type="AudioStream" path="res://audio/set_cup.wav" id="39"]
+[ext_resource type="Script" path="res://scripts/world/wet_prints.gd" id="40"]
+[ext_resource type="Material" path="res://materials/wet_print.tres" id="41"]
+[ext_resource type="Script" path="res://scripts/world/tree_shake.gd" id="42"]
+[ext_resource type="AudioStream" path="res://audio/canopy.wav" id="43"]
+[ext_resource type="Material" path="res://materials/mist.tres" id="44"]
+[ext_resource type="PackedScene" path="res://scenes/world/cottage.tscn" id="45"]
+[ext_resource type="PackedScene" path="res://scenes/world/annex.tscn" id="46"]
+[ext_resource type="PackedScene" path="res://scenes/world/pool.tscn" id="47"]
+[ext_resource type="PackedScene" path="res://scenes/world/garden.tscn" id="48"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="49"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="50"]
+[ext_resource type="PackedScene" path="res://scenes/ui/touch_controls.tscn" id="51"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="52"]
+[ext_resource type="PackedScene" path="res://scenes/ui/debug_overlay.tscn" id="53"]
+[ext_resource type="Script" path="res://scripts/world/light_zones.gd" id="54"]
 
 [sub_resource type="Sky" id="r0"]
 sky_material = ExtResource("2")
@@ -151,23 +153,23 @@ size = Vector3(1, 1.7, 1)
 
 [sub_resource type="QuadMesh" id="r7"]
 size = Vector2(420, 60)
-material = ExtResource("42")
+material = ExtResource("44")
 
 [sub_resource type="QuadMesh" id="r8"]
 size = Vector2(640, 85)
-material = ExtResource("42")
+material = ExtResource("44")
 
 [sub_resource type="QuadMesh" id="r9"]
 size = Vector2(1000, 120)
-material = ExtResource("42")
+material = ExtResource("44")
 
 [sub_resource type="QuadMesh" id="r10"]
 size = Vector2(1900, 190)
-material = ExtResource("42")
+material = ExtResource("44")
 
 [sub_resource type="QuadMesh" id="r11"]
 size = Vector2(520, 70)
-material = ExtResource("42")
+material = ExtResource("44")
 
 [sub_resource type="BoxShape3D" id="r12"]
 size = Vector3(6.2, 40, 0.5)
@@ -277,16 +279,28 @@ autoplay = false
 [node name="Cushions" type="Node" parent="."]
 script = ExtResource("37")
 
-[node name="WetPrints" type="MultiMeshInstance3D" parent="."]
+[node name="Things" type="Node3D" parent="."]
 script = ExtResource("38")
-material_override = ExtResource("39")
+
+[node name="Voice" type="AudioStreamPlayer3D" parent="Things"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
+stream = ExtResource("39")
+volume_db = -12
+unit_size = 3
+max_distance = 12
+bus = &"Effects"
+autoplay = false
+
+[node name="WetPrints" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("40")
+material_override = ExtResource("41")
 
 [node name="OldOak" type="Area3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -0.45, 1.39696, 11.3)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
-script = ExtResource("40")
+script = ExtResource("42")
 
 [node name="Shape" type="CollisionShape3D" parent="OldOak"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
@@ -294,7 +308,7 @@ shape = SubResource("r6")
 
 [node name="Canopy1" type="AudioStreamPlayer3D" parent="PlantFx"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 6, 0)
-stream = ExtResource("41")
+stream = ExtResource("43")
 volume_db = -40
 unit_size = 6
 max_distance = 34
@@ -303,7 +317,7 @@ autoplay = true
 
 [node name="Canopy2" type="AudioStreamPlayer3D" parent="PlantFx"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 6, 0)
-stream = ExtResource("41")
+stream = ExtResource("43")
 volume_db = -40
 unit_size = 6
 max_distance = 34
@@ -312,7 +326,7 @@ autoplay = true
 
 [node name="Canopy3" type="AudioStreamPlayer3D" parent="PlantFx"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 6, 0)
-stream = ExtResource("41")
+stream = ExtResource("43")
 volume_db = -40
 unit_size = 6
 max_distance = 34
@@ -321,7 +335,7 @@ autoplay = true
 
 [node name="Canopy4" type="AudioStreamPlayer3D" parent="PlantFx"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 6, 0)
-stream = ExtResource("41")
+stream = ExtResource("43")
 volume_db = -40
 unit_size = 6
 max_distance = 34
@@ -366,27 +380,27 @@ mesh = SubResource("r11")
 cast_shadow = 0
 gi_mode = 0
 
-[node name="Cottage" parent="." instance=ExtResource("43")]
+[node name="Cottage" parent="." instance=ExtResource("45")]
 
-[node name="Annex" parent="." instance=ExtResource("44")]
+[node name="Annex" parent="." instance=ExtResource("46")]
 
-[node name="Pool" parent="." instance=ExtResource("45")]
+[node name="Pool" parent="." instance=ExtResource("47")]
 
-[node name="Garden" parent="." instance=ExtResource("46")]
+[node name="Garden" parent="." instance=ExtResource("48")]
 
-[node name="Player" parent="." groups=["player"] instance=ExtResource("47")]
+[node name="Player" parent="." groups=["player"] instance=ExtResource("49")]
 transform = Transform3D(0.99452, 0, 0.10453, 0, 1, -0, -0.10453, 0, 0.99452, 4.6, 2.88002, 33.5)
 
-[node name="HUD" parent="." instance=ExtResource("48")]
+[node name="HUD" parent="." instance=ExtResource("50")]
 
-[node name="TouchControls" parent="." instance=ExtResource("49")]
+[node name="TouchControls" parent="." instance=ExtResource("51")]
 
-[node name="PauseMenu" parent="." instance=ExtResource("50")]
+[node name="PauseMenu" parent="." instance=ExtResource("52")]
 
-[node name="DebugOverlay" parent="." instance=ExtResource("51")]
+[node name="DebugOverlay" parent="." instance=ExtResource("53")]
 
 [node name="LightZones" type="Node" parent="."]
-script = ExtResource("52")
+script = ExtResource("54")
 zones = Array[AABB]([AABB(-4.15, 0.3, -6.95, 8.3, 3.1, 6.9), AABB(-4.15, 3.42, -6.95, 8.3, 4.78, 6.9), AABB(4.3, -0.2, -9.95, 6.8, 3.12, 7.45), AABB(4.3, 2.95, -9.95, 6.8, 2.97, 7.45), AABB(4.3, 5.95, -10.1, 7.05, 4.05, 7.9)])
 
 [node name="Fence" type="StaticBody3D" parent="."]

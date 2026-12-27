@@ -13,6 +13,8 @@ func _ready() -> void:
 	Settings.persist = false
 	InputRouter.simulated = true
 	var world: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	# Mugs and books find their places afterwards, from what this measures.
+	world.get_node(^"Things").free()
 	add_child(world)
 	await get_tree().physics_frame
 	var seats: Array[Node] = world.find_children("*", "Area3D", true, false).filter(func(n: Node) -> bool: return n is Seat)

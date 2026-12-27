@@ -424,7 +424,7 @@ func _update_target() -> void:
 	_target = null
 	match state_name():
 		&"Seated":
-			text = "Stand up"
+			text = _state.call(&"prompt")
 		&"SlideRiding":
 			pass
 		_:
@@ -505,7 +505,10 @@ func _on_interact() -> void:
 	if _use_in >= 0.0 or _walk_up.is_valid() or (person != null and person.busy()):
 		return
 	if state_name() == &"Seated":
-		_state.call(&"stand")
+		if person != null:
+			_state.call(&"use")
+		else:
+			_state.call(&"stand")
 	elif _target != null:
 		if person != null and _target.has_method(&"touch_kind") and is_grounded_state():
 			# Her hand has to get there first.

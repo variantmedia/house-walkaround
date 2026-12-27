@@ -72,7 +72,7 @@ func _seats(part: int) -> void:
 	var last: Seat = soft[part] as Seat
 	await _sit(last)
 	var eye: Vector3 = last.eye_position()
-	InputRouter.press_interact()
+	await get_up()
 	check(await until(func() -> bool: return her.mode == Person.Mode.GROUND, 400), "she never got up")
 	await frames(20)
 	var soon: float = Cushions.current.left_in(eye)

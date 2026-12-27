@@ -222,7 +222,7 @@ static func way_to(kind: StringName, k: int, out: Vector3, along: Vector3) -> Ar
 	var side: float = 1.0 if k == 0 else -1.0
 	var into: Vector3 = -out
 	var level: Vector3 = Vector3(into.x, 0.0, into.z).normalized()
-	var inward: Vector3 = level.cross(Vector3.UP) * -side if level != Vector3.ZERO else Vector3(-side, 0.0, 0.0)
+	var inward: Vector3 = level.cross(Vector3.UP) * side if level != Vector3.ZERO else Vector3(-side, 0.0, 0.0)
 	match kind:
 		&"rail":
 			# Over the top and a little across it, so the fingers hang down the far side.
@@ -243,3 +243,59 @@ static func way_to(kind: StringName, k: int, out: Vector3, along: Vector3) -> Ar
 	if fingers.dot(level) < 0.0:
 		fingers = -fingers
 	return [fingers, palm]
+
+## A thin flat thing such as a book, held at its edge: her fingers lie along under it and her thumb is on top.
+## The point she holds is the lower corner of the edge.
+func slab(k: int, thick: float) -> Hold:
+	var key: String = "%d slab %d" % [k, roundi(thick * 1000.0)]
+	if _known.has(key):
+		return _known[key]
+	var under: Hold = laid(k, 0.0, PackedFloat32Array())
+	var h: Hold = Hold.new()
+	h.kind = &"slab"
+	h.fingers = under.fingers
+	h.gaps = under.gaps.slice(0, 4)
+	var reach: Vector3 = _body.reach_way(k)
+	var palm: Vector3 = _body.palm_rest(k)
+	palm = (palm - reach * palm.dot(reach)).normalized()
+	var edge: float = 0.080
+	h.middle = reach * edge + palm * PALM
+	var top: float = PALM + thick
+	var cost: Callable = func(p: PackedFloat32Array) -> float:
+		var j: PackedVector3Array = _body.thumb_joints(k, _body.thumb_turns(k, p), TIP[4])
+		var pad: Vector3 = j[2].lerp(j[3], 0.7)
+		var sum: float = 0.0015 * (absf(p[0] - 0.4) + absf(p[2] - 0.2) + absf(p[3] - 0.3)) + absf(pad.dot(palm) - top - THUMB_PAD) + maxf(edge + 0.012 - pad.dot(reach), 0.0)
+		# Round the edge, not through it.
+		for i: int in 3:
+			for t: float in [0.0, 0.5, 1.0]:
+				var q: Vector3 = j[i].lerp(j[i + 1], t)
+				var past: float = q.dot(reach) - edge + 0.007
+				sum += 2.0 * maxf(minf(past, top + 0.007 - q.dot(palm)), 0.0)
+		return sum
+	var best: PackedFloat32Array
+	var least: float = INF
+	for from: Array in [[0.4, 0.4, 0.2, 0.2], [0.2, 1.0, 0.4, 0.3], [0.8, 0.8, 0.1, 0.6], [0.0, 0.6, 0.6, 0.6]]:
+		var p: PackedFloat32Array = _search(cost, PackedFloat32Array(from), [-0.6, -0.6, -0.4, -0.4], [1.25, 1.7, 1.0, 1.2])
+		if cost.call(p) < least:
+			least = cost.call(p)
+			best = p
+	h.thumb = _body.thumb_turns(k, best)
+	var j: PackedVector3Array = _body.thumb_joints(k, h.thumb, TIP[4])
+	h.gaps.append(absf(j[2].lerp(j[3], 0.7).dot(palm) - top - THUMB_PAD))
+	_known[key] = h
+	return h
+
+## Part of the way from one hold to another.
+static func mix(a: Hold, b: Hold, w: float) -> Hold:
+	if w <= 0.0:
+		return a
+	if w >= 1.0:
+		return b
+	var h: Hold = Hold.new()
+	h.kind = b.kind
+	for i: int in 12:
+		h.fingers.append(lerpf(a.fingers[i], b.fingers[i], w))
+	for i: int in 3:
+		h.thumb.append(a.thumb[i].slerp(b.thumb[i], w))
+	h.middle = a.middle.lerp(b.middle, w)
+	return h

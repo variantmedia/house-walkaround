@@ -304,7 +304,7 @@ func test_sits_and_rises_with_weight() -> void:
 			check(rest - low > 0.010 and rest - low < 0.045, "%s: she sinks %.1f cm into it and comes up again" % [what, (rest - low) * 100.0])
 		else:
 			check(rest - low < 0.006, "%s: she goes %.1f cm into a hard seat" % [what, (rest - low) * 100.0])
-		InputRouter.press_interact()
+		await get_up()
 		var up: bool = await until(func() -> bool: return her.mode == Person.Mode.GROUND, 200)
 		check(up, "%s: she never got up" % what)
 		var most: float = 0.0

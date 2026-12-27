@@ -83,4 +83,11 @@ def plants():
     n = 13 * SR; save('canopy', band(noise(n), 450, 5200, 1) * lfo(n, 21, .45, 1) + .9 * grains(n, 420, 1500, 6500, .012, lfo(n, 31, .2, 1)) + .5 * band(noise(n), 160, 700) * lfo(n, 9, .3, 1), .5)
     n = int(.75 * SR); t = np.arange(n) / SR; env = np.minimum(1, t * 14) * np.exp(-np.maximum(t - .12, 0) / .16); save('brush', grains(n, 620, 900, 6500, .012, env) + .10 * band(noise(n), 900, 6000) * env, .6, 4000)
 
-if __name__ == '__main__': os.chdir(os.path.dirname(os.path.abspath(__file__))); main(); plants()
+def things():
+    """A cup put down on slate, a book on a book, and a page turned over."""
+    n = int(.28 * SR); t = np.arange(n) / SR; hit = lambda f, d, a, at=0.: np.sin(2 * np.pi * f * np.maximum(t - at, 0)) * np.exp(-np.maximum(t - at, 0) / d) * (t >= at) * a
+    save('set_cup', .9 * band(noise(n), 1400, 7000) * np.exp(-t / .0035) + hit(1730, .030, .35) + hit(2890, .020, .22) + hit(4410, .011, .12) + hit(240, .022, .55) + .35 * (hit(1690, .022, .30, .034) + band(noise(n), 1600, 6000) * np.exp(-np.maximum(t - .034, 0) / .003) * (t >= .034)), .32, 800)
+    save('set_book', band(noise(n), 120, 900) * np.exp(-t / .020) + hit(118, .045, .9) + .25 * band(noise(n), 900, 5000) * np.exp(-t / .012), .34, 800)
+    n = int(1.1 * SR); t = np.arange(n) / SR; sw = np.exp(-((t - .30) / .17) ** 2) + .55 * np.exp(-((t - .74) / .10) ** 2); save('page', band(noise(n), 1500, 9000) * sw * (.6 + .4 * lfo(n, 40)) + .5 * grains(n, 500, 1800, 8000, .004, sw / sw.max()) + .20 * band(noise(n), 250, 1200) * sw, .28, 3000)
+
+if __name__ == '__main__': os.chdir(os.path.dirname(os.path.abspath(__file__))); (things() if 'things' in __import__('sys').argv else (main(), plants(), things()))
