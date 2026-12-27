@@ -99,9 +99,9 @@ Nothing she does is a finished animation played from start to end. Each frame st
 - **The close look by the fire** (`portrait.gd`): sit by the living-room fire or the garden's fire pit, touch nothing for ten seconds, and the view comes round to her face. It works out where to stand by itself: light from beyond her far cheek, a clear line, and a room that goes back a long way behind her. A light meter held to her face sets how bright the picture is, the lamps near her go down by half so that the fire is what lights her, and the room falls out of focus on the Balanced and High presets. She goes on sipping and watching the fire, and now and then looks up at you. **Pause > Controls > Fireside close-up** turns it off.
 - **Her eyes** show the fire she is looking at, flickering as it does (`fire_glint.gdshaderinc`), and there is a wet line where the lower lid meets the eye (`tear.gdshader`). Up close her skin shows the fine creases between the pores, and single hairs soften the edge of her hair. These are our own; nothing is taken from the HumanShaders pack.
 - **Where they stand** comes from the build: `tools/bake_things.gd` sits her in every seat, looks for a clear place on a table that she can reach, on the side of the hand that takes it, and measures what the cup has to be lifted over. Four tables, two beanbags and a deck chair were moved 9 to 26 cm to bring things within reach. The other 20 seats have no table near enough.
-- **Her shadow** is cast by an unseen copy of her clothes and hair (`person_shadow.gd`). A lamp draws every shadow in its room again whenever anything that casts one moves, and she is never quite still. So the copy follows only once some part of her has moved 5 mm, or 2 cm for her ponytail: on every frame as she walks, and a few times a second while she sits.
-- **The furniture's shadows**: `tools/bake_shadows.gd` joins the furniture that never moves into 42 unseen shapes that cast for it, so a lamp has a few things to draw instead of hundreds.
-- **Person detail: Simple** takes plainer versions of her sooner, leaves out the wet line in her eyes and the light passing through her skin, and lays a soft patch of shade under each foot (`foot_shade.gd`). Performance and Mobile use it.
+- **Her shadow** is cast by an unseen, plainer copy of her clothes and hair, 35,000 triangles instead of 245,000 (`person_shadow.gd`). A lamp draws every shadow in its room again whenever anything that casts one moves, and she is never quite still. So the copy follows only once some part of her has moved 5 mm, or 2 cm for her ponytail: on every frame as she walks, and a few times a second while she sits. Until this was made, the lamps indoors cast no shadow of her at all, because they only looked at the furniture.
+- **The furniture's shadows**: `tools/bake_shadows.gd` joins the furniture that never moves into 42 unseen shapes that cast for it, so a lamp has a few things to draw instead of hundreds. Points within 1.4 cm of each other become one, which is about one dot of a lamp's shadow. Doors, houseplants and lampshades still cast their own.
+- **Person detail: Simple** takes plainer versions of her sooner, leaves out the wet line in her eyes and the light passing through her skin, and lays a soft patch of shade under each foot (`foot_shade.gd`). Performance and Mobile use it. On the Mobile renderer everything she wears works out its own light (`mobile_light.gdshaderinc`), because there it could lose the lamps and go black.
 - **Curtains**: each of the four panels hangs on two springs, one for the cloth above its tieback and one for the tail (`curtains.gd`). The air she drags along sets them swinging, and so does the breeze when the front door is open.
 - **Wet prints**: after the water, each footfall on stone, tile or wood leaves the mark of that boot, turned as the foot was (`wet_prints.gd`). They get fainter as her soles run out, faster on grass, and dry from the edges in: about a minute and a half on the boards for the wettest, sooner near a fire. Where she stands and drips there is a small pool. Rugs and grass soak it up and show nothing. There are never more than 128 marks, drawn together.
 - **Her jumper**: the hem and the slack of each sleeve are small weights on springs, held back by the air and pushed by the garden's wind (`person_cloth.gd`). The cloth can only stand away from her, never go into her. Walls keep the wind out, except near an open door. Her ponytail feels the same wind.
@@ -266,20 +266,22 @@ The houseplants took the living room from 2,267 to 2,376 draw calls and from 2.5
 
 These don't show the cost of moving the plants, which runs on the graphics card and can only be timed on real hardware. They also can't be compared with the table above, which used a smaller picture and waited longer. Don't turn on alpha to coverage for the leaves: Godot then draws them with the transparent things, which added about 12% more draw calls.
 
-The person, Balanced at 1280×720, from `--audit`:
+The person, Balanced at 1280×720 (`--fixed-fps 60 … --audit only=person`), before and after her shadow and the furniture's were made lighter. "Moving" means that every lamp near her draws its shadows again on that frame, as when she walks.
 
-| Where | Her own | With the shadows redrawn because she moves | Whole view |
-| --- | --- | --- | --- |
-| By the front door | 11 draws, 0.14 M triangles | 485 draws, 0.59 M | 1,356 draws, 1.59 M |
-| In the living room | 10 draws, 0.24 M triangles | 586 draws, 2.10 M | 1,351 draws, 3.57 M |
+| Whole view | Draw calls before | After | Triangles before | After |
+| --- | --- | --- | --- | --- |
+| By the front door, still | 1,336 | 1,332 | 1.85 M | 1.72 M |
+| By the front door, moving | 1,814 | 1,524 | 2.31 M | 2.31 M |
+| In the living room, still | 1,054 | 913 | 3.53 M | 2.34 M |
+| In the living room, moving | 1,585 | 1,164 | 4.46 M | 3.40 M |
 
-Measured again after her new face and her hands: 10 draws and 0.14 M, then 6 draws and 0.25 M, so she costs the same herself. That run used `only=person`, which starts before the house has settled, so its totals for the whole view (1,788 and 1,576 draws) can't be compared with these.
+She herself is 11 to 15 draws and 0.17 to 0.28 M triangles. Sitting on the sofa she used to count as moving on every frame, because she breathes. Now the lamps draw again on a few frames in a second.
 
 What the house pays to answer her, Balanced at 480×270 (`--audit only=answers`): a dent in the sofa adds 5 or 6 draws and 0.03 M triangles for as long as it lasts. When the finer cloth first comes in, the lamps that light it draw their shadows again once: 1,159 draws in all, over within a few frames. The mugs, glasses and books in view from the sofa add 12 draws and 0.008 M; no lamp draws their shadows and they aren't drawn beyond 13 m. All the wet prints together are one multimesh, so one draw at most; the audit could not tell it from noise.
 
 The close look by the fire, Balanced at 480×270 (`--fixed-fps 60 … --audit only=portrait`): 1,277 draws and 4.37 M triangles, against 2,472 and 4.37 M for the usual view from the same chair. She is 0.276 M triangles now, up from 0.253 M, for the wet line and the finer hairline. What the blur behind her costs a real graphics card is unmeasured.
 
-She is cheap herself. The cost is that every lamp near her draws its room's shadows again on each frame, because something in the room is moving. That is the first thing to go after when she gets a **Person detail** setting. Her logic is part of the 0.7 ms a frame that all the game's scripts take in the container.
+Her logic is part of the 0.7 ms a frame that all the game's scripts take in the container.
 
 ## Known issues
 
@@ -297,6 +299,7 @@ She is cheap herself. The cost is that every lamp near her draws its room's shad
 - Sounds are synthesised, not recorded.
 - The bar and hall mirrors hold a stored picture, so they don't reflect her. You notice this more now that you can see her.
 - On the Mobile preset, a few accent lights are off.
+- On the Mobile preset, a few dark strips show where lamplight should fall, such as the edging of the front path. It is the same fault that turned her clothes black there. It may only be the container's software renderer, so look for it on a real phone.
 - On the Mobile preset, some surfaces look dark the first time you see a room, until their shaders finish compiling. In the container that took up to 100 frames; on a second visit they're right at once. How long it takes on an iPhone is unknown.
 
 ## Installed in the container, and why

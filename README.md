@@ -55,6 +55,8 @@ You can change the movement and action keys under **Pause > Controls**. **Camera
 
 Each part can also be set by itself there. **Person detail** is Full on Balanced and High Quality. Simple, which Performance and Mobile use, draws her with fewer triangles further off, leaves out what only shows close to, and puts a soft patch of shade under each foot, because those two have no lamp shadows.
 
+![Her in four views at each picture setting](docs/screenshots/person_quality.jpg)
+
 ## Measure it on your Mac
 
 ```sh
