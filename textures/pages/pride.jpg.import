@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cicnyqn8qynba"
-path.s3tc="res://.godot/imported/room.jpg-bc5f7ab6bdf9fe42729290654fd8d012.s3tc.ctex"
-path.etc2="res://.godot/imported/room.jpg-bc5f7ab6bdf9fe42729290654fd8d012.etc2.ctex"
+uid="uid://bq5147cpnswlt"
+path.s3tc="res://.godot/imported/pride.jpg-cd84e01f22d40f486308f98be9a9d6e9.s3tc.ctex"
+path.etc2="res://.godot/imported/pride.jpg-cd84e01f22d40f486308f98be9a9d6e9.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://textures/pages/room.jpg"
-dest_files=["res://.godot/imported/room.jpg-bc5f7ab6bdf9fe42729290654fd8d012.s3tc.ctex", "res://.godot/imported/room.jpg-bc5f7ab6bdf9fe42729290654fd8d012.etc2.ctex"]
+source_file="res://textures/pages/pride.jpg"
+dest_files=["res://.godot/imported/pride.jpg-cd84e01f22d40f486308f98be9a9d6e9.s3tc.ctex", "res://.godot/imported/pride.jpg-cd84e01f22d40f486308f98be9a9d6e9.etc2.ctex"]
 
 [params]
 

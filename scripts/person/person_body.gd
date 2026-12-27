@@ -263,7 +263,7 @@ func easy_elbow(k: int, wrist: Vector3, turned: Quaternion) -> Vector3:
 	var x: float = (_upper * _upper - _fore * _fore + d * d) / (2.0 * d)
 	var out: float = sqrt(maxf(_upper * _upper - x * x, 0.0))
 	# Once her wrist is over her shoulder, down is hardly a direction: there it goes out and in front.
-	var down: Vector3 = Vector3(side * 0.12, -1.0, -0.22).lerp(Vector3(side * 0.62, -0.72, 0.42), smoothstep(-0.35, 0.60, dir.y))
+	var down: Vector3 = Vector3(side * 0.12, -1.0, -0.22).lerp(Vector3(side * 0.50, -0.95, 0.42), smoothstep(-0.35, 0.60, dir.y))
 	down = (down - dir * down.dot(dir)).normalized()
 	# Square to that, on the side away from her.
 	var aside: Vector3 = dir.cross(down)
@@ -272,11 +272,11 @@ func easy_elbow(k: int, wrist: Vector3, turned: Quaternion) -> Vector3:
 	var ways: PackedVector3Array = PackedVector3Array()
 	var costs: PackedFloat32Array = PackedFloat32Array()
 	var least: float = INF
-	for i: int in 19:
+	for i: int in 24:
 		var a: float = -0.25 + 0.075 * i
 		ways.append(down * cos(a) + aside * sin(a))
 		var bent: float = (dir * (d - x) - ways[i] * out).angle_to(along)
-		costs.append(pow(maxf(bent - 0.75, 0.0), 2.0) * 1.6 + a * a * 0.75)
+		costs.append(pow(maxf(bent - 0.80, 0.0), 2.0) * 3.0 + pow(maxf(bent - 1.10, 0.0), 2.0) * 14.0 + a * a * 0.75)
 		least = minf(least, costs[i])
 	# Every place it could be has a say, the easier the louder, so it never flips from one to another.
 	var sum: Vector3 = Vector3.ZERO

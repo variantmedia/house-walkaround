@@ -101,6 +101,10 @@ Only the leaf textures of these models are used. The trees themselves are genera
 | [fir_sapling_medium](https://polyhaven.com/a/fir_sapling_medium) | Fir needles (`textures/foliage/fir_*`) |
 | [island_tree_02](https://polyhaven.com/a/island_tree_02) | Broad leaves on oaks, bushes, roses and climbers (`textures/foliage/leaves_*`) |
 
+## Texts
+
+The pages of the three books she can open show how each book really begins, taken from [Project Gutenberg](https://www.gutenberg.org): *The Wind in the Willows* by Kenneth Grahame (1908, ebook 289), *Pride and Prejudice* by Jane Austen (1813, ebook 1342) and *The Enchanted April* by Elizabeth von Arnim (1922, ebook 16389). All three were published before 1930, and their authors died in 1932, 1817 and 1941, so the texts are out of copyright both in the United States and where copyright lasts 70 years after the author's death. The openings are in `tools/pipeline/pages/`, without Project Gutenberg's own header or name, and are set in EB Garamond by `tools/pipeline/things.py`.
+
 ## Fonts
 
 All sixteen are under the [SIL Open Font License 1.1](https://openfontlicense.org), taken from the `@expo-google-fonts` packages on npm and checked against their published checksums. They're drawn into the texture sheets for the book spines and bar labels. The font files themselves aren't in this repository.

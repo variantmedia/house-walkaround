@@ -10,8 +10,8 @@ import tableware as tw
 from library import data, swatch, FONTS
 
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = HERE + '/../../models/things/'; SHEETS = HERE + '/../../textures/pages/'
-# Out of copyright in the United States: the opening pages, from the words Project Gutenberg gives.
-BOOKS = dict(willows='The Wind in the Willows', room='A Room with a View', april='The Enchanted April')
+# Out of copyright everywhere: the opening pages, from the words Project Gutenberg gives. '# II.' starts a chapter.
+BOOKS = dict(willows='The Wind in the Willows', pride='Pride and Prejudice', april='The Enchanted April')
 GRID = (4, 3); CELL = (512, 683)
 
 # --- Setting the pages --------------------------------------------------------------------
@@ -31,7 +31,14 @@ def set_pages(name):
     if head: d.text(((x0 + x1) / 2, y), head.upper(), (54, 44, 38), body, anchor='ms')
     y += lead * 2.4; foot = H - .0155 * S; done = False
     for i, p in enumerate(paras):
-        words = p.split(); first = i > 0
+        if p[0] == '#':
+            y += lead * .9
+            if y > foot - lead * 3:
+                pages.append(im); done = len(pages) == GRID[0] * GRID[1]
+                if not done: im, d, x0, x1 = fresh(len(pages)); y = .0195 * S + lead
+            if done: break
+            d.text(((x0 + x1) / 2, y), p[2:], (54, 44, 38), body, anchor='ms'); y += lead * 1.9; continue
+        words = p.split(); first = i > 0 and paras[i - 1][0] != '#'
         while words and not done:
             x = x0 + (lead * .9 if first else 0); n = 1
             while n < len(words) and d.textlength(' '.join(words[:n + 1]), body) <= x1 - x: n += 1
@@ -81,7 +88,7 @@ def volume(k, name):
         def quad(p, n, uv, tint): p = np.asarray(p, float) * [s, 1, 1]; n = v3(*n) * [s, 1, 1]; f = np.cross(p[1] - p[0], p[2] - p[0]) @ n > 0; k.add('books', p, [(0, 1, 2), (0, 2, 3)] if f else [(0, 2, 1), (0, 3, 2)], np.broadcast_to(n, (4, 3)), uv, tint)
         z0, z1 = -h / 2, h / 2
         # The board. The left one is the front, so it carries the printed title; shut, its head is still at the head.
-        if s > 0: uv = [(fr[0] + q * fr[2], fr[1] + v * fr[3]) for q, v in ((0, 1), (1, 1), (1, 0), (0, 0))]; tint = None
+        if s > 0 and fr: uv = [(fr[0] + q * fr[2], fr[1] + v * fr[3]) for q, v in ((0, 1), (1, 1), (1, 0), (0, 0))]; tint = None
         else: uv = swatch(stuff, [0, d, d, 0], [h, h, 0, 0]); tint = c
         quad([(0, 0, z0), (d, 0, z0), (d, 0, z1), (0, 0, z1)], -Y, uv, tint)
         quad([(d, 0, z0), (d, board, z0), (d, board, z1), (d, 0, z1)], X, swatch(stuff, [0, .002, .002, 0], [0, 0, h, h]), c * 1.05)

@@ -11,7 +11,7 @@ const CUPS: Dictionary[StringName, Dictionary] = {
 ## Thickness, height, width, the rim of the boards, and how high its pages lie when open. From tools/pipeline/things.py.
 const BOOKS: Dictionary[StringName, Dictionary] = {
 	&"willows": {"t": 0.0220, "h": 0.1917, "d": 0.1334, "lip": 0.0004, "title": "The Wind in the Willows"},
-	&"room": {"t": 0.0255, "h": 0.2275, "d": 0.1528, "lip": 0.0030, "title": "A Room with a View"},
+	&"pride": {"t": 0.0251, "h": 0.2113, "d": 0.1396, "lip": 0.0030, "title": "Pride and Prejudice"},
 	&"april": {"t": 0.0230, "h": 0.1955, "d": 0.1339, "lip": 0.0030, "title": "The Enchanted April"}}
 const NAMES: Dictionary[StringName, String] = {&"mug": "cocoa", &"wine": "wine", &"glass": "water", &"book": "book"}
 const PAGES: int = 12
@@ -25,6 +25,8 @@ var facts: Dictionary = {}
 var home: Transform3D
 var hand: int = 1
 var seat: Vector3i
+## How high something between it and her stands, such as the arm of her chair.
+var over: float = 0.0
 ## How full: the height of the surface over the foot of the cup.
 var level: float = 0.0
 ## 0 shut, 1 open.
@@ -57,6 +59,7 @@ func _ready() -> void:
 	global_transform = home
 	for n: Node in find_children("*", "MeshInstance3D", true, false):
 		_parts[n.name] = n as MeshInstance3D
+		_small(n as MeshInstance3D)
 	if is_cup():
 		level = facts["full"]
 		var under: MeshInstance3D = _parts.get(&"FineCoaster")
@@ -68,6 +71,8 @@ func _ready() -> void:
 			_steam = (load("res://models/props/steam_wisp.glb") as PackedScene).instantiate()
 			_steam.scale = Vector3.ONE * 0.5
 			add_child(_steam)
+			for n: Node in _steam.find_children("*", "MeshInstance3D", true, false):
+				_small(n as MeshInstance3D)
 	else:
 		_parts[&"Leaf"].visible = false
 		# It is bent on the graphics card, well outside its own flat box.
@@ -77,6 +82,13 @@ func _ready() -> void:
 		set_open(0.0)
 	_show_drink(0.0)
 	set_process(false)
+
+## Like everything small in the house: no lamp draws its shadow, and far away it isn't drawn at all.
+static func _small(m: MeshInstance3D) -> void:
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.visibility_range_end = 13.0
+	m.visibility_range_end_margin = 2.0
+	m.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
 func is_cup() -> bool:
 	return CUPS.has(kind)

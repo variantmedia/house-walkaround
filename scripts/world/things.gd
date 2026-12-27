@@ -33,6 +33,7 @@ func add(s: Dictionary) -> Thing:
 	var t: Thing = Thing.of(s["model"], s["at"])
 	t.seat = s["seat"]
 	t.hand = s["hand"]
+	t.over = s.get("over", 0.0)
 	add_child(t)
 	all.append(t)
 	if s.has("under"):

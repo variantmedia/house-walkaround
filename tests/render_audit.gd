@@ -84,6 +84,15 @@ func _answers(camera: Camera3D) -> void:
 	for i: int in 30:
 		await get_tree().process_frame
 	var plain: Vector2 = await _measure()
+	Things.current.hide()
+	for i: int in 20:
+		await get_tree().process_frame
+	var bare: Vector2 = await _measure()
+	Things.current.show()
+	for i: int in 20:
+		await get_tree().process_frame
+	plain = await _measure()
+	print("AUDIT the mugs, glasses and books in view: %d draws, %.3f M" % [plain.x - bare.x, plain.y - bare.y])
 	var seat: Vector3 = (get_parent().get_node("Cottage/Seat3") as Seat).eye_position()
 	var from: PackedVector4Array = PackedVector4Array()
 	for i: int in 5:

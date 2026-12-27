@@ -113,7 +113,7 @@ func _go(next: Do) -> void:
 	if next == Do.LIFT or next == Do.PLACE:
 		var to: Transform3D = _held() if next == Do.LIFT else _rest()
 		var turned: float = _from.basis.get_rotation_quaternion().angle_to(to.basis.get_rotation_quaternion())
-		_carry_time = maxf(LIFT_TIME if next == Do.LIFT else PLACE_TIME, maxf(_from.origin.distance_to(to.origin) * 1.55, turned * 0.55))
+		_carry_time = maxf(LIFT_TIME if next == Do.LIFT else PLACE_TIME, maxf((_from.origin.distance_to(to.origin) + thing.over) * 1.55, turned * 0.55))
 
 # --- Each frame she sits ----------------------------------------------------------------------
 
@@ -133,7 +133,7 @@ func update(delta: float) -> void:
 				_go(Do.LIFT)
 		Do.LIFT:
 			var s: float = _ease(_t / _carry_time)
-			now = _between(_from, _held(), s, 0.13, 0.05)
+			now = _between(_from, _held(), s, 0.13 + thing.over * 1.6, 0.05 + thing.over * 0.5)
 			if _t >= _carry_time:
 				_go(Do.HOLD if thing.is_cup() else Do.OPEN)
 		Do.OPEN:
@@ -151,7 +151,7 @@ func update(delta: float) -> void:
 				_go(Do.PLACE)
 		Do.PLACE:
 			var s: float = _ease(_t / _carry_time)
-			now = _between(_from, _rest(), s, 0.05, 0.13)
+			now = _between(_from, _rest(), s, 0.05 + thing.over * 0.5, 0.13 + thing.over * 1.6)
 			_join = move_toward(_join, 0.0, delta / 0.45)
 			if _t >= _carry_time:
 				now = _rest()
@@ -288,7 +288,9 @@ func _upright(h: int, across: float) -> Quaternion:
 ## From one place to another without stopping, leaving and arriving straight up and down. rise and fall: by how much.
 func _between(a: Transform3D, b: Transform3D, s: float, rise: float, fall: float) -> Transform3D:
 	var at: Vector3 = a.origin.bezier_interpolate(a.origin + Vector3.UP * rise, b.origin + Vector3.UP * fall, b.origin, s)
-	var turned: Quaternion = a.basis.get_rotation_quaternion().slerp(b.basis.get_rotation_quaternion(), s)
+	# It is turned mostly near the table, where her wrist has room for it, rather than up in front of her.
+	var round_: float = pow(s, 0.62) if doing == Do.LIFT else 1.0 - pow(1.0 - s, 0.62)
+	var turned: Quaternion = a.basis.get_rotation_quaternion().slerp(b.basis.get_rotation_quaternion(), round_)
 	return Transform3D(Basis(turned), at)
 
 static func _ease(x: float) -> float:

@@ -39,7 +39,9 @@ The first minute can stutter while the Mac compiles shaders. Later runs start cl
 | Run | Shift | Left stick press |
 | Jump, swim up | Space | A / Cross |
 | Crouch, swim down | Ctrl | B / Circle |
-| Use, sit, get up, climb out | E | X / Square |
+| Use, sit, climb out | E | X / Square |
+| Sitting down: pick up what is beside her, put it back | E | X / Square |
+| Get up | Move, or Space | Left stick, or A / Cross |
 | Pause | Escape | Start |
 | Debug overlay | F3 | |
 | Fullscreen | F11 | |
@@ -80,7 +82,7 @@ The report has average FPS, 1% low FPS and frame times. It's printed in the term
 | `tests/` | Automated tests, the screenshot tour and the draw call audit |
 | `tools/pipeline/` | Python scripts that generated the models, textures, sounds and world scenes |
 
-She has her own scene, `scenes/person/person.tscn`, and her own scripts in `scripts/person/`. How she works is in [docs/PROGRESS.md](docs/PROGRESS.md#how-she-works). If you move or add furniture, run `godot --headless --path . res://tools/bake_seats.tscn` and then `res://tools/bake_cushions.tscn` and `res://tools/bake_contacts.tscn` the same way, so that she can fit herself to it and find what to hold. **F3** shows the frame rate; press it again to see everything she can touch.
+She has her own scene, `scenes/person/person.tscn`, and her own scripts in `scripts/person/`. How she works is in [docs/PROGRESS.md](docs/PROGRESS.md#how-she-works). If you move or add furniture, run `godot --headless --path . res://tools/bake_seats.tscn` and then `res://tools/bake_cushions.tscn` `res://tools/bake_contacts.tscn` and `res://tools/bake_things.tscn` the same way, so that she can fit herself to it, find what to hold and have her mug within reach. **F3** shows the frame rate; press it again to see everything she can touch.
 
 Everything is an ordinary Godot scene, so you can open `scenes/world/cottage.tscn` and move furniture, change lamps or add props in the editor.
 

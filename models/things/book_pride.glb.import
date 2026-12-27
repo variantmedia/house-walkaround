@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cn14n7btrv4v0"
-path="res://.godot/imported/book_room.glb-064024fc0cb3bc20bb12cdf9afc42a4d.scn"
+uid="uid://b3f5a6u5r6pxb"
+path="res://.godot/imported/book_pride.glb-79bc3bf9df73aff2715026ad0c780a0e.scn"
 
 [deps]
 
-source_file="res://models/things/book_room.glb"
-dest_files=["res://.godot/imported/book_room.glb-064024fc0cb3bc20bb12cdf9afc42a4d.scn"]
+source_file="res://models/things/book_pride.glb"
+dest_files=["res://.godot/imported/book_pride.glb-79bc3bf9df73aff2715026ad0c780a0e.scn"]
 
 [params]
 

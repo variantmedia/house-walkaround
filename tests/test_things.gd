@@ -9,6 +9,7 @@ var p: Player
 var her: Person
 var things: PersonThings
 var shape: PersonShape
+var probe: MeshProbe
 
 func before_each() -> void:
 	if place == null:
@@ -77,6 +78,14 @@ func _watch(t: Thing, seen: Dictionary, done: Callable, most: int) -> bool:
 			if bent > seen.get("bend", 0.0):
 				seen["bend"] = bent
 				seen["when"] = PersonThings.Do.keys()[things.doing]
+			# Clear of the table and of what else is on it, once it is off its own spot.
+			if Vector2(at.origin.x - t.home.origin.x, at.origin.z - t.home.origin.z).length() > 0.10 and (things.doing == PersonThings.Do.LIFT or things.doing == PersonThings.Do.PLACE):
+				var high: float = 0.10
+				var under: float = probe.under(at.origin + Vector3.UP * high, 0.4)
+				if is_finite(under):
+					if at.origin.y - under < seen.get("clear", INF):
+						seen["clear"] = at.origin.y - under
+						seen["over"] = probe.model_of(probe.ray(at.origin + Vector3.UP * high, at.origin + Vector3.DOWN * 0.3)).get_file()
 			if i % 9 == 0 and things.get(&"_turn_at") < 0.0:
 				var gap: float = _gap(t, things.k)
 				seen["off"] = maxf(seen.get("off", -INF), gap)
@@ -96,6 +105,10 @@ func _every(part: int) -> void:
 			continue
 		await frames(10)
 		check(String(p.get(&"_prompt")).begins_with("Pick up"), "%s: it says '%s'" % [what, String(p.get(&"_prompt"))])
+		probe = MeshProbe.new(place)
+		add_child(probe)
+		probe.feel(AABB(seat.eye_position() - Vector3(1.0, 1.3, 1.0), Vector3(2.0, 1.6, 2.0)))
+		await frames(2)
 		var seen: Dictionary = {}
 		InputRouter.press_interact()
 		if not await _watch(t, seen, func() -> bool: return things.doing == PersonThings.Do.HOLD, 330):
@@ -125,14 +138,16 @@ func _every(part: int) -> void:
 			check(false, "%s: she never put it down (%s)" % [what, PersonThings.Do.keys()[things.doing]])
 			continue
 		check(t.global_transform.is_equal_approx(home.orthonormalized()), "%s: it is %.2f cm from where it stood" % [what, t.global_position.distance_to(home.origin) * 100.0])
-		print("   %s: step %.1f cm, change %.2f cm, turn %.2f, off %.1f mm, in %.1f mm, wrist %.2f (%s)" % [what, seen["step"] * 100.0, seen["jerk"] * 100.0, seen["turn"], seen["off"] * 1000.0, seen["in"] * 1000.0, seen["bend"], seen["when"]])
+		probe.queue_free()
+		check(seen.get("clear", 1.0) > -0.004, "%s: it went %.1f cm into %s on its way" % [what, -seen.get("clear", 1.0) * 100.0, seen.get("over", "")])
+		print("   %s: clear %.1f cm, step %.1f cm, change %.2f cm, turn %.2f, off %.1f mm, in %.1f mm, wrist %.2f (%s)" % [what, seen.get("clear", 1.0) * 100.0, seen["step"] * 100.0, seen["jerk"] * 100.0, seen["turn"], seen["off"] * 1000.0, seen["in"] * 1000.0, seen["bend"], seen["when"]])
 		check(seen["step"] < 0.030, "%s: it went %.1f cm in one frame" % [what, seen["step"] * 100.0])
 		check(seen["jerk"] < 0.004, "%s: its movement changed by %.2f cm from one frame to the next" % [what, seen["jerk"] * 100.0])
 		check(seen["turn"] < 0.09, "%s: it turned %.2f in one frame" % [what, seen["turn"]])
 		check(seen["hand"] < 0.035, "%s: her hand went %.1f cm in one frame" % [what, seen["hand"] * 100.0])
 		check(seen["off"] < 0.010, "%s: her hand was %.1f cm away from it" % [what, seen["off"] * 100.0])
 		check(seen["in"] > -0.010, "%s: her hand was %.1f cm inside it" % [what, -seen["in"] * 100.0])
-		check(seen["bend"] < 1.45, "%s: her wrist was bent by %.2f" % [what, seen["bend"]])
+		check(seen["bend"] < 1.40, "%s: her wrist was bent by %.2f" % [what, seen["bend"]])
 
 func test_every_thing_up_and_down_1() -> void:
 	await _every(0)

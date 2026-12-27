@@ -9,7 +9,7 @@ const MOST: float = 1.01
 ## What is a table: only these, or she would be given a cup on a chair arm or a rug.
 const TABLES: Dictionary[String, String] = {"bar.glb": "glass", "dining_terrace.glb": "wine", "table": "mug", "sideboard": "mug", "console": "mug"}
 ## Seats where there is a book instead, by the name of the place and the number of the seat.
-const BOOKS: Dictionary[String, String] = {"Annex/Seat": "book_willows", "Annex/Seat2": "book_willows", "Annex/Seat5": "book_room", "Cottage/Seat8": "book_april"}
+const BOOKS: Dictionary[String, String] = {"Annex/Seat": "book_willows", "Annex/Seat2": "book_willows", "Annex/Seat5": "book_pride", "Cottage/Seat8": "book_april"}
 
 var probe: MeshProbe
 var her: Person
@@ -51,7 +51,10 @@ func _ready() -> void:
 		if found.is_empty():
 			print("%s: nothing in reach, %s" % [name_, _why])
 			continue
+		found["over"] = _between(found["at"], her._fit(s), Transform3D(Basis(Vector3.UP, s.facing_yaw() + PI), her._fit(s)["spot"]))
 		print("%s: %s, lean %.2f, %s hand, at %s on %s" % [name_, found["model"], found["lean"], ["left", "right"][found["hand"]], (found["at"] as Transform3D).origin.snappedf(0.01), found["on"]])
+		if found["over"] > 0.05:
+			print("   and %.1f cm of something in between" % (float(found["over"]) * 100.0))
 		_taken.append(found["middle"])
 		for extra: String in ["lean", "on", "middle", "cost"]:
 			found.erase(extra)
@@ -98,6 +101,10 @@ func _look(s: Seat, book: String) -> Dictionary:
 			cost += 0.12 * _crowded(at)
 			if not best.is_empty() and cost > float(best["cost"]):
 				continue
+			# Nor where it has to be lifted high over the arm of her chair.
+			cost += 1.5 * maxf(_between(Transform3D(Basis.IDENTITY, at), plan, frame) - 0.12, 0.0)
+			if not best.is_empty() and cost > float(best["cost"]):
+				continue
 			var hit: Dictionary = probe.ray(top, top + Vector3.DOWN * 1.2)
 			var on: String = probe.model_of(hit).get_file()
 			var kind: String = ""
@@ -131,6 +138,20 @@ func _look(s: Seat, book: String) -> Dictionary:
 	# A mug and a tumbler stand on a slate. The handle is on the far side from her palm.
 	best["at"] = Transform3D(Basis(Vector3.UP, atan2(palm.x, palm.z)), at + Vector3.UP * (0.0055 if best["model"] != "wine" else 0.0002))
 	return best
+
+## How far above its foot the highest thing stands that it has to cross to get to her, such as the arm of her chair.
+func _between(at: Transform3D, plan: Dictionary, frame: Transform3D) -> float:
+	var lap: Vector3 = frame * ((plan["hips"] as Vector3) + Vector3(0.0, 0.0, 0.30))
+	var way: Vector3 = (lap - at.origin) * Vector3(1.0, 0.0, 1.0)
+	var side: Vector3 = way.normalized().cross(Vector3.UP) * 0.05
+	var most: float = 0.0
+	for i: int in range(3, 19):
+		for j: int in 3:
+			var p: Vector3 = at.origin + way * (i / 20.0) + side * (j - 1)
+			var y: float = probe.under(p + Vector3.UP * 0.5, 0.5)
+			if is_finite(y):
+				most = maxf(most, y - at.origin.y)
+	return most
 
 ## How far she bends at the hips before her arm is long enough.
 func _lean(hips: Vector3, off: Vector3, k: int) -> float:
