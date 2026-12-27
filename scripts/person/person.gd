@@ -14,6 +14,8 @@ signal foot_down(where: Vector3, left: bool, pace: float)
 
 const REST_PELVIS: float = 0.874
 const LOWER_TIME: float = 1.15
+## How much further a cushion lets her down than a board does.
+const SINKS: float = 0.035
 ## How far through sitting down her weight arrives.
 const LANDS: float = 0.80
 const RISE_TIME: float = 0.95
@@ -44,6 +46,7 @@ var poses: PersonPoses
 var weight: PersonWeight = PersonWeight.new()
 var leans: PersonLean
 var hair: PersonHair
+var cloth: PersonCloth
 var face: PersonFace
 var mode: Mode = Mode.GROUND
 ## Which way she faces, as a Godot yaw: 0 looks along -z.
@@ -159,6 +162,8 @@ var _climb_from: Vector3 = Vector3.ZERO
 var _climb_to: Vector3 = Vector3.ZERO
 var _climb_edge: Vector3 = Vector3.ZERO
 var _drips: GPUParticles3D
+var _zones: LightZones
+var _air: Vector3 = Vector3.ZERO
 var _poker: Node3D
 var _query: PhysicsRayQueryParameters3D
 
@@ -187,6 +192,7 @@ func _ready() -> void:
 	gait.on_step = _on_foot_down
 	poses = PersonPoses.new(body)
 	hair = PersonHair.new(body)
+	cloth = PersonCloth.new(body)
 	face = PersonFace.new(_meshes)
 	for list: Array in [_locals, _take, _last, _carry]:
 		for i: int in bank.bones.size():
@@ -207,6 +213,7 @@ func _ready() -> void:
 func _find_sights() -> void:
 	var root: Node = _player.get_parent() if _player != null else get_tree().root
 	_in_house = root.has_node(^"Cottage")
+	_zones = root.get_node_or_null(^"LightZones") as LightZones
 	for n: Node in root.find_children("*", "Node3D", true, false):
 		if n is Fireplace:
 			fires.append(n as Node3D)
@@ -232,6 +239,7 @@ func snap() -> void:
 	_figure = _stand_frame()
 	gait.reset(_figure)
 	hair.wake()
+	cloth.wake()
 
 func _stand_frame() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, facing + PI), _at)
@@ -321,6 +329,13 @@ func is_sat() -> bool:
 func position_now() -> Vector3:
 	return _at
 
+func speed_now() -> float:
+	return _velocity.length()
+
+## Which way a foot points: turn this far round from +z.
+func foot_yaw(k: int) -> float:
+	return gait.feet[k].yaw
+
 func eyes() -> Vector3:
 	return _figure * (body.at(&"head") + body.way(&"head") * Vector3(0.0, 0.034, 0.09))
 
@@ -382,6 +397,7 @@ func _follow(delta: float) -> void:
 		_figure = _stand_frame()
 		gait.reset(_figure)
 		hair.wake()
+		cloth.wake()
 		return
 	if mode == Mode.GROUND:
 		# The ramp she is moved along lies well above the treads where it is steep.
@@ -1401,7 +1417,7 @@ func _fit(seat: Seat) -> Dictionary:
 	var seat_h: float = base + top
 	var origin: Vector3 = Vector3(from.x, 0.0, from.y)
 	var aside: bool = absf(from.x) > 0.1 or from.y < 0.0
-	var plan: Dictionary = {"spot": spot, "long": long_, "hips": Vector3(0.0, seat_h + 0.090, hips) - origin, "lean": lean if lean < 0.0 else -0.05, "slump": 0.18 if lean < 0.0 else 0.27, "curl": 0.36, "aside": aside}
+	var plan: Dictionary = {"spot": spot, "long": long_, "hips": Vector3(0.0, seat_h + 0.090 - (minf(SINKS, float(s.get("deep", 0.1)) * 0.45) if s.get("soft", false) else 0.0), hips) - origin, "lean": lean if lean < 0.0 else -0.05, "slump": 0.18 if lean < 0.0 else 0.27, "curl": 0.36, "aside": aside}
 	var hang: bool = seat_h > 0.58
 	var ankles: Array = []
 	var turns: Array = []
@@ -1433,6 +1449,7 @@ func _fit(seat: Seat) -> Dictionary:
 	plan["arms"] = [s.get("arm_left", Vector3(INF, 0.0, 0.0)), s.get("arm_right", Vector3(INF, 0.0, 0.0))]
 	plan["ahead"] = hips
 	plan["soft"] = s.get("soft", false)
+	plan["deep"] = s.get("deep", 0.1)
 	plan["base"] = base
 	plan["braced"] = false
 	plan["seat"] = seat_h
@@ -1494,6 +1511,8 @@ func _on_seat(delta: float) -> void:
 			return
 		Sit.LOWERING:
 			var was: float = _sit_t
+			# The seat was measured from the ground at its own foot.
+			_at.y = lerpf(_at.y, (_plan["spot"] as Vector3).y, 1.0 - exp(-6.0 * delta))
 			_sit_t = minf(_sit_t + delta / LOWER_TIME, 1.0)
 			# She lets go for the last of it, and the seat has her.
 			if was < LANDS and _sit_t >= LANDS:
@@ -1824,10 +1843,13 @@ func _finish(delta: float) -> void:
 	_last[0] = _figure.basis.get_rotation_quaternion() * _last[0]
 	_last_root = _figure * body.pos[0]
 	global_transform = _figure
-	var wind: Vector3 = -_velocity * 0.9
+	_air = _air.lerp(_wind_here(), 1.0 - exp(-4.0 * delta))
+	var wind: Vector3 = _air * 1.6 - _velocity * 0.9
 	if mode == Mode.SWIM:
 		wind = -_velocity * 5.0
 	hair.update(_figure, delta, maxf(_under, 0.55 if mode == Mode.SWIM else 0.0), wind, soak if soak_line > 1.4 else 0.0)
+	cloth.update(_figure, delta, _air * 2.2, soak if soak_line > 0.75 else 0.0, _under)
+	_press_seat()
 	body.apply()
 	var gone: bool = ghost > 0.985
 	var casts: GeometryInstance3D.ShadowCastingSetting = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if gone else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -1838,9 +1860,67 @@ func _finish(delta: float) -> void:
 		m.set_instance_shader_parameter(&"soak", soak)
 		m.set_instance_shader_parameter(&"soak_line", soak_line)
 	for m: MeshInstance3D in _meshes:
+		if m.name == &"Jumper":
+			m.set_instance_shader_parameter(&"hem", cloth.off[0])
+			m.set_instance_shader_parameter(&"sleeve_left", cloth.off[1])
+			m.set_instance_shader_parameter(&"sleeve_right", cloth.off[2])
+			m.set_instance_shader_parameter(&"ripple", cloth.ripple)
 		if m.name == &"Skin":
 			m.set_instance_shader_parameter(&"flush", clampf(warmth * 0.7 + exertion, 0.0, 1.0))
 			m.set_instance_shader_parameter(&"chill", _shiver)
+
+## The garden's breeze where she stands. Walls keep it out, all but near an open door.
+func _wind_here() -> Vector3:
+	if Breeze.current == null or mode == Mode.SWIM:
+		return Vector3.ZERO
+	var out: Vector2 = Breeze.current.at(_at)
+	if not is_indoors(_at):
+		return Vector3(out.x, 0.0, out.y)
+	var sum: Vector3 = Vector3.ZERO
+	for n: Node in get_tree().get_nodes_in_group(&"doors"):
+		var d: Door = n as Door
+		var far: float = d.global_position.distance_to(_at)
+		if d.is_open and far < 4.0:
+			var strong: float = Breeze.current.at(d.global_position).length() * exp(-far / 1.6) * 0.8
+			sum += ((_at - d.global_position) * Vector3(1.0, 0.0, 1.0)).normalized() * strong
+	return sum
+
+## Under a roof with walls round it. The last of the zones is the roof terrace, which is open.
+func is_indoors(at: Vector3) -> bool:
+	if _zones == null:
+		return false
+	for i: int in _zones.zones.size() - 1:
+		if _zones.zones[i].has_point(at + Vector3.UP * 0.5):
+			return true
+	return false
+
+## Tells the seat she is on where she presses on it: hips, thighs, the small of her back, her shoulders.
+func _press_seat() -> void:
+	if mode != Mode.SEAT or _sit == Sit.COMING or _seat == null or Cushions.current == null or not _plan.get("soft", false):
+		return
+	var from: PackedVector4Array = PackedVector4Array()
+	var to: PackedVector4Array = PackedVector4Array()
+	for part: Array in _presses():
+		var a: Vector3 = _figure * (part[0] as Vector3)
+		var b: Vector3 = _figure * (part[1] as Vector3)
+		from.append(Vector4(a.x, a.y, a.z, part[2]))
+		to.append(Vector4(b.x, b.y, b.z, 0.0))
+	Cushions.current.press(_seat.eye_position(), Basis(Vector3.UP, _seat_yaw) * Vector3.FORWARD, from, to, float(_plan["deep"]) * 0.8, _sit == Sit.SAT)
+
+## The parts of her a seat feels, as capsules in figure space: two ends and a radius. Measured from her jeans and jumper.
+func _presses() -> Array[Array]:
+	var hips: Quaternion = body.way(&"pelvis")
+	var chest: Quaternion = body.way(&"spine4")
+	var small: Quaternion = body.way(&"spine2")
+	var l: Vector3 = body.at(&"thigh_l")
+	var r: Vector3 = body.at(&"thigh_r")
+	var low: Vector3 = hips * Vector3(0.0, -0.005, -0.012)
+	return [
+		[l + low, r + low, 0.112],
+		[l.lerp(body.knee_of(0), 0.25), l.lerp(body.knee_of(0), 0.95), 0.088],
+		[r.lerp(body.knee_of(1), 0.25), r.lerp(body.knee_of(1), 0.95), 0.088],
+		[body.at(&"spine2") + small * Vector3(0.055, 0.0, -0.005), body.at(&"spine2") + small * Vector3(-0.055, 0.0, -0.005), 0.092],
+		[body.at(&"spine4") + chest * Vector3(0.075, -0.02, 0.0), body.at(&"spine4") + chest * Vector3(-0.075, -0.02, 0.0), 0.092]]
 
 ## How far a point is from the nearest part of her head and trunk.
 func distance_to_view(from: Vector3) -> float:

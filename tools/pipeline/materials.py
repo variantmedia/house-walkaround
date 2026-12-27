@@ -73,7 +73,7 @@ tres('hall_mirror', 'ShaderMaterial', dict(room_tex='patterns/hall_mirror.jpg', 
 tres('bar_mirror', 'ShaderMaterial', dict(room_tex='bar/mirror.jpg', noise_tex=N), dict(eye='Vector3(%g, %g, %g)' % MIRROR), 'bar_mirror')
 tres('bar_top', 'ShaderMaterial', dict(diff_tex='pbr/walnut_veneer_diff.jpg', nor_tex='pbr/walnut_veneer_nor.jpg', arm_tex='pbr/walnut_veneer_arm.jpg', noise_tex=N), {}, 'bar_top')
 alpha('ice', (.55, .60, .63), .38, roughness=.06, metallic_specular=.8); plain('foam', (.62, .62, .62), .9); pbr('slate_top', 'worn_rock_natural_01', .9, (.19, .205, .27), .5); glow('shelf_strip', (1., .60, .28), 3.2)
-tres('damp', 'ShaderMaterial', dict(noise_tex=N), {}, 'damp'); plain('rubber', (1, 1, 1), .86); plain('pipe', (1, 1, 1), .32)
+tres('damp', 'ShaderMaterial', dict(noise_tex=N), {}, 'damp'); tres('wet_print', 'ShaderMaterial', {}, {}, 'wet_print'); plain('rubber', (1, 1, 1), .86); plain('pipe', (1, 1, 1), .32)
 tres('slide_water', 'ShaderMaterial', dict(noise_tex=N, normal_tex=WN, caustic_tex='patterns/caustics.png', streak_tex='water/streaks.png', foam_tex='water/foam.png'), dict(order=-1), 'slide_water')
 for n, d in STEAM.items(): tres(n, 'ShaderMaterial', dict(noise_tex='water/noise3d.png'), dict({k: col(v) if k == 'lamp_color' else v for k, v in d.items()}, order=3, half_size='Vector3(%g, %g, %g)' % d['half_size']), 'water/steam')
 N3 = dict(noise_tex='water/noise3d.png'); CH = dict(char_mask='fire/char_mask.png', char_nor='fire/char_nor.png', bark_diff='pbr/bark_brown_02_diff.jpg', bark_nor='pbr/bark_brown_02_nor.jpg', **N3)

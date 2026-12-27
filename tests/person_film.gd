@@ -5,7 +5,7 @@ extends Node3D
 ##   at:x,y,z:YAW  yaw:DEG  pitch:DEG  move:x,y  run:0|1  jump:0|1  down:0|1  close:0|1  use  wait:SECONDS
 ##   cam:x,y,z:FOV:HEIGHT:AHEAD  a camera beside her, in her own frame, looking at that height and that far in front; cam:game is the game's own view;
 ##   cam:best:DISTANCE:HEIGHT finds a clear side to watch from
-##   from:x,y,z:FOV  a camera that stays put and watches her     film:COUNT:GAP     sit:N or sit:x,y,z  the nearest seat
+##   from:x,y,z:FOV  a camera that stays put and watches her; from:x,y,z:FOV:x,y,z  one that watches a place     film:COUNT:GAP     sit:N or sit:x,y,z  the nearest seat
 ##   lean:WAY:HEIGHT:DEPTH on the course, a block to lean on (forearms, hands, back, one, shoulder); lean alone, whatever is near
 ##   slide  soak:0..1  arms:0|1|2 (hang, hands together, holding a wrist)  weight:-1..1  habit:NAME  settle:HANDS:FEET (once sat)  look:x,y,z
 ## world: course for the grey-box course, house for the real place. hide=Vegetation,Garden leaves parts out.
@@ -17,6 +17,7 @@ var _beside: Vector3 = Vector3(1.8, 1.1, 2.2)
 var _height: float = 0.95
 var _ahead: float = 0.0
 var _fixed: bool = false
+var _aim: Vector3 = Vector3.INF
 var _game: bool = false
 var _pictures: Array[Image] = []
 var _cell: Vector2i = Vector2i(300, 420)
@@ -123,6 +124,7 @@ func _run(args: Dictionary) -> void:
 				_fixed = true
 				_game = false
 				_camera.global_position = _numbers(part[1])
+				_aim = _numbers(part[3]) if part.size() > 3 else Vector3.INF
 				_camera.fov = float(part[2]) if part.size() > 2 else 40.0
 			"film":
 				for i: int in int(part[1]):
@@ -241,6 +243,9 @@ func _process(_delta: float) -> void:
 		at = _player.person.global_position
 	if not _fixed:
 		_camera.global_position = at + Basis(Vector3.UP, _player.person.facing + PI) * _beside
+	if _fixed and _aim.is_finite():
+		_camera.look_at(_aim)
+		return
 	_camera.look_at(at + Basis(Vector3.UP, _player.person.facing + PI) * Vector3(0.0, _height, _ahead))
 
 func _picture() -> void:

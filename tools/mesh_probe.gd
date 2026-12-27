@@ -97,10 +97,13 @@ func node_of(hit: Dictionary) -> Node3D:
 
 ## The name of what covers a hit mesh there, or "" if that cannot be told.
 func material_of(hit: Dictionary) -> String:
-	if hit.is_empty() or int(hit.get("face_index", -1)) < 0:
+	if hit.is_empty():
 		return ""
 	var m: MeshInstance3D = (hit["collider"] as Node).get_meta(&"mesh") as MeshInstance3D
-	var face: int = hit["face_index"]
+	# Jolt doesn't say which face it was, so look for the one the point lies in.
+	var at: Vector3 = m.global_transform.affine_inverse() * (hit["position"] as Vector3)
+	var near: float = INF
+	var found: Material = null
 	for i: int in m.mesh.get_surface_count():
 		var mat: Material = m.get_active_material(i)
 		if _is_nothing(m, mat):
@@ -108,11 +111,24 @@ func material_of(hit: Dictionary) -> String:
 		var data: Array = m.mesh.surface_get_arrays(i)
 		if data.is_empty():
 			continue
-		var n: int = (data[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 if data[Mesh.ARRAY_INDEX] != null else (data[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
-		if face < n:
-			return mat.resource_path.get_file() if mat != null else ""
-		face -= n
-	return ""
+		var v: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+		var faces: PackedInt32Array = data[Mesh.ARRAY_INDEX] if data[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+		for f: int in range(0, faces.size(), 3):
+			var a: Vector3 = v[faces[f]]
+			var b: Vector3 = v[faces[f + 1]]
+			var c: Vector3 = v[faces[f + 2]]
+			var n: Vector3 = (b - a).cross(c - a)
+			if n.length() < 1e-9:
+				continue
+			n = n.normalized()
+			var off: float = absf((at - a).dot(n))
+			if off > near or off > 0.004:
+				continue
+			var w: Vector3 = Geometry3D.get_triangle_barycentric_coords(at - n * (at - a).dot(n), a, b, c)
+			if w.x > -0.01 and w.y > -0.01 and w.z > -0.01:
+				near = off
+				found = mat
+	return found.resource_path.get_file() if found != null else ""
 
 func _is_nothing(m: MeshInstance3D, mat: Material) -> bool:
 	var name_: String = String(m.name).to_lower() + " " + (mat.resource_path.get_file() if mat != null else "")

@@ -4,8 +4,8 @@ extends Node
 ##   godot --headless --path . res://tools/bake_seats.tscn
 
 const STEPS: int = 34
-## What gives under her, by the name of its model or of what covers it.
-const SOFT: Array[String] = ["sofa", "armchair", "beanbag", "linen", "quilt", "cushion"]
+## The most any cushion can give.
+const THICK: float = 0.12
 
 var probe: MeshProbe
 
@@ -31,14 +31,42 @@ func _ready() -> void:
 		for h: float in shape["heights"]:
 			line.append("%.2f" % h if is_finite(h) else "-")
 		print("%s/%s %s back %.2f %.2f arms %s %s\n   %s" % [s.get_parent().name, s.name, s.global_position.snappedf(0.01), shape["back_low"], shape["back_high"], shape["arm_left"], shape["arm_right"], " ".join(line)])
+		if shape["soft"]:
+			print("   soft, %.1f cm" % (float(shape["deep"]) * 100.0))
 	var err: Error = ResourceSaver.save(out, "res://models/person/seats.res")
 	print("%d seats, %d meshes, %s" % [out.shapes.size(), probe.count(), error_string(err)])
 	get_tree().quit()
 
+## Whether it gives under her, by what covers it.
 func _soft(eye: Vector3) -> bool:
-	var hit: Dictionary = probe.ray(eye + Vector3.DOWN * 0.3, eye + Vector3.DOWN * 1.5)
-	var what: String = probe.model_of(hit).get_file().to_lower() + " " + probe.material_of(hit).to_lower()
-	return SOFT.any(func(w: String) -> bool: return w in what)
+	var soft: int = 0
+	for off: Vector3 in [Vector3.ZERO, Vector3(0.08, 0.0, 0.03), Vector3(-0.06, 0.0, 0.07), Vector3(-0.04, 0.0, -0.07), Vector3(0.05, 0.0, -0.05)]:
+		var hit: Dictionary = probe.ray(eye + off + Vector3.DOWN * 0.3, eye + off + Vector3.DOWN * 1.5)
+		soft += 1 if CushionMeshes.SOFT.has(probe.material_of(hit).get_basename()) else 0
+	return soft >= 3
+
+## How thick the padding is there, down to the wood or the frame. What is stuffed right through gives as far as she can sink.
+func _deep(eye: Vector3) -> float:
+	var all: Array[float] = []
+	for off: Vector3 in [Vector3.ZERO, Vector3(0.08, 0.0, 0.03), Vector3(-0.06, 0.0, 0.07), Vector3(-0.04, 0.0, -0.07), Vector3(0.05, 0.0, -0.05)]:
+		var from: Vector3 = eye + off + Vector3.DOWN * 0.3
+		var top: float = -INF
+		for i: int in 8:
+			var hit: Dictionary = probe.ray(from, eye + off + Vector3.DOWN * 1.5)
+			if hit.is_empty():
+				break
+			var y: float = (hit["position"] as Vector3).y
+			var soft: bool = CushionMeshes.SOFT.has(probe.material_of(hit).get_basename())
+			if not is_finite(top):
+				if not soft:
+					break
+				top = y
+			elif not soft or top - y > THICK:
+				all.append(minf(top - y, THICK))
+				break
+			from.y = y - 0.002
+	all.sort()
+	return all[all.size() / 2] if not all.is_empty() else THICK
 
 func _drop(from: Vector3, eye: Vector3, reach: float) -> float:
 	var hit: Dictionary = probe.ray(from, from + Vector3.DOWN * reach)
@@ -59,7 +87,7 @@ func _measure(eye: Vector3, yaw: float) -> Dictionary:
 		under.append(heights[i])
 	under.sort()
 	var top: float = under[2] if is_finite(under[2]) else -0.7
-	var shape: Dictionary = {"heights": heights, "soft": _soft(eye)}
+	var shape: Dictionary = {"heights": heights, "soft": _soft(eye), "deep": _deep(eye)}
 	for part: Array in [["back_low", 0.20], ["back_high", 0.46]]:
 		var some: Array[float] = []
 		for x: float in [-0.10, 0.0, 0.10]:

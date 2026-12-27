@@ -183,7 +183,7 @@ def cottage():
     # Sleeping loft under the back slope, with a warm corner against the chimney
     s.put('rug_large', (-.35, a, -4.35), 0, 1.0); s.put('bed', (-.35, a, -4.98)); s.put('side_table_01', (-1.50, a, -5.68)); s.put('side_table_01', (.80, a, -5.68)); s.lamp((-1.50, a + .55, -5.70), yaw=45, energy=1.2, reach=3.8, mask=INSIDE); s.put('book_stack_c', (.72, a + .55, -5.68), 20); s.put('ceramic_vase_01', (.92, a + .55, -5.72), 0, .6)
     s.put('console', (2.12, a, -5.84)); s.put('coffee_maker', (1.72, a + .74, -5.86), 8, .9); s.put('tea_set_01', (2.35, a + .74, -5.83), 0, .7); [s.put('wicker_basket_01', (x, a + .185, -5.84), 0, 1.25) for x in (1.8, 2.42)]
-    s.put('rug_round', (2.05, a, -3.95), 0, .82); s.put('rockingchair_01', (2.35, a, -4.72), -32, solid=.45); s.seat((2.35, a + 1.12, -4.72), -32, (.7, 1.1, .7), (0, -.55, 0)); s.put('beanbag', (2.35, a, -3.28), -118); s.seat((2.35, a + .95, -3.28), -118, (.8, .9, .8), (0, -.45, 0))
+    s.put('rug_round', (2.05, a, -3.95), 0, .82); s.put('rockingchair_01', (2.35, a, -4.72), -32, solid=.45); s.seat((2.35, a + 1.12, -4.72), -32, (.7, 1.1, .7), (0, -.55, 0)); s.put('beanbag', (2.35, a, -3.28), -118); s.seat((2.35, a + .95, -3.28), -118, (.8, .9, .8), (0, -.45, 0)); s.seat((.19, a + 1.22, -4.62), 90, (.7, 1.1, .8), (0, -.55, 0))      # the last: the edge of the bed
     s.put('coffee_table', (1.62, a, -4.0), 90, .62); s.put('tray_b', (1.62, a + .26, -4.0), 0, .8); s.lamp((2.85, a, -3.55), 'floor_lamp', yaw=-90, energy=1.3, reach=4.2, mask=INSIDE)
     s.put('fairy_lights', (0, 0, 0)); s.put('slippers', (.62, a, -4.32), 205); s.put('steam_wisp', (2.35, a + .87, -5.83), 0, .7)
     for n, z, y in (('print_stars', -2.72, 1.30), ('print_toadstools', -2.12, 1.30), ('print_balloon', -1.52, 1.30)): s.put(n, (3.898, a + y, z), -90)
@@ -192,6 +192,7 @@ def cottage():
     # Porch
     s.put('hanging_lantern', (0, 3.10, .75)); s.omni('PorchLight', (0, 2.72, .75), 1.9, 5.5, AMBER, shadow=2)
     cottage_occluders(s)
+    s.node('Curtains', 'Node', script=s.res('scripts/world/curtains.gd'), panels=Raw('PackedVector3Array(%s)' % ', '.join('%g, %g, %g' % (x + sd * .615, FLOOR + .45, -WALL - .082) for x in (-WIN_X, WIN_X) for sd in (-1, 1))), material=s.res('materials/curtain.tres'), room=V3(0, 0, -1))
     s.write('scenes/world/cottage.tscn')
 
 HEARTH_FIRE = dict(name='Hearth', model='hearth', script='fireplace', pre='', brick='firebrick', log='fire_log', coal='fire_coal', logs=FIRE_LOGS, origin=(-.02, .06, -.8), size=(1.2, 1.7, 1.6), amounts=(220, 360, 130), weights=(7., 1.7), lives=(2.6, 2.2, 5.0), cooling=(.75, .85), heft=(1., 1., .16), sizes=(.0019, .0024, .0042), aabb='AABB(-2, -0.2, -1.8, 3.4, 2.6, 3.6)',
@@ -406,6 +407,7 @@ def world():
     s.node('Petals', 'GPUParticles3D', fx, emitting=False, amount=220, lifetime=14.0, local_coords=False, interpolate=True, fixed_fps=60, visibility_aabb=Raw('AABB(-40, -4, -40, 80, 16, 80)'), process_material=s.make('ShaderMaterial', shader=s.res('shaders/plants/drift.gdshader')), draw_pass_1=s.make('PlaneMesh', size=Raw('Vector2(2, 2)'), subdivide_width=1, subdivide_depth=3, material=s.make('ShaderMaterial', shader=s.res('shaders/plants/petal.gdshader'))), cast_shadow=0, gi_mode=0)
     for n, f in (('Grass', 'rustle_grass'), ('Leaves', 'rustle_leaves'), ('Soft', 'rustle_soft')): s.sound(n, f'audio/{f}.wav', (0, 0, 0), -60, 14, parent=fx)
     s.sound('Brush', 'audio/brush.wav', (0, 0, 0), -8, 14, parent=fx, loop=False)
+    s.node('Cushions', 'Node', script=s.res('scripts/world/cushions.gd')); s.node('WetPrints', 'MultiMeshInstance3D', script=s.res('scripts/world/wet_prints.gd'), material_override=s.res('materials/wet_print.tres'))
     s.area('OldOak', (-.45, height(-.45, 11.3) + 1.3, 11.3), (1.0, 1.7, 1.0), 'scripts/world/tree_shake.gd')
     for i in range(4): s.sound(f'Canopy{i + 1}', 'audio/canopy.wav', (0, 6, 0), -40, 34, 'Ambience', fx, unit=6.0)
     q = next(i for i, e in enumerate(s.nodes) if 'name="PlantFx"' in e[0]); s.nodes[q] = (s.nodes[q][0].replace(' type=', ' type=', 1)[:-1] + ' node_paths=PackedStringArray("greenery", "petals", "rustles", "canopies", "brush")]', dict(s.nodes[q][1], greenery=path('../Greenery'), petals=path('Petals'), brush=path('Brush'), rustles=Raw('[%s]' % ', '.join(path(x) for x in ('Grass', 'Leaves', 'Soft'))), canopies=Raw('[%s]' % ', '.join(path(f'Canopy{i + 1}') for i in range(4)))))

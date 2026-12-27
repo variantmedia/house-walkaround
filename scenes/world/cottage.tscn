@@ -1,4 +1,4 @@
-[gd_scene load_steps=150 format=3]
+[gd_scene load_steps=153 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/furnished.gd" id="1"]
 [ext_resource type="PackedScene" path="res://models/cottage.glb" id="2"]
@@ -108,6 +108,8 @@
 [ext_resource type="PackedScene" path="res://models/props/motes_living.glb" id="106"]
 [ext_resource type="PackedScene" path="res://models/props/motes_attic.glb" id="107"]
 [ext_resource type="PackedScene" path="res://models/cottage_shadow.glb" id="108"]
+[ext_resource type="Script" path="res://scripts/world/curtains.gd" id="109"]
+[ext_resource type="Material" path="res://materials/curtain.tres" id="110"]
 
 [sub_resource type="BoxShape3D" id="r0"]
 size = Vector3(1.08, 2.08, 0.06)
@@ -235,7 +237,10 @@ size = Vector3(0.7, 1.1, 0.7)
 [sub_resource type="BoxShape3D" id="r39"]
 size = Vector3(0.8, 0.9, 0.8)
 
-[sub_resource type="ArrayOccluder3D" id="r40"]
+[sub_resource type="BoxShape3D" id="r40"]
+size = Vector3(0.7, 1.1, 0.8)
+
+[sub_resource type="ArrayOccluder3D" id="r41"]
 vertices = PackedVector3Array(-4.250, 3.600, -0.170, -2.486, 3.600, -0.170, 0.000, 7.000, -0.170, 2.486, 3.600, -0.170, 4.250, 3.600, -0.170, 4.250, 0.000, -0.170, -4.250, 0.000, -0.170, -0.670, 0.500, -0.170, 0.670, 0.500, -0.170, 0.670, 2.820, -0.170, -0.670, 2.820, -0.170, -3.340, 1.410, -0.170, -1.660, 1.410, -0.170, -1.660, 2.890, -0.170, -3.340, 2.890, -0.170, 1.660, 1.410, -0.170, 3.340, 1.410, -0.170, 3.340, 2.890, -0.170, 1.660, 2.890, -0.170, -0.990, 5.540, -0.170, -0.990, 4.280, -0.170, 0.990, 4.280, -0.170, 0.990, 5.540, -0.170, 0.000, 6.840, -0.170, 4.250, 0.000, -6.830, 4.250, 3.500, -6.830, -4.250, 3.500, -6.830, -4.250, 0.000, -6.830, -1.840, 2.800, -6.830, -0.460, 2.800, -6.830, -0.460, 1.600, -6.830, -1.840, 1.600, -6.830, 4.080, 3.500, 0.000, 4.080, 7.285, -3.500, 4.080, 3.500, -7.000, 4.080, 0.000, -7.000, 4.080, 0.000, 0.000, 4.080, 2.700, -6.440, 4.080, 2.700, -5.360, 4.080, 0.500, -5.360, 4.080, 0.500, -6.440, -4.080, 3.500, -7.000, -4.080, 7.285, -3.500, -4.080, 3.500, 0.000, -4.080, 0.000, 0.000, -4.080, 0.000, -7.000, -4.080, 1.400, -0.760, -4.080, 2.800, -0.760, -4.080, 2.800, -2.040, -4.080, 1.400, -2.040, -4.080, 4.550, -2.960, -4.080, 5.850, -2.960, -4.080, 5.850, -4.040, -4.080, 4.550, -4.040, -4.250, 3.400, -7.000, 4.250, 3.400, -7.000, 4.250, 7.285, -3.500, -4.250, 7.285, -3.500, -2.900, 3.400, -6.700, 3.900, 3.400, -6.700, 3.900, 3.400, -0.300, -2.900, 3.400, -0.300, -4.250, 3.400, 0.000, -2.486, 3.400, 0.000, -2.486, 7.285, -3.500, -4.250, 7.285, -3.500, 2.486, 3.400, 0.000, 4.250, 3.400, 0.000, 4.250, 7.285, -3.500, 2.486, 7.285, -3.500)
 indices = PackedInt32Array(8, 15, 18, 16, 15, 8, 8, 7, 6, 8, 6, 5, 1, 20, 19, 1, 19, 23, 21, 20, 1, 0, 6, 11, 0, 11, 14, 0, 14, 13, 12, 11, 6, 12, 6, 7, 12, 7, 10, 9, 8, 18, 16, 8, 5, 16, 5, 4, 1, 0, 13, 13, 12, 10, 13, 10, 9, 13, 9, 18, 17, 16, 4, 17, 4, 3, 2, 1, 23, 2, 23, 22, 21, 1, 13, 21, 13, 18, 21, 18, 17, 21, 17, 3, 3, 2, 22, 3, 22, 21, 24, 30, 29, 31, 30, 24, 31, 24, 27, 31, 27, 26, 25, 24, 29, 25, 29, 28, 28, 31, 26, 28, 26, 25, 36, 39, 38, 40, 39, 36, 40, 36, 35, 40, 35, 34, 34, 33, 32, 32, 36, 38, 32, 38, 37, 37, 40, 34, 37, 34, 32, 45, 49, 48, 46, 49, 45, 46, 45, 44, 46, 44, 43, 41, 53, 52, 50, 53, 41, 50, 41, 45, 50, 45, 48, 50, 48, 47, 47, 46, 43, 47, 43, 42, 42, 41, 52, 42, 52, 51, 51, 50, 47, 51, 47, 42, 54, 55, 56, 54, 56, 57, 58, 59, 60, 58, 60, 61, 62, 63, 64, 62, 64, 65, 66, 67, 68, 66, 68, 69)
 
@@ -1908,6 +1913,19 @@ look_limit = 2.2
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.45, 0)
 shape = SubResource("r39")
 
+[node name="Seat11" type="Area3D" parent="."]
+transform = Transform3D(-0, 0, -1, 0, 1, -0, 1, -0, -0, 0.19, 4.72, -4.62)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("30")
+label = "Sit"
+look_limit = 2.2
+
+[node name="Shape" type="CollisionShape3D" parent="Seat11"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
+shape = SubResource("r40")
+
 [node name="CoffeeTable2" parent="." instance=ExtResource("65")]
 transform = Transform3D(0, 0, 0.62, 0, 0.62, -0, -0.62, 0, 0, 1.62, 3.5, -4)
 
@@ -2027,10 +2045,16 @@ shadow_blur = 1.6
 metadata/rank = 2
 
 [node name="Occluder" type="OccluderInstance3D" parent="."]
-occluder = SubResource("r40")
+occluder = SubResource("r41")
 
 [node name="ShadowShell" parent="." instance=ExtResource("108")]
 
 [node name="Shell" parent="ShadowShell"]
 cast_shadow = 3
 layers = 7
+
+[node name="Curtains" type="Node" parent="."]
+script = ExtResource("109")
+panels = PackedVector3Array(-3.115, 1.05, -0.432, -1.885, 1.05, -0.432, 1.885, 1.05, -0.432, 3.115, 1.05, -0.432)
+material = ExtResource("110")
+room = Vector3(0, 0, -1)

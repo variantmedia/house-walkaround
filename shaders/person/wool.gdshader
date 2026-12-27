@@ -10,10 +10,25 @@ uniform vec3 yarn : source_color = vec3(0.735, 0.655, 0.545);
 uniform float tile = 0.12;
 varying vec2 rest;
 varying float band;
+// How far the hem and the slack of each sleeve hang from where her body carries them: scripts/person/person_cloth.gd.
+instance uniform vec3 hem = vec3(0.0);
+instance uniform vec3 sleeve_left = vec3(0.0);
+instance uniform vec3 sleeve_right = vec3(0.0);
+instance uniform float ripple = 0.0;
 
 void vertex() {
 	rest = UV2;
 	band = COLOR.r;
+	float across = abs(UV2.x);
+	float low = smoothstep(1.06, 0.86, UV2.y) * smoothstep(0.30, 0.24, across);
+	float slack = smoothstep(0.27, 0.36, across) * smoothstep(0.475, 0.435, across);
+	vec3 pull = hem * low * low + (UV2.x > 0.0 ? sleeve_left : sleeve_right) * slack;
+	vec3 n = normalize(NORMAL);
+	float out_ = dot(pull, n);
+	// Pulled away from her it fills; pressed to her it can only lie flat. Along her it drags a little.
+	VERTEX += n * max(out_, 0.0) + (pull - n * out_) * 0.45;
+	float run = game_time * 11.0 + UV2.y * 46.0 + UV2.x * 17.0;
+	VERTEX += n * ripple * (low * low + slack * 0.6) * 0.0045 * (1.0 + sin(run) * (0.6 + 0.4 * sin(run * 0.37 + 1.0)));
 }
 
 void fragment() {

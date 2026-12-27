@@ -19,4 +19,6 @@ godot --headless --path . -s tools/bake_motion.gd 2>&1 | grep -E "ERROR" || true
 godot --headless --path . res://tools/bake_contacts.tscn > /tmp/pipeline_step.log 2>&1 || { grep -E "MISSED|ERROR" /tmp/pipeline_step.log; echo "FAILED: bake_contacts"; exit 1; }
 grep "contacts:" /tmp/pipeline_step.log
 godot --headless --path . res://tools/bake_seats.tscn 2>&1 | grep -E "seats,|ERROR"
+# Cushions cut fine enough to take a dent, round every seat that gives.
+godot --headless --path . res://tools/bake_cushions.tscn 2>&1 | grep -E "soft seats|ERROR"
 godot --audio-driver Dummy --path . -s tools/bake_vegetation.gd 2>&1 | grep -E "vegetation|ERROR"

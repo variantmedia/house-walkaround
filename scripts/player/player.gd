@@ -576,10 +576,11 @@ func _on_foot_down(_where: Vector3, _left: bool, pace: float) -> void:
 	if is_grounded_state() and pace > 0.3:
 		stepped.emit(surface_below(), pace > 2.6)
 
-func surface_below() -> StringName:
+## What the floor is made of under her, or somewhere near.
+func surface_below(at: Vector3 = Vector3.INF) -> StringName:
 	if feet_water_depth() > 0.05:
 		return &"water"
-	var from: Vector3 = global_position + Vector3.UP * 0.4
+	var from: Vector3 = (at if at.is_finite() else global_position) + Vector3.UP * 0.4
 	var hit: Dictionary = _raycast(from, from + Vector3.DOWN * 1.0)
 	if hit.is_empty():
 		return &"stone"

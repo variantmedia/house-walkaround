@@ -1,7 +1,7 @@
 extends Node
 ## Developer check: what each part of the world costs in the reference view.
 ##   godot --path . -- --audit preset=1 --no-intro
-## With only=person it measures nothing but her, which is much quicker.
+## With only=person it measures nothing but her, which is much quicker; with only=answers, what a dent and wet prints add.
 
 func _ready() -> void:
 	Settings.persist = false
@@ -17,6 +17,10 @@ func _ready() -> void:
 	add_child(camera)
 	camera.global_position = Vector3(2.7, 2.35, 16.0)
 	camera.make_current()
+	if OS.get_cmdline_user_args().has("only=answers"):
+		await _answers(camera)
+		get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("only=person"):
 		await _her()
 		get_tree().quit()
@@ -43,6 +47,7 @@ func _ready() -> void:
 		for n: Node in parts[part]:
 			(n as Node3D).show()
 	await _her()
+	await _answers(camera)
 	get_tree().quit()
 
 ## What the person costs, with the view the game gives of her.
@@ -67,6 +72,30 @@ func _her() -> void:
 		player.person.set_process(true)
 		print("AUDIT person %s without shadows: %d draws, %.2f M" % [spot[0], plain.x - without.x, plain.y - without.y])
 		print("AUDIT person %s: %d draws, %.2f M of %d draws, %.2f M" % [spot[0], with.x - without.x, with.y - without.y, with.x, with.y])
+
+## What the house pays to answer her: a dent in the sofa, then as many wet prints as there can be.
+func _answers(camera: Camera3D) -> void:
+	var player: Player = get_parent().get_node("Player") as Player
+	player.person.hide()
+	player.person.set_process(false)
+	camera.make_current()
+	camera.global_position = Vector3(1.6, 1.9, -5.2)
+	camera.look_at(Vector3(-0.2, 1.0, -4.3))
+	for i: int in 30:
+		await get_tree().process_frame
+	var plain: Vector2 = await _measure()
+	var seat: Vector3 = (get_parent().get_node("Cottage/Seat3") as Seat).eye_position()
+	var from: PackedVector4Array = PackedVector4Array()
+	for i: int in 5:
+		from.append(Vector4(seat.x, seat.y - 0.6, seat.z, 0.1))
+	Cushions.current.press(seat, Vector3.RIGHT, from, from, 0.09, true)
+	var dented: Vector2 = await _measure()
+	print("AUDIT a dented sofa: %d draws, %.3f M" % [dented.x - plain.x, dented.y - plain.y])
+	var prints: WetPrints = get_parent().get_node("WetPrints") as WetPrints
+	for i: int in WetPrints.MOST:
+		prints._lay(Vector3(0.4 + 0.1 * (i % 12), 0.6, -5.6 + 0.12 * (i / 12)), 0.0, WetPrints.SOLE, 1.0, &"wood", Color(0, 0, 0, 1), true)
+	var wet: Vector2 = await _measure()
+	print("AUDIT %d wet prints: %d draws, %.3f M" % [WetPrints.MOST, wet.x - dented.x, wet.y - dented.y])
 
 func _measure() -> Vector2:
 	for i: int in 3:
