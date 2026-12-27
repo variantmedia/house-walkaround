@@ -76,15 +76,13 @@ def build(b, seed=5):
         m = 12; end = np.clip(rng.normal(.93, .10), .55, 1.08) if k % 5 else rng.uniform(.45, .85); t = np.linspace(-.03, end, m); a = rng.uniform(0, 2 * math.pi); q = rng.uniform(.25, 1) ** .5; tc = np.clip(t, 0, 1)
         rad = q * np.interp(tc, [0, .06, .22, .5, .8, 1], [.0135, .0155, .0265, .029, .021, .009]); a2 = a + .55 * tc * math.sin(a * 3 + 1) + tc * .5; wv = .0045 * np.sin(tc * 11 + a * 2) * tc; T = unit(np.gradient(cen(tc), axis=0) + [0, -1e-6, 0]); X = np.array([1., 0, 0]); Y2 = unit(np.cross(T, X)); o = X * np.cos(a2)[:, None] * 1.12 + Y2 * np.sin(a2)[:, None] * .86; P = cen(tc) + o * (rad + wv)[:, None] + T * (t - tc)[:, None] * ln
         add(P, unit(o), rng.uniform(.0045, .0085), slot(), np.clip(rng.normal(.35 + .3 * q, .17), 0, 1), .5 + .4 * q, .125, tailw(t), (.8, .25))
-    # Strands that got away: at the temples, in front of the ears, at the nape, and a halo of flyaways
+    # Strands that got away: at the nape, and a halo of flyaways
     def free(root, dirs, n_, length, width, curl, out, bone=None):
         for _ in range(n_):
             r0 = root + rng.normal(0, .006, 3); m = 22; t = np.linspace(0, 1, m); L = length * rng.uniform(.75, 1.15); d = unit(np.asarray(dirs, float) + rng.normal(0, .10, 3)); P = [r0]
             for j in range(m - 1): d = unit(d + np.array([0, -.16, 0]) + curl * .55 * np.array([math.sin(j * .41 + _), 0, math.cos(j * .41 + _ * 1.3)])); P.append(P[-1] + d * L / (m - 1))
             P = K.push(np.array(P), out * (.3 + t)); P = np.vstack([P[:1], (P[:-2] + 2 * P[1:-1] + P[2:]) / 4, P[-1:]]); P = np.vstack([P[:1], (P[:-2] + 2 * P[1:-1] + P[2:]) / 4, P[-1:]]); add(P, unit(P - K.c), width * rng.uniform(.7, 1.2), rng.integers(6, 8) / 8, np.clip(rng.normal(.6, .15), 0, 1), 1.0, .125, np.tile(head, (m, 1)), (.5, .15))
     for sg in (-1, 1):
-        q = K.on(unit(np.array([[sg * .80, .36, .62]])), .004)[0]; free(q, (sg * .30, -.35, .42), 8 if sg > 0 else 6, .150 if sg > 0 else .115, .00115, .11, .003)
-        q = K.on(unit(np.array([[sg * .84, -.36, .36]])), .003)[0]; free(q, (sg * .1, -.9, .15), 7, .045, .0009, .12, .002)
         q = K.on(unit(np.array([[sg * .42, -.86, -.78]])), .002)[0]; free(q, (sg * .05, -1, -.05), 6, .034, .0016, .14, .002)
     for k in rng.choice(len(D), 170, replace=False):
         r = comb(D[k], .013, .013, .003); P = r[0] + np.outer(np.sin(np.pi * np.linspace(0, 1, 13)) ** 2, unit(D[k]) * rng.uniform(.002, .009)); e = rng.integers(8, 13); add(P[:e], r[1][:e], .0022, rng.integers(6, 8) / 8, .8, .9, .125, np.tile(head, (e, 1)), (.2, .1))

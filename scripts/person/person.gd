@@ -1725,7 +1725,7 @@ func _moods(delta: float) -> void:
 	elif _meets_you():
 		m = {&"smile": 0.62, &"squint": 0.34, &"brow_up": 0.12}
 	elif warmth > 0.4:
-		m = {&"smile": 0.38, &"squint": 0.28}
+		m = {&"smile": 0.38, &"squint": 0.28 * (1.0 - posing)}
 	elif _shiver > 0.3:
 		m = {&"brow_in": 0.35, &"press": 0.5, &"squint": 0.3}
 	elif exertion > 0.4:
@@ -1735,6 +1735,7 @@ func _moods(delta: float) -> void:
 	elif _brush[0] + _brush[1] > 0.6:
 		m = {&"smile": 0.42}
 	face.mood = m
+	face.open_eyes = posing
 
 ## In the portrait, now and then, she looks up at whoever is watching.
 func _meets_you() -> bool:

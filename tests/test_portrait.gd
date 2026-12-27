@@ -192,6 +192,27 @@ func test_only_when_it_should() -> void:
 	await frames(200)
 	check(view.portrait.mix <= 0.0, "it came with no fire near")
 
+func test_lamps_come_back_up() -> void:
+	check(await _sit(_chair()), "she never sat")
+	await frames(120)
+	var lamps: Dictionary[OmniLight3D, float] = {}
+	for n: Node in place.find_children("*", "OmniLight3D", true, false):
+		# Lanterns flicker by themselves.
+		if n.get_script() == null and not n.get_parent() is Fireplace:
+			lamps[n as OmniLight3D] = (n as OmniLight3D).light_energy
+	InputRouter.quiet = Portrait.WAIT
+	check(await until(func() -> bool: return view.portrait.mix > 0.95, 700), "no portrait")
+	var down: int = 0
+	for l: OmniLight3D in lamps:
+		if l.light_energy < lamps[l] * 0.6:
+			down += 1
+	check(down > 0 and down < lamps.size(), "%d of %d lamps went down: it should be those near her" % [down, lamps.size()])
+	InputRouter.add_look(Vector2(0.02, 0.0))
+	check(await until(func() -> bool: return view.portrait.mix <= 0.0, 300), "the view did not go back")
+	await frames(3)
+	for l: OmniLight3D in lamps:
+		check(l.light_energy == lamps[l], "%s was left at %.2f of its brightness" % [l.get_path(), l.light_energy / lamps[l]])
+
 func test_fire_shows_in_her_eyes() -> void:
 	check(await _sit(_chair()), "she never sat")
 	await frames(120)

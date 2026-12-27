@@ -42,6 +42,7 @@ The first minute can stutter while the Mac compiles shaders. Later runs start cl
 | Use, sit, climb out | E | X / Square |
 | Sitting down: pick up what is beside her, put it back | E | X / Square |
 | Get up | Move, or Space | Left stick, or A / Cross |
+| See her up close | Sit by a fire and touch nothing for ten seconds | The same |
 | Pause | Escape | Start |
 | Debug overlay | F3 | |
 | Fullscreen | F11 | |

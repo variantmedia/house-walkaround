@@ -10,6 +10,8 @@ var _shapes: Array[Dictionary] = []
 var _now: Dictionary[StringName, float] = {}
 ## What she is asked to show, 0 to 1 for each shape. Anything left out relaxes.
 var mood: Dictionary[StringName, float] = {}
+## 1 for a portrait: her eyes are held a little wider, as people do for one without knowing it.
+var open_eyes: float = 0.0
 var _blink: float = -1.0
 var _next_blink: float = 2.0
 var _dart: Vector2 = Vector2.ZERO
@@ -74,10 +76,10 @@ func update(body: PersonBody, look: Vector2, wince: float, delta: float) -> void
 	for k: StringName in _now:
 		if k == &"blink_l" or k == &"blink_r":
 			continue
-		var goal: float = maxf(maxf(float(RESTING.get(k, 0.0)), mood.get(k, 0.0)), float(_mien.get(k, 0.0)) if mood.is_empty() else 0.0)
+		var goal: float = maxf(maxf(float(RESTING.get(k, 0.0)) * (1.0 - 0.7 * open_eyes if k == &"squint" else 1.0), mood.get(k, 0.0)), float(_mien.get(k, 0.0)) if mood.is_empty() else 0.0)
 		_now[k] = lerpf(_now[k], goal, 1.0 - exp(-(6.0 if mood.has(k) else 2.2) * delta))
 	# Lids follow the eyes down, and lift as they look up.
-	var droop: float = clampf(0.05 + _eyes.y * 0.85, 0.0, 0.45)
+	var droop: float = clampf(0.05 + _eyes.y * 0.85, 0.0, 0.45) * lerpf(1.0, 0.42, open_eyes)
 	var shut: float = maxf(maxf(lid, droop), maxf(wince, float(mood.get(&"shut", 0.0))))
 	_now[&"blink_l"] = shut
 	# No two lids shut quite together.

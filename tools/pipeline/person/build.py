@@ -90,8 +90,13 @@ def edge_hairs(b, K, count=1300):
     az = rng.uniform(-1.30, 1.30, count); el = np.interp(np.abs(az), *hair.EDGE) + .010 - np.abs(rng.normal(0, .034, count)); d = np.c_[np.sin(az) * np.cos(el), np.sin(el), np.cos(az) * np.cos(el)]; p = K.on(d, 0.)
     n = unit(np.cross(K.on(d + [0, .01, 0], 0.) - p, K.on(d + np.c_[np.cos(az), 0 * az, -np.sin(az)] * .01, 0.) - p)); n *= np.sign((n * d).sum(1))[:, None]
     side = np.sign(az - .16); front = np.clip(np.cos(az), 0, 1); way = np.c_[side * front * .55, .30 * front + .10, -np.ones(count)] + rng.normal(0, .16, (count, 3)); way = unit(way - n * (way * n).sum(1)[:, None]) + n * rng.uniform(.10, .30, count)[:, None]
+    # A loose wisp in front of each ear
+    P = []
+    for sg, k in ((1, 17), (-1, 13)):
+        o = unit(np.c_[sg * rng.normal(.86, .03, k), rng.normal(.16, .07, k), rng.normal(.50, .04, k)]); r0 = K.on(o, 0.); ln = rng.uniform(.045, .085, k); q, i = body_.query(r0, k=4); w = 1 / (q + 5e-4) ** 2
+        P.append(hairs('w', b, r0, np.c_[sg * rng.normal(.34, .05, k), rng.normal(-.35, .10, k), rng.normal(.34, .08, k)], np.c_[sg * rng.normal(-.30, .05, k), rng.normal(-.75, .08, k), rng.normal(-.42, .10, k)], ln, rng.uniform(.000040, .000062, k), (skin_[i], w / w.sum(1, keepdims=True)), np.tile([.125, .078, .052], (k, 1)) * rng.uniform(.7, 1.6, (k, 1))))
     low = np.clip((np.interp(np.abs(az), *hair.EDGE) - el) / .06, 0, 1); q, i = body_.query(p, k=4); w = 1 / (q + 5e-4) ** 2
-    return hairs('h', b, p - n * .0002, way, -n * .22, rng.uniform(.008, .019, count) * (1 - .55 * low), rng.uniform(.000032, .000060, count) * (1 - .35 * low), (skin_[i], w / w.sum(1, keepdims=True)), np.tile([.125, .078, .052], (count, 1)) * rng.uniform(.6, 1.7, (count, 1)))
+    return merge('h', P + [hairs('h', b, p - n * .0002, way, -n * .22, rng.uniform(.008, .019, count) * (1 - .55 * low), rng.uniform(.000032, .000060, count) * (1 - .35 * low), (skin_[i], w / w.sum(1, keepdims=True)), np.tile([.125, .078, .052], (count, 1)) * rng.uniform(.6, 1.7, (count, 1)))])
 def tears(b):
     """The wet line where the lower lid meets the eye: water climbs a little way up both, so it is hollow, and finds a light wherever one is."""
     P = []; m, k = 44, 6; R = .01574 * .985 + .00006

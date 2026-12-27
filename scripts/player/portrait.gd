@@ -9,9 +9,14 @@ extends RefCounted
 ## Seconds with nothing touched before it begins.
 const WAIT: float = 10.0
 ## A long lens from about a metre: closer than that a wide one would swell her nose.
-const LENS: float = 25.0
+const LENS: float = 20.0
 const REACH: float = 3.2
 const RADIUS: float = 0.11
+## How far the lamps near her go down, so that the fire is what lights her.
+const DIM: float = 0.55
+## How many directions are tried, and how many of the places found.
+const ROUND: int = 25
+const TRIES: int = 40
 ## How bright her face should be, by the same sum the meter does.
 const BRIGHT: float = 0.62
 
@@ -36,9 +41,15 @@ var _usual_at: Vector3 = Vector3.INF
 var _tuck: float = 1.0
 var _expose: float = 1.0
 var _next_try: float = 0.0
+## How far the search for a place has got, and what it has found.
+var _looked: int = 0
+var _found: Array[Vector3] = []
+var _worth: Array[float] = []
 var _next_reading: float = 0.0
 var _lens: CameraAttributesPractical = CameraAttributesPractical.new()
 var _lights: Array[Light3D] = []
+## The lamps that are turned down for it, and how bright each was.
+var _dimmed: Dictionary[Light3D, float] = {}
 
 func _init(camera: PlayerCamera, player: Player) -> void:
 	_camera = camera
@@ -60,16 +71,19 @@ func update(usual: Transform3D, delta: float) -> Transform3D:
 	elif mix < 0.001:
 		_next_try -= delta
 		if _next_try <= 0.0 and InputRouter.quiet > WAIT and _wanted(her):
-			_next_try = 2.0
-			_on = _find(her, usual)
+			_on = _search(her, usual)
 			_urge = 0.0
 			_held = 0.0
+		else:
+			_looked = 0
 	if not _on and mix <= 0.0:
 		_usual_at = Vector3.INF
 		if her.posing > 0.0:
 			her.posing = 0.0
 			_lens.exposure_multiplier = 1.0
 			_lens.dof_blur_far_enabled = false
+			_dim(0.0)
+			_dimmed.clear()
 		return usual
 	# In slowly, out promptly, and never with a jerk: the pull itself grows from nothing.
 	_urge = minf(_urge + delta * (0.7 if _on else 3.0), 1.0)
@@ -157,8 +171,34 @@ var _free: float = 1.0
 
 ## Looks for a place to stand. Light should come from beyond the far cheek, so that it draws the shape of her face
 ## and shows in both eyes; the view should be clear; and the room behind her should go back a long way.
-func _find(her: Person, usual: Transform3D) -> bool:
+## A little of it is done in each frame, about half a second in all, so that nothing stutters. True once it has one.
+func _search(her: Person, usual: Transform3D) -> bool:
 	_face = _middle_of_face(her)
+	if _looked == 0:
+		_found.clear()
+		_worth.clear()
+		_gather()
+	elif _looked <= ROUND:
+		_weigh(her, usual, _looked - 1)
+	elif _looked <= ROUND + TRIES and not _worth.is_empty():
+		# The best of them that can be reached without passing through anything.
+		var k: int = _worth.find(_worth.max())
+		if _worth[k] > -4.0:
+			if _reach(_found[k], usual):
+				_looked = 0
+				return true
+			_found.remove_at(k)
+			_worth.remove_at(k)
+		else:
+			_worth.clear()
+	else:
+		_next_try = 1.0
+		_looked = -1
+	_looked += 1
+	return false
+
+## Marks the places in one direction from her face.
+func _weigh(her: Person, usual: Transform3D, i: int) -> void:
 	var fire: Vector3 = her.fire_heart(her.near_fire(REACH)) - _face
 	var facing: Vector3 = Basis(Vector3.UP, her.facing) * Vector3.FORWARD
 	var ahead: float = atan2(facing.x, facing.z)
@@ -167,44 +207,34 @@ func _find(her: Person, usual: Transform3D) -> bool:
 	var head: float = clampf(lit, -1.25, 1.25) * 0.72
 	var from: Vector3 = usual.origin - _face
 	var yaw: float = atan2(from.x, from.z)
-	var best: float = -INF
-	var found: Array[Vector3] = []
-	var worth: Array[float] = []
-	for i: int in 25:
-		var off: float = head + deg_to_rad(-72.0 + 6.0 * i)
-		for up: float in [0.05, 0.14, -0.04, 0.24]:
-			for far: float in [1.08, 0.94]:
-				var way: Vector3 = Vector3(sin(ahead + off) * cos(up), sin(up), cos(ahead + off) * cos(up))
-				if _camera.clear_way(_face + way * 0.30, way * (far - 0.15), RADIUS) < 1.0:
-					continue
-				var across: float = absf(wrapf(off - lit, -PI, PI))
-				var turned: float = absf(off - head)
-				var deep: float = _camera.clear_way(_face - way * 0.35, -way * 4.0, 0.05) * 4.0
-				var score: float = -1.6 * pow((across - 0.90) / 0.55, 2.0) - 1.3 * pow((turned - 0.48) / 0.50, 2.0) + 0.30 * deep - 2.2 * absf(up - 0.06) - 0.6 * absf(far - 1.08) * 5.0
-				score -= 0.12 * absf(wrapf(ahead + off - yaw, -PI, PI))
-				found.append(Vector3(ahead + off, up, far))
-				worth.append(score)
-	# The best of them that can be reached without passing through anything.
-	for _i: int in mini(found.size(), 14):
-		var k: int = 0
-		best = -INF
-		for j: int in found.size():
-			if worth[j] > best:
-				best = worth[j]
-				k = j
-		if best < -4.0:
-			return false
-		shot = found[k]
-		worth[k] = -INF
-		var short: float = wrapf(shot.x - yaw, -PI, PI)
-		for path: Vector2 in [Vector2(short, 1.0), Vector2(short, 2.0), Vector2(short, 3.2), Vector2(short - signf(short) * TAU, 1.0), Vector2(short - signf(short) * TAU, 2.0)]:
-			_turn = path.x
-			_tuck = path.y
-			if absf(_turn) < 4.6 and _can_reach(usual):
-				_room = 0.0
-				_free = 1.0
-				_gather()
-				return true
+	var off: float = head + deg_to_rad(-72.0 + 144.0 / (ROUND - 1) * i)
+	for up: float in [0.05, 0.14, -0.04, 0.24]:
+		for far: float in [1.08, 0.94]:
+			var way: Vector3 = Vector3(sin(ahead + off) * cos(up), sin(up), cos(ahead + off) * cos(up))
+			if _camera.clear_way(_face + way * 0.30, way * (far - 0.15), RADIUS) < 1.0:
+				continue
+			var across: float = absf(wrapf(off - lit, -PI, PI))
+			var turned: float = absf(off - head)
+			var deep: float = _camera.clear_way(_face - way * 0.35, -way * 4.0, 0.05) * 4.0
+			var score: float = -1.6 * pow((across - 0.90) / 0.55, 2.0) - 1.3 * pow((turned - 0.48) / 0.50, 2.0) + 0.30 * deep - 2.2 * absf(up - 0.06) - 0.6 * absf(far - 1.08) * 5.0
+			score -= 0.12 * absf(wrapf(ahead + off - yaw, -PI, PI))
+			_found.append(Vector3(ahead + off, up, far))
+			_worth.append(score)
+
+## Tries the ways there: the short way round, closer in to her if need be, and the long way.
+func _reach(place: Vector3, usual: Transform3D) -> bool:
+	shot = place
+	var from: Vector3 = usual.origin - _face
+	var short: float = wrapf(shot.x - atan2(from.x, from.z), -PI, PI)
+	for path: Vector2 in [Vector2(short, 1.0), Vector2(short, 2.0), Vector2(short, 3.2), Vector2(short - signf(short) * TAU, 1.0), Vector2(short - signf(short) * TAU, 2.0)]:
+		_turn = path.x
+		_tuck = path.y
+		if absf(_turn) < 4.6 and _can_reach(usual):
+			_room = 0.0
+			_free = 1.0
+			_next_reading = 0.0
+			_expose = -1.0
+			return true
 	return false
 
 func _can_reach(usual: Transform3D) -> bool:
@@ -219,12 +249,22 @@ func _can_reach(usual: Transform3D) -> bool:
 		was = at
 	return true
 
+## Notes every light in the place, once, and which lamps shine on her now.
 func _gather() -> void:
-	_lights.clear()
-	for n: Node in _player.get_tree().root.find_children("*", "Light3D", true, false):
-		_lights.append(n as Light3D)
-	_next_reading = 0.0
-	_expose = -1.0
+	if _lights.is_empty():
+		for n: Node in _player.get_tree().root.find_children("*", "Light3D", true, false):
+			_lights.append(n as Light3D)
+	_dimmed.clear()
+	for n: Light3D in _lights:
+		if not is_instance_valid(n):
+			continue
+		if n is OmniLight3D and not n.get_parent() is Fireplace and (n as Node3D).is_visible_in_tree() and (n as OmniLight3D).global_position.distance_to(_face) < (n as OmniLight3D).omni_range:
+			_dimmed[n] = n.light_energy
+
+func _dim(by: float) -> void:
+	for l: Light3D in _dimmed:
+		if is_instance_valid(l):
+			l.light_energy = _dimmed[l] * (1.0 - by)
 
 ## Reads the light that falls on her face, and lets the picture settle to suit it, as a photographer would.
 ## The flicker of the fire is left alone: only the slow change is followed.
@@ -236,6 +276,7 @@ func _meter(her: Person, delta: float) -> void:
 	var want: float = clampf(pow(BRIGHT / maxf(reading, 0.02), 0.80), 0.45, 1.7)
 	_expose = want if _expose < 0.0 else lerpf(_expose, want, 1.0 - exp(-0.7 * delta))
 	var s: float = _ease(mix)
+	_dim(DIM * s)
 	_lens.exposure_multiplier = lerpf(1.0, _expose, s)
 	# The room behind falls out of focus.
 	_lens.dof_blur_far_enabled = s > 0.02 and bool(Settings.graphics["ssao"])
