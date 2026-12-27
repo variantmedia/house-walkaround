@@ -16,6 +16,8 @@ She is chosen by **Pause > Graphics > Person detail** (Full is the finer one), s
 
 ## What differs
 
+![Before and after, on Balanced and High Quality](screenshots/person_before_after.jpg)
+
 - **Eyes**: the opening is 32 by 12 mm instead of 29 by 9. The lids were opened along the line they close on, so a blink still shuts them. The iris lies behind a clear cornea and shifts as you move round her; the pupil is drawn by the shader and widens in the dark. There are lashes above and below. The points of light in her eyes are reflections of the lamps and fires that are there; none is painted on.
 - **Where she looks**: both eyes turn in for near things, rest longer on what they look at, and the lids follow them up and down.
 - **Face**: softer cheeks, fuller lips and brows, light freckles, and colour that varies over the skin.
