@@ -78,27 +78,43 @@ func _close_look() -> void:
 ## What the person costs, with the view the game gives of her.
 func _her() -> void:
 	var player: Player = get_parent().get_node("Player") as Player
+	var her: Person = player.person
 	player.camera.make_current()
 	for spot: Array in [["by the front door", Vector3(0.0, 0.3, 2.6), 0.0], ["in the living room", Vector3(0.6, 0.62, -3.0), 0.8]]:
 		player.teleport(spot[1], spot[2])
-		for i: int in 30:
+		# Undrawn frames are quick, so run this with --fixed-fps 60.
+		RenderingServer.render_loop_enabled = false
+		for i: int in 200:
 			await get_tree().process_frame
-		var with: Vector2 = await _measure()
-		player.person.hide()
-		var without: Vector2 = await _measure()
-		player.person.show()
-		# Her own drawing, apart from the shadows: a lamp she moves near also has to draw the whole room's again.
-		player.person.shadow.hide()
-		var plain: Vector2 = await _measure()
-		player.person.shadow.show()
+		RenderingServer.render_loop_enabled = true
+		await _most(4)
+		# Held still, so that only what is asked for here moves her shadow.
+		her.set_process(false)
+		var still: Vector2 = await _most(3)
+		her.shadow.hide()
+		var plain: Vector2 = await _most(3)
+		her.hide()
+		var without: Vector2 = await _most(3)
+		her.show()
+		her.shadow.show()
 		# As if she were walking on the spot, so that every lamp near her draws its shadows on every frame.
-		var again: Callable = func() -> void: player.person.shadow.follows = 0
-		get_tree().process_frame.connect(again)
-		var walking: Vector2 = await _measure()
-		get_tree().process_frame.disconnect(again)
-		print("AUDIT person %s without shadows: %d draws, %.2f M" % [spot[0], plain.x - without.x, plain.y - without.y])
-		print("AUDIT person %s, still: %d draws, %.2f M of %d draws, %.2f M" % [spot[0], with.x - without.x, with.y - without.y, with.x, with.y])
-		print("AUDIT person %s, moving: %d draws, %.2f M of %d draws, %.2f M" % [spot[0], walking.x - without.x, walking.y - without.y, walking.x, walking.y])
+		var bone: int = her.shadow.find_bone("spine2")
+		var stir: Callable = func() -> void: her.shadow.set_bone_pose_position(bone, her.shadow.get_bone_rest(bone).origin + Vector3.UP * randf() * 0.001)
+		get_tree().process_frame.connect(stir)
+		var walking: Vector2 = await _most(3)
+		get_tree().process_frame.disconnect(stir)
+		her.set_process(true)
+		print("AUDIT person %s, herself: %d draws, %.2f M" % [spot[0], plain.x - without.x, plain.y - without.y])
+		print("AUDIT person %s, whole view: %d draws, %.2f M without her; %d, %.2f M with her still; %d, %.2f M with her moving" % [spot[0], without.x, without.y, still.x, still.y, walking.x, walking.y])
+
+## The dearest of a few frames, once the last change has worked through.
+func _most(count: int) -> Vector2:
+	var most: Vector2 = Vector2.ZERO
+	await _measure()
+	for i: int in count:
+		await RenderingServer.frame_post_draw
+		most = most.max(Vector2(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1.0e6))
+	return most
 
 ## What the house pays to answer her: a dent in the sofa, then as many wet prints as there can be.
 func _answers(camera: Camera3D) -> void:

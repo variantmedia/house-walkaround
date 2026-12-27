@@ -4,8 +4,12 @@ extends Skeleton3D
 ## alive is ever quite still: she breathes. So what is seen of her casts nothing, and this unseen copy of her clothes
 ## and hair does, following only once she has really moved.
 
+const FURNISHED: GDScript = preload("res://scripts/world/furnished.gd")
 ## What is big enough to matter. Eyes, lashes and the like are inside these.
-const CASTS: PackedStringArray = ["Skin", "Jumper", "Jeans", "Boots", "Hair", "Scalp"]
+## And how far off, in metres, the plainer version that casts for it may be. (Hair is all thin strips, so its number is large.)
+const CASTS: Dictionary[String, float] = {"Skin": 0.005, "Jumper": 0.005, "Jeans": 0.005, "Boots": 0.005, "Scalp": 0.005, "Hair": 0.16}
+## Made by tools/bake_shadows.gd.
+const PATH: String = "res://models/person/shadow.res"
 ## How far any part of her may go before the shadow follows: less than its soft edge. Her ponytail is never still.
 const FAR: float = 0.005
 const TAIL_FAR: float = 0.02
@@ -33,17 +37,19 @@ func _init(of: Skeleton3D, meshes: Array[MeshInstance3D]) -> void:
 	_at.resize(of.get_bone_count())
 	_now.resize(of.get_bone_count())
 	_head = of.find_bone("head")
+	# Before the build has made it, she casts from what is seen of her.
+	var plainer: MeshLibrary = load(PATH) as MeshLibrary if ResourceLoader.exists(PATH) else null
 	for m: MeshInstance3D in meshes:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if not CASTS.has(String(m.name)):
 			continue
 		var c: MeshInstance3D = MeshInstance3D.new()
 		c.name = String(m.name) + "Shadow"
-		c.mesh = m.mesh
+		c.mesh = m.mesh if plainer == null else plainer.get_item_mesh(plainer.find_item_by_name(m.name))
 		c.skin = m.skin
-		c.layers = m.layers
+		# The lamps indoors cast shadows only of what is on the furniture's layer. The moon and the fires see the first.
+		c.layers = m.layers | FURNISHED.INDOOR_LAYER
 		c.custom_aabb = m.custom_aabb
-		c.lod_bias = minf(m.lod_bias, 2.0)
 		c.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		for i: int in m.mesh.get_surface_count():

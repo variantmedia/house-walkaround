@@ -49,6 +49,17 @@ func test_her_shadow_stays_with_her() -> void:
 	await _house()
 	await _put(Vector3(0.6, 0.62, -3.0), 0.8)
 	var shadow: PersonShadow = her.shadow
+	var points: int = 0
+	for c: Node in shadow.get_children():
+		points += (c as MeshInstance3D).mesh.surface_get_array_index_len(0) / 3
+	check(points > 20000 and points < 50000, "her shadow is cast by %d triangles: run tools/bake_shadows.tscn" % points)
+	check(shadow.get_child_count() == PersonShadow.CASTS.size(), "only %d parts of her cast a shadow" % shadow.get_child_count())
+	# Every lamp that draws shadows must see it: those indoors look at one layer only.
+	for n: Node in place.find_children("*", "Light3D", true, false):
+		var l: Light3D = n as Light3D
+		for c: Node in shadow.get_children():
+			if l.shadow_enabled:
+				check((l.shadow_caster_mask & (c as MeshInstance3D).layers) != 0, "%s casts no shadow of her %s" % [place.get_path_to(l), c.name])
 	InputRouter.sim_move = Vector2(0.3, 1.0)
 	var worst: float = 0.0
 	for i: int in 90:

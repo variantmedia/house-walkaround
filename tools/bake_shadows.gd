@@ -1,12 +1,14 @@
 extends Node
-## Joins the furniture into the few shapes that cast its shadows. Writes models/house_shadows.res. Run after the scenes
-## are built:
+## Joins the furniture into the few shapes that cast its shadows, in models/house_shadows.res, and makes the light copy of
+## her that casts hers, models/person/shadow.res. Run after the scenes are built:
 ##   godot --headless --path . res://tools/bake_shadows.tscn
 
 ## Metres along and up that one shape covers. Lamps reach six or seven, and skip a shape they can't reach.
 const CELL: Vector3 = Vector3(3.0, 2.6, 3.0)
 ## A plainer version of a thing will do if its surface is never further off than this.
-const NEAR_ENOUGH: float = 0.004
+const NEAR_ENOUGH: float = 0.021
+## Points nearer together than this are joined: about what one dot of a lamp's shadow covers.
+const WELD: float = 0.014
 ## Things that belong to these move by themselves, or in somebody's hand.
 const STILL: PackedStringArray = ["furnished.gd"]
 
@@ -55,7 +57,10 @@ func _ready() -> void:
 		out.shapes[String(house.name)] = shapes
 		out.things[String(house.name)] = things
 		print("house shadows: %s, %d things with %d surfaces and %d triangles are now %d shapes with %d" % [house.name, things.size(), surfaces, before, shapes.size(), after])
+	var err_her: Error = _her()
 	var err: Error = ResourceSaver.save(out, FurnitureShadows.PATH, ResourceSaver.FLAG_COMPRESS)
+	if err == OK:
+		err = err_her
 	if err != OK:
 		push_error("house shadows: " + error_string(err))
 	get_tree().quit(0 if err == OK else 1)
@@ -87,29 +92,92 @@ func _casts(mat: Material) -> bool:
 func _join(all: Array, mesh: Mesh, i: int, at: Transform3D) -> void:
 	var a: Array = mesh.surface_get_arrays(i)
 	var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var index: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var size: float = at.basis.get_scale().abs()[at.basis.get_scale().abs().max_axis_index()]
-	# The importer has already made plainer versions, coarser and coarser.
-	for lod: Dictionary in RenderingServer.mesh_get_surface(mesh.get_rid(), i).get("lods", []):
-		if float(lod["edge_length"]) * size > NEAR_ENOUGH:
-			break
-		var data: PackedByteArray = lod["index_data"]
-		var wide: bool = points.size() > 65535
-		var plain: PackedInt32Array = PackedInt32Array()
-		plain.resize(data.size() / (4 if wide else 2))
-		for k: int in plain.size():
-			plain[k] = data.decode_u32(k * 4) if wide else data.decode_u16(k * 2)
-		index = plain
+	var index: PackedInt32Array = _plainer(mesh, i, NEAR_ENOUGH / size)
 	var to: PackedVector3Array = all[0]
 	var out: PackedInt32Array = all[1]
-	var new: Dictionary[Vector3, int] = {}
+	var new: Dictionary[Vector3i, int] = {}
+	var seen: Dictionary[Vector3i, bool] = {}
 	var turned: bool = at.basis.determinant() < 0.0
 	for k: int in range(0, index.size(), 3):
-		for j: int in [0, 2, 1] if turned else [0, 1, 2]:
-			var p: Vector3 = points[index[k + j]]
-			if not new.has(p):
-				new[p] = to.size()
-				to.append(at * p)
-			out.append(new[p])
+		var three: Vector3i = Vector3i.ZERO
+		for j: int in 3:
+			# Points this close together become one, and a triangle with two of them the same is gone.
+			var p: Vector3 = at * points[index[k + ([0, 2, 1][j] if turned else j)]]
+			var spot: Vector3i = Vector3i((p / WELD).round())
+			if not new.has(spot):
+				new[spot] = to.size()
+				to.append(p)
+			three[j] = new[spot]
+		if three.x == three.y or three.y == three.z or three.z == three.x:
+			continue
+		# Always the smallest first, so that the same one is known again.
+		while three.x > three.y or three.x > three.z:
+			three = Vector3i(three.y, three.z, three.x)
+		if not seen.has(three):
+			seen[three] = true
+			out.append_array([three.x, three.y, three.z])
 	all[0] = to
 	all[1] = out
+
+## The coarsest of the plainer versions the importer has made of a surface that is never further off than this.
+func _plainer(mesh: Mesh, i: int, near: float) -> PackedInt32Array:
+	var index: PackedInt32Array = mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX]
+	for lod: Dictionary in RenderingServer.mesh_get_surface(mesh.get_rid(), i).get("lods", []):
+		if float(lod["edge_length"]) > near:
+			break
+		var data: PackedByteArray = lod["index_data"]
+		var wide: bool = mesh.surface_get_array_len(i) > 65535
+		index = PackedInt32Array()
+		index.resize(data.size() / (4 if wide else 2))
+		for k: int in index.size():
+			index[k] = data.decode_u32(k * 4) if wide else data.decode_u16(k * 2)
+	return index
+
+## What she casts her shadow with: her own skin, clothes and hair, plainer, and without the shapes her face can make.
+func _her() -> Error:
+	var out: MeshLibrary = MeshLibrary.new()
+	var before: int = 0
+	var after: int = 0
+	var figure: Node = (load("res://models/person/person.glb") as PackedScene).instantiate()
+	for n: Node in figure.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = n as MeshInstance3D
+		var near: float = PersonShadow.CASTS.get(String(m.name), 0.0)
+		if near <= 0.0:
+			continue
+		var plain: ArrayMesh = ArrayMesh.new()
+		for i: int in m.mesh.get_surface_count():
+			var from: Array = m.mesh.surface_get_arrays(i)
+			before += (from[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+			var a: Array = _only_used(from, _plainer(m.mesh, i, near))
+			after += (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+			plain.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, m.mesh.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		var id: int = out.get_last_unused_item_id()
+		out.create_item(id)
+		out.set_item_name(id, m.name)
+		out.set_item_mesh(id, plain)
+	figure.free()
+	print("house shadows: her, %d triangles are now %d" % [before, after])
+	return ResourceSaver.save(out, PersonShadow.PATH, ResourceSaver.FLAG_COMPRESS)
+
+## The same surface with fewer triangles, and only the points those use.
+func _only_used(from: Array, index: PackedInt32Array) -> Array:
+	var count: int = (from[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var to: Dictionary[int, int] = {}
+	var fresh: PackedInt32Array = PackedInt32Array()
+	for v: int in index:
+		if not to.has(v):
+			to[v] = to.size()
+		fresh.append(to[v])
+	var out: Array = []
+	out.resize(Mesh.ARRAY_MAX)
+	for kind: int in Mesh.ARRAY_INDEX:
+		if from[kind] == null:
+			continue
+		var each: int = from[kind].size() / count
+		var some: Variant = from[kind].slice(0, 0)
+		for v: int in to:
+			some.append_array(from[kind].slice(v * each, (v + 1) * each))
+		out[kind] = some
+	out[Mesh.ARRAY_INDEX] = fresh
+	return out
