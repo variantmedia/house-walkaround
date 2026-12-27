@@ -17,6 +17,8 @@ var sim_descend: bool = false
 var sim_close: bool = false
 ## False while a menu is open.
 var enabled: bool = true
+## Seconds since the player last did anything at all.
+var quiet: float = 0.0
 
 var _look: Vector2 = Vector2.ZERO
 var _jump_was_held: bool = false
@@ -25,6 +27,7 @@ var _jump_edge: bool = false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_physics_priority = -100
+	interact_pressed.connect(stir)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not enabled or simulated:
@@ -39,8 +42,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"zoom_out"):
 		zoom(0.15)
 
+## Something was touched.
+func stir() -> void:
+	quiet = 0.0
+
 ## Moves the view nearer to her or further off. All the way in sees through her eyes.
 func zoom(by: float) -> void:
+	stir()
 	var next: float = Settings.camera_distance + by
 	# Nothing useful lies between her shoulder and her eyes.
 	if next < 0.45:
@@ -48,7 +56,10 @@ func zoom(by: float) -> void:
 	Settings.camera_distance = clampf(next, 0.0, 1.8)
 	Settings.save_file()
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	quiet += delta
+	if not enabled or move_vector().length() > 0.1 or jump_held() or descend_held() or close_held():
+		stir()
 	var held: bool = jump_held()
 	_jump_edge = held and not _jump_was_held
 	_jump_was_held = held
@@ -64,6 +75,9 @@ func _process(delta: float) -> void:
 func add_look(amount: Vector2) -> void:
 	if Settings.invert_y:
 		amount.y = -amount.y
+	# A mouse on a desk that somebody leans on trembles a little; that is not a wish to look about.
+	if amount.length() > 0.0012:
+		stir()
 	_look += amount
 
 func consume_look() -> Vector2:
@@ -105,4 +119,5 @@ func clear_simulation() -> void:
 	sim_jump = false
 	sim_descend = false
 	sim_close = false
+	stir()
 	_look = Vector2.ZERO

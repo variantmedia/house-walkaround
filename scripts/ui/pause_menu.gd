@@ -123,6 +123,9 @@ func _controls_page() -> void:
 	_check("Head bob", Settings.head_bob, func(on: bool) -> void:
 		Settings.head_bob = on
 		Settings.commit())
+	_check("Fireside close-up", Settings.portraits, func(on: bool) -> void:
+		Settings.portraits = on
+		Settings.commit())
 	for action: StringName in Settings.REMAPPABLE:
 		var row: HBoxContainer = _row(Settings.REMAPPABLE[action])
 		var b: Button = Button.new()

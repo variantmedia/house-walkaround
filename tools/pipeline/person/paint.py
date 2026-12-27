@@ -81,12 +81,18 @@ def eye(n=1024):
     vein = np.clip(1 - np.abs(noise(n, 60, 21) + .3 * noise(n, 18, 22)) / .05, 0, 1) * np.clip((r - .50) / .4, 0, 1); scl = bgr(.735, .690, .655) * np.ones((n, n, 1), np.float32) * (1 + .03 * noise(n, 40, 23)[..., None]) - bgr(.02, .20, .18) * (vein * .5)[..., None] - bgr(.02, .13, .14) * np.clip((r - .46) / .5, 0, 1)[..., None] ** 1.5
     k = np.clip((1.05 - q) / .13, 0, 1)[..., None]; k = k * k * (3 - 2 * k); col = scl * (1 - k) + np.clip(iris, 0, 1) * k; save('eye.png', np.dstack([np.clip(col, 0, 1), np.clip((1 - q) / .2, 0, 1)]))
 
+def pores(n=512):
+    """What her skin sheet is too coarse for: about 14 mm of skin, with the fine creases that join pore to pore. It repeats."""
+    from scipy.spatial import cKDTree
+    r = np.random.default_rng(41); k = 22; g = np.stack(np.meshgrid(np.arange(k), np.arange(k)), -1).reshape(-1, 2).astype(float); p = (g + r.uniform(.08, .92, (k * k, 2))) / k; p3 = np.vstack([p + [x, y] for x in (-1, 0, 1) for y in (-1, 0, 1)]); deep = np.tile(r.uniform(.25, 1, k * k), 9)
+    yy, xx = np.mgrid[0:n, 0:n]; q = np.c_[xx.ravel() + .5, yy.ravel() + .5] / n; d, i = cKDTree(p3).query(q, k=2); d = (d * k).reshape(n, n, 2); pit = np.exp(-(d[..., 0] / .20) ** 2) * deep[i[:, 0]].reshape(n, n); crease = np.exp(-((d[..., 1] - d[..., 0]) / .13) ** 2)
+    H = -.75 * pit - .34 * crease * (.55 + .45 * noise(n, 40, 5)) + .20 * noise(n, 9, 6) + .10 * noise(n, 4, 7); save('skin_fine_nor.png', bumps(H.astype(np.float32), 5.0))
 def face(b):
     """Her head and hands: see face.py."""
     import face as skin; skin.paint(b, save)
 
 if __name__ == '__main__':
-    todo = sys.argv[1:] or ['hair', 'knit', 'denim', 'leather', 'eye', 'face']
+    todo = sys.argv[1:] or ['hair', 'knit', 'denim', 'leather', 'eye', 'pores', 'face']
     if len(todo) > 1:
         import subprocess; p = [subprocess.Popen([sys.executable, __file__, t]) for t in todo]; sys.exit(sum(q.wait() for q in p))
     face(Body()) if todo[0] == 'face' else globals()[todo[0]](); print('painted', todo[0])

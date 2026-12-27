@@ -7,6 +7,7 @@ extends Node3D
 ##   cam:best:DISTANCE:HEIGHT finds a clear side to watch from
 ##   from:x,y,z:FOV  a camera that stays put and watches her; from:x,y,z:FOV:x,y,z  one that watches a place     film:COUNT:GAP     sit:N or sit:x,y,z  the nearest seat
 ##   lean:WAY:HEIGHT:DEPTH on the course, a block to lean on (forearms, hands, back, one, shoulder); lean alone, whatever is near
+##   portrait:SECONDS  the view comes round to her face by a fire (use with cam:game)     lamps:0|1  puts the lamps out, or lights them
 ##   thing:MODEL:x,h,z once sat on the course, a table with a thing on it: x to her left, h over the seat, z ahead of her hips
 ##   pick  put  sip  turn  what she does with the thing beside her     slide  soak:0..1  arms:0|1|2 (hang, hands together, holding a wrist)  weight:-1..1  habit:NAME  settle:HANDS:FEET (once sat)  look:x,y,z
 ## world: course for the grey-box course, house for the real place. hide=Vegetation,Garden leaves parts out.
@@ -174,6 +175,16 @@ func _run(args: Dictionary) -> void:
 				_player.person.set(&"_idle", 20.0)
 				_player.person.set(&"_habit", StringName(part[1]))
 				_player.person.set(&"_habit_at", 0.0)
+			"portrait":
+				# As if nothing had been touched for a while; then the time it takes to come round.
+				InputRouter.quiet = Portrait.WAIT
+				await _pass(float(part[1]) if part.size() > 1 else 9.0)
+				print("  portrait %.2f, light %.2f, exposure %.2f" % [_player.camera.portrait.mix, _player.camera.portrait.reading, (_player.camera.attributes as CameraAttributesPractical).exposure_multiplier])
+			"lamps":
+				# Puts out, or lights, every lamp but the fires.
+				for l: Node in _root.find_children("*", "OmniLight3D", true, false):
+					if not l.get_parent() is Fireplace and not _player.is_ancestor_of(l):
+						(l as Node3D).visible = part[1] == "1"
 			"say":
 				if _player.person.mode == Person.Mode.SEAT:
 					var s: Seat = _player.person.get(&"_seat")

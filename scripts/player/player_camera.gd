@@ -14,6 +14,9 @@ var close: float = 0.0
 ## Where the view turns about.
 var pivot: Vector3 = Vector3.ZERO
 
+## The close look at her by the fire.
+var portrait: Portrait
+
 var _player: Player
 var _slip: Vector3 = Vector3.ZERO
 var _was: Vector3 = Vector3.INF
@@ -25,11 +28,13 @@ var _high: float = 1.45
 var _lift: float = 0.0
 ## Slid this far to the side, to pass a corner that would otherwise catch the view.
 var _dodge: float = 0.0
+var _dodge_speed: float = 0.0
 var _shape: SphereShape3D = SphereShape3D.new()
 var _query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 
 func _ready() -> void:
 	_player = get_node(^"../..") as Player
+	portrait = Portrait.new(self, _player)
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	process_priority = 10
@@ -65,12 +70,19 @@ func _process(delta: float) -> void:
 	# Looking up from low down, the view would sink into the ground: come in instead.
 	# Rising as she nears a chair back, before the view would touch it, and down again gently.
 	var room: float = _crowded(pivot, RADIUS + 0.09)
-	_lift = maxf(move_toward(_lift, room, delta * (1.6 if room > _lift else 0.25)), _crowded(pivot, RADIUS + 0.01) if room > 0.0 else 0.0)
+	# It comes down only for more than a trifle, or it would bob as she breathes.
+	if room > _lift:
+		_lift = lerpf(_lift, room, 1.0 - exp(-9.0 * delta))
+	elif room < _lift - 0.025 or room <= 0.0:
+		_lift = move_toward(_lift, room, delta * 0.25)
+	if room > 0.0:
+		_lift = maxf(_lift, _crowded(pivot, RADIUS + 0.01))
 	pivot.y += _lift
 	var from: Vector3 = pivot
 	var shoulder: Vector3 = from + view.x * _side + Vector3.UP * 0.05
 	var line: Vector3 = view.z * _want
-	_dodge = move_toward(_dodge, _aside(shoulder, line, view.x), delta * 1.4)
+	_dodge_speed = move_toward(_dodge_speed, clampf((_aside(shoulder, line, view.x) - _dodge) * 9.0, -1.4, 1.4), delta * 9.0)
+	_dodge += _dodge_speed * delta
 	shoulder += view.x * _dodge
 	shoulder = from + (shoulder - from) * _clear(from, shoulder - from)
 	var free: float = _clear(shoulder, line) * _want
@@ -84,7 +96,8 @@ func _process(delta: float) -> void:
 		there = eye
 	elif c > 0.0:
 		there = there.interpolate_with(eye, c)
-	global_transform = there
+	global_transform = portrait.update(there, delta)
+	fov = portrait.fov(fov)
 	var gap: float = person.distance_to_view(global_position)
 	person.ghost = maxf(1.0 - smoothstep(FADE.x, FADE.y, gap), smoothstep(0.55, 0.9, close))
 
@@ -129,13 +142,28 @@ func _crowded(from: Vector3, radius: float) -> float:
 	_shape.radius = radius
 	_query.exclude = [_player.get_rid()]
 	_query.motion = Vector3.ZERO
+	var under: float = 0.0
+	var found: float = 0.0
 	for up: float in [0.0, 0.04, 0.08, 0.12, 0.16, 0.20, 0.26, 0.32, 0.40, 0.50]:
-		_query.transform = Transform3D(Basis.IDENTITY, from + Vector3.UP * up)
-		if get_world_3d().direct_space_state.intersect_shape(_query, 1).is_empty():
-			_shape.radius = RADIUS
-			return up + 0.02 if up > 0.0 else 0.0
+		if _empty(from + Vector3.UP * up):
+			found = up
+			break
+		under = up
+	# Then to a few millimetres, so that it follows her smoothly rather than in steps.
+	if found > 0.0:
+		for i: int in 4:
+			var half: float = (under + found) * 0.5
+			if _empty(from + Vector3.UP * half):
+				found = half
+			else:
+				under = half
+		found += 0.004
 	_shape.radius = RADIUS
-	return 0.0
+	return found
+
+func _empty(at: Vector3) -> bool:
+	_query.transform = Transform3D(Basis.IDENTITY, at)
+	return get_world_3d().direct_space_state.intersect_shape(_query, 1).is_empty()
 
 ## How far to slide aside so that the view passes a post or the corner of a shelf. It feels a hand's width wider
 ## than the view is, so there is time to move before anything catches. 0 if nothing is near, or if it is a wall she is walking by.
@@ -162,6 +190,13 @@ func _aside(from: Vector3, line: Vector3, side: Vector3) -> float:
 					most = free
 					best = off
 	return best
+
+## The same for a view of another size, asked for by the portrait.
+func clear_way(from: Vector3, move: Vector3, radius: float) -> float:
+	_shape.radius = radius
+	var free: float = _clear(from, move)
+	_shape.radius = RADIUS
+	return free
 
 ## How much of a move the view can make before it meets something, 0 to 1.
 func _clear(from: Vector3, move: Vector3) -> float:

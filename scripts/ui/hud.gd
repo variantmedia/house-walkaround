@@ -37,4 +37,6 @@ func _on_prompt(text: String) -> void:
 func _process(delta: float) -> void:
 	var on: bool = _player != null and _player.first_person()
 	_dot_shown = move_toward(_dot_shown, 1.0 if on else 0.0, delta * 5.0)
+	# Nothing is written over the portrait.
+	_prompt.modulate.a = 1.0 - smoothstep(0.02, 0.25, _player.camera.portrait.mix) if _player != null else 1.0
 	_dot.modulate.a = _dot_shown * (0.45 if _prompt.text.is_empty() else 1.0)

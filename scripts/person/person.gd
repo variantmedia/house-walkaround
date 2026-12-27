@@ -58,6 +58,8 @@ var ghost: float = 0.0
 var soak: float = 0.0
 var soak_line: float = -1.0
 var warmth: float = 0.0
+## How far the view has come round for a portrait, 0 to 1. She watches the fire, and once in a while whoever is there.
+var posing: float = 0.0
 var exertion: float = 0.0
 ## Everything she might warm herself at, look at or lean on is found once.
 var fires: Array[Node3D] = []
@@ -141,6 +143,9 @@ var _glance: Vector3 = Vector3.INF
 var _glance_left: float = 0.0
 var _next_glance: float = 3.0
 var _sights: Array[Node3D] = []
+## The fire that shows in her eyes: where, and how high it burns.
+var _flames: Vector3 = Vector3.ZERO
+var _glow: float = 0.0
 var _warm_hands: float = 0.0
 var _gesture: Dictionary = {}
 var _brush: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
@@ -360,6 +365,10 @@ func speed_now() -> float:
 func foot_yaw(k: int) -> float:
 	return gait.feet[k].yaw
 
+## Which way her face points.
+func face_way() -> Vector3:
+	return _figure.basis * (body.way(&"head") * Vector3.BACK)
+
 func eyes() -> Vector3:
 	return _figure * (body.at(&"head") + body.way(&"head") * Vector3(0.0, 0.034, 0.09))
 
@@ -510,7 +519,7 @@ func _on_ground(delta: float) -> void:
 	else:
 		_idle += delta
 		_spin = lerpf(_spin, 0.0, 1.0 - exp(-8.0 * delta))
-		var fire: Node3D = _near_fire(2.3)
+		var fire: Node3D = near_fire(2.3)
 		if _lean != null and not _lean_over:
 			_turn_to(_lean.yaw, 5.0, 2.2, delta)
 		elif not _gesture.is_empty():
@@ -518,7 +527,7 @@ func _on_ground(delta: float) -> void:
 			if absf(wrapf(_yaw_of(there) - facing, -PI, PI)) > 0.65:
 				_turn_to(_yaw_of(there), 7.0, 5.0, delta)
 		elif fire != null and _idle > 2.0 and warmth > 0.1:
-			_turn_to(_yaw_of(_fire_heart(fire) - _at), 2.5, 2.2, delta)
+			_turn_to(_yaw_of(fire_heart(fire) - _at), 2.5, 2.2, delta)
 	_figure = _stand_frame()
 	_walk_pose(speed, delta)
 	_carry_over(delta)
@@ -803,7 +812,7 @@ func _clear_hips() -> void:
 			var to: Vector3 = (hand + Vector3(side * by, 0.0, 0.0) - shoulder).normalized() * hand.distance_to(shoulder)
 			body.reach_hand(k, shoulder + to, body.at(&"forearm_l" if k == 0 else &"forearm_r") - body.at(&"upperarm_l" if k == 0 else &"upperarm_r") + Vector3(side * 0.12, -0.1, -0.12), 1.0, 0.0)
 
-func _near_fire(within: float) -> Node3D:
+func near_fire(within: float) -> Node3D:
 	var best: Node3D = null
 	for f: Node3D in fires:
 		var d: float = Vector2(f.global_position.x - _at.x, f.global_position.z - _at.z).length()
@@ -815,12 +824,12 @@ func _near_fire(within: float) -> Node3D:
 			best = f
 	return best
 
-func _fire_heart(fire: Node3D) -> Vector3:
+func fire_heart(fire: Node3D) -> Vector3:
 	return fire.to_global((fire as Fireplace).light_home + Vector3(0.0, 0.35, 0.0)) if fire is Fireplace else fire.global_position
 
 ## Hands held out to the fire, turning over now and then.
 func _warming(inverse: Transform3D, delta: float) -> void:
-	var fire: Node3D = _near_fire(2.3)
+	var fire: Node3D = near_fire(2.3)
 	var want: float = 0.0
 	if fire != null and _lean == null and _idle > 2.6 and _habit == &"" and _gesture.is_empty():
 		# She warms them a while, drops them, and comes back to it.
@@ -829,7 +838,7 @@ func _warming(inverse: Transform3D, delta: float) -> void:
 	if _warm_hands <= 0.0:
 		return
 	var w: float = smoothstep(0.0, 1.0, _warm_hands)
-	var way: Vector3 = Vector3.BACK if fire == null else ((inverse * _fire_heart(fire)) * Vector3(1.0, 0.0, 1.0)).normalized()
+	var way: Vector3 = Vector3.BACK if fire == null else ((inverse * fire_heart(fire)) * Vector3(1.0, 0.0, 1.0)).normalized()
 	hold_to_heat(way, w)
 
 ## Both hands toward the heat. way: level, in figure space.
@@ -1076,7 +1085,7 @@ func _find_a_lean(speed: float, delta: float) -> void:
 		_next_lean = _rng.randf_range(3.0, 5.5)
 	elif _lean == null and free and _idle > _next_lean:
 		_next_lean = _idle + _rng.randf_range(9.0, 18.0)
-		if _in_house and _habit == &"" and _warm_hands < 0.05 and soak < 0.25 and gait.stair < 0.01 and _rail_in <= 0.0 and _near_fire(2.3) == null and _rng.randf() < 0.75:
+		if _in_house and _habit == &"" and _warm_hands < 0.05 and soak < 0.25 and gait.stair < 0.01 and _rail_in <= 0.0 and near_fire(2.3) == null and _rng.randf() < 0.75:
 			lean_on(_somewhere_to_lean())
 	if _lean != null:
 		if not free or _idle > _lean_until or soak > 0.3:
@@ -1557,9 +1566,9 @@ func _on_seat(delta: float) -> void:
 	weight.settle(delta)
 	poses.sit(t, _plan_now, _sit == Sit.RISING, sway, weight.dip)
 	if _warm_hands > 0.0:
-		var fire: Node3D = _near_fire(3.2)
+		var fire: Node3D = near_fire(3.2)
 		if fire != null:
-			hold_to_heat(((_figure.affine_inverse() * _fire_heart(fire)) * Vector3(1.0, 0.0, 1.0)).normalized(), smoothstep(0.0, 1.0, _warm_hands) * t)
+			hold_to_heat(((_figure.affine_inverse() * fire_heart(fire)) * Vector3(1.0, 0.0, 1.0)).normalized(), smoothstep(0.0, 1.0, _warm_hands) * t)
 	_warm_hands = move_toward(_warm_hands, 1.0 if _seat_habit == 4 and _sit == Sit.SAT else 0.0, delta * 0.8)
 	_carry_over(delta)
 	if things.doing != PersonThings.Do.NOTHING:
@@ -1576,9 +1585,12 @@ func _on_seat(delta: float) -> void:
 
 ## Changes how she sits every so often, and eases into it.
 func _fidget(delta: float) -> void:
+	# She keeps still enough to be looked at: no leaning down to her knees in the middle of it.
+	if posing > 0.0:
+		_next_seat_habit = maxf(_next_seat_habit, _idle + 4.0)
 	if _idle > _next_seat_habit and things.doing == PersonThings.Do.NOTHING:
 		_next_seat_habit = _idle + _rng.randf_range(9.0, 22.0)
-		var fire: Node3D = _near_fire(3.2)
+		var fire: Node3D = near_fire(3.2)
 		var choices: Array[int] = [0, 1, 1, 0]
 		if not _plan["long"]:
 			choices.append(2)
@@ -1693,7 +1705,7 @@ func _moods(delta: float) -> void:
 	var speed: float = _velocity.length()
 	exertion = move_toward(exertion, clampf((speed - 2.2) / 1.8, 0.0, 1.0) if mode != Mode.SLIDE else 0.3, delta * (0.10 if speed > 2.2 else 0.045))
 	_breath += delta * lerpf(1.45, 3.4, exertion)
-	var fire: Node3D = _near_fire(3.4)
+	var fire: Node3D = near_fire(3.4)
 	warmth = move_toward(warmth, 1.0 if fire != null else 0.0, delta * (0.25 if fire != null else 0.10))
 	_get_wet(delta)
 	_shiver = lerpf(_shiver, smoothstep(0.35, 0.8, soak) * (1.0 - warmth) if mode == Mode.GROUND or mode == Mode.SEAT else 0.0, 1.0 - exp(-1.2 * delta))
@@ -1710,6 +1722,8 @@ func _moods(delta: float) -> void:
 		m = {&"open": 0.95 * y, &"brow_in": 0.4 * y, &"shut": 0.9 * smoothstep(0.4, 0.9, y)}
 	elif things.is_sipping():
 		m = {&"pucker": 0.55 * things.at_lips(), &"part": 0.35 * things.at_lips(), &"smile": 0.35 * smoothstep(3.0, 3.4, things.sip_at)}
+	elif _meets_you():
+		m = {&"smile": 0.62, &"squint": 0.34, &"brow_up": 0.12}
 	elif warmth > 0.4:
 		m = {&"smile": 0.38, &"squint": 0.28}
 	elif _shiver > 0.3:
@@ -1721,6 +1735,11 @@ func _moods(delta: float) -> void:
 	elif _brush[0] + _brush[1] > 0.6:
 		m = {&"smile": 0.42}
 	face.mood = m
+
+## In the portrait, now and then, she looks up at whoever is watching.
+func _meets_you() -> bool:
+	var turn: float = fposmod(_time, 23.0)
+	return posing > 0.8 and turn > 19.0 and turn < 21.6
 
 func _get_wet(delta: float) -> void:
 	var water: WaterVolume = _player.water
@@ -1757,10 +1776,19 @@ func _interest(delta: float) -> Vector3:
 	if _brush[0] > 0.5 or _brush[1] > 0.5:
 		if fposmod(_time, 5.0) < 2.2:
 			return _figure * _hand_now[0 if _brush[0] > _brush[1] else 1]
+	if posing > 0.15:
+		var fire: Node3D = near_fire(3.4)
+		if fire != null and not _meets_you() and fposmod(_time, 23.0) < 17.0:
+			# Not one spot: her eyes go about in the flames.
+			return fire_heart(fire) + Vector3(0.0, -0.10 + 0.14 * sin(floorf(_time * 0.55) * 2.4), 0.16 * sin(floorf(_time * 0.42) * 1.7))
+		if _meets_you():
+			return _player.camera.global_position
+		if fire != null:
+			return fire_heart(fire) + Vector3(0.0, -0.45, 0.0)
 	if _warm_hands > 0.3:
-		var fire: Node3D = _near_fire(3.4)
+		var fire: Node3D = near_fire(3.4)
 		if fire != null and fposmod(_time, 13.0) < 9.0:
-			return _fire_heart(fire)
+			return fire_heart(fire)
 	_glance_left -= delta
 	_next_glance -= delta
 	if _next_glance <= 0.0:
@@ -1871,6 +1899,10 @@ func _breathe() -> void:
 		body.turn(&"spine3", Quaternion(Vector3.UP, s))
 
 func _finish(delta: float) -> void:
+	var burning: Fireplace = near_fire(4.5) as Fireplace
+	if burning != null:
+		_flames = burning.light.global_position + Vector3.DOWN * 0.12
+	_glow = move_toward(_glow, burning.blaze if burning != null else 0.0, delta * 1.5)
 	_gaze(delta)
 	if not _breathed:
 		_breathe()
@@ -1891,7 +1923,9 @@ func _finish(delta: float) -> void:
 	var gone: bool = ghost > 0.985
 	var casts: GeometryInstance3D.ShadowCastingSetting = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if gone else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for m: MeshInstance3D in _meshes:
-		if m.cast_shadow != casts:
+		if m.name == &"Tear":
+			m.visible = not gone
+		elif m.cast_shadow != casts:
 			m.cast_shadow = casts
 		m.set_instance_shader_parameter(&"ghost", 0.0 if gone else ghost)
 		m.set_instance_shader_parameter(&"soak", soak)
@@ -1902,6 +1936,9 @@ func _finish(delta: float) -> void:
 			m.set_instance_shader_parameter(&"sleeve_left", cloth.off[1])
 			m.set_instance_shader_parameter(&"sleeve_right", cloth.off[2])
 			m.set_instance_shader_parameter(&"ripple", cloth.ripple)
+		if m.name == &"Eye" or m.name == &"Tear":
+			m.set_instance_shader_parameter(&"fire_at", _flames)
+			m.set_instance_shader_parameter(&"fire_glow", _glow)
 		if m.name == &"Skin":
 			m.set_instance_shader_parameter(&"flush", clampf(warmth * 0.7 + exertion, 0.0, 1.0))
 			m.set_instance_shader_parameter(&"chill", _shiver)

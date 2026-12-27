@@ -59,11 +59,11 @@ def build(b, seed=5):
             r = comb(D[k] + rng.normal(0, .012, 3), h + rng.uniform(-.0012, .0018) - .0025 * (g[k] < .1), .012 if lay else .009, .0016 * lay)
             near = math.acos(np.clip(D[k] @ unit(tie - K.c), -1, 1))
             if r is None or (lay and near < .95 and rng.uniform() > .25): continue
-            add(r[0], r[1], w * rng.uniform(.8, 1.2) * np.clip(near / .8, .45, 1) * np.clip(.35 + g[k] / .16, .35, 1), slot(), np.clip(rng.normal(.45 if lay else .2, .18), 0, 1), .15 * lay, wd, np.tile(head, (len(r[0]), 1)), (.75, .8) if not lay else (.06, .8))
+            add(r[0], r[1], w * rng.uniform(.8, 1.2) * np.clip(near / .8, .45, 1) * np.clip(.35 + g[k] / .16, .35, 1), slot(), np.clip(rng.normal(.45 if lay else .2, .18), 0, 1), .15 * lay, wd, np.tile(head, (len(r[0]), 1)), (.75 if g[k] > .16 else .04, .8) if not lay else (.06, .8))
     # The front edge: finer hair along the hairline so it has no hard border
-    az = np.repeat(np.linspace(-1.36, 1.36, 250), 2) + rng.normal(0, .004, 500)
+    az = np.repeat(np.linspace(-1.36, 1.36, 450), 2) + rng.normal(0, .004, 900)
     for a in az:
-        el = np.interp(abs(a), *EDGE) + rng.normal(-.004, .030); d = np.array([math.sin(a) * math.cos(el), math.sin(el), math.cos(a) * math.cos(el)]); r = comb(d, .0035 + rng.uniform(0, .003), .009, .001); add(r[0], r[1], .0032 * rng.uniform(.6, 1.3), rng.integers(6, 8) / 8, np.clip(rng.normal(.45, .15), 0, 1), .2, .125, np.tile(head, (len(r[0]), 1)), (.1, .8))
+        el = np.interp(abs(a), *EDGE) + rng.normal(-.004, .030); d = np.array([math.sin(a) * math.cos(el), math.sin(el), math.cos(a) * math.cos(el)]); r = comb(d, .0035 + rng.uniform(0, .003), .009, .001); add(r[0], r[1], .0020 * rng.uniform(.6, 1.3), rng.integers(6, 8) / 8, np.clip(rng.normal(.45, .15), 0, 1), .2, .125, np.tile(head, (len(r[0]), 1)), (.1, .8))
     # Down along the edge: short soft hairs that never reach the tie
     for a in rng.uniform(-1.42, 1.42, 420):
         el = np.interp(abs(a), *EDGE) + rng.normal(-.020, .022); d = np.array([math.sin(a) * math.cos(el), math.sin(el), math.cos(a) * math.cos(el)]); r = comb(d + rng.normal(0, .02, 3), .0016, .003, .002); e = rng.integers(3, 6); P = r[0][:e + 1]; t = np.linspace(0, e, 7); P = np.stack([np.interp(t, np.arange(e + 1), P[:, q]) for q in range(3)], 1); add(P, unit(P - K.c), .0011 * rng.uniform(.6, 1.2), rng.integers(6, 8) / 8, np.clip(rng.normal(.75, .15), 0, 1), .55, .125, np.tile(head, (7, 1)), (.3, .05))

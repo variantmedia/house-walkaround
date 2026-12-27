@@ -6,7 +6,10 @@ render_mode specular_disabled;
 uniform sampler2D skin_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D orm_tex : filter_linear_mipmap_anisotropic; // r how open to light, g rough, b thin
+uniform sampler2D fine_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable; // what only shows close to
 uniform float scatter = 0.30;
+uniform float fineness = 29.0;  // times it repeats over the sheet
+uniform float fine_relief = 0.55;
 uniform float relief = 1.0;
 instance uniform float flush = 0.0;   // warmed by the fire or by running
 instance uniform float chill = 0.0;
@@ -29,9 +32,19 @@ void fragment() {
 	c = mix(c, c * vec3(0.93, 0.97, 1.03), chill * 0.5);
 	float wet = wetness(rest);
 	ALBEDO = c * 0.90 * mix(1.0, 0.90, wet);
-	NORMAL_MAP = texture(normal_tex, UV).rgb;
+	// Close to, the skin between the pores comes up. Lips have their own creases.
+	vec2 n = texture(normal_tex, UV).rg;
+	float close_ = smoothstep(1.9, 0.9, -VERTEX.z);
+	float grain = 0.0;
+	if (close_ > 0.0) {
+		float bare = smoothstep(0.42, 0.52, orm.g) * COLOR.r;
+		vec2 m = texture(fine_tex, UV * fineness).rg - 0.5;
+		n += m * fine_relief * close_ * bare;
+		grain = (m.x + m.y) * close_ * bare;
+	}
+	NORMAL_MAP = vec3(n, 1.0);
 	NORMAL_MAP_DEPTH = relief;
-	ROUGHNESS = clamp(orm.g - wet * 0.26, 0.16, 1.0);
+	ROUGHNESS = clamp(orm.g - wet * 0.26 + grain * 0.12, 0.16, 1.0);
 	SPECULAR = 0.35;
 	SSS_STRENGTH = scatter;
 	// Shadowed under the collar and in the cuffs.

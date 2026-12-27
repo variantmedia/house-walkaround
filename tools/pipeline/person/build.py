@@ -84,6 +84,28 @@ def lashes(b):
         ang = np.radians(72 - 62 * np.minimum(t * 1.6, 1) - 26 * np.maximum(s, 0) * np.minimum(t * 2, 1) + 12 * np.maximum(-s, 0) + rng.normal(0, 7, k)); way = np.c_[sg * np.cos(ang), np.sin(ang), np.zeros(k)]; way = way - n * (way * n).sum(1)[:, None] + n * .16; bend = np.c_[sg * np.full(k, .16), -.18 * np.sin(ang), np.zeros(k)] - n * .10
         P.append(hairs('b', b, p - n * .0001, way, bend, rng.uniform(.0048, .0082, k) * (1 - .35 * t), rng.uniform(.000085, .000135, k), follow(p), np.tile([.062, .036, .024], (k, 1)) * rng.uniform(.6, 1.7, (k, 1))))
     return merge('person_lash', P)
+def edge_hairs(b, K, count=1300):
+    """The finest hairs, one by one, where the hair begins: they thin out over the forehead and temples, so it has no border."""
+    rng = np.random.default_rng(12); F = np.unique(b.group('body')[0]); skin_ = F[(b.V[F][:, 1] > 1.52) & (b.V[F][:, 2] > -.03)]; body_ = cKDTree(b.V[skin_])
+    az = rng.uniform(-1.30, 1.30, count); el = np.interp(np.abs(az), *hair.EDGE) + .010 - np.abs(rng.normal(0, .034, count)); d = np.c_[np.sin(az) * np.cos(el), np.sin(el), np.cos(az) * np.cos(el)]; p = K.on(d, 0.)
+    n = unit(np.cross(K.on(d + [0, .01, 0], 0.) - p, K.on(d + np.c_[np.cos(az), 0 * az, -np.sin(az)] * .01, 0.) - p)); n *= np.sign((n * d).sum(1))[:, None]
+    side = np.sign(az - .16); front = np.clip(np.cos(az), 0, 1); way = np.c_[side * front * .55, .30 * front + .10, -np.ones(count)] + rng.normal(0, .16, (count, 3)); way = unit(way - n * (way * n).sum(1)[:, None]) + n * rng.uniform(.10, .30, count)[:, None]
+    low = np.clip((np.interp(np.abs(az), *hair.EDGE) - el) / .06, 0, 1); q, i = body_.query(p, k=4); w = 1 / (q + 5e-4) ** 2
+    return hairs('h', b, p - n * .0002, way, -n * .22, rng.uniform(.008, .019, count) * (1 - .55 * low), rng.uniform(.000032, .000060, count) * (1 - .35 * low), (skin_[i], w / w.sum(1, keepdims=True)), np.tile([.125, .078, .052], (count, 1)) * rng.uniform(.6, 1.7, (count, 1)))
+def tears(b):
+    """The wet line where the lower lid meets the eye: water climbs a little way up both, so it is hollow, and finds a light wherever one is."""
+    P = []; m, k = 44, 6; R = .01574 * .985 + .00006
+    for a in 'lr':
+        c = b.J[INDEX[f'eye_{a}']]; r = lid_roots(b, a, 1); t = np.linspace(.015, .985, m); p = along(r, b.V, t); d = unit(p - c); high = .00062 * np.sin(np.pi * np.clip(t * .94 + .03, 0, 1)) ** .5
+        up = np.array([0, 1., 0]) - d * d[:, 1:2]; A = c + unit(d * R + unit(up) * high[:, None]) * R; B = c + d * np.maximum(np.linalg.norm(p - c, axis=1), R + .0002)[:, None] + unit(up) * .00006; C = c + unit(d * R + unit(up) * high[:, None] * .12) * (R + .00004)
+        s = np.linspace(0, 1, k)[None, :, None]; Q = A[:, None] * (1 - s) ** 2 + 2 * C[:, None] * s * (1 - s) + B[:, None] * s ** 2; N = unit(np.cross(np.gradient(Q, axis=1).reshape(-1, 3), np.gradient(Q, axis=0).reshape(-1, 3))).reshape(Q.shape); N = N * np.sign((N * (d + .5 * unit(up))[:, None]).sum(2, keepdims=True))
+        idx = np.clip(t * (len(r) - 1), 0, len(r) - 1.001); i0 = idx.astype(int); f = idx - i0; near = np.c_[r[i0], r[i0 + 1]]; ws = np.c_[1 - f, f]; F = np.array([(i * k + j, i * k + j + 1, (i + 1) * k + j + 1, (i + 1) * k + j) for i in range(m - 1) for j in range(k - 1)])
+        T = np.c_[np.repeat(t, k), np.tile(np.linspace(0, 1, k), m)]; q = Part('tear', Q.reshape(-1, 3), F, T, np.repeat((b.W[near] * ws[..., None]).sum(1), k, 0), np.ones((m * k, 4)), N=N.reshape(-1, 3))
+        for kk in FACE:
+            D = np.repeat((b.face[kk][near] * ws[..., None]).sum(1), k, 0)
+            if np.abs(D).max() > 2e-4: q.shapes[kk] = (D[q.src], np.zeros_like(D[q.src]))
+        P.append(q)
+    return merge('person_tear', P)
 def merge(name, P):
     o = join(name, *P); n = np.cumsum([0] + [len(p.V) for p in P])
     for k in FACE:
@@ -146,7 +168,7 @@ def imports():
         open(f + '.import', 'w').write(t)
 
 def everything(b):
-    clothes = pickle.load(open('/opt/assets/person/outfit.pkl', 'rb')); H, tie, K = hair.build(b); cap = hair.shell(b, K); parts = [skin(b), eyes(b), mouth(b), lashes(b)]
+    clothes = pickle.load(open('/opt/assets/person/outfit.pkl', 'rb')); H, tie, K = hair.build(b); cap = hair.shell(b, K); parts = [skin(b), eyes(b), mouth(b), merge('person_lash', [lashes(b), edge_hairs(b, K)]), tears(b)]
     cap.name, H.name, tie.name = 'person_scalp', 'person_hair', 'person_tie'
     for p in clothes: p.name = 'person_' + p.name
     parts += list(clothes) + [cap, tie, H]; return parts, H.tail

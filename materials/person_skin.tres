@@ -1,12 +1,14 @@
-[gd_resource type="ShaderMaterial" load_steps=5 format=3]
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
 
 [ext_resource type="Shader" path="res://shaders/person/skin.gdshader" id="s"]
 [ext_resource type="Texture2D" path="res://textures/person/skin.jpg" id="t0"]
 [ext_resource type="Texture2D" path="res://textures/person/skin_nor.png" id="t1"]
 [ext_resource type="Texture2D" path="res://textures/person/skin_orm.jpg" id="t2"]
+[ext_resource type="Texture2D" path="res://textures/person/skin_fine_nor.png" id="t3"]
 
 [resource]
 shader = ExtResource("s")
 shader_parameter/skin_tex = ExtResource("t0")
 shader_parameter/normal_tex = ExtResource("t1")
 shader_parameter/orm_tex = ExtResource("t2")
+shader_parameter/fine_tex = ExtResource("t3")

@@ -218,7 +218,7 @@ func test_warms_sooner_than_leans() -> void:
 			continue
 		_put(at, atan2(out.x, out.z))
 		await frames(2)
-		found = her.call(&"_near_fire", 2.2) != null and her.call(&"_somewhere_to_lean") != null
+		found = her.call(&"near_fire", 2.2) != null and her.call(&"_somewhere_to_lean") != null
 	check(found, "there is nothing to lean on near a fire")
 	check(not await until(func() -> bool: return her.get(&"_lean") != null, 60 * 40), "she leaned instead of warming her hands")
 
