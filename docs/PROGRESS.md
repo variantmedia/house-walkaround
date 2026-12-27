@@ -273,6 +273,8 @@ Measured again after her new face and her hands: 10 draws and 0.14 M, then 6 dra
 
 What the house pays to answer her, Balanced at 480×270 (`--audit only=answers`): a dent in the sofa adds 5 or 6 draws and 0.03 M triangles for as long as it lasts. When the finer cloth first comes in, the lamps that light it draw their shadows again once: 1,159 draws in all, over within a few frames. The mugs, glasses and books in view from the sofa add 12 draws and 0.008 M; no lamp draws their shadows and they aren't drawn beyond 13 m. All the wet prints together are one multimesh, so one draw at most; the audit could not tell it from noise.
 
+The close look by the fire, Balanced at 480×270 (`--fixed-fps 60 … --audit only=portrait`): 1,277 draws and 4.37 M triangles, against 2,472 and 4.37 M for the usual view from the same chair. She is 0.276 M triangles now, up from 0.253 M, for the wet line and the finer hairline. What the blur behind her costs a real graphics card is unmeasured.
+
 She is cheap herself. The cost is that every lamp near her draws its room's shadows again on each frame, because something in the room is moving. That is the first thing to go after when she gets a **Person detail** setting. Her logic is part of the 0.7 ms a frame that all the game's scripts take in the container.
 
 ## Known issues

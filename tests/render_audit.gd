@@ -60,15 +60,18 @@ func _close_look() -> void:
 	var player: Player = get_parent().get_node("Player") as Player
 	player.camera.make_current()
 	player.sit(get_parent().get_node("Cottage/Seat5") as Seat)
-	# Nothing needs drawing while she sits down and the view comes round.
+	# Nothing needs drawing while she sits down and the view comes round. Run it with --fixed-fps 60, so that a
+	# frame that is slow to draw doesn't use up the wait.
 	RenderingServer.render_loop_enabled = false
-	await get_tree().create_timer(7.0).timeout
+	for i: int in 420:
+		await get_tree().process_frame
 	InputRouter.quiet = 0.0
 	RenderingServer.render_loop_enabled = true
 	print("AUDIT by the fire, the usual view: ", await _measure())
 	RenderingServer.render_loop_enabled = false
 	InputRouter.quiet = Portrait.WAIT
-	await get_tree().create_timer(12.0).timeout
+	for i: int in 720:
+		await get_tree().process_frame
 	RenderingServer.render_loop_enabled = true
 	print("AUDIT by the fire, the close look (%.2f of the way): " % player.camera.portrait.mix, await _measure())
 
