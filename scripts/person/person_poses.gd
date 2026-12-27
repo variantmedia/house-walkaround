@@ -98,9 +98,11 @@ func sit(t: float, s: Dictionary, rising: bool, sway: Vector2, give: float = 0.0
 		var keep: float = smoothstep(0.55, 1.0, t) if not (rising and s["armed"][k]) else smoothstep(0.30, 0.58, t)
 		var goal: Vector3 = thigh.lerp(wrists[k], keep) if not s["braced"] else (wrists[k] as Vector3)
 		var w: float = smoothstep(0.05, 0.45, t)
-		body.reach_hand(k, goal, Vector3(side * 0.9, -0.5, -0.7), w)
-		body.aim_hand(k, fingers[k], palms[k], w)
-	body.curl[0] = lerpf(0.32, s["curl"], t)
+		# Before that, and after it, they hang.
+		var loose: Vector3 = body.at(&"upperarm_l" if k == 0 else &"upperarm_r") + Vector3(side * 0.045, -body.arm_length * 0.985, 0.045)
+		body.reach_hand(k, loose.lerp(goal, w), Vector3(side * lerpf(0.3, 0.9, w), -0.5 * w, -0.7), 1.0)
+		body.aim_hand(k, Vector3(0.0, -1.0, 0.12).lerp(fingers[k], w), Vector3(-side, 0.0, -0.15).lerp(palms[k], w), 1.0)
+	body.curl[0] = lerpf(0.42, s["curl"], t)
 	body.curl[1] = body.curl[0]
 
 ## Lying back down a flume. steep: 0 to 1; thrill: arms go up; sway: thrown sideways by the bends.

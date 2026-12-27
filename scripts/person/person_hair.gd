@@ -49,6 +49,8 @@ func update(figure: Transform3D, delta: float, float_up: float, wind: Vector3, h
 	var collar: Vector3 = figure * (_body.at(&"neck") + _body.way(&"neck") * Vector3(0.0, 0.045, 0.0))
 	var back: Vector3 = figure * (_body.at(&"spine4") + _body.way(&"spine4") * Vector3(0.0, 0.03, -0.005))
 	var low: Vector3 = figure * (_body.at(&"spine2") + _body.way(&"spine2") * Vector3(0.0, 0.06, 0.012))
+	# It may swing past her ear, but not round her neck: her shoulders and collar are in the way.
+	var behind: Vector3 = figure.basis * (head * Vector3(0.0, 0.0, -1.0))
 	for s: int in steps:
 		_at[0] = from.lerp(root, float(s + 1) / steps)
 		_was[0] = _at[0]
@@ -70,6 +72,11 @@ func update(figure: Transform3D, delta: float, float_up: float, wind: Vector3, h
 				_at[i] = _out_of(_at[i], skull, 0.112 if i > 1 else 0.104)
 				_at[i] = _out_of(_at[i], collar, 0.080)
 				_at[i] = _out_of_capsule(_at[i], back, low, 0.108)
+				var past: float = (_at[i] - collar).dot(behind) - 0.045
+				if past < 0.0:
+					_at[i] -= behind * past
+					# Stopped, not thrown back.
+					_was[i] -= behind * ((_was[i] - _at[i]).dot(behind))
 			# Gathered hair is stiff where it leaves the tie.
 			var first: Vector3 = _at[0] + figure.basis * (head * _rest_way[0]) * _length[0]
 			_at[1] = _at[1].lerp(first, 0.10)

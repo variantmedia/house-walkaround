@@ -511,8 +511,8 @@ func _walk_pose(speed: float, delta: float) -> void:
 	# What her weight does by itself: her hips run on past her feet and come back, her chest a little after them.
 	var carried: Vector3 = inverse * weight.hips()
 	body.shift(carried)
-	var after: Vector3 = (inverse * weight.over_speed) * 0.16
-	body.turn(&"spine1", Quaternion(Vector3.RIGHT, clampf(after.z, -0.09, 0.09)) * Quaternion(Vector3.BACK, clampf(-after.x, -0.07, 0.07)))
+	var after: Vector3 = (inverse * weight.over_speed) * 0.60
+	body.turn(&"spine1", Quaternion(Vector3.RIGHT, 0.16 * tanh(after.z / 0.16)) * Quaternion(Vector3.BACK, 0.09 * tanh(-after.x / 0.09)))
 	body.turn(&"spine1", Quaternion(Vector3.UP, weight.shoulders() * 0.55))
 	body.turn(&"spine3", Quaternion(Vector3.UP, weight.shoulders() * 0.45))
 	# Shoulders lead a turn.
