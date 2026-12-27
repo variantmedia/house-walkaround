@@ -25,7 +25,8 @@ Everything here was built and checked in a cloud container with no graphics card
 13. Stand still in the living room and watch the candles, the cocoa steam and the dust in the lamplight.
 14. Walk slowly through the rose bed and the lavender by the front path, then stop and watch them settle. Press E on a few houseplants, set the hanging pothos in the kitchen swinging, and shake the old oak by the path.
 15. Stand by the fire pit in a gust. Do the flames and the lavender lean the same way at about the same time?
-16. Try **Escape → Graphics → Water detail**, **Fire detail** and **Plant detail** on each setting.
+16. Sit in the chair by the living-room fire, take your hands off the controls and wait ten seconds. Then do the same at the garden's fire pit. Does the close look come too soon? Does it go back quickly enough when you move the mouse?
+17. Try **Escape → Graphics → Water detail**, **Fire detail** and **Plant detail** on each setting.
 
 ## Features
 
@@ -277,6 +278,7 @@ She is cheap herself. The cost is that every lamp near her draws its room's shad
 ## Known issues
 
 - Lamp shadows on a cushion don't follow the dent as it fills out, so for the first minute they can be a little off.
+- The close look by the fire is only lit by moonlight as well at the garden's fire pit: no moon reaches the living-room hearth. The room behind her stays sharp on the Performance and Mobile presets, and the daybed behind the chimney has no close look, because no warmth reaches it.
 - She can't take a book from a shelf, or walk about with a cup.
 - In the first-person view she isn't drawn, so a cup or book she holds seems to float.
 - Rugs show no wet prints. They soak the water up instead.

@@ -81,7 +81,7 @@ func _process(delta: float) -> void:
 	var from: Vector3 = pivot
 	var shoulder: Vector3 = from + view.x * _side + Vector3.UP * 0.05
 	var line: Vector3 = view.z * _want
-	_dodge_speed = move_toward(_dodge_speed, clampf((_aside(shoulder, line, view.x) - _dodge) * 9.0, -1.4, 1.4), delta * 9.0)
+	_dodge_speed = move_toward(_dodge_speed, clampf((_aside(shoulder, line, view.x) - _dodge) * 20.0, -1.4, 1.4), delta * 40.0)
 	_dodge += _dodge_speed * delta
 	shoulder += view.x * _dodge
 	shoulder = from + (shoulder - from) * _clear(from, shoulder - from)

@@ -1,7 +1,8 @@
 extends Node
 ## Developer check: what each part of the world costs in the reference view.
 ##   godot --path . -- --audit preset=1 --no-intro
-## With only=person it measures nothing but her, which is much quicker; with only=answers, what a dent and wet prints add.
+## With only=person it measures nothing but her, which is much quicker; with only=answers, what a dent and wet prints add;
+## with only=portrait, what the close look at her by the fire draws.
 
 func _ready() -> void:
 	Settings.persist = false
@@ -19,6 +20,10 @@ func _ready() -> void:
 	camera.make_current()
 	if OS.get_cmdline_user_args().has("only=answers"):
 		await _answers(camera)
+		get_tree().quit()
+		return
+	if OS.get_cmdline_user_args().has("only=portrait"):
+		await _close_look()
 		get_tree().quit()
 		return
 	if OS.get_cmdline_user_args().has("only=person"):
@@ -49,6 +54,23 @@ func _ready() -> void:
 	await _her()
 	await _answers(camera)
 	get_tree().quit()
+
+## What the close look by the living-room fire draws, against the usual view from the same chair.
+func _close_look() -> void:
+	var player: Player = get_parent().get_node("Player") as Player
+	player.camera.make_current()
+	player.sit(get_parent().get_node("Cottage/Seat5") as Seat)
+	# Nothing needs drawing while she sits down and the view comes round.
+	RenderingServer.render_loop_enabled = false
+	await get_tree().create_timer(7.0).timeout
+	InputRouter.quiet = 0.0
+	RenderingServer.render_loop_enabled = true
+	print("AUDIT by the fire, the usual view: ", await _measure())
+	RenderingServer.render_loop_enabled = false
+	InputRouter.quiet = Portrait.WAIT
+	await get_tree().create_timer(12.0).timeout
+	RenderingServer.render_loop_enabled = true
+	print("AUDIT by the fire, the close look (%.2f of the way): " % player.camera.portrait.mix, await _measure())
 
 ## What the person costs, with the view the game gives of her.
 func _her() -> void:

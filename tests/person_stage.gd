@@ -22,11 +22,11 @@ const HOUSE: Dictionary = {
 }
 
 func _ready() -> void:
-	# As the High preset has it.
-	get_viewport().msaa_3d = Viewport.MSAA_2X
 	Settings.persist = false
 	Settings.set_preset(Settings.Preset.HIGH)
 	Settings.graphics["sdfgi"] = false
+	# The game has 2x; the software renderer can do only 4x, or none.
+	get_viewport().msaa_3d = Viewport.MSAA_4X
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
 			_out = a.trim_prefix("out=")
