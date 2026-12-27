@@ -65,11 +65,11 @@ def paint(b):
     # Brows: soft shade and drawn hairs under the modelled ones
     hair_ = np.zeros((n * 2, n * 2), np.float32); sel = head & (Y > ey + .005) & (Y < ey + .045) & (nor[..., 2] > 0) & (aX < .075); qy, qx = np.where(sel); tr = cKDTree(np.c_[X[sel], Y[sel]]); at = lambda x, y: (lambda d, i: (int(qx[i] * 32 + 16), int(qy[i] * 32 + 16)) if d < .002 else None)(*tr.query([x, y])); shade = np.zeros((n, n), np.float32)
     for sg in (-1, 1):
-        t = np.clip((aX - ex + .0165) / .0465, 0, 1); _, by, bw = brow(ex, ey, t); inside = bell(np.maximum(np.abs(aX - ex - .00675) - .0215, 0), .0024); shade = np.maximum(shade, bell(Y - by, bw * .92) * inside * front * (.62 + .38 * np.clip(t * 4, 0, 1)))
+        t = np.clip((aX - ex + .0165) / .0465, 0, 1); _, by, bw = brow(ex, ey, t); inside = bell(np.maximum(np.abs(aX - ex - .00675) - .0215, 0), .0024); shade = np.maximum(shade, bell(Y - by, bw * .92) * inside * front * (.12 + .88 * np.clip(t * 3.4, 0, 1)))
         for _ in range(420):
             t = rng.uniform(0, 1) ** .9; x, y, h = brow(ex, ey, t); y += rng.uniform(-1, 1) * h; ang = np.radians(74 - 66 * min(t * 1.7, 1) + rng.normal(0, 10)); ln = rng.uniform(.0040, .0068) * (1 - .3 * t); p0, p1 = at(sg * x, y), at(sg * (x + np.cos(ang) * ln), y + np.sin(ang) * ln * .6)
-            if p0 and p1: cv2.line(hair_, p0, p1, float(rng.uniform(.35, .85)), 1, cv2.LINE_AA, 4)
-    hair_ = cv2.resize(hair_, (n, n), interpolation=cv2.INTER_AREA); k = np.clip(hair_ * .9 + shade * .46 * (1 + .25 * tiny), 0, .85)[..., None]; im = im * (1 - k) + rgb(.175, .108, .074) * k
+            if p0 and p1: cv2.line(hair_, p0, p1, float(rng.uniform(.30, .72) * min(.25 + t * 3.4, 1)), 1, cv2.LINE_AA, 4)
+    hair_ = cv2.resize(hair_, (n, n), interpolation=cv2.INTER_AREA); k = np.clip(hair_ * .9 + shade * .36 * (1 + .25 * tiny), 0, .85)[..., None]; im = im * (1 - k) + rgb(.175, .108, .074) * k
     down = np.clip(1 + sc * 2.2, 0, 1) * (1 - scalp) * front; k = (down ** 1.5 * np.clip(.20 + .14 * noise(4, 10), 0, .5))[..., None]; im = im * (1 - k) + rgb(.30, .20, .145) * k; k = np.clip(scalp * (.80 + .12 * tiny), 0, .92)[..., None]; im = im * (1 - k) + rgb(.150, .096, .068) * k
     # --- Relief, in millimetres
     cheeks = cheeks_(G, ex, ey, nx, ny, b); quiet = (1 - np.clip(bell(lid, .006), 0, .8)) * (1 - lips) * (1 - scalp)

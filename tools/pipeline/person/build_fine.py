@@ -12,7 +12,7 @@ from fine import FineBody
 from outfit import SOLE, SRC, Part
 OUT = ROOT + '/models/person/person_fine.glb'
 hairs = functools.partial(build.hairs, tell=True)
-LASH = np.array([.030, .020, .016]); BROW = np.array([.068, .041, .029])
+LASH = np.array([.030, .020, .016]); BROW = np.array([.098, .062, .045])
 
 def lashes(b):
     """Upper lashes in tufts, longest past the middle, that dip and then curl; a sparse short row below; brows laid hair by hair."""
@@ -27,7 +27,9 @@ def lashes(b):
             idx = np.clip(t * (len(r) - 1), 0, len(r) - 1.001); i0 = idx.astype(int); f = idx - i0; P.append(hairs('l', b, p + o * .0002, way, bend, ln, np.where(up > 0, .000085, .000042) * rng.uniform(.8, 1.2, cnt), (np.c_[r[i0], r[i0 + 1]], np.c_[1 - f, f]), LASH * rng.uniform(.6, 1.2, (cnt, 1))))
         k = 620; t = rng.uniform(0, 1, k) ** .90; x, y, h = fine_skin.brow(*b.J[INDEX['eye_l']][:2], t); s = rng.uniform(-1, 1, k); y = y + s * h * .95; i = flat.query(np.c_[sg * x, y])[1]; p, n = fine.V[i], fine.N[i]
         ang = np.radians(74 - 64 * np.minimum(t * 1.6, 1) - 26 * np.maximum(s, 0) * np.minimum(t * 2, 1) + 14 * np.maximum(-s, 0) + rng.normal(0, 8, k)); way = np.c_[sg * np.cos(ang), np.sin(ang), np.zeros(k)]; way = way - n * (way * n).sum(1)[:, None] + n * .15; bend = np.c_[sg * np.full(k, .16), -.18 * np.sin(ang), np.zeros(k)] - n * .11
-        P.append(hairs('b', b, p - n * .0001, way, bend, rng.uniform(.0050, .0092, k) * (1 - .38 * t), rng.uniform(.000040, .000062, k), follow(p), BROW * rng.uniform(.6, 1.7, (k, 1))))
+        # Sparse where the brow begins, so that it has no blunt end
+        ln = rng.uniform(.0050, .0092, k) * (1 - .38 * t); wide = rng.uniform(.000036, .000056, k); tone = BROW * rng.uniform(.6, 1.7, (k, 1)); at, share = follow(p); on = rng.uniform(0, 1, k) < np.clip(.16 + t * 3.6, 0, .92)
+        P.append(hairs('b', b, (p - n * .0001)[on], way[on], bend[on], ln[on], wide[on], (at[on], share[on]), tone[on]))
     return merge('person_lashfine', P)
 
 if __name__ == '__main__':

@@ -279,11 +279,22 @@ The person, Balanced at 1280×720 (`--fixed-fps 60 … --audit only=person`), be
 | In the living room, still | 1,054 | 913 | 3.53 M | 2.34 M |
 | In the living room, moving | 1,585 | 1,164 | 4.46 M | 3.40 M |
 
-She herself is 11 to 15 draws and 0.17 to 0.28 M triangles. Sitting on the sofa she used to count as moving on every frame, because she breathes. Now the lamps draw again on a few frames in a second.
+Since the finer version of her (Balanced, the same audit at 480×270, where less of the distant detail is drawn, so compare the rows with each other and not with the table above):
+
+| Whole view | Draw calls | Triangles |
+| --- | --- | --- |
+| By the front door, without her | 1,307 | 1.32 M |
+| By the front door, still | 1,324 | 1.68 M |
+| By the front door, moving | 1,516 | 2.18 M |
+| In the living room, without her | 874 | 1.81 M |
+| In the living room, still | 919 | 2.50 M |
+| In the living room, moving | 1,170 | 3.63 M |
+
+The finer version is 11 to 15 draws, as before, and 0.31 to 0.47 M triangles in these views; the plainer one is 0.17 to 0.28 M. Sitting on the sofa she used to count as moving on every frame, because she breathes. Now the lamps draw again on a few frames in a second.
 
 What the house pays to answer her, Balanced at 480×270 (`--audit only=answers`): a dent in the sofa adds 5 or 6 draws and 0.03 M triangles for as long as it lasts. When the finer cloth first comes in, the lamps that light it draw their shadows again once: 1,159 draws in all, over within a few frames. The mugs, glasses and books in view from the sofa add 12 draws and 0.008 M; no lamp draws their shadows and they aren't drawn beyond 13 m. All the wet prints together are one multimesh, so one draw at most; the audit could not tell it from noise.
 
-The close look by the fire, Balanced at 480×270 (`--fixed-fps 60 … --audit only=portrait`): 1,277 draws and 4.37 M triangles, against 2,472 and 4.37 M for the usual view from the same chair. She is 0.276 M triangles now, up from 0.253 M, for the wet line and the finer hairline. What the blur behind her costs a real graphics card is unmeasured.
+The close look by the fire, Balanced at 480×270 (`--fixed-fps 60 … --audit only=portrait`): 1,277 draws and 4.37 M triangles, against 2,472 and 4.37 M for the usual view from the same chair. That was with the plainer version of her, 0.276 M triangles. With the finer one, in a later run, the close look was 994 draws and 3.39 M, against 1,330 and 2.82 M for the usual view; the usual view came out 1,100 draws lighter than in the first run with nothing in it removed, probably because fewer lamps were drawing their shadows again on the measured frame, so the two runs can't be compared. What the blur behind her costs a real graphics card is unmeasured.
 
 Her logic is part of the 0.7 ms a frame that all the game's scripts take in the container.
 
@@ -297,6 +308,7 @@ Her logic is part of the 0.7 ms a frame that all the game's scripts take in the 
 - At the top of the stairs going down, the view passes the edge of the floor above and she fades from it for a moment.
 - She never puts her forearms on the bar: glasses, taps and stools leave no clear place wide enough. She rests one hand there.
 - On the Mobile preset her skin is flatter, because that renderer has no light passing through skin.
+- `person.test_sits_in_every_seat` fails now and then in a full run, at a different seat each time: for a moment the view is pulled in close to her (at a pool seat, from 2.15 m to 0.66 m). It did so before the finer version too. What gets in the way there isn't known yet. `portrait` has also failed now and then when the machine was busy.
 - Speed is unmeasured on real hardware. The water and the fire are the heaviest parts when you stand close to them. If it's slow, lower **Water detail**, **Fire detail**, **Plant detail** or **Person detail** first.
 - Steam can look slightly grainy up close on the lower water settings.
 - Small bright reflections can break up at the edge of the screen, because reflections only know what's in view.

@@ -4,5 +4,5 @@
 
 [resource]
 shader = ExtResource("s")
-shader_parameter/tint = Color(0.215, 0.140, 0.100, 1)
+shader_parameter/tint = Color(0.290, 0.188, 0.134, 1)
 shader_parameter/roughness = 0.95
