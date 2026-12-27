@@ -17,7 +17,8 @@ func _init(in_world: Node) -> void:
 	var player: Node = world.get_node_or_null(^"Player")
 	for n: Node in world.find_children("*", "MeshInstance3D", true, false):
 		var m: MeshInstance3D = n as MeshInstance3D
-		if m.mesh != null and m.is_visible_in_tree() and (player == null or not player.is_ancestor_of(m)):
+		# What only casts a shadow can't be felt.
+		if m.mesh != null and m.is_visible_in_tree() and m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and (player == null or not player.is_ancestor_of(m)):
 			_meshes.append(m)
 
 func count() -> int:

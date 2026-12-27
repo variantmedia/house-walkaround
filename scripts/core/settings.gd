@@ -18,22 +18,22 @@ const PRESETS: Dictionary = {
 	Preset.PERFORMANCE: {
 		"render_scale": 0.7, "shadow_size": 2048, "shadow_distance": 45.0, "lamp_shadows": 0,
 		"sdfgi": false, "ssao": false, "ssr": false, "volumetric_fog": false, "glow": true,
-		"vegetation": 0.45, "view_distance": 0.6, "msaa": 0, "fxaa": true, "caustics": true, "water": 1, "fire": 1, "plants": 0, "max_fps": 0,
+		"vegetation": 0.45, "view_distance": 0.6, "msaa": 0, "fxaa": true, "caustics": true, "water": 1, "fire": 1, "plants": 0, "person": 0, "max_fps": 0,
 	},
 	Preset.BALANCED: {
 		"render_scale": 0.8, "shadow_size": 2048, "shadow_distance": 60.0, "lamp_shadows": 2,
 		"sdfgi": false, "ssao": true, "ssr": false, "volumetric_fog": false, "glow": true,
-		"vegetation": 0.75, "view_distance": 0.85, "msaa": 1, "fxaa": false, "caustics": true, "water": 2, "fire": 2, "plants": 1, "max_fps": 0,
+		"vegetation": 0.75, "view_distance": 0.85, "msaa": 1, "fxaa": false, "caustics": true, "water": 2, "fire": 2, "plants": 1, "person": 1, "max_fps": 0,
 	},
 	Preset.HIGH: {
 		"render_scale": 1.0, "shadow_size": 4096, "shadow_distance": 90.0, "lamp_shadows": 6,
 		"sdfgi": true, "ssao": true, "ssr": true, "volumetric_fog": true, "glow": true,
-		"vegetation": 1.0, "view_distance": 1.0, "msaa": 1, "fxaa": false, "caustics": true, "water": 3, "fire": 3, "plants": 1, "max_fps": 0,
+		"vegetation": 1.0, "view_distance": 1.0, "msaa": 1, "fxaa": false, "caustics": true, "water": 3, "fire": 3, "plants": 1, "person": 1, "max_fps": 0,
 	},
 	Preset.MOBILE: {
 		"render_scale": 0.7, "shadow_size": 1024, "shadow_distance": 30.0, "lamp_shadows": 0,
 		"sdfgi": false, "ssao": false, "ssr": false, "volumetric_fog": false, "glow": true,
-		"vegetation": 0.35, "view_distance": 0.5, "msaa": 1, "fxaa": false, "caustics": true, "water": 0, "fire": 0, "plants": 0, "max_fps": 60,
+		"vegetation": 0.35, "view_distance": 0.5, "msaa": 1, "fxaa": false, "caustics": true, "water": 0, "fire": 0, "plants": 0, "person": 0, "max_fps": 60,
 	},
 }
 const BUSES: PackedStringArray = ["Master", "Ambience", "Water", "Effects"]

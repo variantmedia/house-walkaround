@@ -66,6 +66,10 @@ var fires: Array[Node3D] = []
 
 var _player: Player
 var _meshes: Array[MeshInstance3D] = []
+var shadow: PersonShadow
+## The Simple version of her, from Settings: fewer triangles, nothing that only shows close to.
+var simple: bool = false
+var _shade: FootShade
 var _locals: Array[Quaternion] = []
 var _take: Array[Quaternion] = []
 var _last: Array[Quaternion] = []
@@ -185,8 +189,6 @@ func _ready() -> void:
 		# Her pose reaches well outside the resting figure.
 		mesh.custom_aabb = AABB(Vector3(-1.3, -0.6, -1.3), Vector3(2.6, 3.0, 2.6))
 		mesh.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC
-		if mesh.name == &"Hair" or mesh.name == &"Lash":
-			mesh.lod_bias = 6.0
 	body = PersonBody.new(skeleton, bank)
 	gait = PersonGait.new(body, ground_at)
 	grips = PersonGrip.new(body)
@@ -201,6 +203,12 @@ func _ready() -> void:
 	cloth = PersonCloth.new(body)
 	face = PersonFace.new(_meshes)
 	things = PersonThings.new(self)
+	shadow = PersonShadow.new(skeleton, _meshes)
+	add_child(shadow)
+	_shade = FootShade.new()
+	add_child(_shade)
+	Settings.changed.connect(_apply_detail)
+	_apply_detail()
 	for list: Array in [_locals, _take, _last, _carry]:
 		for i: int in bank.bones.size():
 			list.append(Quaternion.IDENTITY)
@@ -216,6 +224,14 @@ func _ready() -> void:
 		_player.splashed.connect(func(_s: float) -> void: face.blink())
 	_find_sights.call_deferred()
 	snap()
+
+func _apply_detail() -> void:
+	simple = int(Settings.graphics.get("person", 1)) == 0
+	for m: MeshInstance3D in _meshes:
+		# Hair and lashes are all thin strips, which simplifying soon spoils.
+		var thin: bool = m.name == &"Hair" or m.name == &"Lash"
+		m.lod_bias = (1.6 if thin else 0.5) if simple else (6.0 if thin else 1.0)
+	shadow.plain(simple)
 
 func _find_sights() -> void:
 	var root: Node = _player.get_parent() if _player != null else get_tree().root
@@ -1922,21 +1938,23 @@ func _finish(delta: float) -> void:
 	_press_seat()
 	body.apply()
 	var gone: bool = ghost > 0.985
-	var casts: GeometryInstance3D.ShadowCastingSetting = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if gone else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	shadow.follow(body, _figure)
+	if simple:
+		for k: int in 2:
+			_shade.follow(k, _figure * body.at(&"ball_l" if k == 0 else &"ball_r") + Vector3.DOWN * 0.045, facing + PI, ground_at, mode in [Mode.GROUND, Mode.AIR, Mode.SEAT] and _under < 0.1 and not gone)
+	_shade.visible = simple
 	for m: MeshInstance3D in _meshes:
-		if m.name == &"Tear":
-			m.visible = not gone
-		elif m.cast_shadow != casts:
-			m.cast_shadow = casts
-		m.set_instance_shader_parameter(&"ghost", 0.0 if gone else ghost)
+		m.visible = not gone and not (simple and m.name == &"Tear")
+		m.set_instance_shader_parameter(&"ghost", ghost)
 		m.set_instance_shader_parameter(&"soak", soak)
 		m.set_instance_shader_parameter(&"soak_line", soak_line)
 	for m: MeshInstance3D in _meshes:
 		if m.name == &"Jumper":
-			m.set_instance_shader_parameter(&"hem", cloth.off[0])
-			m.set_instance_shader_parameter(&"sleeve_left", cloth.off[1])
-			m.set_instance_shader_parameter(&"sleeve_right", cloth.off[2])
-			m.set_instance_shader_parameter(&"ripple", cloth.ripple)
+			for j: MeshInstance3D in [m, shadow.jumper]:
+				j.set_instance_shader_parameter(&"hem", cloth.off[0])
+				j.set_instance_shader_parameter(&"sleeve_left", cloth.off[1])
+				j.set_instance_shader_parameter(&"sleeve_right", cloth.off[2])
+				j.set_instance_shader_parameter(&"ripple", cloth.ripple)
 		if m.name == &"Eye" or m.name == &"Tear":
 			m.set_instance_shader_parameter(&"fire_at", _flames)
 			m.set_instance_shader_parameter(&"fire_glow", _glow)

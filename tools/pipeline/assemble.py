@@ -138,7 +138,7 @@ def shell_mesh(o, e):
 
 def cottage():
     s = Set('Cottage'); s.nodes[0][1]['script'] = s.res('scripts/world/furnished.gd'); b = s.inst('Structure', 'models/cottage.glb'); [s.tweak(n, b, layers=2, cast_shadow=0) for n in tiles('models/cottage.glb', 'Stones')]; [s.tweak(n, b, cast_shadow=0) for n in (*tiles('models/cottage.glb', 'Walls'), 'Roof')]; [s.tweak(n, b, layers=4, **({'cast_shadow': 0} if m.startswith('Boards') else {})) for m in ('Interior', 'Stairs', 'BoardsGround', 'BoardsAttic') for n in tiles('models/cottage.glb', m)]; s.inst('Climbers', 'models/climbers.glb')
-    for n, g, pos, w, ang, yaw in (('FrontDoor', 'door_front', (-.55, FLOOR, -.17), 1.1, 1.75, 0), ('SideDoor', 'door_side', (4.10, FLOOR, -5.48), .84, 1.6, 90)):
+    for n, g, pos, w, ang, yaw in (('FrontDoor', 'door_front', (-.55, FLOOR, -.17), 1.1, 1.75, 0), ('SideDoor', 'door_side', (4.10, FLOOR, -5.48), .84, 1.42, 90)):
         d = s.node(n, 'AnimatableBody3D', transform=xf(pos, yaw), script=s.res('scripts/world/door.gd'), open_angle=ang); s.nodes[-1][1]['metadata/surface'] = Raw('&"wood"'); s.nodes[-1][1]['is_open'] = n == 'SideDoor'
         s.inst('Leaf', f'models/{g}.glb', d); s.node('Shape', 'CollisionShape3D', d, transform=xf((w / 2, 1.04, 0)), shape=s.make('BoxShape3D', size=V3(w - .02, 2.08, .06))); s.sound('Sound', 'audio/door.wav', (w / 2, 1, 0), -4, 14, parent=d, loop=False)
     f = FLOOR

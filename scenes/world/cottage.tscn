@@ -553,7 +553,7 @@ autoplay = false
 [node name="SideDoor" type="AnimatableBody3D" parent="."]
 transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 4.1, 0.6, -5.48)
 script = ExtResource("4")
-open_angle = 1.6
+open_angle = 1.42
 metadata/surface = &"wood"
 is_open = true
 

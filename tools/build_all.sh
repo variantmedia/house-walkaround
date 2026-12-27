@@ -21,6 +21,8 @@ grep "contacts:" /tmp/pipeline_step.log
 godot --headless --path . res://tools/bake_seats.tscn 2>&1 | grep -E "seats,|ERROR"
 # A mug, a glass or a book for every seat that has a table within her reach.
 godot --headless --path . res://tools/bake_things.tscn 2>&1 | grep -E "things:|ERROR"
+# The furniture joined into a few unseen shapes, so that a lamp has little to draw when it draws its shadows again.
+godot --headless --path . res://tools/bake_shadows.tscn 2>&1 | grep -E "house shadows:|push_error"
 # Cushions cut fine enough to take a dent, round every seat that gives.
 godot --headless --path . res://tools/bake_cushions.tscn 2>&1 | grep -E "soft seats|ERROR"
 godot --audio-driver Dummy --path . -s tools/bake_vegetation.gd 2>&1 | grep -E "vegetation|ERROR"

@@ -33,6 +33,7 @@ func _ready() -> void:
 					mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var size: float = (mesh.global_transform.basis * mesh.get_aabb().size).abs().length()
 			_limits[mesh] = 60.0 if lamp else 12.0 if String(mesh.name).begins_with("Fine") or String(mesh.name).begins_with("Motes") else 15.0 if size < 0.6 else 30.0 if size < 1.0 else 90.0
+	FurnitureShadows.give(self)
 	Settings.changed.connect(_apply)
 	_apply()
 

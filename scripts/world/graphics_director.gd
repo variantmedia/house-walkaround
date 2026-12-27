@@ -47,6 +47,8 @@ func apply() -> void:
 		env.ssao_enabled = g["ssao"] and forward
 		env.ssr_enabled = g["ssr"] and forward
 		env.glow_enabled = g["glow"]
+	# Light spreading inside skin takes a pass of its own over the whole picture. Only she needs it.
+	RenderingServer.sub_surface_scattering_set_quality(RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_DISABLED if int(g.get("person", 1)) == 0 else RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_LOW)
 	_surface_environment.sdfgi_enabled = g["sdfgi"] and forward
 	_surface_environment.volumetric_fog_enabled = g["volumetric_fog"] and forward
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if g["shadow_size"] >= 4096 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
