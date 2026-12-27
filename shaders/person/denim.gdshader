@@ -35,3 +35,5 @@ void fragment() {
 	SPECULAR = mix(0.20, 0.42, wet);
 	AO = w.b;
 }
+
+#include "res://shaders/person/mobile_light.gdshaderinc"

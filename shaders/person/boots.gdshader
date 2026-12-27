@@ -52,3 +52,5 @@ void fragment() {
 	METALLIC = metal;
 	SPECULAR = 0.45;
 }
+
+#include "res://shaders/person/mobile_light.gdshaderinc"

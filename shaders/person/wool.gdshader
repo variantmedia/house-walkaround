@@ -59,3 +59,5 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.45;
 	BACKLIGHT = c * 0.05 * (1.0 - wet);
 }
+
+#include "res://shaders/person/mobile_light.gdshaderinc"

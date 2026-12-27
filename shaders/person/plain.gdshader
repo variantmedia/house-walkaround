@@ -16,3 +16,5 @@ void fragment() {
 	AO = 1.0 - gloom;
 	AO_LIGHT_AFFECT = gloom;
 }
+
+#include "res://shaders/person/mobile_light.gdshaderinc"

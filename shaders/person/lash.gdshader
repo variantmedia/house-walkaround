@@ -19,3 +19,5 @@ void fragment() {
 	SPECULAR = mix(0.12, 0.35, part);
 	SSS_STRENGTH = 0.15 * (1.0 - part);
 }
+
+#include "res://shaders/person/mobile_light.gdshaderinc"
