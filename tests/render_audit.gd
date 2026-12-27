@@ -88,15 +88,17 @@ func _her() -> void:
 		var without: Vector2 = await _measure()
 		player.person.show()
 		# Her own drawing, apart from the shadows: a lamp she moves near also has to draw the whole room's again.
-		player.person.set_process(false)
-		for m: Node in player.person.find_children("*", "GeometryInstance3D", true, false):
-			(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		player.person.shadow.hide()
 		var plain: Vector2 = await _measure()
-		for m: Node in player.person.find_children("*", "GeometryInstance3D", true, false):
-			(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		player.person.set_process(true)
+		player.person.shadow.show()
+		# As if she were walking on the spot, so that every lamp near her draws its shadows on every frame.
+		var again: Callable = func() -> void: player.person.shadow.follows = 0
+		get_tree().process_frame.connect(again)
+		var walking: Vector2 = await _measure()
+		get_tree().process_frame.disconnect(again)
 		print("AUDIT person %s without shadows: %d draws, %.2f M" % [spot[0], plain.x - without.x, plain.y - without.y])
-		print("AUDIT person %s: %d draws, %.2f M of %d draws, %.2f M" % [spot[0], with.x - without.x, with.y - without.y, with.x, with.y])
+		print("AUDIT person %s, still: %d draws, %.2f M of %d draws, %.2f M" % [spot[0], with.x - without.x, with.y - without.y, with.x, with.y])
+		print("AUDIT person %s, moving: %d draws, %.2f M of %d draws, %.2f M" % [spot[0], walking.x - without.x, walking.y - without.y, walking.x, walking.y])
 
 ## What the house pays to answer her: a dent in the sofa, then as many wet prints as there can be.
 func _answers(camera: Camera3D) -> void:

@@ -1,43 +1,41 @@
 class_name FootShade
 extends Node3D
 ## A soft dark patch on the ground under each foot, for the Simple version of her. The presets that use it have no lamp
-## shadows, and without any she would seem to float.
+## shadows, and without any she would seem to float. It is a flat patch and not a decal: on the Mobile renderer a decal
+## that touches her takes the lamplight off her clothes.
 
 const HIGH: float = 0.30   # a foot lifted this far leaves no patch
-const DARK: float = 0.62
+const DARK: float = 0.72
+const SIZE: Vector2 = Vector2(0.30, 0.46)
 
-var _patches: Array[Decal] = []
+var patches: Array[MeshInstance3D] = []
 
 func _init() -> void:
 	name = "FootShade"
 	top_level = true
-	var fade: Gradient = Gradient.new()
-	fade.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
-	fade.colors = PackedColorArray([Color(0, 0, 0, 1), Color(0, 0, 0, 0.62), Color(0, 0, 0, 0)])
-	var round_: GradientTexture2D = GradientTexture2D.new()
-	round_.gradient = fade
-	round_.fill = GradientTexture2D.FILL_RADIAL
-	round_.fill_from = Vector2(0.5, 0.5)
-	round_.fill_to = Vector2(1.0, 0.5)
+	var flat: PlaneMesh = PlaneMesh.new()
+	flat.size = SIZE
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = load("res://shaders/person/foot_shade.gdshader") as Shader
+	flat.material = mat
 	for k: int in 2:
-		var d: Decal = Decal.new()
-		d.texture_albedo = round_
-		# Only what is below her soles, and only a little way: a stair's next tread gets none.
-		d.size = Vector3(0.30, 0.16, 0.50)
-		d.upper_fade = 0.02
-		d.lower_fade = 0.3
-		d.normal_fade = 0.4
-		d.hide()
-		add_child(d)
-		_patches.append(d)
+		var p: MeshInstance3D = MeshInstance3D.new()
+		p.mesh = flat
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		p.hide()
+		add_child(p)
+		patches.append(p)
 
 ## ground(at) is Person.ground_at. facing: which way she faces.
 func follow(k: int, sole: Vector3, facing: float, ground: Callable, seen: bool) -> void:
-	var d: Decal = _patches[k]
+	var p: MeshInstance3D = patches[k]
 	var hit: Dictionary = ground.call(sole) if seen else {}
-	d.visible = not hit.is_empty() and sole.y - float(hit["y"]) < HIGH
-	if not d.visible:
+	p.visible = not hit.is_empty() and sole.y - float(hit["y"]) < HIGH
+	if not p.visible:
 		return
-	var up: float = clampf((sole.y - float(hit["y"])) / HIGH, 0.0, 1.0)
-	d.global_transform = Transform3D(Basis(Vector3.UP, facing), Vector3(sole.x, float(hit["y"]) - 0.05, sole.z))
-	d.modulate = Color(1, 1, 1, DARK * (1.0 - up) * (1.0 - up))
+	var up: Vector3 = hit["normal"]
+	var side: Vector3 = (Basis(Vector3.UP, facing) * Vector3.RIGHT).slide(up).normalized()
+	p.global_transform = Transform3D(Basis(side, up, side.cross(up)), Vector3(sole.x, float(hit["y"]) + 0.004, sole.z))
+	var near: float = 1.0 - clampf((sole.y - float(hit["y"])) / HIGH, 0.0, 1.0)
+	p.set_instance_shader_parameter(&"dark", DARK * near * near)

@@ -17,10 +17,10 @@ Textures, models and sounds are stored with Git LFS, so install that before you 
 ```sh
 brew install git-lfs
 git lfs install
-git clone -b moonlit-cottage https://github.com/variantmedia/house-walkaround.git
+git clone https://github.com/variantmedia/house-walkaround.git
 ```
 
-If you already have a clone, run `git switch moonlit-cottage`, `git pull` and then `git lfs pull`.
+If you already have a clone, run `git switch main`, `git pull` and then `git lfs pull`.
 
 1. Open Godot 4.8, choose **Import** and pick `project.godot`.
 2. Wait for the first import to finish. It takes a few minutes and only happens once.
@@ -53,6 +53,8 @@ You can change the movement and action keys under **Pause > Controls**. **Camera
 
 **Pause > Graphics** has Performance, Balanced (the default), High Quality and Mobile. High Quality adds global illumination, screen reflections and volumetric fog; if it doesn't hold 60 FPS, set **Frame limit** to 30.
 
+Each part can also be set by itself there. **Person detail** is Full on Balanced and High Quality. Simple, which Performance and Mobile use, draws her with fewer triangles further off, leaves out what only shows close to, and puts a soft patch of shade under each foot, because those two have no lamp shadows.
+
 ## Measure it on your Mac
 
 ```sh
@@ -83,7 +85,7 @@ The report has average FPS, 1% low FPS and frame times. It's printed in the term
 | `tests/` | Automated tests, the screenshot tour and the draw call audit |
 | `tools/pipeline/` | Python scripts that generated the models, textures, sounds and world scenes |
 
-She has her own scene, `scenes/person/person.tscn`, and her own scripts in `scripts/person/`. How she works is in [docs/PROGRESS.md](docs/PROGRESS.md#how-she-works). If you move or add furniture, run `godot --headless --path . res://tools/bake_seats.tscn` and then `res://tools/bake_cushions.tscn` `res://tools/bake_contacts.tscn` and `res://tools/bake_things.tscn` the same way, so that she can fit herself to it, find what to hold and have her mug within reach. **F3** shows the frame rate; press it again to see everything she can touch.
+She has her own scene, `scenes/person/person.tscn`, and her own scripts in `scripts/person/`. How she works is in [docs/PROGRESS.md](docs/PROGRESS.md#how-she-works). If you move or add furniture, run `godot --headless --path . res://tools/bake_contacts.tscn` and then `bake_seats.tscn`, `bake_things.tscn`, `bake_shadows.tscn` and `bake_cushions.tscn` in the same folder the same way, so that she can fit herself to it, find what to hold and have her mug within reach, and so that its shadow is where it is. **F3** shows the frame rate; press it again to see everything she can touch.
 
 Everything is an ordinary Godot scene, so you can open `scenes/world/cottage.tscn` and move furniture, change lamps or add props in the editor.
 
@@ -95,7 +97,7 @@ To rebuild from the scripts instead, see the notes at the top of `tools/build_al
 
 ```sh
 Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn              # all suites
-Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- world     # controller, person, weight, house, world or interface; world.test_name runs one
+Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- world     # controller, person, weight, house, things, portrait, detail, world or interface; world.test_name runs one
 ```
 
 To save the fixed screenshot views, run `Godot --path . -- --shots out=/tmp/shots preset=1`. Presets are 0 Performance, 1 Balanced, 2 High Quality and 3 Mobile.

@@ -7,6 +7,7 @@ extends Node3D
 ##   cam:best:DISTANCE:HEIGHT finds a clear side to watch from
 ##   from:x,y,z:FOV  a camera that stays put and watches her; from:x,y,z:FOV:x,y,z  one that watches a place     film:COUNT:GAP     sit:N or sit:x,y,z  the nearest seat
 ##   lean:WAY:HEIGHT:DEPTH on the course, a block to lean on (forearms, hands, back, one, shoulder); lean alone, whatever is near
+##   warm:FRAMES  draws that many without keeping them: the Mobile renderer shows some things unlit until its shaders are ready
 ##   portrait:SECONDS  the view comes round to her face by a fire (use with cam:game)     lamps:0|1  puts the lamps out, or lights them
 ##   thing:MODEL:x,h,z once sat on the course, a table with a thing on it: x to her left, h over the seat, z ahead of her hips
 ##   pick  put  sip  turn  what she does with the thing beside her     slide  soak:0..1  arms:0|1|2 (hang, hands together, holding a wrist)  weight:-1..1  habit:NAME  settle:HANDS:FEET (once sat)  look:x,y,z
@@ -177,6 +178,11 @@ func _run(args: Dictionary) -> void:
 				_player.person.set(&"_idle", 20.0)
 				_player.person.set(&"_habit", StringName(part[1]))
 				_player.person.set(&"_habit_at", 0.0)
+			"warm":
+				RenderingServer.render_loop_enabled = true
+				for i: int in int(a[0]):
+					await RenderingServer.frame_post_draw
+				RenderingServer.render_loop_enabled = false
 			"portrait":
 				# As if nothing had been touched for a while; then the time it takes to come round.
 				InputRouter.quiet = Portrait.WAIT

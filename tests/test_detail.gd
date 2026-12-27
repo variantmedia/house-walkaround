@@ -36,14 +36,12 @@ func test_each_preset_draws_her() -> void:
 				check(m.get_active_material(s) != null, "%s: her %s has no material" % [name_, part])
 		var tear: MeshInstance3D = her.find_children("Tear", "MeshInstance3D", true, false)[0] as MeshInstance3D
 		check(tear.visible != her.simple, "%s: the wet of her eyes" % name_)
-		var patches: Array[Node] = her.find_children("*", "Decal", true, false)
-		check(patches.size() == 2, "%d patches of shade" % patches.size())
-		for d: Node in patches:
-			var on: bool = (d as Decal).is_visible_in_tree()
+		check(her.find_children("*", "Decal", true, false).is_empty(), "%s: a decal touches her, which spoils her light on the Mobile renderer" % name_)
+		for p: MeshInstance3D in (her.get_node(^"FootShade") as FootShade).patches:
+			var on: bool = p.is_visible_in_tree()
 			check(on == her.simple, "%s: the shade under her feet is %s" % [name_, "there" if on else "missing"])
 			if on:
-				var top: float = (d as Decal).global_position.y + (d as Decal).size.y * 0.5
-				check(top > 0.6 and top < 0.68, "%s: the shade under her feet reaches %.2f m, and the floor is at 0.60" % [name_, top])
+				check(absf(p.global_position.y - 0.604) < 0.003, "%s: the shade under her feet is at %.3f m, and the floor at 0.600" % [name_, p.global_position.y])
 	Settings.set_preset(Settings.Preset.BALANCED)
 
 ## Her shadow follows whenever it would show, and otherwise leaves the lamps alone.
