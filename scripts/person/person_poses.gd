@@ -51,20 +51,24 @@ func _legs(side: int, ankle: Vector3, knee: Vector3, point: float, facing: Quate
 
 ## Puts her on a seat. t: 0 standing, 1 sat. s: where things are, see Seat shapes in person.gd.
 ## The figure stands where her feet will rest, with the seat behind her.
-func sit(t: float, s: Dictionary, rising: bool, sway: Vector2) -> void:
+## give: how far her weight has sunk her just now, as it does for a moment after she lands.
+func sit(t: float, s: Dictionary, rising: bool, sway: Vector2, give: float = 0.0) -> void:
 	var hips: Vector3 = s["hips"]
 	var stood: Vector3 = Vector3(0.0, body.rest[0].y - 0.012, -0.01)
 	var back: float = smoothstep(0.0, 0.80, t)
-	var down: float = smoothstep(0.10, 1.0, t)
+	# Getting up, her chest goes forward over her feet before anything leaves the seat.
+	var down: float = smoothstep(0.10, 1.0, t) if not rising else smoothstep(0.0, 0.80, t)
 	var at: Vector3 = Vector3(lerpf(stood.x, hips.x, back), lerpf(stood.y, hips.y, down), lerpf(stood.z, hips.z, back))
 	# The hips swing back before they drop.
-	at.y -= 0.03 * sin(PI * t)
+	at.y -= 0.03 * sin(PI * t) * (1.0 if not rising else 1.0 - smoothstep(0.6, 0.8, t))
+	if s.get("soft", false):
+		at.y -= maxf(give, -0.004)
 	# She folds forward over her feet to keep her balance, then opens out against the back of the seat.
 	var fold: float = sin(PI * clampf(t * 1.06, 0.0, 1.0)) * (0.80 if rising else 0.66)
 	var lean: float = lerpf(0.0, s["lean"], smoothstep(0.45, 1.0, t))
 	fresh(at, fold * 0.55 + lean * 0.75 - 0.10 * smoothstep(0.5, 1.0, t), sway.x * 0.3)
-	spine(fold * 0.65 + (s["slump"] as float) * t + lean * 0.25, sway.x, sway.y)
-	nod(-fold * 0.75 - lean * 0.45 - (s["slump"] as float) * 0.6 * t)
+	spine(fold * 0.65 + (s["slump"] as float) * t + lean * 0.25 + give * 5.0, sway.x, sway.y)
+	nod(-fold * 0.75 - lean * 0.45 - (s["slump"] as float) * 0.6 * t - give * 2.5)
 	var ankles: Array = s["ankles"]
 	var turns: Array = s["turns"]
 	var knees: Array = s["knees"]
@@ -90,7 +94,9 @@ func sit(t: float, s: Dictionary, rising: bool, sway: Vector2) -> void:
 		var side: float = 1.0 if k == 0 else -1.0
 		# On the way her hands find her thighs, or the arms of the chair.
 		var thigh: Vector3 = body.at(&"thigh_l" if k == 0 else &"thigh_r").lerp(body.knee_of(k), 0.62) + Vector3(side * 0.02, 0.085, 0.0)
-		var goal: Vector3 = thigh.lerp(wrists[k], smoothstep(0.55, 1.0, t)) if not s["braced"] else (wrists[k] as Vector3)
+		# She pushes off with them: they stay on the arms of a chair until she is well up.
+		var keep: float = smoothstep(0.55, 1.0, t) if not (rising and s["armed"][k]) else smoothstep(0.30, 0.58, t)
+		var goal: Vector3 = thigh.lerp(wrists[k], keep) if not s["braced"] else (wrists[k] as Vector3)
 		var w: float = smoothstep(0.05, 0.45, t)
 		body.reach_hand(k, goal, Vector3(side * 0.9, -0.5, -0.7), w)
 		body.aim_hand(k, fingers[k], palms[k], w)

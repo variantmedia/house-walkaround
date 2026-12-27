@@ -6,6 +6,7 @@ extends Node3D
 ##   cam:x,y,z:FOV:HEIGHT:AHEAD  a camera beside her, in her own frame, looking at that height and that far in front; cam:game is the game's own view;
 ##   cam:best:DISTANCE:HEIGHT finds a clear side to watch from
 ##   from:x,y,z:FOV  a camera that stays put and watches her     film:COUNT:GAP     sit:N or sit:x,y,z  the nearest seat
+##   lean:WAY:HEIGHT:DEPTH on the course, a block to lean on (forearms, hands, back, one, shoulder); lean alone, whatever is near
 ##   slide  soak:0..1  arms:0|1|2 (hang, hands together, holding a wrist)  weight:-1..1  habit:NAME  settle:HANDS:FEET (once sat)  look:x,y,z
 ## world: course for the grey-box course, house for the real place. hide=Vegetation,Garden leaves parts out.
 ##   touches=1 draws everything she can take hold of or lean on (contacts.res).
@@ -152,6 +153,10 @@ func _run(args: Dictionary) -> void:
 			"settle":
 				_player.person.set(&"_next_seat_habit", 9999.0)
 				_player.person.make_comfortable(int(part[1]), int(part[2]))
+			"lean":
+				var her: Person = _player.person
+				her.set(&"_idle", 1.0)
+				her.lean_on(_block(part[1], float(part[2]), float(part[3])) if part.size() > 3 else her.call(&"_somewhere_to_lean"))
 			"habit":
 				_player.person.set(&"_idle", 20.0)
 				_player.person.set(&"_habit", StringName(part[1]))
@@ -180,6 +185,35 @@ func _best(away: float) -> Vector3:
 			top = room
 			best = (from - _player.person.position_now()) * Vector3.UP + out * room
 	return best
+
+## Something plain to lean on, put where she already stands right for it.
+func _block(which: String, high: float, deep: float) -> PersonLean.Plan:
+	var her: Person = _player.person
+	var at: Vector3 = her.position_now()
+	var way: PersonLean.Way = PersonLean.Way.keys().find(which.to_upper()) as PersonLean.Way
+	var into: Vector3 = Basis(Vector3.UP, her.facing) * (Vector3.BACK if way == PersonLean.Way.BACK else Vector3.LEFT if way == PersonLean.Way.SHOULDER else Vector3.FORWARD)
+	var plan: PersonLean.Plan = null
+	if way == PersonLean.Way.SHOULDER:
+		high = 2.1
+		plan = her.leans.on_jamb({"at": at, "out": -into, "face": 0.0}, her.facing, at.y)
+	else:
+		var shape: PackedFloat32Array = PackedFloat32Array()
+		for i: int in Contacts.SHAPE:
+			var past: float = (i - Contacts.SHAPE_AT) * Contacts.SHAPE_STEP
+			shape.append(0.0 if past >= 0.0 and past <= deep else -0.12)
+		for p: PersonLean.Plan in her.leans.on_edge({"at": at + Vector3.UP * high, "out": -into, "deep": deep, "kind": &"top", "left": 0.5, "right": 0.5, "room": 0.6, "beside": 0.0, "elbow_left": -0.12, "elbow_right": -0.12, "shape": shape}, her.facing, at.y):
+			if p.way == way:
+				plan = p
+	var by: Vector3 = at - plan.spot
+	plan.at += by
+	plan.spot = at
+	var box: MeshInstance3D = MeshInstance3D.new()
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.size = Vector3(1.6 if way != PersonLean.Way.SHOULDER else 0.12, high if deep > 0.15 or high > 2.0 else 0.06, deep)
+	box.mesh = mesh
+	add_child(box)
+	box.global_transform = Transform3D(Basis.looking_at(into), at + by + into * deep * 0.5 + Vector3.UP * (high - mesh.size.y * 0.5))
+	return plan
 
 func _seat(which: String) -> Seat:
 	var all: Array[Node] = _root.find_children("*", "Area3D", true, false).filter(func(n: Node) -> bool: return n is Seat)

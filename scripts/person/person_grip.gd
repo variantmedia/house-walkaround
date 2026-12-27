@@ -76,6 +76,62 @@ func _wrap(k: int, kind: StringName, r: float, axis: Vector3) -> Hold:
 	_oppose(k, h, r, axis, Vector3.INF)
 	return h
 
+## A hand laid on something level, her wrist a little higher than her knuckles as it comes over an edge. tilt: how much, as
+## the slope of the hand; shape: how the thing goes on from under the ball of her hand, as heights every 2 cm. Her fingers
+## lie on it, or hang over the far side as far as they are let.
+func laid(k: int, tilt: float, shape: PackedFloat32Array) -> Hold:
+	var key: String = "%d laid %d" % [k, roundi(tilt * 100.0)]
+	for y: float in shape:
+		key += " %d" % roundi(y * 250.0)
+	if _known.has(key):
+		return _known[key]
+	var h: Hold = Hold.new()
+	h.kind = &"top"
+	var reach: Vector3 = _body.reach_way(k)
+	var palm: Vector3 = _body.palm_rest(k)
+	palm = (palm - reach * palm.dot(reach)).normalized()
+	# Straight down, as the hand sees it, and the ball of the hand that carries it.
+	var down: Vector3 = (palm + reach * tilt).normalized()
+	var level: Vector3 = (reach - palm * tilt).normalized()
+	h.middle = reach * 0.088 + palm * PALM
+	var top: float = h.middle.dot(down)
+	for f: int in 4:
+		var a: PackedFloat32Array = PackedFloat32Array([-0.75, 0.10, 0.06])
+		# Down onto it from above, then each joint on by itself, as far as a hand at rest hangs.
+		for part: Array in [[0, 0.30, 0], [1, 0.62, 1], [2, 0.42, 2]]:
+			while a[part[0]] < part[1]:
+				a[part[0]] += 0.02
+				var joints: PackedVector3Array = _body.finger_joints(k, f, a, TIP[f])
+				var room: float = INF
+				for j: int in range(part[2], 3):
+					for t: float in [0.25, 0.5, 0.75, 1.0]:
+						var p: Vector3 = joints[j].lerp(joints[j + 1], t)
+						room = minf(room, top - _under(shape, (p - h.middle).dot(level)) - p.dot(down) - PAD[j])
+				if room < 0.0:
+					a[part[0]] -= 0.02
+					break
+		h.fingers.append_array(a)
+		var tip: Vector3 = _body.finger_joints(k, f, a, TIP[f])[3]
+		h.gaps.append(top - _under(shape, (tip - h.middle).dot(level)) - tip.dot(down) - PAD[2])
+	var cost: Callable = func(p: PackedFloat32Array) -> float:
+		var joints: PackedVector3Array = _body.thumb_joints(k, _body.thumb_turns(k, p), TIP[4])
+		var sum: float = 0.002 * (absf(p[0] - 0.55) + absf(p[1]) + absf(p[2] - 0.12) + absf(p[3] - 0.12)) + absf(top - joints[3].dot(down) - THUMB_PAD)
+		for j: int in range(1, 3):
+			sum += 3.0 * maxf(0.012 - (top - joints[j].dot(down)), 0.0)
+		return sum
+	var q: PackedFloat32Array = _search(cost, PackedFloat32Array([0.55, 0.0, 0.12, 0.12]), [-0.2, -1.0, -0.4, -0.3], [1.1, 1.2, 0.8, 0.8])
+	h.thumb = _body.thumb_turns(k, q)
+	h.gaps.append(cost.call(q))
+	_known[key] = h
+	return h
+
+static func _under(shape: PackedFloat32Array, ahead: float) -> float:
+	if shape.is_empty() or ahead <= 0.0:
+		return 0.0
+	var i: float = minf(ahead / 0.02, shape.size() - 1.0)
+	# The corner may be anywhere between two of them.
+	return maxf(shape[floori(i)], shape[mini(floori(i) + 1, shape.size() - 1)])
+
 ## The first part of a finger that is inside the thing, or 3.
 func _first(k: int, f: int, a: PackedFloat32Array, r: float, axis: Vector3, middle: Vector3, from: int) -> int:
 	var joints: PackedVector3Array = _body.finger_joints(k, f, a, TIP[f])
@@ -112,7 +168,14 @@ func _oppose(k: int, h: Hold, r: float, axis: Vector3, at: Vector3) -> void:
 	var p: PackedFloat32Array = PackedFloat32Array([0.45, 0.45, 0.2, 0.2] if not at.is_finite() else [0.5, 0.0, 0.7, 0.1])
 	var least: Array[float] = [-0.35, -0.3, -0.1, -0.1]
 	var most: Array[float] = [1.25, 1.5, 0.95, 1.1]
-	var best: float = _thumb_cost(k, p, h, r, axis, at)
+	p = _search(func(q: PackedFloat32Array) -> float: return _thumb_cost(k, q, h, r, axis, at), p, least, most)
+	h.thumb = _body.thumb_turns(k, p)
+	var joints: PackedVector3Array = _body.thumb_joints(k, h.thumb, TIP[4])
+	h.gaps.append(_near(joints[2], joints[3], h.middle, axis) - r - THUMB_PAD if not at.is_finite() else joints[2].lerp(joints[3], 0.62).distance_to(at))
+
+## Feels its way to the least cost, a step at a time.
+static func _search(cost: Callable, p: PackedFloat32Array, least: Array[float], most: Array[float]) -> PackedFloat32Array:
+	var best: float = cost.call(p)
 	var step: float = 0.32
 	while step > 0.012:
 		var better: bool = false
@@ -120,16 +183,14 @@ func _oppose(k: int, h: Hold, r: float, axis: Vector3, at: Vector3) -> void:
 			for s: float in [1.0, -1.0]:
 				var q: PackedFloat32Array = p.duplicate()
 				q[i] = clampf(q[i] + s * step, least[i], most[i])
-				var c: float = _thumb_cost(k, q, h, r, axis, at)
+				var c: float = cost.call(q)
 				if c < best - 1e-6:
 					best = c
 					p = q
 					better = true
 		if not better:
 			step *= 0.5
-	h.thumb = _body.thumb_turns(k, p)
-	var joints: PackedVector3Array = _body.thumb_joints(k, h.thumb, TIP[4])
-	h.gaps.append(_near(joints[2], joints[3], h.middle, axis) - r - THUMB_PAD if not at.is_finite() else joints[2].lerp(joints[3], 0.62).distance_to(at))
+	return p
 
 func _thumb_cost(k: int, p: PackedFloat32Array, h: Hold, r: float, axis: Vector3, at: Vector3) -> float:
 	var joints: PackedVector3Array = _body.thumb_joints(k, _body.thumb_turns(k, p), TIP[4])

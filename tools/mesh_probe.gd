@@ -95,13 +95,35 @@ func node_of(hit: Dictionary) -> Node3D:
 		n = n.get_parent()
 	return n as Node3D
 
+## The name of what covers a hit mesh there, or "" if that cannot be told.
+func material_of(hit: Dictionary) -> String:
+	if hit.is_empty() or int(hit.get("face_index", -1)) < 0:
+		return ""
+	var m: MeshInstance3D = (hit["collider"] as Node).get_meta(&"mesh") as MeshInstance3D
+	var face: int = hit["face_index"]
+	for i: int in m.mesh.get_surface_count():
+		var mat: Material = m.get_active_material(i)
+		if _is_nothing(m, mat):
+			continue
+		var data: Array = m.mesh.surface_get_arrays(i)
+		if data.is_empty():
+			continue
+		var n: int = (data[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 if data[Mesh.ARRAY_INDEX] != null else (data[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+		if face < n:
+			return mat.resource_path.get_file() if mat != null else ""
+		face -= n
+	return ""
+
+func _is_nothing(m: MeshInstance3D, mat: Material) -> bool:
+	var name_: String = String(m.name).to_lower() + " " + (mat.resource_path.get_file() if mat != null else "")
+	return NOTHING.any(func(w: String) -> bool: return w in name_)
+
 ## Every triangle of a mesh that is something, three points at a time.
 func _faces(m: MeshInstance3D) -> PackedVector3Array:
 	var faces: PackedVector3Array = PackedVector3Array()
 	for i: int in m.mesh.get_surface_count():
 		var mat: Material = m.get_active_material(i)
-		var name_: String = String(m.name).to_lower() + " " + (mat.resource_path.get_file() if mat != null else "")
-		if NOTHING.any(func(w: String) -> bool: return w in name_):
+		if _is_nothing(m, mat):
 			continue
 		var data: Array = m.mesh.surface_get_arrays(i)
 		if data.is_empty() or m.mesh is ArrayMesh and (m.mesh as ArrayMesh).surface_get_primitive_type(i) != Mesh.PRIMITIVE_TRIANGLES:

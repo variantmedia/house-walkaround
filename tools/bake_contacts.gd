@@ -58,6 +58,10 @@ func _ready() -> void:
 	for r: AABB in rooms:
 		_feel_round(r)
 	_chair_backs()
+	for r: Dictionary in out.rests:
+		_measure(r)
+	for j: Dictionary in out.jambs:
+		_measure_jamb(j)
 	_report(given)
 	var err: Error = ResourceSaver.save(out, OUT)
 	print("contacts: %d rails, %d holds, %d rests (%d felt for), %d jambs from %d meshes, %d missed, %s" % [out.rails.size(), out.holds.size(), out.rests.size(), out.rests.size() - given, out.jambs.size(), probe.count(), _missed, error_string(err)])
@@ -276,6 +280,79 @@ func _edge(feet: Vector3, way: Vector3) -> float:
 
 func _tall(feet: Vector3, way: Vector3, s: float) -> bool:
 	return is_finite(probe.under(feet + way * s + Vector3.UP * (HIGH + 0.02), HIGH - LOW + 0.02))
+
+# --- How much of it there is ---
+
+## What she needs to know before she puts her weight on an edge: how high it is over her feet, how far it runs to her
+## left and right as she faces it with nothing standing on it, and how far past it her head can go.
+func _measure(r: Dictionary) -> void:
+	var at: Vector3 = r["at"]
+	var into: Vector3 = -(r["out"] as Vector3)
+	var left: Vector3 = Vector3.UP.cross(into)
+	var floor_: Dictionary = player._raycast(at - into * 0.36, at - into * 0.36 + Vector3.DOWN * 1.5)
+	r["high"] = at.y - (floor_["position"] as Vector3).y if not floor_.is_empty() else 0.0
+	var wide: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
+	var back: float = 0.0 if r["kind"] == &"back" else minf(float(r["deep"]) * 0.5, 0.04)
+	for k: int in 2:
+		while wide[k] < 0.48:
+			var level: bool = true
+			for deep: float in [back, 0.055, minf(float(r["deep"]) * 0.8, 0.11)] if r["kind"] != &"back" else [0.0]:
+				var p: Vector3 = at + left * (wide[k] + 0.015) * (1.0 if k == 0 else -1.0) + into * deep
+				level = level and absf(probe.under(p + Vector3.UP * 0.20, 0.26) - at.y) < (0.012 if r["kind"] != &"back" else 0.020)
+			# The corner may be rounded off, but nothing may stand on it.
+			var corner: Vector3 = at + left * (wide[k] + 0.015) * (1.0 if k == 0 else -1.0) + into * 0.008
+			if not level or probe.under(corner + Vector3.UP * 0.20, 0.26) - at.y > 0.020:
+				break
+			wide[k] += 0.015
+	# Something standing up beside it, such as a post, that the side of her hand would meet.
+	var beside: float = -0.12
+	# Closely, for it may be no bigger than a cube of chalk.
+	for s: int in range(-8, 9):
+		for deep: float in [-0.04, -0.02, 0.0, 0.02, 0.04, 0.06]:
+			if absi(s) < 2:
+				continue
+			beside = maxf(beside, probe.under(at + left * s * 0.015 + into * deep + Vector3.UP * 0.25, 0.37) - at.y)
+	r["beside"] = beside
+	# And whatever is where her elbow would be, on her own side of it: the next rail at a corner, the arm of a chair.
+	var elbow: PackedFloat32Array = PackedFloat32Array([-0.12, -0.12])
+	for k: int in 2:
+		for s: float in [0.02, 0.08, 0.14, 0.20, 0.26]:
+			for near: float in [0.0, 0.05, 0.11, 0.17, 0.23, 0.29]:
+				elbow[k] = maxf(elbow[k], probe.under(at + left * s * (1.0 if k == 0 else -1.0) - into * near + Vector3.UP * 0.30, 0.42) - at.y)
+		var beyond: Vector3 = at + left * 0.30 * (1.0 if k == 0 else -1.0) - into * 0.20 + Vector3.UP * 0.12
+		if not probe.ray(at - into * 0.12 + Vector3.UP * 0.12, beyond).is_empty():
+			elbow[k] = 1.0
+	r["elbow_left"] = elbow[0]
+	r["elbow_right"] = elbow[1]
+	r["left"] = wide[0]
+	r["right"] = wide[1]
+	var room: float = 0.60
+	for up: float in [1.20, 1.35, 1.50, 1.65]:
+		for s: float in [-0.10, 0.0, 0.10]:
+			var from: Vector3 = Vector3(at.x, at.y - float(r["high"]) + up, at.z) - into * 0.20 + left * s
+			if from.y > at.y + 0.08:
+				var hit: Dictionary = probe.ray(from, from + into * 0.80)
+				if not hit.is_empty():
+					room = minf(room, (hit["position"] as Vector3).distance_to(from) - 0.20)
+	r["room"] = room
+	# The shape of it under a hand laid across: level, falling away or with something in the way.
+	var shape: PackedFloat32Array = PackedFloat32Array()
+	for i: int in Contacts.SHAPE:
+		var most: float = -0.12
+		for s: float in [-0.03, 0.0, 0.03]:
+			most = maxf(most, probe.under(at + into * (i - Contacts.SHAPE_AT) * Contacts.SHAPE_STEP + left * s + Vector3.UP * 0.15, 0.27) - at.y)
+		shape.append(most)
+	r["shape"] = shape
+
+## Whether an upright is really there where a shoulder would meet it, and how far out it is at that height.
+func _measure_jamb(j: Dictionary) -> void:
+	var out_: Vector3 = j["out"]
+	var most: float = INF
+	for up: float in [1.05, 1.15, 1.25, 1.35]:
+		var from: Vector3 = (j["at"] as Vector3) + Vector3.UP * up + out_ * 0.35
+		var hit: Dictionary = probe.ray(from, from - out_ * 0.40)
+		most = minf(most, 0.35 - (hit["position"] as Vector3).distance_to(from) if not hit.is_empty() else -1.0)
+	j["face"] = most
 
 # --- What was found ------------------------------------------------------------------
 

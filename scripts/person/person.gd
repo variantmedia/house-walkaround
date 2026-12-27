@@ -14,11 +14,16 @@ signal foot_down(where: Vector3, left: bool, pace: float)
 
 const REST_PELVIS: float = 0.874
 const LOWER_TIME: float = 1.15
+## How far through sitting down her weight arrives.
+const LANDS: float = 0.80
 const RISE_TIME: float = 0.95
 const CLIMB_TIME: float = 1.35
 const REACH_BEFORE: float = 0.26
 const TURN_KNOB: float = 0.18
 ## Her hand on a rail is this far ahead of her, and holds on for about this much of the way before it moves up.
+## As far as she will step to lean on something, and turn to it.
+const LEAN_STEP: float = 0.50
+const LEAN_TURN: float = 1.15
 const RAIL_LEAD: float = 0.20
 const RAIL_HOLD: float = 0.50
 ## Things she can do with nothing else to do: clip -> how long she must have stood first.
@@ -36,6 +41,8 @@ var body: PersonBody
 var gait: PersonGait
 var grips: PersonGrip
 var poses: PersonPoses
+var weight: PersonWeight = PersonWeight.new()
+var leans: PersonLean
 var hair: PersonHair
 var face: PersonFace
 var mode: Mode = Mode.GROUND
@@ -63,6 +70,9 @@ var _carry_time: float = 0.35
 var _carry_new: bool = false
 var _last_root: Vector3 = Vector3.INF
 var _at: Vector3 = Vector3.ZERO
+## Where the Player is, for her: she may stand a step to the side of that, against something.
+var _base: Vector3 = Vector3.ZERO
+var _aside: Vector3 = Vector3.ZERO
 var _figure: Transform3D = Transform3D.IDENTITY
 var _velocity: Vector3 = Vector3.ZERO
 var _was_velocity: Vector3 = Vector3.ZERO
@@ -105,6 +115,16 @@ var _rail_hand: int = 0
 var _rail_in: float = 0.0
 var _rail_at: Vector3 = Vector3.ZERO
 var _rail_heading: float = 1.0
+## What she is leaning on or on her way to, how far her weight is on it, and whether she is done with it.
+var _lean: PersonLean.Plan
+var _lean_in: float = 0.0
+var _lean_over: bool = false
+var _lean_until: float = 0.0
+var _lean_crossed: bool = false
+var _next_lean: float = 4.0
+var _next_cross: float = 0.0
+var _in_house: bool = false
+var _spun: float = 0.0
 var _arms_at: Arms = Arms.HANG
 var _arms_next: Arms = Arms.HANG
 var _arms_in: float = 0.0
@@ -163,6 +183,7 @@ func _ready() -> void:
 	for k: int in 2:
 		grips.find(k, &"pull", 0.0136, Vector3.ZERO)
 	_contacts = Contacts.of_house()
+	leans = PersonLean.new(body, grips)
 	gait.on_step = _on_foot_down
 	poses = PersonPoses.new(body)
 	hair = PersonHair.new(body)
@@ -185,6 +206,7 @@ func _ready() -> void:
 
 func _find_sights() -> void:
 	var root: Node = _player.get_parent() if _player != null else get_tree().root
+	_in_house = root.has_node(^"Cottage")
 	for n: Node in root.find_children("*", "Node3D", true, false):
 		if n is Fireplace:
 			fires.append(n as Node3D)
@@ -197,8 +219,10 @@ func snap() -> void:
 	if _player == null:
 		return
 	_at = _player.global_position
+	_stand_free()
 	facing = _player.global_rotation.y
 	_velocity = Vector3.ZERO
+	weight.still()
 	_was_velocity = Vector3.ZERO
 	_push = Vector3.ZERO
 	_carry_left = 0.0
@@ -230,6 +254,7 @@ func _on_state(next: StringName) -> void:
 				_after = _player.global_position if seat_is_wet(_seat.eye_position()) else Vector3.INF
 				if _sit != Sit.RISING:
 					_sit = Sit.RISING
+					carry(0.25)
 					_sit_t = minf(_sit_t, 1.0)
 			elif mode != Mode.CLIMB:
 				_become(Mode.GROUND, 0.30)
@@ -241,8 +266,11 @@ func _become(next: Mode, over: float) -> void:
 		if mode == Mode.AIR or mode == Mode.SWIM or mode == Mode.SLIDE:
 			facing = _yaw_of(_player.velocity) if Vector2(_player.velocity.x, _player.velocity.z).length() > 0.5 else facing
 		_at = _player.global_position
+		_stand_free()
 		_figure = _stand_frame()
 		gait.reset(_figure)
+	else:
+		_stand_free()
 	mode = next
 	_mode_time = 0.0
 	_idle = 0.0
@@ -342,11 +370,13 @@ func _follow(delta: float) -> void:
 	_was_velocity = _velocity
 	if mode == Mode.SEAT or mode == Mode.CLIMB:
 		return
-	var moved: Vector3 = want - _at
+	var moved: Vector3 = want - _base
 	if moved.length() > 1.6:
 		_at = want
+		_stand_free()
 		facing = _player.global_rotation.y
 		_velocity = Vector3.ZERO
+		weight.still()
 		_carry_left = 0.0
 		_last_root = Vector3.INF
 		_figure = _stand_frame()
@@ -359,9 +389,10 @@ func _follow(delta: float) -> void:
 		if is_finite(climb_):
 			want.y = climb_
 		# Stairs are a series of steps to her feet, but a slope to the rest of her.
-		want.y = lerpf(_at.y, want.y, 1.0 - exp(-15.0 * delta))
-		moved.y = want.y - _at.y
-	_at = want
+		want.y = lerpf(_base.y, want.y, 1.0 - exp(-15.0 * delta))
+		moved.y = want.y - _base.y
+	_base = want
+	_at = _base + _aside
 	var now: Vector3 = moved / maxf(delta, 1e-4)
 	_velocity = _velocity.lerp(now.limit_length(12.0), 1.0 - exp(-22.0 * delta))
 	_push = _push.lerp(((_velocity - _was_velocity) / maxf(delta, 1e-4)).limit_length(14.0), 1.0 - exp(-9.0 * delta))
@@ -429,6 +460,7 @@ func _on_ground(delta: float) -> void:
 	var flat: Vector3 = Vector3(_velocity.x, 0.0, _velocity.z)
 	var speed: float = flat.length()
 	_read_stairs(flat, delta)
+	_find_a_lean(speed, delta)
 	if _player.backing_off() and not _gesture.is_empty():
 		_turn_to(_yaw_of(_gesture_point() - _at), 5.0, 2.5, delta)
 		_idle = 0.0
@@ -439,7 +471,9 @@ func _on_ground(delta: float) -> void:
 		_idle += delta
 		_spin = lerpf(_spin, 0.0, 1.0 - exp(-8.0 * delta))
 		var fire: Node3D = _near_fire(2.3)
-		if not _gesture.is_empty():
+		if _lean != null and not _lean_over:
+			_turn_to(_lean.yaw, 5.0, 2.2, delta)
+		elif not _gesture.is_empty():
 			var there: Vector3 = _gesture_point() - _at
 			if absf(wrapf(_yaw_of(there) - facing, -PI, PI)) > 0.65:
 				_turn_to(_yaw_of(there), 7.0, 5.0, delta)
@@ -458,6 +492,8 @@ func _walk_pose(speed: float, delta: float) -> void:
 	root = _habits(root, delta)
 	var still: float = 1.0 - gait.moving
 	_level_hips(still)
+	weight.step(_velocity * (1.0 - gait.stair), _was_velocity * (1.0 - gait.stair), _spin, _spun, delta)
+	_spun = _spin
 	body.compose(_locals, root)
 	# Weight goes across to the other leg as a body does: it gathers, passes over and settles.
 	_weight_speed += ((_weight_goal - gait.weight) * 9.0 - _weight_speed * 4.9) * delta
@@ -472,6 +508,13 @@ func _walk_pose(speed: float, delta: float) -> void:
 		body.rot[i] = tip * body.rot[i]
 	var climb: float = clampf(_velocity.y / maxf(speed, 0.8), -0.8, 0.8) * gait.moving
 	poses.spine(0.20 * maxf(climb, 0.0) + 0.05 * minf(climb, 0.0))
+	# What her weight does by itself: her hips run on past her feet and come back, her chest a little after them.
+	var carried: Vector3 = inverse * weight.hips()
+	body.shift(carried)
+	var after: Vector3 = (inverse * weight.over_speed) * 0.16
+	body.turn(&"spine1", Quaternion(Vector3.RIGHT, clampf(after.z, -0.09, 0.09)) * Quaternion(Vector3.BACK, clampf(-after.x, -0.07, 0.07)))
+	body.turn(&"spine1", Quaternion(Vector3.UP, weight.shoulders() * 0.55))
+	body.turn(&"spine3", Quaternion(Vector3.UP, weight.shoulders() * 0.45))
 	# Shoulders lead a turn.
 	body.turn(&"spine1", Quaternion(Vector3.UP, clampf(_spin * 0.045, -0.22, 0.22)))
 	_crouch = lerpf(_crouch, 1.0 if _player.crouching else 0.0, 1.0 - exp(-7.0 * delta))
@@ -480,7 +523,8 @@ func _walk_pose(speed: float, delta: float) -> void:
 		body.turn(&"pelvis", Quaternion(Vector3.RIGHT, 0.42 * _crouch))
 		poses.spine(0.40 * _crouch)
 		poses.nod(-0.62 * _crouch)
-	gait.tall = 1.0 - _crouch
+	gait.tall = (1.0 - _crouch) * (1.0 - smoothstep(0.0, 0.02, weight.dip))
+	body.shift(Vector3.DOWN * maxf(weight.dip, 0.0))
 	# Knees take up a landing.
 	_landing += delta
 	if _landing < 0.7 and _landing_speed > 0.8:
@@ -525,6 +569,8 @@ func _at_ease(lean: float, still: float) -> void:
 
 ## Small things people do when nothing is asked of them.
 func _habits(root: Vector3, delta: float) -> Vector3:
+	if _lean != null and not _lean_over:
+		return _habits_leaning(root, delta)
 	if _idle < 0.4:
 		gait.restless = false
 	elif gait.restless and _idle > _settled_by:
@@ -573,6 +619,9 @@ func _habits(root: Vector3, delta: float) -> Vector3:
 				_habit = &""
 				_habit_in = 0.0
 				_next_habit = _idle + _rng.randf_range(5.0, 13.0) * (0.4 if soak > 0.3 else 1.0)
+	return _blend_habit(root)
+
+func _blend_habit(root: Vector3) -> Vector3:
 	if _habit == &"" or _habit_in <= 0.0:
 		return root
 	var w: float = smoothstep(0.0, 1.0, _habit_in)
@@ -580,6 +629,29 @@ func _habits(root: Vector3, delta: float) -> Vector3:
 	for i: int in _locals.size():
 		_locals[i] = MotionBank.blend(_locals[i], _take[i], w)
 	return root.lerp(Vector3(clampf(there.x, -0.05, 0.05), there.y, clampf(there.z, -0.04, 0.05)), w)
+
+func _habits_leaning(root: Vector3, delta: float) -> Vector3:
+	_arms_next = Arms.HANG
+	gait.restless = _lean_in < 0.02
+	_settled_by = _idle + 0.5
+	_next_habit = _idle + 5.0
+	_next_shift = _idle + 5.0
+	if _lean.way == PersonLean.Way.SHOULDER:
+		# She folds her arms as she did for the camera, and then keeps them so.
+		if _habit != &"folded" and _lean_in > 0.0:
+			_habit = &"folded"
+			_habit_at = 1.5
+			_habit_in = 0.0
+		elif _habit == &"folded":
+			_habit_at += delta
+			if _habit_at > 4.8:
+				_habit_at = 4.8
+			_habit_in = move_toward(_habit_in, 1.0, delta * 1.6)
+	else:
+		_habit_in = move_toward(_habit_in, 0.0, delta * 2.0)
+		if _habit_in <= 0.0:
+			_habit = &""
+	return _blend_habit(root)
 
 func _settle_feet(side: float) -> void:
 	gait.stood = side
@@ -604,6 +676,7 @@ func _arms(delta: float) -> void:
 		body.grip_in[k] = maxf(body.grip_in[k] - delta * 7.0, 0.0)
 	body.ease_wrists(0.7 * (1.0 - _habit_in * 0.4))
 	_hang(delta)
+	_leaning(inverse, delta)
 	_warming(inverse, delta)
 	_brushing(inverse, delta)
 	_railing(inverse, delta)
@@ -709,7 +782,7 @@ func _fire_heart(fire: Node3D) -> Vector3:
 func _warming(inverse: Transform3D, delta: float) -> void:
 	var fire: Node3D = _near_fire(2.3)
 	var want: float = 0.0
-	if fire != null and _idle > 2.6 and _habit == &"" and _gesture.is_empty():
+	if fire != null and _lean == null and _idle > 2.6 and _habit == &"" and _gesture.is_empty():
 		# She warms them a while, drops them, and comes back to it.
 		want = 1.0 if fposmod(_idle, 26.0) < 17.0 else 0.0
 	_warm_hands = move_toward(_warm_hands, want, delta * 0.9)
@@ -803,7 +876,7 @@ func _reaching(inverse: Transform3D, delta: float) -> void:
 		body.turn(&"pelvis", Quaternion(Vector3.RIGHT, 0.46 * low + 0.12 * far))
 		poses.spine(0.55 * low + 0.30 * far, 0.0, (0.34 if k == 1 else -0.34) * far)
 		poses.nod(-0.35 * low)
-		_feet_down(inverse)
+		_feet_down()
 	var thing: Dictionary = _gesture["thing"]
 	if not thing.is_empty() and is_instance_valid(thing["node"]):
 		_take_hold(inverse, k, thing, t, before, hold, after, w)
@@ -890,12 +963,12 @@ func _take_hold(inverse: Transform3D, k: int, thing: Dictionary, t: float, befor
 	# In from the front, a little high, with the hand open.
 	var way_in: float = 1.0 - smoothstep(there * 0.45, there * 0.95, t) * (1.0 - smoothstep(before + hold + after * 0.2, before + hold + after, t))
 	middle += out * 0.07 * way_in + Vector3.UP * 0.02 * way_in
-	_lean_to(inverse, k, middle - turned * grip.middle, w)
+	_lean_to(k, middle - turned * grip.middle, w)
 	body.take(k, grip, middle, turned, Vector3(side * 0.6, -0.9, -0.3), w, shut)
 	body.curl[k] = lerpf(body.curl[k], 0.16, w * (1.0 - shut))
 
 ## Leans from the hips, just far enough that her wrist gets there without her arm being stretched.
-func _lean_to(inverse: Transform3D, k: int, wrist: Vector3, w: float) -> void:
+func _lean_to(k: int, wrist: Vector3, w: float) -> void:
 	var hips: Vector3 = body.at(&"pelvis")
 	var shoulder: Vector3 = body.at(&"upperarm_l" if k == 0 else &"upperarm_r")
 	var way: Vector3 = ((wrist - shoulder) * Vector3(1.0, 0.0, 1.0)).normalized()
@@ -920,16 +993,135 @@ func _lean_to(inverse: Transform3D, k: int, wrist: Vector3, w: float) -> void:
 	body.turn(&"pelvis", Quaternion(axis, best * 0.70))
 	body.turn(&"spine1", Quaternion(axis, best * 0.30))
 	poses.nod(-0.40 * best)
-	_feet_down(inverse)
+	_feet_down()
 
-## The hips have moved, so the legs must find the ground again.
-func _feet_down(inverse: Transform3D) -> void:
-	for f: int in 2:
-		var foot: PersonGait.Foot = gait.feet[f]
-		var s: StringName = &"foot_l" if f == 0 else &"foot_r"
-		var ball: Vector3 = inverse * foot.ball + Vector3.UP * body.ball_height
-		var turned: Quaternion = Quaternion(Vector3.UP, wrapf(foot.yaw - _figure.basis.get_euler().y, -PI, PI))
-		body.reach_foot(f, ball - turned * (body.rest[body.id[&"ball_l" if f == 0 else &"ball_r"]] - body.rest[body.id[s]]), turned, 1.0)
+## The hips have moved, so the legs must find the ground again: lower, if they no longer reach.
+## stand: 1 to have her stand as tall as her feet let her.
+func _feet_down(stand: float = 0.0) -> void:
+	if stand > 0.0:
+		var up: float = INF
+		for k: int in 2:
+			var hip: Vector3 = body.at(&"thigh_l" if k == 0 else &"thigh_r")
+			var flat: float = Vector2(hip.x - gait.ankles[k].x, hip.z - gait.ankles[k].z).length()
+			up = minf(up, gait.ankles[k].y + sqrt(maxf(pow(body.leg_length * 0.996, 2.0) - flat * flat, 0.04)) - hip.y)
+		# No taller than the lean was worked out for.
+		body.shift(Vector3.UP * clampf(minf(up, leans.tall(_lean) - body.at(&"pelvis").y), 0.0, 0.12) * stand)
+	var drop: float = 0.0
+	for k: int in 2:
+		var hip: Vector3 = body.at(&"thigh_l" if k == 0 else &"thigh_r")
+		var flat: float = Vector2(hip.x - gait.ankles[k].x, hip.z - gait.ankles[k].z).length()
+		drop = maxf(drop, hip.y - gait.ankles[k].y - sqrt(maxf(pow(body.leg_length * 0.997, 2.0) - flat * flat, 0.04)))
+	body.shift(Vector3.DOWN * minf(drop, 0.3))
+	for k: int in 2:
+		body.reach_foot(k, gait.ankles[k], gait.turns[k], 1.0)
+
+# --- Leaning on things ----------------------------------------------------------------
+
+func _stand_free() -> void:
+	_base = _at
+	_aside = Vector3.ZERO
+	_lean = null
+	_lean_in = 0.0
+	_next_lean = _rng.randf_range(3.0, 5.5)
+	gait.placed = []
+
+## Whether her weight is on something, and all of it that is going to be.
+func is_leaning() -> bool:
+	return _lean != null and not _lean_over and _lean_in >= 1.0
+
+## Left alone beside something to lean on, she steps up to it and does; not every time.
+func _find_a_lean(speed: float, delta: float) -> void:
+	var free: bool = _idle > 0.4 and _gesture.is_empty() and _crouch < 0.05 and not _player.first_person() and not _player.backing_off()
+	if _idle < 0.4:
+		_next_lean = _rng.randf_range(3.0, 5.5)
+	elif _lean == null and free and _idle > _next_lean:
+		_next_lean = _idle + _rng.randf_range(9.0, 18.0)
+		if _in_house and _habit == &"" and _warm_hands < 0.05 and soak < 0.25 and gait.stair < 0.01 and _rail_in <= 0.0 and _near_fire(2.3) == null and _rng.randf() < 0.75:
+			lean_on(_somewhere_to_lean())
+	if _lean != null:
+		if not free or _idle > _lean_until or soak > 0.3:
+			_lean_over = true
+			gait.placed = []
+		if _lean_over:
+			_lean_in = move_toward(_lean_in, 0.0, delta * (1.2 if free else 4.5))
+			if _lean_in <= 0.0:
+				_lean = null
+				_next_lean = _idle + _rng.randf_range(12.0, 26.0)
+		else:
+			var to: Vector3 = (_lean.spot - _base) * Vector3(1.0, 0.0, 1.0) - _aside
+			_aside += to.limit_length(minf(to.length() * 4.0, 0.42) * delta)
+			var there: bool = to.length() < 0.02 and absf(wrapf(_lean.yaw - facing, -PI, PI)) < 0.05 and gait.feet[0].step < 0.0 and gait.feet[1].step < 0.0
+			if _lean_in > 0.0 or there:
+				if _lean_in <= 0.0:
+					# Her weight arrives a moment before she has it in hand.
+					weight.dip_speed += 0.10
+				_lean_in = move_toward(_lean_in, 1.0, delta * 0.85)
+			if _idle > _next_cross and _lean_in >= 1.0:
+				_next_cross = _idle + _rng.randf_range(7.0, 15.0)
+				_lean_crossed = not _lean_crossed
+				gait.placed = PersonLean.footing(_lean, _lean_crossed)
+	# She drifts back to where you put her as she walks off.
+	if speed > 0.1:
+		_aside = _aside.move_toward(Vector3.ZERO, (0.35 + speed * 0.45) * delta)
+
+## Starts for a lean. Pass null to have her stand up from one.
+func lean_on(plan: PersonLean.Plan) -> void:
+	if plan == null:
+		_lean_over = true
+		return
+	_lean = plan
+	_lean_in = 0.0
+	_lean_over = false
+	_lean_crossed = _rng.randf() < 0.5
+	_lean_until = _idle + _rng.randf_range(18.0, 45.0)
+	_next_cross = _idle + _rng.randf_range(9.0, 16.0)
+	gait.placed = PersonLean.footing(plan, _lean_crossed)
+	if gait.placed.is_empty():
+		gait.stood = 1.0 if plan.side == 0 else -1.0
+	_weight_goal = (0.75 if plan.side == 0 else -0.75) if plan.way == PersonLean.Way.SHOULDER or plan.way == PersonLean.Way.ONE else 0.45
+
+## The nearest thing that she could lean on without a walk or much of a turn, or null.
+func _somewhere_to_lean() -> PersonLean.Plan:
+	var all: Array[PersonLean.Plan] = []
+	for i: int in _contacts.rests_near(_at + Vector3.UP * 0.92, 0.95):
+		all.append_array(leans.on_edge(_contacts.rests[i], facing, _at.y))
+	for j: Dictionary in _contacts.jambs:
+		if (j["at"] as Vector3).distance_to(_at) < 0.95:
+			var p: PersonLean.Plan = leans.on_jamb(j, facing, _at.y)
+			if p != null:
+				all.append(p)
+	var best: PersonLean.Plan = null
+	var least: float = INF
+	for p: PersonLean.Plan in all:
+		var far: float = Vector2(p.spot.x - _at.x, p.spot.z - _at.z).length()
+		var turn: float = absf(wrapf(p.yaw - facing, -PI, PI))
+		# Her whole weight on it sooner than a hand.
+		var cost: float = far + turn * 0.22 + (0.25 if p.way == PersonLean.Way.ONE else 0.0) + _rng.randf() * 0.12
+		if far < LEAN_STEP and turn < LEAN_TURN and cost < least and can_lean(p):
+			least = cost
+			best = p
+	return best
+
+## Whether there is a level floor and room for her where a lean would put her, and nothing in the way of getting there.
+func can_lean(p: PersonLean.Plan) -> bool:
+	if is_finite(_contacts.climb_at(p.spot, _at.y)):
+		return false
+	# All round where her feet will be: it may be at the top of a stairwell.
+	for by: Vector3 in [Vector3.ZERO, Vector3(0.20, 0.0, 0.0), Vector3(-0.20, 0.0, 0.0), Vector3(0.0, 0.0, 0.26 if p.way == PersonLean.Way.BACK else -0.22)]:
+		var under: Dictionary = ground_at(Vector3(p.spot.x, _at.y, p.spot.z) + Basis(Vector3.UP, p.yaw + PI) * by)
+		if under.is_empty() or absf(float(under["y"]) - _at.y) > 0.03:
+			return false
+	return _player.can_stand_at(p.spot + Vector3.UP * 0.02, 0.15) and _open(_at, p.spot + (_at - p.spot).limit_length(0.04))
+
+func _leaning(inverse: Transform3D, _delta: float) -> void:
+	if _lean == null or _lean_in <= 0.0:
+		return
+	# Her weight goes down quickly, then she lets the last of it go.
+	var w: float = smoothstep(0.0, 1.0, _lean_in)
+	var local: Vector3 = inverse * _lean.at
+	leans.bend(_lean, w, local, 0.05 * sin(_time * 0.31) * sin(_time * 0.13 + 1.0))
+	_feet_down(w)
+	leans.rest_arms(_lean, smoothstep(0.15, 0.85, _lean_in), local, inverse.basis * _lean.out)
 
 ## A hand on the stair rail. It never lifts, but it does not glide either: it holds a place while her weight goes
 ## past, then slides on to the next, once for each stair or so. Which way the rail runs says all of it, so it holds
@@ -954,7 +1146,7 @@ func _railing(inverse: Transform3D, delta: float) -> void:
 	if _rail >= 0:
 		var r: Vector4 = _beside_rail(_rail, ahead)
 		var run: float = _rail_length(_rail)
-		held = absf(r.y) < 0.70 and absf(r.z) > 0.35 and r.w > 0.40 and r.w < 1.35 and r.x > -0.06 and r.x < run + RAIL_LEAD - 0.04 and _habit == &"" and _crouch < 0.5 and busy_hand != _rail_hand
+		held = absf(r.y) < 0.70 and absf(r.z) > 0.35 and r.w > 0.40 and r.w < 1.35 and r.x > -0.06 and r.x < run + RAIL_LEAD - 0.04 and _habit == &"" and _lean == null and _crouch < 0.5 and busy_hand != _rail_hand
 		var points: PackedVector3Array = rails[_rail]["points"]
 		var up: float = signf(points[-1].y - points[0].y)
 		var heading: float = signf(ahead.dot(_rail_along(_rail)))
@@ -1240,6 +1432,7 @@ func _fit(seat: Seat) -> Dictionary:
 	plan["still"] = long_ or hang
 	plan["arms"] = [s.get("arm_left", Vector3(INF, 0.0, 0.0)), s.get("arm_right", Vector3(INF, 0.0, 0.0))]
 	plan["ahead"] = hips
+	plan["soft"] = s.get("soft", false)
 	plan["base"] = base
 	plan["braced"] = false
 	plan["seat"] = seat_h
@@ -1262,6 +1455,7 @@ func _rest_hands(plan: Dictionary, manner: int) -> void:
 	var wrists: Array = []
 	var fingers: Array = []
 	var palms: Array = []
+	var armed: Array = [false, false]
 	for k: int in 2:
 		var side: float = 1.0 if k == 0 else -1.0
 		var arm: Vector3 = plan["arms"][k]
@@ -1282,10 +1476,12 @@ func _rest_hands(plan: Dictionary, manner: int) -> void:
 		elif is_finite(arm.x) and absf(arm.x) < 0.46:
 			thigh = Vector3(hips.x + side * maxf(absf(arm.x), 0.25), (plan["base"] as float) + arm.y + 0.045, hips.z + minf(0.27, arm.z - 0.07 - (plan["ahead"] as float)))
 			finger = Vector3(-side * 0.12, -0.18, 1.0)
+			armed[k] = true
 		wrists.append(thigh)
 		fingers.append(finger)
 		palms.append(palm)
 	plan["wrists"] = wrists
+	plan["armed"] = armed
 	plan["fingers"] = fingers
 	plan["palms"] = palms
 
@@ -1297,7 +1493,11 @@ func _on_seat(delta: float) -> void:
 			_walk_over(delta)
 			return
 		Sit.LOWERING:
+			var was: float = _sit_t
 			_sit_t = minf(_sit_t + delta / LOWER_TIME, 1.0)
+			# She lets go for the last of it, and the seat has her.
+			if was < LANDS and _sit_t >= LANDS:
+				weight.dip_speed += 0.46 if _plan["soft"] else 0.30
 			if _sit_t >= 1.0:
 				_sit = Sit.SAT
 				_idle = 0.0
@@ -1311,7 +1511,8 @@ func _on_seat(delta: float) -> void:
 	_figure = _stand_frame()
 	var t: float = smoothstep(0.0, 1.0, _sit_t)
 	var sway: Vector2 = Vector2(0.03 * sin(_time * 0.23), 0.05 * sin(_time * 0.17 + 1.0)) * t
-	poses.sit(t, _plan_now, _sit == Sit.RISING, sway)
+	weight.settle(delta)
+	poses.sit(t, _plan_now, _sit == Sit.RISING, sway, weight.dip)
 	if _warm_hands > 0.0:
 		var fire: Node3D = _near_fire(3.2)
 		if fire != null:
@@ -1324,6 +1525,8 @@ func _on_seat(delta: float) -> void:
 			_after = Vector3.INF
 		else:
 			_become(Mode.GROUND, 0.30)
+			# Up, and a little past it.
+			weight.over_speed += Basis(Vector3.UP, facing) * Vector3.FORWARD * 0.34
 
 ## Changes how she sits every so often, and eases into it.
 func _fidget(delta: float) -> void:
@@ -1340,6 +1543,7 @@ func _fidget(delta: float) -> void:
 	var ease_: float = 1.0 - exp(-2.6 * delta)
 	for key: StringName in [&"lean", &"slump", &"curl"]:
 		_plan_now[String(key)] = lerpf(_plan_now[String(key)], _plan[String(key)], ease_)
+	_plan_now["armed"] = _plan["armed"]
 	for k: int in 2:
 		_plan_now["turns"][k] = (_plan_now["turns"][k] as Quaternion).slerp(_plan["turns"][k], ease_)
 	for key: String in ["ankles", "wrists", "fingers", "palms", "knees"]:
@@ -1371,6 +1575,7 @@ func make_comfortable(manner: int, way: int) -> void:
 				if k == 0:
 					_plan["turns"][k] = Quaternion(Vector3.UP, -0.12) * Quaternion(Vector3.RIGHT, 0.42)
 				# Her hands lie on the upper thigh.
+				_plan["armed"][k] = false
 				_plan["wrists"][k] = Vector3(x + side * 0.035 - 0.02, (_plan["hips"] as Vector3).y + 0.185 + (0.025 if k == 1 else 0.0), (_plan["hips"] as Vector3).z + 0.20)
 				_plan["fingers"][k] = Vector3(-side, 0.12, 0.35)
 				continue

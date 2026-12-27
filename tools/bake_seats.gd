@@ -4,6 +4,8 @@ extends Node
 ##   godot --headless --path . res://tools/bake_seats.tscn
 
 const STEPS: int = 34
+## What gives under her, by the name of its model or of what covers it.
+const SOFT: Array[String] = ["sofa", "armchair", "beanbag", "linen", "quilt", "cushion"]
 
 var probe: MeshProbe
 
@@ -33,6 +35,11 @@ func _ready() -> void:
 	print("%d seats, %d meshes, %s" % [out.shapes.size(), probe.count(), error_string(err)])
 	get_tree().quit()
 
+func _soft(eye: Vector3) -> bool:
+	var hit: Dictionary = probe.ray(eye + Vector3.DOWN * 0.3, eye + Vector3.DOWN * 1.5)
+	var what: String = probe.model_of(hit).get_file().to_lower() + " " + probe.material_of(hit).to_lower()
+	return SOFT.any(func(w: String) -> bool: return w in what)
+
 func _drop(from: Vector3, eye: Vector3, reach: float) -> float:
 	var hit: Dictionary = probe.ray(from, from + Vector3.DOWN * reach)
 	return (hit["position"] as Vector3).y - eye.y if not hit.is_empty() else INF
@@ -52,7 +59,7 @@ func _measure(eye: Vector3, yaw: float) -> Dictionary:
 		under.append(heights[i])
 	under.sort()
 	var top: float = under[2] if is_finite(under[2]) else -0.7
-	var shape: Dictionary = {"heights": heights}
+	var shape: Dictionary = {"heights": heights, "soft": _soft(eye)}
 	for part: Array in [["back_low", 0.20], ["back_high", 0.46]]:
 		var some: Array[float] = []
 		for x: float in [-0.10, 0.0, 0.10]:

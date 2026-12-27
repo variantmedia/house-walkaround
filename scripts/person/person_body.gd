@@ -280,6 +280,9 @@ func take(k: int, hold: PersonGrip.Hold, middle: Vector3, turned: Quaternion, el
 	grip[k] = hold
 	grip_in[k] = maxf(grip_in[k], closed)
 
+func upper_arm() -> float:
+	return _upper
+
 func reach_way(k: int) -> Vector3:
 	return _reach_dir[k]
 

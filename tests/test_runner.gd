@@ -1,8 +1,9 @@
 extends Node
 ## Headless test runner. All suites, or only those named after "--":
 ##   godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- controller
+## A single test is suite.test_name.
 
-const SUITES: PackedStringArray = ["controller", "person", "world", "interface"]
+const SUITES: PackedStringArray = ["controller", "person", "weight", "world", "interface"]
 
 func _ready() -> void:
 	Settings.persist = false
@@ -11,7 +12,7 @@ func _ready() -> void:
 	var failed: int = 0
 	var total: int = 0
 	for suite: String in SUITES:
-		if not wanted.is_empty() and not wanted.has(suite):
+		if not wanted.is_empty() and not Array(wanted).any(func(w: String) -> bool: return w.get_slice(".", 0) == suite):
 			continue
 		var path: String = "res://tests/test_%s.gd" % suite
 		if not ResourceLoader.exists(path):
@@ -20,7 +21,7 @@ func _ready() -> void:
 		add_child(case)
 		for m: Dictionary in case.get_method_list():
 			var test: String = m["name"]
-			if not test.begins_with("test_"):
+			if not test.begins_with("test_") or not (wanted.is_empty() or wanted.has(suite) or wanted.has("%s.%s" % [suite, test])):
 				continue
 			case.failures.clear()
 			await case.before_each()
