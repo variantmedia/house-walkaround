@@ -9,7 +9,7 @@ extends RefCounted
 ## Seconds with nothing touched before it begins.
 const WAIT: float = 10.0
 ## A long lens from about a metre: closer than that a wide one would swell her nose.
-const LENS: float = 20.0
+const LENS: float = 22.0
 const REACH: float = 3.2
 const RADIUS: float = 0.11
 ## How far the lamps near her go down, so that the fire is what lights her.
@@ -97,6 +97,7 @@ func update(usual: Transform3D, delta: float) -> Transform3D:
 		_speed = 0.0
 	her.posing = mix
 	_held += delta
+	_tick = delta
 	# She breathes and moves; the view follows her as a hand-held one would, a little late.
 	var face: Vector3 = _middle_of_face(her)
 	if not _face.is_finite() or _face.distance_to(face) > 0.6:
@@ -143,7 +144,9 @@ func _between(usual: Transform3D, x: float) -> Transform3D:
 	# Whatever happens, nothing comes between.
 	if far > 0.35:
 		var free: float = _camera.clear_way(_face + way * 0.30, way * (far - 0.30), RADIUS)
-		_free = lerpf(_free, free, 0.10 if free < _free else 0.02)
+		var hurry: float = 10.0 if free < _free else 1.6
+		_free_speed += ((free - _free) * hurry * hurry - _free_speed * 2.0 * hurry) * _tick
+		_free = clampf(_free + _free_speed * _tick, 0.0, 1.0)
 		at = _face + way * lerpf(far, 0.30 + (far - 0.30) * _free, smoothstep(0.0, 0.3, x))
 	var aim: Transform3D = Transform3D(Basis.IDENTITY, at).looking_at(_aim_point(at), Vector3.UP)
 	# What the usual view had beyond simply looking at her goes little by little.
@@ -164,10 +167,12 @@ func _aim_point(at: Vector3) -> Vector3:
 	var side: Vector3 = to.cross(Vector3.UP).normalized()
 	var ahead: float = clampf(_player.person.face_way().dot(side), -0.7, 0.7)
 	_room = lerpf(_room, ahead, 0.012)
-	return _face + (Vector3.DOWN * 0.045 + side * _room * 0.085) * s
+	return _face + (Vector3.DOWN * 0.012 + side * _room * 0.085) * s
 
 var _room: float = 0.0
 var _free: float = 1.0
+var _free_speed: float = 0.0
+var _tick: float = 0.0
 
 ## Looks for a place to stand. Light should come from beyond the far cheek, so that it draws the shape of her face
 ## and shows in both eyes; the view should be clear; and the room behind her should go back a long way.
@@ -232,6 +237,7 @@ func _reach(place: Vector3, usual: Transform3D) -> bool:
 		if absf(_turn) < 4.6 and _can_reach(usual):
 			_room = 0.0
 			_free = 1.0
+			_free_speed = 0.0
 			_next_reading = 0.0
 			_expose = -1.0
 			return true
@@ -280,9 +286,9 @@ func _meter(her: Person, delta: float) -> void:
 	_lens.exposure_multiplier = lerpf(1.0, _expose, s)
 	# The room behind falls out of focus.
 	_lens.dof_blur_far_enabled = s > 0.02 and bool(Settings.graphics["ssao"])
-	_lens.dof_blur_far_distance = _camera.global_position.distance_to(_face) + 0.38
-	_lens.dof_blur_far_transition = 1.6
-	_lens.dof_blur_amount = 0.075 * s
+	_lens.dof_blur_far_distance = _camera.global_position.distance_to(_face) + 0.30
+	_lens.dof_blur_far_transition = 1.1
+	_lens.dof_blur_amount = 0.10 * s
 
 ## How much light reaches her face: the brightest side of it counts most.
 func read_light(her: Person) -> float:

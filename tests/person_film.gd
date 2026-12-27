@@ -39,6 +39,8 @@ func _ready() -> void:
 	Settings.set_preset(int(args["preset"]) as Settings.Preset)
 	Settings.graphics["render_scale"] = 1.0
 	Settings.graphics["max_fps"] = 0
+	# The software renderer has no 2x smoothing of edges, and quietly does none; 4x it can do.
+	Settings.graphics["msaa"] = 2 if args.has("smooth") else Settings.graphics["msaa"]
 	Settings.commit()
 	get_window().size = _cell
 	RenderingServer.render_loop_enabled = false
@@ -287,7 +289,9 @@ func _process(_delta: float) -> void:
 	if _game:
 		_camera.global_transform = _player.camera.global_transform
 		_camera.fov = _player.camera.fov
+		_camera.attributes = _player.camera.attributes
 		return
+	_camera.attributes = null
 	var at: Vector3 = _player.person.position_now()
 	if _player.person.mode == Person.Mode.SEAT:
 		at = _player.person.global_position

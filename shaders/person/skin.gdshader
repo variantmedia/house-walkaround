@@ -74,7 +74,8 @@ void light() {
 	vec3 through = BACKLIGHT * pow(clamp(dot(-LIGHT, normalize(VIEW + NORMAL * 0.4)) * 0.5 + 0.5, 0.0, 1.0), 2.0) * (1.0 - max(nl, 0.0));
 	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (soft / PI + through);
 	if (nl > 0.0) {
-		float f = 0.028 + 0.972 * pow(1.0 - max(dot(VIEW, h), 0.0), 5.0);
+		// Rough as skin is, it never becomes a mirror at the edge.
+		float f = 0.028 + 0.30 * pow(1.0 - max(dot(VIEW, h), 0.0), 5.0);
 		float s = shine(nh, nl, nv, ROUGHNESS) * 0.72 + shine(nh, nl, nv, ROUGHNESS * 0.62) * 0.28;
 		// Down: only seen at the very edge, where many hairs line up.
 		float down = pow(1.0 - nv, 4.0) * 0.045;

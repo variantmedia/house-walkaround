@@ -10,7 +10,7 @@ void fragment() {
 	if (!IN_SHADOW_PASS && faded(FRAGCOORD.xy)) {
 		discard;
 	}
-	ALBEDO = COLOR.rgb * tint * (1.0 - gloom * smoothstep(0.02, 0.0, UV2.y - 1.0));
+	ALBEDO = COLOR.rgb * tint * (1.0 - gloom);
 	ROUGHNESS = roughness;
 	SPECULAR = 0.35;
 	AO = 1.0 - gloom;
