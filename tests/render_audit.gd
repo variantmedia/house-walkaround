@@ -89,11 +89,29 @@ func _answers(camera: Camera3D) -> void:
 	for i: int in 5:
 		from.append(Vector4(seat.x, seat.y - 0.6, seat.z, 0.1))
 	Cushions.current.press(seat, Vector3.RIGHT, from, from, 0.09, true)
+	# Lamps draw their shadows again when the finer cloth comes in, so that moment is counted apart from what follows.
+	var swapped: Vector2 = await _measure()
+	print("AUDIT a sofa as it is first dented: %d draws, %.3f M" % [swapped.x - plain.x, swapped.y - plain.y])
+	for i: int in 20:
+		await get_tree().process_frame
 	var dented: Vector2 = await _measure()
-	print("AUDIT a dented sofa: %d draws, %.3f M" % [dented.x - plain.x, dented.y - plain.y])
+	print("AUDIT a dented sofa, filling out: %d draws, %.3f M" % [dented.x - plain.x, dented.y - plain.y])
+	for i: int in 20:
+		from[0].x += 0.001
+		Cushions.current.press(seat, Vector3.RIGHT, from, from, 0.09, true)
+		await get_tree().process_frame
+	Cushions.current.press(seat, Vector3.RIGHT, from, from, 0.09, true)
+	await RenderingServer.frame_post_draw
+	var sat: float = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	print("AUDIT a sofa being sat in: %d draws" % (sat - plain.x))
+	for i: int in 20:
+		await get_tree().process_frame
+	dented = await _measure()
 	var prints: WetPrints = get_parent().get_node("WetPrints") as WetPrints
 	for i: int in WetPrints.MOST:
 		prints._lay(Vector3(0.4 + 0.1 * (i % 12), 0.6, -5.6 + 0.12 * (i / 12)), 0.0, WetPrints.SOLE, 1.0, &"wood", Color(0, 0, 0, 1), true)
+	for i: int in 20:
+		await get_tree().process_frame
 	var wet: Vector2 = await _measure()
 	print("AUDIT %d wet prints: %d draws, %.3f M" % [WetPrints.MOST, wet.x - dented.x, wet.y - dented.y])
 

@@ -80,7 +80,7 @@ The report has average FPS, 1% low FPS and frame times. It's printed in the term
 | `tests/` | Automated tests, the screenshot tour and the draw call audit |
 | `tools/pipeline/` | Python scripts that generated the models, textures, sounds and world scenes |
 
-She has her own scene, `scenes/person/person.tscn`, and her own scripts in `scripts/person/`. How she works is in [docs/PROGRESS.md](docs/PROGRESS.md#how-she-works). If you move or add furniture, run `godot --headless --path . res://tools/bake_seats.tscn` and then `res://tools/bake_contacts.tscn` the same way, so that she can fit herself to it and find what to hold. **F3** shows the frame rate; press it again to see everything she can touch.
+She has her own scene, `scenes/person/person.tscn`, and her own scripts in `scripts/person/`. How she works is in [docs/PROGRESS.md](docs/PROGRESS.md#how-she-works). If you move or add furniture, run `godot --headless --path . res://tools/bake_seats.tscn` and then `res://tools/bake_cushions.tscn` and `res://tools/bake_contacts.tscn` the same way, so that she can fit herself to it and find what to hold. **F3** shows the frame rate; press it again to see everything she can touch.
 
 Everything is an ordinary Godot scene, so you can open `scenes/world/cottage.tscn` and move furniture, change lamps or add props in the editor.
 
@@ -92,7 +92,7 @@ To rebuild from the scripts instead, see the notes at the top of `tools/build_al
 
 ```sh
 Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn              # all suites
-Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- world     # controller, person, weight, world or interface; world.test_name runs one
+Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- world     # controller, person, weight, house, world or interface; world.test_name runs one
 ```
 
 To save the fixed screenshot views, run `Godot --path . -- --shots out=/tmp/shots preset=1`. Presets are 0 Performance, 1 Balanced, 2 High Quality and 3 Mobile.
