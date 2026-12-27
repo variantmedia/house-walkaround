@@ -61,6 +61,14 @@ def build(b, seed=11):
     # Along the front the locks narrow to almost nothing, in rows that thin toward the face
     for a in np.repeat(np.linspace(-1.38, 1.38, 520), 3) + rng.normal(0, .004, 1560):
         d = at(a, edge(a) + abs(rng.normal(0, .030)) - .008); r = comb(d, .0022 + rng.uniform(0, .0028), .0085, .0008); L.add(r[0], r[1], rng.uniform(.0011, .0024), wisp(), tone(d, .44, .10), .2, W15, (.06, .28))
+    # Where the locks part they fan away from each other, and the cap would show between them: more of them start along that line
+    was = rng.bit_generator.state
+    for u in np.repeat(np.linspace(.04, 1.0, 110), 6):
+        z = math.cos(u * 1.25 + .28); d = unit(np.array([part_x * max(z, 0) + rng.normal(-.02, .075), math.sqrt(max(1 - z * z, .02)), z])); g0 = float(hairline(d[None])[0])
+        if g0 < .06: continue
+        r = comb(d, rng.uniform(.0030, .0080), .0125 * np.clip(.30 + g0 / .22, .3, 1), .0010)
+        if r is not None: L.add(r[0], r[1], rng.uniform(.0040, .0070), slot(), tone(d, .44, .08), .14, W15, (.05, .28))
+    rng.bit_generator.state = was
     # The tail: fuller, in waves, and longer than its bones
     J = [tie]; ln = .27; drop = unit(np.array([0, -.80, -.60])); p = tie.copy()
     for k in range(TAIL): p = p + drop * ln / TAIL; drop = unit(drop + np.array([0, -.35, .14])); J.append(p.copy())

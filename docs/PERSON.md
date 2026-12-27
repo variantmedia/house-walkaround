@@ -9,7 +9,8 @@ Balanced and High Quality draw a finer version of her. Performance and Mobile dr
 | Materials | `materials/person_*.tres` | the ones ending in `fine`, and `person_strands` |
 | Shaders | `shaders/person/skin`, `eye`, `hair` | `skin_fine`, `eye_fine`, `hair_fine`, `strands`, `fine_light` |
 | Built by | `body.py`, `face.py`, `hair.py`, `build.py` | `fine.py`, `fine_skin.py`, `fine_hair.py`, `build_fine.py` |
-| Triangles close to | 0.28 M | 0.53 M |
+| Triangles close to | 0.28 M | 0.55 M |
+| Mesh and textures in memory | about 15 and 21 MB | about 34 and 31 MB |
 
 She is chosen by **Pause > Graphics > Person detail** (Full is the finer one), so nothing new decides it. `scripts/person/person_look.gd` makes the change.
 
