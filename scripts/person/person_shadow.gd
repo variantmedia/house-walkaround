@@ -10,6 +10,8 @@ const FURNISHED: GDScript = preload("res://scripts/world/furnished.gd")
 const CASTS: Dictionary[String, float] = {"Skin": 0.005, "Jumper": 0.005, "Jeans": 0.005, "Boots": 0.005, "Scalp": 0.005, "Hair": 0.16}
 ## Made by tools/bake_shadows.gd.
 const PATH: String = "res://models/person/shadow.res"
+## The same for the finer version of her, whose clothes sit closer.
+const FINE_PATH: String = "res://models/person/shadow_fine.res"
 ## How far any part of her may go before the shadow follows: less than its soft edge. Her ponytail is never still.
 const FAR: float = 0.005
 const TAIL_FAR: float = 0.02
@@ -25,7 +27,7 @@ var _crown: Vector3 = Vector3.ZERO
 var _head: int = 0
 var _allowed: PackedFloat32Array = PackedFloat32Array()
 
-func _init(of: Skeleton3D, meshes: Array[MeshInstance3D]) -> void:
+func _init(of: Skeleton3D, meshes: Array[MeshInstance3D], fine: bool = false) -> void:
 	name = "Shadow"
 	top_level = true
 	_of = of
@@ -37,27 +39,36 @@ func _init(of: Skeleton3D, meshes: Array[MeshInstance3D]) -> void:
 	_at.resize(of.get_bone_count())
 	_now.resize(of.get_bone_count())
 	_head = of.find_bone("head")
-	# Before the build has made it, she casts from what is seen of her.
-	var plainer: MeshLibrary = load(PATH) as MeshLibrary if ResourceLoader.exists(PATH) else null
 	for m: MeshInstance3D in meshes:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if not CASTS.has(String(m.name)):
 			continue
 		var c: MeshInstance3D = MeshInstance3D.new()
 		c.name = String(m.name) + "Shadow"
-		c.mesh = m.mesh if plainer == null else plainer.get_item_mesh(plainer.find_item_by_name(m.name))
-		c.skin = m.skin
 		# The lamps indoors cast shadows only of what is on the furniture's layer. The moon and the fires see the first.
 		c.layers = m.layers | FURNISHED.INDOOR_LAYER
 		c.custom_aabb = m.custom_aabb
 		c.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		for i: int in m.mesh.get_surface_count():
-			c.set_surface_override_material(i, m.get_active_material(i))
 		add_child(c)
 		c.skeleton = ^".."
 		if m.name == &"Jumper":
 			jumper = c
+	wear(meshes, fine)
+
+## Casts for one version of her or the other.
+func wear(meshes: Array[MeshInstance3D], fine: bool) -> void:
+	# Before the build has made it, she casts from what is seen of her.
+	var path: String = FINE_PATH if fine else PATH
+	var plainer: MeshLibrary = load(path) as MeshLibrary if ResourceLoader.exists(path) else null
+	for m: MeshInstance3D in meshes:
+		var c: MeshInstance3D = get_node_or_null(String(m.name) + "Shadow") as MeshInstance3D
+		if c == null:
+			continue
+		c.skin = m.skin
+		c.mesh = m.mesh if plainer == null else plainer.get_item_mesh(plainer.find_item_by_name(m.name))
+		for i: int in m.mesh.get_surface_count():
+			c.set_surface_override_material(i, m.get_active_material(i))
 
 ## The Simple version of her casts from her clothes alone, not from each strand.
 func plain(on: bool) -> void:

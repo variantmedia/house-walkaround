@@ -16,6 +16,8 @@ var pivot: Vector3 = Vector3.ZERO
 
 ## The close look at her by the fire.
 var portrait: Portrait
+## What is sharp and what is soft.
+var focus: Focus
 
 var _player: Player
 var _slip: Vector3 = Vector3.ZERO
@@ -98,6 +100,7 @@ func _process(delta: float) -> void:
 		there = there.interpolate_with(eye, c)
 	global_transform = portrait.update(there, delta)
 	fov = portrait.fov(fov)
+	focus.update(self, person, portrait.nearness(), delta)
 	var gap: float = person.distance_to_view(global_position)
 	person.ghost = maxf(1.0 - smoothstep(FADE.x, FADE.y, gap), smoothstep(0.55, 0.9, close))
 

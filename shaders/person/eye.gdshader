@@ -59,6 +59,6 @@ void light() {
 	float a = ROUGHNESS * ROUGHNESS;
 	float a2 = a * a;
 	float d = nh * nh * (a2 - 1.0) + 1.0;
-	float f = 0.030 + 0.970 * pow(1.0 - max(dot(VIEW, h), 0.0), 5.0);
+	float f = 0.030 + 0.970 * pow(1.0 - clamp(dot(VIEW, h), 0.0, 1.0), 5.0);
 	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * min(a2 / (PI * d * d) * 0.25, 60.0) * f * smoothstep(0.0, 0.2, nl) * mix(shade, 1.0, inside * 0.6);
 }

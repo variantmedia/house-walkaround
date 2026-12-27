@@ -57,12 +57,13 @@ def mouth(b):
     P = []
     for g, c in (('helper-upper-teeth', (.80, .76, .68, 1)), ('helper-lower-teeth', (.74, .70, .62, 1)), ('helper-tongue', (.50, .20, .18, 1))): F, FT = b.group(g); P.append(piece(b, g, F, FT, refine=1 if 'teeth' in g else 0, shapes=True)); P[-1].C[:] = c; P[-1].V = P[-1].V - [0, 0, .0035]
     return merge('person_mouth', P)
-def hairs(name, b, roots, ways, bends, length, wide, near, tone):
+def hairs(name, b, roots, ways, bends, length, wide, near, tone, tell=False):
     """Single hairs: each a narrow strip from its root along way, bending toward bend, that moves with the skin near its root.
-    near: for each hair, base points and how much it follows each."""
+    near: for each hair, base points and how much it follows each. tell: put half its width in the alpha, for strands.gdshader."""
     m = 6; g = np.linspace(0, 1, m)[None, :, None]; ln = np.asarray(length)[:, None, None]; Q = roots[:, None] + unit(ways)[:, None] * g * ln + bends[:, None] * g ** 2 * ln; T = unit(np.gradient(Q, axis=1).reshape(-1, 3)).reshape(Q.shape); out = unit(roots - b.J[INDEX['head']] - [0, .05, 0])[:, None]
     face_ = np.broadcast_to(np.array([0, .15, 1.]), Q.shape); S = unit(np.cross(T, face_).reshape(-1, 3)).reshape(Q.shape); w = (np.asarray(wide)[:, None, None] * (1 - g ** 1.5 * .92)); V = np.concatenate([Q - S * w, Q + S * w], 1).reshape(-1, 3); k = len(roots)
     F = (np.arange(k)[:, None, None] * 2 * m + np.array([(j, m + j, m + 1 + j, j + 1) for j in range(m - 1)])[None]).reshape(-1, 4); ids, ws = near; W = (b.W[ids] * ws[..., None]).sum(1); C = np.c_[np.repeat(tone, 2 * m, 0), np.ones(k * 2 * m)]; UV = np.tile(np.c_[np.tile(np.linspace(0, 1, m), 2), np.repeat([0, 1.], m)], (k, 1)); N = np.broadcast_to(unit(out[:, 0] * .5 + [0, .35, .8])[:, None], (k, 2 * m, 3)).reshape(-1, 3)
+    if tell: C[:, 3] = np.clip(np.concatenate([w, w], 1).ravel() / 1e-4, 0, 1)
     p = Part(name, V, F, UV, np.repeat(W, 2 * m, 0), C, N=N)
     for kk in FACE:
         d = np.repeat((b.face[kk][ids] * ws[..., None]).sum(1), 2 * m, 0)
@@ -127,6 +128,9 @@ def skin(b):
     for a in 'lr': h, e = b.J[INDEX[f'hand_{a}']], b.J[INDEX[f'forearm_{a}']]; hand |= ((c - h) @ unit(h - e) > -.075) & (np.sign(c[:, 0]) == np.sign(h[0])) & (np.abs(c[:, 0]) > .3)
     uv = face.sheet(b); h = piece(b, 'head', F[head], FT[head], uv=uv, refine=1); q = piece(b, 'hands', F[hand], FT[hand], uv=uv, refine=1, shapes=False); q.C[:, 0] = 0; return merge('person_skin', [h, q])
 
+def node_name(part):
+    """person_skin and the finer person_skinfine are both the node Skin, so that one can stand in for the other."""
+    return part.replace('person_', '').removesuffix('fine').capitalize()
 def write(parts, J, names, parents, path):
     """A glTF with one skeleton."""
     buf = bytearray(); views, acc = [], []
@@ -150,7 +154,7 @@ def write(parts, J, names, parents, path):
         prim = {'attributes': at, 'indices': put(p.F.astype(np.uint32).ravel(), 5125, 'SCALAR', 34963), 'material': m}; me = {'name': p.name, 'primitives': [prim]}
         if p.shapes: prim['targets'] = [{'POSITION': put(f32(d), 5126, 'VEC3', 34962, True), 'NORMAL': put(f32(n), 5126, 'VEC3', 34962)} for d, n in p.shapes.values()]; me['extras'] = {'targetNames': list(p.shapes)}; me['weights'] = [0] * len(p.shapes)
         meshes.append(me); mats.append({'name': p.name, 'doubleSided': False})
-    nodes.append({'name': 'Person', 'children': list(range(1, k0 + 1))}); nodes += [{'name': p.name.replace('person_', '').capitalize(), 'mesh': i, 'skin': 0} for i, p in enumerate(parts)]
+    nodes.append({'name': 'Person', 'children': list(range(1, k0 + 1))}); nodes += [{'name': node_name(p.name), 'mesh': i, 'skin': 0} for i, p in enumerate(parts)]
     nodes.append({'name': 'Skeleton', 'children': [k0 + 1 + i for i, q in enumerate(parents) if q < 0]})
     for i, n in enumerate(names):
         d = {'name': n, 'translation': (J[i] - (J[parents[i]] if parents[i] >= 0 else 0)).tolist()}
@@ -165,7 +169,7 @@ def write(parts, J, names, parents, path):
 def imports():
     """Tells Godot how to import what this folder wrote. Existing settings are left alone."""
     import glob
-    for f in sorted(glob.glob(ROOT + '/textures/person/*.*g')) + [OUT]:
+    for f in sorted(glob.glob(ROOT + '/textures/person/*.*g')) + sorted(glob.glob(ROOT + '/models/person/*.glb')):
         if os.path.exists(f + '.import'): continue
         rel = os.path.relpath(f, ROOT); nor, hair_ = '_nor' in f, f.endswith('hair.png')
         if f.endswith('.glb'): t = f'[remap]\n\nimporter="scene"\ntype="PackedScene"\n\n[deps]\n\nsource_file="res://{rel}"\n\n[params]\n\nmeshes/ensure_tangents=true\nmeshes/generate_lods=true\nmeshes/create_shadow_meshes=true\nmeshes/light_baking=0\nanimation/import=false\nimport_script/path="res://tools/post_import.gd"\n'

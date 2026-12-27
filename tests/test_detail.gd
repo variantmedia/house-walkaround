@@ -44,6 +44,92 @@ func test_each_preset_draws_her() -> void:
 				check(absf(p.global_position.y - 0.604) < 0.003, "%s: the shade under her feet is at %.3f m, and the floor at 0.600" % [name_, p.global_position.y])
 	Settings.set_preset(Settings.Preset.BALANCED)
 
+## The finer version of her is only there when it is drawn, and she can be changed for it on the spot.
+func test_the_finer_her() -> void:
+	await _house()
+	var parts: Dictionary[String, MeshInstance3D] = {}
+	for round_: int in 2:
+		Settings.set_preset(Settings.Preset.PERFORMANCE)
+		await _put(Vector3(0.6, 0.62, -3.0), 0.8)
+		check(not her.look.fine and not ResourceLoader.has_cached(PersonLook.FINE), "Performance keeps the finer version of her in memory")
+		for m: MeshInstance3D in her.look.meshes:
+			parts[m.name] = m
+		check(_material(parts["Skin"]) == "person_skin" and _material(parts["Hair"]) == "person_hair", "Performance: she wears %s" % _material(parts["Skin"]))
+		check(her.leans.trim == 0.0 and not her.face.fine, "Performance: she leans or looks about as if she were the finer one")
+		check(not parts.has("Strands") or not parts["Strands"].visible, "Performance draws single hairs")
+		var plain: int = her.look.meshes.size()
+		Settings.set_preset(Settings.Preset.HIGH if round_ == 0 else Settings.Preset.BALANCED)
+		await frames(20)
+		for m: MeshInstance3D in her.look.meshes:
+			parts[m.name] = m
+		check(her.look.fine and _material(parts["Skin"]) == "person_skinfine" and _material(parts["Hair"]) == "person_hairfine", "High Quality: she wears %s" % _material(parts["Skin"]))
+		check(parts["Strands"].cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "single hairs cast shadows")
+		check(her.look.meshes.size() >= plain and her.look.meshes.size() == 12, "she has %d parts" % her.look.meshes.size())
+		check(her.shadow.get_child_count() == PersonShadow.CASTS.size(), "her shadow has %d parts" % her.shadow.get_child_count())
+		for c: Node in her.shadow.get_children():
+			check((c as MeshInstance3D).mesh.surface_get_material(0) != null or (c as MeshInstance3D).get_surface_override_material(0) != null, "%s has no material" % c.name)
+	# Both are hung on the same bones.
+	for m: MeshInstance3D in her.look.meshes:
+		for i: int in m.skin.get_bind_count():
+			check(her.body.skeleton.find_bone(m.skin.get_bind_name(i)) >= 0, "%s hangs on %s, which she hasn't got" % [m.name, m.skin.get_bind_name(i)])
+	# A blink still shuts her eyes after the change.
+	her.face.blink()
+	var shut: float = 0.0
+	for i: int in 30:
+		await frames(1)
+		shut = maxf(shut, parts["Skin"].get_blend_shape_value(parts["Skin"].find_blend_shape_by_name(&"blink_l")))
+	check(shut > 0.95, "she blinked, but only %.2f of the way" % shut)
+
+func _material(m: MeshInstance3D) -> String:
+	return m.get_active_material(0).resource_path.get_file().get_basename()
+
+## Single hairs come and go by how large her head is in the picture, not merely by how far off it is, and don't flicker.
+func test_detail_goes_by_the_picture() -> void:
+	await _house()
+	var camera: Camera3D = Camera3D.new()
+	place.add_child(camera)
+	var look: PersonLook = her.look
+	var size: float = get_viewport().get_visible_rect().size.y * get_viewport().scaling_3d_scale
+	camera.fov = 40.0
+	var to_see: Callable = func(dots: float) -> void:
+		camera.global_position = Vector3(0.0, 1.6, PersonLook.HEAD * size / (2.0 * dots * tan(deg_to_rad(camera.fov) * 0.5)))
+		look.measure(Vector3(0.0, 1.6, 0.0), camera)
+	to_see.call(300.0)
+	check(look.strands and look.close and absf(look.tall - 300.0) < 1.0, "close to, she lacks detail (%.0f dots)" % look.tall)
+	to_see.call(30.0)
+	check(not look.strands and not look.close, "far off, single hairs are still drawn")
+	to_see.call(42.0)
+	check(not look.strands, "single hairs came back too soon")
+	to_see.call(50.0)
+	check(look.strands, "single hairs didn't come back")
+	to_see.call(42.0)
+	check(look.strands, "single hairs went too soon")
+	# A longer lens from the same place makes her larger.
+	to_see.call(30.0)
+	camera.fov = 8.0
+	look.measure(Vector3(0.0, 1.6, 0.0), camera)
+	check(look.strands and look.close, "through a long lens she lacks detail (%.0f dots)" % look.tall)
+	camera.queue_free()
+
+## The background softens only when she is at rest indoors and the view is left alone, and clears as soon as it isn't.
+func test_soft_background() -> void:
+	await _house()
+	var lens: CameraAttributesPractical = player.camera.attributes as CameraAttributesPractical
+	await _put(Vector3(0.6, 0.62, -3.0), 0.8)
+	check(await until(func() -> bool: return lens.dof_blur_far_enabled and lens.dof_blur_amount > Focus.STANDING * 0.8, 700), "standing still indoors, nothing softened (%.3f)" % lens.dof_blur_amount)
+	var depth: float = (her.eyes() - player.camera.global_position).dot(-player.camera.global_basis.z)
+	check(lens.dof_blur_far_distance > depth + 0.5, "she is out of focus herself: sharp to %.2f m, and she is at %.2f" % [lens.dof_blur_far_distance, depth])
+	check(not lens.dof_blur_near_enabled, "what is in front of her is blurred")
+	InputRouter.sim_move = Vector2(0.0, 1.0)
+	InputRouter.quiet = 0.0
+	await frames(70)
+	check(lens.dof_blur_amount < 0.004 or not lens.dof_blur_far_enabled, "walking, the background is still soft (%.3f)" % lens.dof_blur_amount)
+	InputRouter.sim_move = Vector2.ZERO
+	Settings.set_graphic("focus", false)
+	await frames(500)
+	check(not lens.dof_blur_far_enabled, "the background softens with the setting off")
+	Settings.set_preset(Settings.Preset.BALANCED)
+
 ## Her shadow follows whenever it would show, and otherwise leaves the lamps alone.
 func test_her_shadow_stays_with_her() -> void:
 	await _house()

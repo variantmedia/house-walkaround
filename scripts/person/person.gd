@@ -67,6 +67,8 @@ var fires: Array[Node3D] = []
 var _player: Player
 var _meshes: Array[MeshInstance3D] = []
 var shadow: PersonShadow
+## Which version of her is drawn, and how much of it.
+var look: PersonLook
 ## The Simple version of her, from Settings: fewer triangles, nothing that only shows close to.
 var simple: bool = false
 var _shade: FootShade
@@ -183,12 +185,9 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_rng.randomize()
 	var skeleton: Skeleton3D = find_children("*", "Skeleton3D", true, false)[0]
-	for m: Node in $Figure.find_children("*", "MeshInstance3D", true, false):
-		var mesh: MeshInstance3D = m as MeshInstance3D
-		_meshes.append(mesh)
-		# Her pose reaches well outside the resting figure.
-		mesh.custom_aabb = AABB(Vector3(-1.3, -0.6, -1.3), Vector3(2.6, 3.0, 2.6))
-		mesh.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC
+	look = PersonLook.new($Figure)
+	look.wear(int(Settings.graphics.get("person", 1)) != 0)
+	_meshes = look.meshes
 	body = PersonBody.new(skeleton, bank)
 	gait = PersonGait.new(body, ground_at)
 	grips = PersonGrip.new(body)
@@ -197,13 +196,14 @@ func _ready() -> void:
 		grips.find(k, &"pull", 0.0136, Vector3.ZERO)
 	_contacts = Contacts.of_house()
 	leans = PersonLean.new(body, grips)
+	leans.trim = PersonLean.CLOSER if look.fine else 0.0
 	gait.on_step = _on_foot_down
 	poses = PersonPoses.new(body)
 	hair = PersonHair.new(body)
 	cloth = PersonCloth.new(body)
 	face = PersonFace.new(_meshes)
 	things = PersonThings.new(self)
-	shadow = PersonShadow.new(skeleton, _meshes)
+	shadow = PersonShadow.new(skeleton, _meshes, look.fine)
 	add_child(shadow)
 	_shade = FootShade.new()
 	add_child(_shade)
@@ -227,10 +227,15 @@ func _ready() -> void:
 
 func _apply_detail() -> void:
 	simple = int(Settings.graphics.get("person", 1)) == 0
-	for m: MeshInstance3D in _meshes:
-		# Hair and lashes are all thin strips, which simplifying soon spoils.
-		var thin: bool = m.name == &"Hair" or m.name == &"Lash"
-		m.lod_bias = (1.6 if thin else 0.5) if simple else (6.0 if thin else 1.0)
+	if look.wear(not simple):
+		face.fit(_meshes)
+		shadow.wear(_meshes, look.fine)
+	face.fine = look.fine
+	leans.trim = PersonLean.CLOSER if look.fine else 0.0
+	look.settle()
+	if simple:
+		for m: MeshInstance3D in _meshes:
+			m.lod_bias = 1.6 if m.name == &"Hair" or m.name == &"Lash" else 0.5
 	shadow.plain(simple)
 
 func _find_sights() -> void:
@@ -1875,6 +1880,9 @@ func _gaze(delta: float) -> void:
 	var eyes_to: Vector2 = Vector2(atan2(after.x, after.z), -asin(clampf(after.y, -1.0, 1.0)))
 	if absf(eyes_to.x) > 1.2:
 		eyes_to = Vector2.ZERO
+	face.far = from.distance_to(target)
+	# Wide in the dark of the garden, narrower by lamps, narrower still by a fire, and a little wider for whoever she looks at.
+	face.light = (0.55 if is_indoors(_at) else 0.12) + 0.35 * minf(_glow, 1.2) - (0.18 if _meets_you() else 0.0)
 	var spray: float = 0.55 * _thrill if mode == Mode.SLIDE else 0.0
 	if mode == Mode.AIR and _player.feet_water_depth() > 0.0:
 		spray = 1.0
@@ -1943,8 +1951,9 @@ func _finish(delta: float) -> void:
 		for k: int in 2:
 			_shade.follow(k, _figure * body.at(&"ball_l" if k == 0 else &"ball_r") + Vector3.DOWN * 0.045, facing + PI, ground_at, mode in [Mode.GROUND, Mode.AIR, Mode.SEAT] and _under < 0.1 and not gone)
 	_shade.visible = simple
+	look.measure(eyes(), get_viewport().get_camera_3d())
 	for m: MeshInstance3D in _meshes:
-		m.visible = not gone and not (simple and m.name == &"Tear")
+		m.visible = not gone and look.shows(m)
 		m.set_instance_shader_parameter(&"ghost", ghost)
 		m.set_instance_shader_parameter(&"soak", soak)
 		m.set_instance_shader_parameter(&"soak_line", soak_line)
@@ -1958,6 +1967,9 @@ func _finish(delta: float) -> void:
 		if m.name == &"Eye" or m.name == &"Tear":
 			m.set_instance_shader_parameter(&"fire_at", _flames)
 			m.set_instance_shader_parameter(&"fire_glow", _glow)
+		if m.name == &"Eye" and look.fine:
+			m.set_instance_shader_parameter(&"pupil", face.pupil)
+			m.set_instance_shader_parameter(&"lid", face.lid)
 		if m.name == &"Skin":
 			m.set_instance_shader_parameter(&"flush", clampf(warmth * 0.7 + exertion, 0.0, 1.0))
 			m.set_instance_shader_parameter(&"chill", _shiver)

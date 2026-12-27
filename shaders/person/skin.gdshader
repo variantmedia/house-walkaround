@@ -75,10 +75,10 @@ void light() {
 	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (soft / PI + through);
 	if (nl > 0.0) {
 		// Rough as skin is, it never becomes a mirror at the edge.
-		float f = 0.028 + 0.30 * pow(1.0 - max(dot(VIEW, h), 0.0), 5.0);
+		float f = 0.028 + 0.30 * pow(1.0 - clamp(dot(VIEW, h), 0.0, 1.0), 5.0);
 		float s = shine(nh, nl, nv, ROUGHNESS) * 0.72 + shine(nh, nl, nv, ROUGHNESS * 0.62) * 0.28;
 		// Down: only seen at the very edge, where many hairs line up.
-		float down = pow(1.0 - nv, 4.0) * 0.045;
+		float down = pow(max(1.0 - nv, 0.0), 4.0) * 0.045;
 		SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * nl * (s * f + down) * SPECULAR_AMOUNT * mix(0.35, 1.0, open);
 	}
 }

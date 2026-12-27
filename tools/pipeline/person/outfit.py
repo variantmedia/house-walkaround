@@ -60,8 +60,8 @@ def panels(V, F, sleeve, b):
         UV.append(np.array(uv)); FUV[sel] = f + base; base += len(uv)
     return np.vstack(UV), FUV
 
-def jumper_part(b):
-    d = pickle.load(open(SRC + '/jumper.pkl', 'rb')); V, F, W, rest = d['V'], d['F'], d['W'], d['rest']
+def jumper_part(b, version=''):
+    d = pickle.load(open(SRC + f'/jumper{version}.pkl', 'rb')); V, F, W, rest = d['V'], d['F'], d['W'], d['rest']
     for l, y in ((d['hem'], .862), (d['neck'], None), *((c, None) for c in d['cuffs'])): V[l] = even(V, l, 40, y=y)
     c, g = hips(b); body = W[:, ARM].sum(1) < .3; V[body, 1] = np.maximum(V[body, 1], HEM); around(V, body, c, g, np.clip((.880 - V[body, 1]) / .015, 0, 1))      # gathers sit on the band, not over it
     V[d['hem'], 1] = HEM; V = smooth(V, F, 1, amount=.35, keep=d['hem']); V, F, W, R = catmull_clark(V, F, W, rest); W = relax(W, F, 6); arm = W[:, ARM].sum(1)
@@ -75,14 +75,32 @@ def jumper_part(b):
         if m > 1.2:      # a soft roll neck that folds over on itself
             c = ring.mean(0); tilt = np.tile(unit(np.array([0, 1, .30])), (n, 1)); ring = c + (ring - c) * np.array([.97, 1, .97])
             P.append(band('collar', ring, tilt, [(-.010, -.002), (0, .004), (.014, .000), (.030, -.004), (.042, -.003), (.049, .002), (.050, .008), (.044, .014), (.030, .0165), (.014, .017), (.004, .016), (-.001, .012), (.001, .007)], w, 1))
+            if version: P[-1] = roll_neck(b, ring, w)
         elif m < .9: P.append(band('hem', ring, np.tile([0, -1., 0], (n, 1)), [(-.012, -.002), (-.004, .003), (.010, .004), (.030, .003), (.046, .002), (.054, .000), (.057, -.004), (.052, -.007), (.030, -.007)], w, 1))
         else:
             c = ring.mean(0); a = 'l' if c[0] > 0 else 'r'; ax = unit(b.J[INDEX['hand_' + a]] - b.J[INDEX['forearm_twist_' + a]])
             P.append(band('cuff', ring, np.tile(ax, (n, 1)), [(-.010, .000), (-.002, .004), (.010, .003), (.028, -.001), (.044, -.002), (.052, -.004), (.054, -.008), (.048, -.011), (.030, -.011)], w, 1))
     return join('jumper', *P)
 
-def jeans_part(b):
-    d = pickle.load(open(SRC + '/jeans.pkl', 'rb')); V, F, W, rest = d['V'], d['F'], d['W'], d['rest']
+def roll_neck(b, ring, w):
+    """A roll neck that closes in on her neck as it rises, folds over and falls outside itself."""
+    F = b.F[b.G == 'body']; q = b.V[np.unique(F)]; q = q[(np.abs(q[:, 0]) < .075) & (q[:, 2] < .085)]; hs = np.linspace(1.392, 1.462, 8); C, R = [], []
+    for h in hs: k = q[np.abs(q[:, 1] - h) < .012]; k = k[k[:, 2] < np.percentile(k[:, 2], 99.5)]; c = np.array([0, h, (k[:, 2].min() + k[:, 2].max()) / 2]); C.append(c); R.append(girth(k, c, 0))
+    c0 = ring.mean(0); a = np.arctan2(ring[:, 0] - c0[0], ring[:, 2] - c0[2]); probe = lambda c: np.c_[c[0] + np.sin(a), np.zeros(len(a)), c[2] + np.cos(a)]; near = np.array([r(probe(c)) for r, c in zip(R, C)]); up = unit(np.array([0, 1, .22])); V = []
+    #         (up from the seam, off her neck)
+    profile = [(-.012, .004), (-.004, .0045), (.006, .0045), (.018, .0045), (.032, .0045), (.044, .0048), (.052, .0055), (.0565, .0080), (.0575, .0115), (.0545, .0150), (.047, .0172), (.036, .0180), (.024, .0184), (.013, .0184), (.005, .0176), (.0015, .0150), (.003, .0115), (.012, .0095)]
+    for h, off in profile:
+        p = ring + up * h; y = p[:, 1].mean(); g = np.array([np.interp(y, hs, near[:, i]) for i in range(len(a))]) + off; cz = np.interp(y, hs, [c[2] for c in C]); hug = np.stack([np.sin(a) * g, p[:, 1], cz + np.cos(a) * g], 1); k = np.clip((h + .006) / .022, 0, 1); k = k * k * (3 - 2 * k)
+        if off > .012: k = max(k, .80)
+        V.append(p * (1 - k) + hug * k + (unit((ring - c0) * [1, 0, 1]) * (off - .0045)) * (1 - k))
+    n = len(ring); m = len(profile); V = np.vstack(V); d = np.linalg.norm(np.roll(ring, -1, 0) - ring, axis=1); u = np.r_[0, np.cumsum(d)] * .86; v = np.r_[0, np.cumsum([math.hypot(p[0] - q_[0], p[1] - q_[1]) for p, q_ in zip(profile[1:], profile)])]
+    UV = np.vstack([np.stack([u, np.full(n + 1, x)], 1) for x in v]); i, j = np.meshgrid(np.arange(n), np.arange(m - 1)); i, j = i.ravel(), j.ravel(); k = (i + 1) % n; F = np.stack([j * n + i, j * n + k, (j + 1) * n + k, (j + 1) * n + i], 1); G = np.stack([j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i], 1)
+    f = V[F]; g = np.cross(f[:, 1] - f[:, 0], f[:, 3] - f[:, 0]); s = 11 * n
+    if (g[s:s + n] * (f[s:s + n].mean(1) - c0) * [1, 0, 1]).sum() < 0: F, G = F[:, ::-1], G[:, ::-1]
+    t = np.ones((len(V), 4)); return Part('collar', V, F, UV, np.tile(w, (m, 1)), t, FUV=G)
+
+def jeans_part(b, version=''):
+    d = pickle.load(open(SRC + f'/jeans{version}.pkl', 'rb')); V, F, W, rest = d['V'], d['F'], d['W'], d['rest']
     V[d['waist']] = even(V, d['waist'], 20, y=.955)
     for sg in (1, -1): s = (V[:, 0] * sg > 0) & (V[:, 1] < .2); q, g = ankle(b, sg); around(V, s, q, g, np.clip((.150 - V[s, 1]) / .03, 0, 1))
     V = smooth(V, F, 1, amount=.3); V, F, W, R = catmull_clark(V, F, W, rest); W = relax(W, F, 3); c = R[F].mean(1); UV, FUV, base = [], np.empty_like(F), 0; P = []
@@ -162,7 +180,23 @@ def boots_part(b):
             for e in (l, r): P.append(tube('eyelet', G(np.array([e + [0, 0, -.003], e + [0, .0004, .0012]])), .0030, Wn(e), (1, 0, 0, 1), 8))
     o = join('boots', *P); return o
 
-def parts(b): return [jumper_part(b), jeans_part(b), boots_part(b)]
+def over(top, under, gap=.0065):
+    """Lifts the lower part of one garment clear of the one beneath, spread out softly so that no dent shows where it was lifted."""
+    from scipy.spatial import cKDTree
+    from clothes import normals
+    N = normals(under.V, under.F); tree = cKDTree(under.V); on = np.where((top.V[:, 1] < .99) & (top.V[:, 1] > .855) & (top.W[:, ARM].sum(1) < .3))[0]
+    for _ in range(4):
+        d, i = tree.query(top.V[on], k=6); w = 1 / (d + 1e-3) ** 2; w /= w.sum(1, keepdims=True); n = unit((N[i] * w[..., None]).sum(1)); far = ((top.V[on][:, None] - under.V[i]) * N[i]).sum(2); near = d[:, 0] < .03
+        need = np.where(near, np.clip(gap - (far * w).sum(1), 0, .02), 0)
+        q = cKDTree(top.V[on]); j = q.query(top.V[on], k=24)[1]; need = np.maximum(need, need[j].mean(1)); top.V[on] += n * need[:, None]
+    print('lifted', round(1000 * float(need.max()), 1), 'mm left'); return top
+
+def parts(b, version=''):
+    P = [jumper_part(b, version), jeans_part(b, version), boots_part(b)]
+    if version: over(P[0], P[1])
+    return P
 if __name__ == '__main__':
-    b = Body(); P = parts(b); pickle.dump(P, open(SRC + '/outfit.pkl', 'wb'))
-    for p in P: print(p.name, len(p.V), len(p.F), 'nan' if np.isnan(p.V).any() or np.isnan(p.N).any() else 'ok', 'uv', p.UV.min(0).round(2), p.UV.max(0).round(2))
+    from fine import FineBody
+    for version, b in (('', Body()), ('_fine', FineBody())):
+        P = parts(b, version); pickle.dump(P, open(SRC + f'/outfit{version}.pkl', 'wb'))
+        for p in P: print(version, p.name, len(p.V), len(p.F), 'nan' if np.isnan(p.V).any() or np.isnan(p.N).any() else 'ok', 'uv', p.UV.min(0).round(2), p.UV.max(0).round(2))

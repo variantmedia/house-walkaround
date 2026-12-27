@@ -56,6 +56,7 @@ func _init(camera: PlayerCamera, player: Player) -> void:
 	_camera = camera
 	_player = player
 	camera.attributes = _lens
+	camera.focus = Focus.new(_lens)
 
 func is_on() -> bool:
 	return _on
@@ -82,7 +83,6 @@ func update(usual: Transform3D, delta: float) -> Transform3D:
 		if her.posing > 0.0:
 			her.posing = 0.0
 			_lens.exposure_multiplier = 1.0
-			_lens.dof_blur_far_enabled = false
 			_dim(0.0)
 			_dimmed.clear()
 		return usual
@@ -124,6 +124,10 @@ func update(usual: Transform3D, delta: float) -> Transform3D:
 func _length(usual: Transform3D) -> float:
 	var far: float = usual.origin.distance_to(_face) if _face.is_finite() else 2.0
 	return maxf(Vector2(absf(_turn) * (far + shot.z) * 0.5, far - shot.z).length(), 0.5)
+
+## How much of a close-up the picture is, 0 to 1.
+func nearness() -> float:
+	return _ease(mix)
 
 func fov(usual: float) -> float:
 	return lerpf(usual, LENS, _ease(mix))
@@ -294,11 +298,6 @@ func _meter(her: Person, delta: float) -> void:
 	var s: float = _ease(mix)
 	_dim(DIM * s)
 	_lens.exposure_multiplier = lerpf(1.0, _expose, s)
-	# The room behind falls out of focus.
-	_lens.dof_blur_far_enabled = s > 0.02 and bool(Settings.graphics["ssao"])
-	_lens.dof_blur_far_distance = _camera.global_position.distance_to(_face) + 0.30
-	_lens.dof_blur_far_transition = 1.1
-	_lens.dof_blur_amount = 0.10 * s
 
 ## How much light reaches her face: the brightest side of it counts most.
 func read_light(her: Person) -> float:

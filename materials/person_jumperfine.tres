@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://shaders/person/wool.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://textures/person/fine_knit_nor.png" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/person/fine_knit_orm.jpg" id="t1"]
+[ext_resource type="Texture2D" path="res://textures/person/rib_nor.png" id="t2"]
+[ext_resource type="Texture2D" path="res://textures/person/rib_orm.jpg" id="t3"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/knit_nor = ExtResource("t0")
+shader_parameter/knit_orm = ExtResource("t1")
+shader_parameter/rib_nor = ExtResource("t2")
+shader_parameter/rib_orm = ExtResource("t3")
+shader_parameter/yarn = Color(0.800, 0.745, 0.665, 1)

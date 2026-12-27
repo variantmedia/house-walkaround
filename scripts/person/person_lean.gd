@@ -19,6 +19,8 @@ const SLOPE: float = 0.30
 ## From the shoulder joint and from the elbow of a folded arm to the outside of the sleeve.
 const DELTOID: float = 0.072
 const FOLDED_ELBOW: float = 0.056
+## The finer version of her has closer sleeves: how much less wool there is on them.
+const CLOSER: float = 0.011
 ## From the pelvis to the back of her jumper.
 const BEHIND: float = 0.146
 const HIPS: float = 0.885
@@ -42,6 +44,9 @@ class Plan:
 	var shape: PackedFloat32Array = PackedFloat32Array()
 	## Which hands have somewhere to go.
 	var hands: Array[bool] = [true, true]
+
+## What to take off the lengths above for the sleeves she has on.
+var trim: float = 0.0
 
 var _body: PersonBody
 var _grips: PersonGrip
@@ -118,8 +123,8 @@ func _square(way: Way, r: Dictionary, yaw: float, high: float, need: float) -> P
 	var far: float
 	match way:
 		Way.FOREARMS:
-			p.bow = _bow_for(high + ELBOW + _body.upper_arm() * PROP, 0.10)
-			var c: float = clampf((_shoulder(p.bow).y - high - ELBOW) / _body.upper_arm(), 0.2, 0.99)
+			p.bow = _bow_for(high + ELBOW - trim + _body.upper_arm() * PROP, 0.10)
+			var c: float = clampf((_shoulder(p.bow).y - high - ELBOW + trim) / _body.upper_arm(), 0.2, 0.99)
 			var elbow: float = _shoulder(p.bow).z + _body.upper_arm() * sqrt(1.0 - c * c)
 			# On something deep her elbows are just over the edge; a rail crosses under the middle of the forearm.
 			far = elbow - 0.030 if p.deep > 0.15 else elbow + 0.105 - p.deep * 0.5
@@ -227,7 +232,7 @@ func bend(p: Plan, w: float, local: Vector3, sway: float) -> void:
 			_nod(0.0, s * 0.13 * w)
 			# Whichever is furthest out meets the wall.
 			var l: bool = p.side == 0
-			var out: float = maxf(_body.at(&"upperarm_l" if l else &"upperarm_r").x * s + DELTOID, _body.at(&"forearm_l" if l else &"forearm_r").x * s + FOLDED_ELBOW)
+			var out: float = maxf(_body.at(&"upperarm_l" if l else &"upperarm_r").x * s + DELTOID - trim * 0.5, _body.at(&"forearm_l" if l else &"forearm_r").x * s + FOLDED_ELBOW - trim * 0.5)
 			_body.shift(Vector3(s * clampf(local.x * s - out, -0.12, 0.18) * w, 0.0, 0.0))
 
 func _nod(pitch: float, roll: float = 0.0) -> void:
@@ -271,16 +276,16 @@ func _forearm(k: int, side: float, p: Plan, w: float, local: Vector3) -> void:
 	var rail: bool = p.deep <= 0.15
 	var upper: float = _body.upper_arm()
 	var fore: float = _body.arm_length - upper
-	var high: float = local.y + (FOREARM if rail else ELBOW)
+	var high: float = local.y - trim + (FOREARM if rail else ELBOW)
 	var c: float = clampf((shoulder.y - high) / upper, 0.15, 0.995)
 	var elbow: Vector3 = shoulder + Vector3(side * 0.22, 0.0, 0.975) * upper * sqrt(1.0 - c * c)
 	elbow.y = shoulder.y - upper * c
 	var ahead: Vector3 = Vector3(-side * 0.36, 0.0, 0.93).normalized()
-	var fall: float = elbow.y - (local.y + WRIST)
+	var fall: float = elbow.y - (local.y + WRIST - trim)
 	if rail:
 		# However far down it the rail crosses, the sleeve meets it there: it is thinner toward the cuff.
 		var part: float = clampf((local.z - elbow.z) / (ahead.z * fore), 0.3, 1.0)
-		fall = clampf((elbow.y - (local.y + lerpf(ELBOW, WRIST + 0.004, part))) / part, -0.03, 0.03)
+		fall = clampf((elbow.y - (local.y - trim + lerpf(ELBOW, WRIST + 0.004, part))) / part, -0.03, 0.03)
 	var wrist: Vector3 = elbow + ahead * sqrt(maxf(fore * fore - fall * fall, 0.01)) - Vector3.UP * fall
 	_body.reach_hand(k, wrist, elbow - (shoulder + wrist) * 0.5, w, 0.0)
 	# Over a rail her hands hang from the wrist; on a bar they lie.

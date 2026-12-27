@@ -38,7 +38,7 @@ PERSON = {
     'mpfb': ('https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip',
         'c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad', 'data/'),
     'skins01': ('https://files1.makehumancommunity.org/asset_packs/skins01/skins01_cc0.zip',
-        '7495ab99287053bd19ff1636114e64b608994d9f7437fea6cc75ea387f96dba9', 'skins/onlytheghosts_young_eurasian_female/')}
+        '7495ab99287053bd19ff1636114e64b608994d9f7437fea6cc75ea387f96dba9', 'skins/onlytheghosts_')}
 CAPTURES = 'https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/{:03d}/{}.bvh'
 CLIPS = {
     '08_09': '938c69eb38b69bb061fdd4919141ecb03c1f3d593d1a6040ec599ea25deb5940',

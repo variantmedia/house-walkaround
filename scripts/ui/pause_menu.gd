@@ -5,6 +5,7 @@ const PAGES: PackedStringArray = ["Graphics", "Audio", "Controls"]
 const TOGGLES: Dictionary = {
 	"ssao": "Ambient occlusion", "ssr": "Screen reflections", "sdfgi": "Global illumination",
 	"volumetric_fog": "Volumetric fog", "caustics": "Pool caustics", "glow": "Glow",
+	"focus": "Soft background",
 }
 
 var _listening: StringName = &""

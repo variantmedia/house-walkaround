@@ -94,10 +94,14 @@ def around(P, sel, c, g, k):
     """Moves points out or in to that girth, by k."""
     r = np.hypot(P[sel, 0] - c[0], P[sel, 2] - c[2]); f = 1 + (g(P[sel]) / np.maximum(r, 1e-4) - 1) * k; P[sel, 0] = c[0] + (P[sel, 0] - c[0]) * f; P[sel, 2] = c[2] + (P[sel, 2] - c[2]) * f
 HEM = .862
+# How each garment is cut. close: how far it is laid off her before it is let go; slack: how much cloth there is to spare.
+PLAIN = dict(top=.010, waist=.020, arm=.012, slack=.07, jeans=.005, leg=.012, jeans_slack=.055, smooth=10, gather=.015, mass=.32, bend=1.6)
+# Closer to her, for fine.py: less to spare at the waist, so that it follows her and doesn't pile up on the hem
+CLOSE = dict(top=.0075, waist=.0125, arm=.0045, slack=.020, jeans=.0025, leg=.0050, jeans_slack=.034, smooth=12, gather=.014, mass=.34, bend=3.2)
 def hips(b): V, F, W = suit(b); q = V[(V[:, 1] > .79) & (V[:, 1] < .88) & (W[:, ARM].sum(1) < .3)]; c = np.array([0, 0, q[:, 2].mean()]); return c, girth(q, c, .014)
 def ankle(b, sg): V, F, W = suit(b); q = V[(V[:, 1] > .095) & (V[:, 1] < .15) & (V[:, 0] * sg > 0)]; c = q.mean(0) * [1, 0, 1]; return c, girth(q, c, .0165)
 
-def jumper(b):
+def jumper(b, cut_=PLAIN):
     V, F, W = suit(b); c = V[F].mean(1); arm = W[:, ARM].sum(1)[F].mean(1)
     F, V, W = cut(V, F, W, (c[:, 1] > .845) & ((c[:, 1] < 1.425) | (arm > .4)))
     bV, bF = V.copy(), F.copy(); V, F, W = catmull_clark(V, F, W)
@@ -105,32 +109,37 @@ def jumper(b):
     keep = np.concatenate(L); V[neck] = even(V, neck, 30, plane=True); V[hem] = even(V, hem, 60, y=.862)
     for l in cuffs: V[l] = even(V, l, 20, plane=True)
     V = smooth(V, F, 4, keep=keep, amount=.4); N = normals(V, F)
-    y = V[:, 1]; out = .010 + .020 * np.clip((1.33 - y) / .25, 0, 1) * (1 - a) + .012 * a
-    P = smooth(V + N * out[:, None], F, 10); pin = np.zeros(len(V))
+    y = V[:, 1]; out = cut_['top'] + cut_['waist'] * np.clip((1.33 - y) / .25, 0, 1) * (1 - a) + cut_['arm'] * a
+    P = smooth(V + N * out[:, None], F, cut_['smooth']); pin = np.zeros(len(V))
     def hold(loop, reach, w, off):
         d = np.min(np.linalg.norm(V[:, None] - V[loop][None], axis=2), 1); k = np.clip(1 - d / reach, 0, 1); near = k > 0; pin[near] = np.maximum(pin[near], k[near] ** .5 * w); P[near] = P[near] * (1 - k[near, None]) + (V + N * off)[near] * k[near, None]
         r = P[loop] - P[loop].mean(0); P[loop] = even(P, loop, 4)
-    hold(neck, .03, 1, .006); hold(hem, .035, 1, .015)
+    hold(neck, .03, 1, .006); hold(hem, .035, 1, cut_['gather'])
     for l in cuffs: hold(l, .025, 1, .010)
     c, g = hips(b); k = np.clip((.885 - V[:, 1]) / .015, 0, 1) * (a < .3); around(P, slice(None), c, g, k)
-    R = drape(P, F, pin, (bV, bF), extra=.07, frames=45, mass=.32, bend=1.6, stretch=14)
+    R = drape(P, F, pin, (bV, bF), extra=cut_['slack'], frames=45, mass=cut_['mass'], bend=cut_['bend'], stretch=14)
     return dict(V=R, F=F, W=W, neck=neck, hem=hem, cuffs=cuffs, arm=a, rest=V)
 
-def jeans(b):
+def jeans(b, cut_=PLAIN):
     V, F, W = suit(b); c = V[F].mean(1); arm = W[:, ARM].sum(1)[F].mean(1)
     F, V, W = cut(V, F, W, (c[:, 1] < .96) & (c[:, 1] > .062) & (arm < .3))
     bV, bF = V.copy(), F.copy(); V, F, W = catmull_clark(V, F, W); L = loops(F); waist = max(L, key=lambda l: V[l, 1].mean()); hems = [l for l in L if l is not waist]
     V[waist] = even(V, waist, 30, y=.955)
     for h in hems: q = even(V, h, 40, plane=True); V[h] = q
-    N = normals(V, F); y = V[:, 1]; low = np.clip((.55 - y) / .42, 0, 1); P = smooth(V + N * (.005 + .012 * low)[:, None], F, 6); pin = np.zeros(len(V))
+    N = normals(V, F); y = V[:, 1]; low = np.clip((.55 - y) / .42, 0, 1); P = smooth(V + N * (cut_['jeans'] + cut_['leg'] * low)[:, None], F, 6); pin = np.zeros(len(V))
     d = np.min(np.linalg.norm(V[:, None] - V[waist][None], axis=2), 1); pin = np.maximum(pin, np.clip(1 - d / .05, 0, 1) ** .5)
     for h in hems:
         # The hem sits round the shaft of the boot
         d = np.min(np.linalg.norm(V[:, None] - V[h][None], axis=2), 1); sg = np.sign(V[h, 0].mean()); c, g = ankle(b, sg); near = V[:, 0] * sg > 0; around(P, near, c, g, np.clip((.15 - V[near, 1]) / .05, 0, 1)); P[h, 1] = .090; pin = np.maximum(pin, np.clip(1 - d / .03, 0, 1) ** .5)
-    R = drape(P, F, pin, (bV, bF), extra=.055, frames=45, mass=.45, bend=3.5, stretch=30, dist=.003)
+    R = drape(P, F, pin, (bV, bF), extra=cut_['jeans_slack'], frames=45, mass=.45, bend=3.5, stretch=30, dist=.003)
     return dict(V=R, F=F, W=W, waist=waist, hems=hems, rest=V)
 
 if __name__ == '__main__':
     import pickle, sys, subprocess
-    if len(sys.argv) > 1: pickle.dump(globals()[sys.argv[1]](Body()), open(f'/opt/assets/person/{sys.argv[1]}.pkl', 'wb'))
-    else: [p.wait() for p in [subprocess.Popen([sys.executable, __file__, g]) for g in ('jumper', 'jeans')]]
+    # clothes.py            both garments of both versions, side by side
+    # clothes.py jumper [fine]     one of them
+    if len(sys.argv) > 1:
+        fine = 'fine' in sys.argv[2:]
+        if fine: from fine import FineBody
+        pickle.dump(globals()[sys.argv[1]](FineBody() if fine else Body(), CLOSE if fine else PLAIN), open(f'/opt/assets/person/{sys.argv[1]}{"_fine" if fine else ""}.pkl', 'wb'))
+    else: [p.wait() for p in [subprocess.Popen([sys.executable, __file__, *g]) for g in (('jumper',), ('jeans',), ('jumper', 'fine'), ('jeans', 'fine'))]]

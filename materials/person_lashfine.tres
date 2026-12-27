@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://shaders/person/strands.gdshader" id="s"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/thick = 2.0
+shader_parameter/sheen = 0.25

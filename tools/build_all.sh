@@ -7,9 +7,9 @@ cd "$(dirname "$0")/pipeline"
 for step in "${@:-leafpaint botany foliage boards library things bar cottage hearth annex water waterfields props terrain grounds place materials assemble materials}"; do
 	for s in $step; do python3 "$s.py" > /tmp/pipeline_step.log 2>&1 || { cat /tmp/pipeline_step.log; echo "FAILED: $s"; exit 1; }; done
 done
-# The person: her clothes are draped first, then fitted, painted and built, and her movement averaged from the captures.
+# The person: her clothes are draped first, then fitted, painted and built, in a plain and a finer version, and her movement averaged from the captures.
 if [ $# -eq 0 ]; then
-	for s in clothes outfit paint build motion; do (cd person && python3 "$s.py") > /tmp/pipeline_step.log 2>&1 || { cat /tmp/pipeline_step.log; echo "FAILED: person/$s"; exit 1; }; done
+	for s in clothes outfit paint fine_skin build build_fine motion; do (cd person && python3 "$s.py") > /tmp/pipeline_step.log 2>&1 || { cat /tmp/pipeline_step.log; echo "FAILED: person/$s"; exit 1; }; done
 fi
 cd ../..
 godot --headless --path . --import 2>&1 | grep -iE "error|warning" || true

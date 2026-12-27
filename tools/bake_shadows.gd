@@ -57,7 +57,9 @@ func _ready() -> void:
 		out.shapes[String(house.name)] = shapes
 		out.things[String(house.name)] = things
 		print("house shadows: %s, %d things with %d surfaces and %d triangles are now %d shapes with %d" % [house.name, things.size(), surfaces, before, shapes.size(), after])
-	var err_her: Error = _her()
+	var err_her: Error = _her(PersonLook.PLAIN, PersonShadow.PATH)
+	if err_her == OK:
+		err_her = _her(PersonLook.FINE, PersonShadow.FINE_PATH)
 	var err: Error = ResourceSaver.save(out, FurnitureShadows.PATH, ResourceSaver.FLAG_COMPRESS)
 	if err == OK:
 		err = err_her
@@ -135,11 +137,11 @@ func _plainer(mesh: Mesh, i: int, near: float) -> PackedInt32Array:
 	return index
 
 ## What she casts her shadow with: her own skin, clothes and hair, plainer, and without the shapes her face can make.
-func _her() -> Error:
+func _her(model: String, path: String) -> Error:
 	var out: MeshLibrary = MeshLibrary.new()
 	var before: int = 0
 	var after: int = 0
-	var figure: Node = (load("res://models/person/person.glb") as PackedScene).instantiate()
+	var figure: Node = (load(model) as PackedScene).instantiate()
 	for n: Node in figure.find_children("*", "MeshInstance3D", true, false):
 		var m: MeshInstance3D = n as MeshInstance3D
 		var near: float = PersonShadow.CASTS.get(String(m.name), 0.0)
@@ -149,7 +151,10 @@ func _her() -> Error:
 		for i: int in m.mesh.get_surface_count():
 			var from: Array = m.mesh.surface_get_arrays(i)
 			before += (from[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
-			var a: Array = _only_used(from, _plainer(m.mesh, i, near))
+			var index: PackedInt32Array = _plainer(m.mesh, i, near)
+			if model == PersonLook.FINE and m.name == &"Hair":
+				index = _half_the_locks(from, index)
+			var a: Array = _only_used(from, index)
 			after += (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 			plain.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, m.mesh.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 		var id: int = out.get_last_unused_item_id()
@@ -157,8 +162,17 @@ func _her() -> Error:
 		out.set_item_name(id, m.name)
 		out.set_item_mesh(id, plain)
 	figure.free()
-	print("house shadows: her, %d triangles are now %d" % [before, after])
-	return ResourceSaver.save(out, PersonShadow.PATH, ResourceSaver.FLAG_COMPRESS)
+	print("house shadows: her (%s), %d triangles are now %d" % [model.get_file(), before, after])
+	return ResourceSaver.save(out, path, ResourceSaver.FLAG_COMPRESS)
+
+## Her finer hair is in many more locks, and nobody can count them in a shadow. Each has a shade of its own to know it by.
+func _half_the_locks(from: Array, index: PackedInt32Array) -> PackedInt32Array:
+	var tones: PackedColorArray = from[Mesh.ARRAY_COLOR]
+	var out: PackedInt32Array = PackedInt32Array()
+	for k: int in range(0, index.size(), 3):
+		if roundi(tones[index[k]].g * 255.0) % 2 == 0:
+			out.append_array(index.slice(k, k + 3))
+	return out
 
 ## The same surface with fewer triangles, and only the points those use.
 func _only_used(from: Array, index: PackedInt32Array) -> Array:
