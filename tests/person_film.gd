@@ -201,7 +201,7 @@ func _block(which: String, high: float, deep: float) -> PersonLean.Plan:
 		for i: int in Contacts.SHAPE:
 			var past: float = (i - Contacts.SHAPE_AT) * Contacts.SHAPE_STEP
 			shape.append(0.0 if past >= 0.0 and past <= deep else -0.12)
-		for p: PersonLean.Plan in her.leans.on_edge({"at": at + Vector3.UP * high, "out": -into, "deep": deep, "kind": &"top", "left": 0.5, "right": 0.5, "room": 0.6, "beside": 0.0, "elbow_left": -0.12, "elbow_right": -0.12, "shape": shape}, her.facing, at.y):
+		for p: PersonLean.Plan in her.leans.on_edge({"at": at + Vector3.UP * high, "out": -into, "deep": deep, "kind": &"top", "left": 0.5, "right": 0.5, "room": 0.6, "prop": 0.0, "beside": 0.0, "elbow_left": -0.12, "elbow_right": -0.12, "shape": shape}, her.facing, at.y):
 			if p.way == way:
 				plan = p
 	var by: Vector3 = at - plan.spot

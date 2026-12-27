@@ -283,6 +283,23 @@ func _tall(feet: Vector3, way: Vector3, s: float) -> bool:
 
 # --- How much of it there is ---
 
+## How far to the left along an edge she must go to find both her forearms a clear place on it, or INF.
+func _room_for_arms(at: Vector3, left: Vector3, into: Vector3, deep: float) -> float:
+	for i: int in 15:
+		var by: float = ceilf(i * 0.5) * 0.04 * (1.0 if i % 2 == 1 else -1.0)
+		var clear: bool = true
+		for s: int in range(-19, 20):
+			var wide: float = absf(s * 0.015)
+			# Her elbows are apart at the edge, or a little outside it, and her hands nearly meet beyond.
+			for far: float in [-0.12, -0.05, 0.02, 0.08, 0.15, 0.22, 0.28]:
+				if not clear or wide > (0.29 if far < 0.1 else 0.24 if far < 0.2 else 0.18) or (far < 0.0 and wide < 0.10):
+					continue
+				var over: float = probe.under(at + left * (by + s * 0.015) + into * far + Vector3.UP * 0.25, 0.37) - at.y
+				clear = over < 0.012 and (far != 0.02 or wide > 0.26 or over > -0.015)
+		if clear:
+			return by
+	return INF
+
 ## What she needs to know before she puts her weight on an edge: how high it is over her feet, how far it runs to her
 ## left and right as she faces it with nothing standing on it, and how far past it her head can go.
 func _measure(r: Dictionary) -> void:
@@ -296,7 +313,7 @@ func _measure(r: Dictionary) -> void:
 	for k: int in 2:
 		while wide[k] < 0.48:
 			var level: bool = true
-			for deep: float in [back, 0.055, minf(float(r["deep"]) * 0.8, 0.11)] if r["kind"] != &"back" else [0.0]:
+			for deep: float in [back, 0.055, minf(float(r["deep"]) * 0.8, 0.11), minf(float(r["deep"]) * 0.8, 0.15)] if r["kind"] != &"back" else [0.0]:
 				var p: Vector3 = at + left * (wide[k] + 0.015) * (1.0 if k == 0 else -1.0) + into * deep
 				level = level and absf(probe.under(p + Vector3.UP * 0.20, 0.26) - at.y) < (0.012 if r["kind"] != &"back" else 0.020)
 			# The corner may be rounded off, but nothing may stand on it.
@@ -304,6 +321,7 @@ func _measure(r: Dictionary) -> void:
 			if not level or probe.under(corner + Vector3.UP * 0.20, 0.26) - at.y > 0.020:
 				break
 			wide[k] += 0.015
+	r["prop"] = _room_for_arms(at, left, into, float(r["deep"]))
 	# Something standing up beside it, such as a post, that the side of her hand would meet.
 	var beside: float = -0.12
 	# Closely, for it may be no bigger than a cube of chalk.

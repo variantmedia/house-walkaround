@@ -18,7 +18,7 @@ const PATH: String = "res://models/person/contacts.res"
 ## Edges to lean on or rest a hand on, as {at, out, deep, kind, model}: out is level and points to where she
 ## stands, deep is how far the top goes back. Kinds: rail, edge (made to be leaned on) back (of a chair)
 ## and top (found by feel). Also high: over her feet; left and right: how far it runs clear each way as she faces it;
-## beside: how high anything next to it stands over it, and elbow_left and elbow_right the same for where her elbow would
+## prop: how far to her left along it her forearms would have a clear place, or INF; beside: how high anything next to it stands over it, and elbow_left and elbow_right the same for where her elbow would
 ## be; room: how far past the edge her head can go; and shape: the height of it every SHAPE_STEP across, from
 ## just on her side of the edge; the edge itself is number SHAPE_AT.
 @export var rests: Array[Dictionary] = []

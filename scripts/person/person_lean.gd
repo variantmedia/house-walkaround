@@ -64,12 +64,12 @@ func on_edge(r: Dictionary, facing: float, feet: float) -> Array[Plan]:
 	var off: float = absf(wrapf(into - facing, -PI, PI))
 	var kind: StringName = r["kind"]
 	var firm: bool = kind != &"back"
-	if firm and off < 1.0 and high > 0.93 and high < 1.13 and deep > 0.05 and minf(run[0], run[1]) > 0.28 and float(r["room"]) > 0.12:
-		list.append(_square(Way.FOREARMS, r, into, high))
-	if firm and off < 1.0 and high > 0.78 and high <= 0.95 and deep > 0.09 and _hand_place(r)["clear"] and minf(run[0], run[1]) > 0.26 and float(r["room"]) > 0.02:
-		list.append(_square(Way.HANDS, r, into, high))
+	if firm and off < 1.0 and high > 0.93 and high < 1.13 and deep > 0.05 and is_finite(float(r["prop"])) and float(r["room"]) > 0.12:
+		list.append(_square(Way.FOREARMS, r, into, high, 0.0))
+	if firm and off < 1.0 and high > 0.78 and high <= 0.95 and deep > 0.09 and _hand_place(r)["clear"] and run[0] + run[1] > 0.54 and float(r["room"]) > 0.02:
+		list.append(_square(Way.HANDS, r, into, high, 0.265))
 	if firm and off > PI - 1.0 and high > 0.79 and high < 0.97 and deep > 0.09 and minf(run[0], run[1]) > 0.17:
-		var p: Plan = _square(Way.BACK, r, into + PI, high)
+		var p: Plan = _square(Way.BACK, r, into + PI, high, 0.0)
 		# Her left is the edge's right when she has her back to it.
 		var clear: bool = _hand_place(r)["clear"]
 		p.hands = [clear and run[1] > 0.47, clear and run[0] > 0.47]
@@ -101,12 +101,17 @@ func on_edge(r: Dictionary, facing: float, feet: float) -> Array[Plan]:
 		p.spot.y = feet
 	return list
 
-func _square(way: Way, r: Dictionary, yaw: float, high: float) -> Plan:
+## need: how much clear edge she must have each side of her. She goes along it until she has that.
+func _square(way: Way, r: Dictionary, yaw: float, high: float, need: float) -> Plan:
 	var p: Plan = Plan.new()
 	p.way = way
 	p.at = r["at"]
 	p.out = r["out"]
 	p.deep = r["deep"]
+	var left: Vector3 = -Vector3.UP.cross(p.out)
+	p.at += left * (maxf(need - float(r["right"]), 0.0) - maxf(need - float(r["left"]), 0.0))
+	if way == Way.FOREARMS:
+		p.at += left * float(r["prop"])
 	if way == Way.HANDS:
 		p.shape = _hand_place(r)["shape"]
 	p.yaw = wrapf(yaw, -PI, PI)
