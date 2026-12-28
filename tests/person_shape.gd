@@ -19,6 +19,7 @@ func _init(her: Person) -> void:
 		for i: int in m.skin.get_bind_count():
 			var b: int = m.skin.get_bind_bone(i)
 			binds.append(b if b >= 0 else _skeleton.find_bone(m.skin.get_bind_name(i)))
+		@warning_ignore("integer_division")
 		_meshes[name_] = {"at": at, "bones": bones, "weights": a[Mesh.ARRAY_WEIGHTS], "skin": m.skin, "binds": binds, "per": bones.size() / at.size(), "of": m}
 
 ## Every few vertices that mostly follow any of some bones, in the world.

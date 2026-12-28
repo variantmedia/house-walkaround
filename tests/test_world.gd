@@ -308,6 +308,7 @@ func test_falling_water_lands_in_the_pool() -> void:
 		for i: int in range(0, sim.sources.size(), 2):
 			var s: Vector4 = sim.sources[i]
 			var cell: Vector2 = (Vector2(s.x, s.y) - sim.origin) / sim.cell_size
+			@warning_ignore("integer_division")
 			check(walls.get_pixel(int(cell.x), int(cell.y)).r > 0.5, "%s: source %d is outside the water" % [path, i / 2])
 	for fall: String in ["Pool/FallSpray", "Pool/SlideSpray"]:
 		var at: Vector3 = (world.get_node(fall) as Node3D).global_position

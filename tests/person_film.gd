@@ -335,6 +335,7 @@ func _sheet(path: String) -> void:
 	var size: Vector2i = _pictures[0].get_size()
 	var sheet: Image = Image.create(size.x * wide, size.y * ceili(float(_pictures.size()) / wide), false, _pictures[0].get_format())
 	for i: int in _pictures.size():
+		@warning_ignore("integer_division")
 		sheet.blit_rect(_pictures[i], Rect2i(Vector2i.ZERO, size), Vector2i(size.x * (i % wide), size.y * (i / wide)))
 	sheet.save_png(path)
 	print("saved ", path, " ", sheet.get_size())

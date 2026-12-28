@@ -25,6 +25,8 @@ func _ready() -> void:
 			if not test.begins_with("test_") or not (wanted.is_empty() or wanted.has(suite) or wanted.has("%s.%s" % [suite, test])):
 				continue
 			case.failures.clear()
+			# The plain one has nothing to wait for, but the suites' own do.
+			@warning_ignore("redundant_await")
 			await case.before_each()
 			await case.call(test)
 			total += 1

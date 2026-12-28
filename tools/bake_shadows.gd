@@ -53,6 +53,7 @@ func _ready() -> void:
 			plainer.add_surface(Mesh.PRIMITIVE_TRIANGLES, a)
 			plainer.generate_lods(25.0, 60.0, [])
 			shapes.append(plainer.get_mesh())
+			@warning_ignore("integer_division")
 			after += (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 		out.shapes[String(house.name)] = shapes
 		out.things[String(house.name)] = things
@@ -131,6 +132,7 @@ func _plainer(mesh: Mesh, i: int, near: float) -> PackedInt32Array:
 		var data: PackedByteArray = lod["index_data"]
 		var wide: bool = mesh.surface_get_array_len(i) > 65535
 		index = PackedInt32Array()
+		@warning_ignore("integer_division")
 		index.resize(data.size() / (4 if wide else 2))
 		for k: int in index.size():
 			index[k] = data.decode_u32(k * 4) if wide else data.decode_u16(k * 2)
@@ -150,11 +152,13 @@ func _her(model: String, path: String) -> Error:
 		var plain: ArrayMesh = ArrayMesh.new()
 		for i: int in m.mesh.get_surface_count():
 			var from: Array = m.mesh.surface_get_arrays(i)
+			@warning_ignore("integer_division")
 			before += (from[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 			var index: PackedInt32Array = _plainer(m.mesh, i, near)
 			if model == PersonLook.FINE and m.name == &"Hair":
 				index = _half_the_locks(from, index)
 			var a: Array = _only_used(from, index)
+			@warning_ignore("integer_division")
 			after += (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 			plain.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, m.mesh.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 		var id: int = out.get_last_unused_item_id()

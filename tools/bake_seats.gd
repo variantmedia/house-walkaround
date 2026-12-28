@@ -68,6 +68,7 @@ func _deep(eye: Vector3) -> float:
 				break
 			from.y = y - 0.002
 	all.sort()
+	@warning_ignore("integer_division")
 	return all[all.size() / 2] if not all.is_empty() else THICK
 
 func _drop(from: Vector3, eye: Vector3, reach: float) -> float:

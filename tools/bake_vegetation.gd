@@ -80,6 +80,7 @@ func _chunk(node_name: String, mesh: Mesh, buffer: PackedFloat32Array, shadows: 
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.mesh = mesh
+	@warning_ignore("integer_division")
 	mm.instance_count = buffer.size() / 16
 	mm.buffer = buffer
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
@@ -94,6 +95,7 @@ func _chunk(node_name: String, mesh: Mesh, buffer: PackedFloat32Array, shadows: 
 ## Distant firs swap to three crossed cards.
 func _fir_impostors(near: MultiMeshInstance3D, source: PackedFloat32Array, height: float) -> void:
 	var b: PackedFloat32Array = source.duplicate()
+	@warning_ignore("integer_division")
 	for i: int in b.size() / 16:
 		for j: int in [0, 1, 2, 4, 5, 6, 8, 9, 10]:
 			b[i * 16 + j] *= height

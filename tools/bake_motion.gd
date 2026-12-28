@@ -12,6 +12,7 @@ func _initialize() -> void:
 		bank.clips[StringName(c["name"])] = {"at": int(c["at"]), "frames": int(c["frames"]), "cyclic": c["cyclic"], "speed": c["speed"], "stride": c["stride"], "contact": PackedFloat32Array(c["contact"])}
 	bank.rotations = FileAccess.get_file_as_bytes(FROM + ".rot").to_float32_array()
 	var r: PackedFloat32Array = FileAccess.get_file_as_bytes(FROM + ".root").to_float32_array()
+	@warning_ignore("integer_division")
 	for i: int in r.size() / 3:
 		bank.roots.append(Vector3(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]))
 	var e: Error = ResourceSaver.save(bank, "res://models/person/motion.res", ResourceSaver.FLAG_COMPRESS)

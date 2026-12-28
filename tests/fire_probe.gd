@@ -97,6 +97,7 @@ func _rings(sim: Node, cells: Vector3i, f: PackedFloat32Array) -> String:
 
 func _halves(bytes: PackedByteArray) -> PackedFloat32Array:
 	var f: PackedFloat32Array = PackedFloat32Array()
+	@warning_ignore("integer_division")
 	f.resize(bytes.size() / 2)
 	for i: int in f.size():
 		f[i] = bytes.decode_half(i * 2)

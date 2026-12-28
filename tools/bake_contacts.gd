@@ -62,7 +62,7 @@ func _ready() -> void:
 		_measure(r)
 	for j: Dictionary in out.jambs:
 		_measure_jamb(j)
-	_report(given)
+	_report()
 	var err: Error = ResourceSaver.save(out, OUT)
 	print("contacts: %d rails, %d holds, %d rests (%d felt for), %d jambs from %d meshes, %d missed, %s" % [out.rails.size(), out.holds.size(), out.rests.size(), out.rests.size() - given, out.jambs.size(), probe.count(), _missed, error_string(err)])
 	get_tree().quit(1 if _missed > 0 else 0)
@@ -105,6 +105,7 @@ func _declared(node: Node3D, t: Dictionary) -> void:
 		return
 	if kind == &"jamb":
 		var feet: Vector3 = points[0]
+		@warning_ignore("integer_division")
 		if not _pulled(points[points.size() * 6 / 10], way_out, 0.05, what).is_empty():
 			out.jambs.append({"at": feet, "out": way_out})
 		return
@@ -142,6 +143,7 @@ func _declared(node: Node3D, t: Dictionary) -> void:
 				_offer(q, way_out if absf(way_out.y) < 0.5 else along, 0.3, &"edge", node.scene_file_path)
 		_:
 			var back: Transform3D = node.global_transform.affine_inverse()
+			@warning_ignore("integer_division")
 			var middle: Vector3 = on[on.size() / 2]
 			out.holds.append({"kind": kind, "owner": String(world.get_path_to(node)), "at": back * middle, "out": (back.basis * way_out).normalized(), "along": (back.basis * along).normalized(), "size": float(t["size"]) * scale_})
 
@@ -284,7 +286,7 @@ func _tall(feet: Vector3, way: Vector3, s: float) -> bool:
 # --- How much of it there is ---
 
 ## How far to the left along an edge she must go to find both her forearms a clear place on it, or INF.
-func _room_for_arms(at: Vector3, left: Vector3, into: Vector3, deep: float) -> float:
+func _room_for_arms(at: Vector3, left: Vector3, into: Vector3) -> float:
 	for i: int in 15:
 		var by: float = ceilf(i * 0.5) * 0.04 * (1.0 if i % 2 == 1 else -1.0)
 		var clear: bool = true
@@ -321,7 +323,7 @@ func _measure(r: Dictionary) -> void:
 			if not level or probe.under(corner + Vector3.UP * 0.20, 0.26) - at.y > 0.020:
 				break
 			wide[k] += 0.015
-	r["prop"] = _room_for_arms(at, left, into, float(r["deep"]))
+	r["prop"] = _room_for_arms(at, left, into)
 	# Something standing up beside it, such as a post, that the side of her hand would meet.
 	var beside: float = -0.12
 	# Closely, for it may be no bigger than a cube of chalk.
@@ -374,7 +376,7 @@ func _measure_jamb(j: Dictionary) -> void:
 
 # --- What was found ------------------------------------------------------------------
 
-func _report(given: int) -> void:
+func _report() -> void:
 	var tally: Dictionary = {}
 	for r: Dictionary in out.rests:
 		var name_: String = "%s %s" % [String(r["model"]).get_file().get_basename(), r["kind"]]

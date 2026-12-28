@@ -287,6 +287,7 @@ func test_every_grip_fits() -> void:
 		var spot: Vector3 = Vector3.INF
 		for far: float in [0.50, 0.42, 0.58, 0.68, 0.80]:
 			for turn: int in 12:
+				@warning_ignore("integer_division")
 				var way: Vector3 = out.rotated(Vector3.UP, (turn + 1) / 2 * (0.35 if turn % 2 == 0 else -0.35))
 				if h["kind"] == &"knob" and way.dot(out) < 0.8:
 					continue

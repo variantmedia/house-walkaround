@@ -58,8 +58,10 @@ func _ready() -> void:
 		var after: int = 0
 		for i: int in w["surfaces"]:
 			var a: Array = (w["mesh"] as Mesh).surface_get_arrays(i)
+			@warning_ignore("integer_division")
 			before += (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 			a = _cut(a, w["zones"])
+			@warning_ignore("integer_division")
 			after += (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 			fine.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		if after == before:

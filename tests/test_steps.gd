@@ -68,10 +68,12 @@ func test_feet_do_not_slide() -> void:
 		await _go(course, Vector3(-2, 0.05, 14), 0.0)
 		_say(how + ", turning about", await _watch(300, func(i: int) -> void:
 			InputRouter.sim_run = run
+			@warning_ignore("integer_division")
 			InputRouter.sim_move = Vector2(0, 1) if (i / 60) % 2 == 0 else Vector2(0, -1)))
 		await _go(course, Vector3(-2, 0.05, 14), 0.0)
 		_say(how + ", square corners", await _watch(300, func(i: int) -> void:
 			InputRouter.sim_run = run
+			@warning_ignore("integer_division")
 			InputRouter.sim_move = Vector2(0, 1).rotated((i / 50) * PI * 0.5)))
 		await _go(course, Vector3(-2, 0.05, 14), 0.0)
 		_say(how + ", in a curve", await _watch(240, func(i: int) -> void:

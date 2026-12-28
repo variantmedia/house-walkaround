@@ -155,14 +155,14 @@ func test_wet_boots_leave_prints() -> void:
 	await frames(110)
 	InputRouter.sim_move = Vector2.ZERO
 	her.foot_down.disconnect(hear)
-	var prints: Array = w.laid.filter(func(m: Dictionary) -> bool: return not m["pool"])
-	check(landed.size() >= 4 and prints.size() >= landed.size() - 1, "%d footfalls left %d prints" % [landed.size(), prints.size()])
-	for i: int in mini(landed.size(), prints.size()):
-		var gap: Vector3 = (prints[i]["at"] as Vector3) + Vector3(sin(prints[i]["yaw"]), 0.0, cos(prints[i]["yaw"])) * 0.056 - (landed[i][0] as Vector3)
-		check(gap.length() < 0.01 and prints[i]["left"] == landed[i][1] and is_equal_approx(prints[i]["yaw"], landed[i][2]), "print %d is %.1f cm from where that foot came down" % [i, gap.length() * 100.0])
-		check(i == 0 or float(prints[i]["wet"]) <= float(prints[i - 1]["wet"]) + 0.001, "print %d is wetter than the one before" % i)
-		var on: Dictionary = her.ground_at((prints[i]["at"] as Vector3) + Vector3.UP * 0.1)
-		check(not on.is_empty() and absf(float(on["y"]) - (prints[i]["at"] as Vector3).y) < 0.01, "print %d is off the ground" % i)
+	var left_behind: Array = w.laid.filter(func(m: Dictionary) -> bool: return not m["pool"])
+	check(landed.size() >= 4 and left_behind.size() >= landed.size() - 1, "%d footfalls left %d prints" % [landed.size(), left_behind.size()])
+	for i: int in mini(landed.size(), left_behind.size()):
+		var gap: Vector3 = (left_behind[i]["at"] as Vector3) + Vector3(sin(left_behind[i]["yaw"]), 0.0, cos(left_behind[i]["yaw"])) * 0.056 - (landed[i][0] as Vector3)
+		check(gap.length() < 0.01 and left_behind[i]["left"] == landed[i][1] and is_equal_approx(left_behind[i]["yaw"], landed[i][2]), "print %d is %.1f cm from where that foot came down" % [i, gap.length() * 100.0])
+		check(i == 0 or float(left_behind[i]["wet"]) <= float(left_behind[i - 1]["wet"]) + 0.001, "print %d is wetter than the one before" % i)
+		var on: Dictionary = her.ground_at((left_behind[i]["at"] as Vector3) + Vector3.UP * 0.1)
+		check(not on.is_empty() and absf(float(on["y"]) - (left_behind[i]["at"] as Vector3).y) < 0.01, "print %d is off the ground" % i)
 	# Standing, she drips.
 	await frames(150)
 	check(w.laid.any(func(m: Dictionary) -> bool: return m["pool"]), "she stood there dripping and left no pool")
@@ -210,6 +210,7 @@ func test_jumper_feels_the_wind() -> void:
 		strong.append(Vector2(wind.length(), Vector2(hem.x, hem.z).length()))
 	check(along / strong.size() > 0.004, "her hem hangs %.1f cm down the wind" % (along / strong.size() * 100.0))
 	strong.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	@warning_ignore("integer_division")
 	var third: int = strong.size() / 3
 	var calm: float = 0.0
 	var gust: float = 0.0

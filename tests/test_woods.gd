@@ -118,6 +118,7 @@ func test_far_trees_differ() -> void:
 	for t: MultiMeshInstance3D in trees:
 		if _kind(t) == "fir_far":
 			var all: PackedFloat32Array = t.multimesh.buffer
+			@warning_ignore("integer_division")
 			var each: int = all.size() / t.multimesh.instance_count
 			for i: int in t.multimesh.instance_count:
 				var r: float = fposmod(all[i * each + 12] * 17.31, 1.0)

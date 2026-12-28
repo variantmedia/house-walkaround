@@ -85,7 +85,7 @@ func _look(s: Seat, book: String) -> Dictionary:
 			if not is_finite(y) or h < -0.35 or h > 0.42:
 				continue
 			var at: Vector3 = Vector3(top.x, y, top.z)
-			var lean: float = _lean(hips, off + Vector3.UP * (h + 0.06), k)
+			var lean: float = _lean(off + Vector3.UP * (h + 0.06), k)
 			# Easily, on the side of the hand that takes it, and not next to something she would knock.
 			var cost: float = maxf(lean, 0.05) + 0.25 * absf(off.x - (0.22 if k == 0 else -0.22)) + (0.06 if k == 0 else 0.0)
 			if lean > MOST and lean < nearest and _clear(at, frame.basis * off.normalized(), false):
@@ -116,27 +116,27 @@ func _look(s: Seat, book: String) -> Dictionary:
 			best = {"seat": SeatShapes.key(s.eye_position()), "model": kind, "hand": k, "lean": lean, "on": on, "middle": at, "cost": cost, "way": way}
 	if best.is_empty():
 		return best
-	var way: Vector3 = best["way"]
+	var toward: Vector3 = best["way"]
 	best.erase("way")
-	var at: Vector3 = best["middle"]
+	var middle: Vector3 = best["middle"]
 	if book != "":
 		# Its outer edge toward her, on two others so that there is room under it for her fingers.
-		var yaw: float = atan2(way.x, way.z) - (PI * 0.5 - PersonThings.SKEW)
+		var yaw: float = atan2(toward.x, toward.z) - (PI * 0.5 - PersonThings.SKEW)
 		var facts: Dictionary = Thing.BOOKS[StringName(book.get_slice("_", 1))]
 		var turn: Basis = Basis(Vector3.UP, yaw)
-		var out: Vector3 = way * 0.035
+		var out: Vector3 = toward * 0.035
 		best["model"] = book
-		best["under"] = Transform3D(Basis(Vector3.UP, yaw), at + out)
-		best["at"] = Transform3D(turn, at - out * 0.6 + Vector3.UP * 0.0518 - turn * Vector3(-float(facts["d"]) * 0.5, 0.0, 0.0))
+		best["under"] = Transform3D(Basis(Vector3.UP, yaw), middle + out)
+		best["at"] = Transform3D(turn, middle - out * 0.6 + Vector3.UP * 0.0518 - turn * Vector3(-float(facts["d"]) * 0.5, 0.0, 0.0))
 		return best
-	var k: int = best["hand"]
-	var palm: Vector3 = PersonGrip.way_to(&"cup", k, frame.basis.inverse() * -way, Vector3.UP)[1]
+	var hand: int = best["hand"]
+	var palm: Vector3 = PersonGrip.way_to(&"cup", hand, frame.basis.inverse() * -toward, Vector3.UP)[1]
 	palm = frame.basis * palm
 	if best["model"] == "mug":
 		_mugs += 1
 		best["model"] = "mug_red" if _mugs % 2 == 1 else "mug_green"
 	# A mug and a tumbler stand on a slate. The handle is on the far side from her palm.
-	best["at"] = Transform3D(Basis(Vector3.UP, atan2(palm.x, palm.z)), at + Vector3.UP * (0.0055 if best["model"] != "wine" else 0.0002))
+	best["at"] = Transform3D(Basis(Vector3.UP, atan2(palm.x, palm.z)), middle + Vector3.UP * (0.0055 if best["model"] != "wine" else 0.0002))
 	return best
 
 ## How far above its foot the highest thing stands that it has to cross to get to her, such as the arm of her chair.
@@ -154,7 +154,7 @@ func _between(at: Transform3D, plan: Dictionary, frame: Transform3D) -> float:
 	return most
 
 ## How far she bends at the hips before her arm is long enough.
-func _lean(hips: Vector3, off: Vector3, k: int) -> float:
+func _lean(off: Vector3, k: int) -> float:
 	var side: float = 1.0 if k == 0 else -1.0
 	var way: Vector3 = Vector3(off.x, 0.0, maxf(off.z, 0.0)).normalized()
 	var lean: float = -0.1

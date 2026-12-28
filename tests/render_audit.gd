@@ -159,9 +159,10 @@ func _answers(camera: Camera3D) -> void:
 	for i: int in 20:
 		await get_tree().process_frame
 	dented = await _measure()
-	var prints: WetPrints = get_parent().get_node("WetPrints") as WetPrints
+	var wet_prints: WetPrints = get_parent().get_node("WetPrints") as WetPrints
 	for i: int in WetPrints.MOST:
-		prints._lay(Vector3(0.4 + 0.1 * (i % 12), 0.6, -5.6 + 0.12 * (i / 12)), 0.0, WetPrints.SOLE, 1.0, &"wood", Color(0, 0, 0, 1), true)
+		@warning_ignore("integer_division")
+		wet_prints._lay(Vector3(0.4 + 0.1 * (i % 12), 0.6, -5.6 + 0.12 * (i / 12)), 0.0, WetPrints.SOLE, 1.0, &"wood", Color(0, 0, 0, 1), true)
 	for i: int in 20:
 		await get_tree().process_frame
 	var wet: Vector2 = await _measure()
