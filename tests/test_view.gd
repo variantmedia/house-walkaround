@@ -76,11 +76,20 @@ func test_inside_the_open_door() -> void:
 	await _put(Vector3(-0.8, 0.62, -1.85), 0.0)
 	door.interact(p)
 	await frames(150)
+	var hidden: int = 0
 	for turn: int in 36:
 		p.rotation.y -= deg_to_rad(45.0) / 36.0
 		await frames(1)
-	await frames(90)
+		hidden += _hidden()
+	for i: int in 90:
+		await frames(1)
+		hidden += _hidden()
+	check(hidden < 5, "the door frame hides her for %d frames" % hidden)
 	var head: float = p.camera.unproject_position(p.person.eyes()).x / p.camera.get_viewport().get_visible_rect().size.x
 	check(head > 0.1 and head < 0.9 and p.person.ghost < 0.1, "her head is at %.2f of the picture and she is %.0f%% gone" % [head, p.person.ghost * 100.0])
 	door.interact(p)
 	await frames(120)
+
+func _hidden() -> int:
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p.person.eyes(), p.camera.global_position, 1, [p.get_rid()])
+	return 0 if p.get_world_3d().direct_space_state.intersect_ray(ray).is_empty() else 1

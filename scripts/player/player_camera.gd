@@ -244,7 +244,7 @@ func _aside(from: Vector3, line: Vector3, side: Vector3) -> float:
 	var found: bool = false
 	# Towards her first: the other way there may be a post to cross.
 	for off: float in [0.0, _dodge, -0.16, 0.16, -0.32, 0.32]:
-		if _open(from + side * off, line) > 0.95 and (on.length() < 0.1 or _open(from + side * off, on) > 0.95):
+		if _open(from + side * off, line) > 0.95 and (absf(off) < 0.1 or _sees_her(from + side * off + line)) and (on.length() < 0.1 or _open(from + side * off, on) > 0.95):
 			if not found:
 				best = off
 				found = true
@@ -276,10 +276,18 @@ func _aside(from: Vector3, line: Vector3, side: Vector3) -> float:
 			most += 0.25
 			for off: float in [_dodge, 0.35, -0.35, 0.55, -0.55, -0.2]:
 				var free: float = _open(from + side * off, line) * line.length() * _clear(from, side * off) * _open(from + side * off, on)
-				if free > most + 0.05:
+				if free > most + 0.05 and _sees_her(from + side * off + line.limit_length(free)):
 					most = free
 					best = off
 	return best
+
+## Whether nothing solid would stand between that place and her: neither her head nor her neck.
+func _sees_her(at: Vector3) -> bool:
+	var was: float = _shape.radius
+	_shape.radius = LENS
+	var clear: bool = _clear(pivot, at - pivot) > 0.98 and _clear(_player.person.eyes(), at - _player.person.eyes()) > 0.98
+	_shape.radius = was
+	return clear
 
 func _door_behind(from: Vector3, line: Vector3) -> bool:
 	var free: float = _clear(from, line)

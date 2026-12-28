@@ -204,7 +204,7 @@ Positions are in the grounds section of `tools/pipeline/layout.py`; the stonewor
 What gave the picture away as a game, worst first, and what was done about it. "Fine" means Balanced and High Quality; Performance and Mobile keep the look they had, apart from the camera and her feet, which are the same for all.
 
 1. **Rooms burnt out and flat.** The picture had one fixed brightness for the garden and for a room with six lamps, so her jumper and face went white. `eyes.gd` adds up the light where she stands and lets the picture settle to suit it, faster into light than into dark (fine). It works from the lamps themselves, so it costs no reading back of the picture. Table lamps also lost the white spot they burnt on the wall beside them.
-2. **The view up against her on the stairs, and jumping.** Coming up through a floor the view jumped by 1.1 to 1.7 m in one frame. It now looks 0.7 s ahead of her, comes in early, stays low as she climbs, and steps round posts: no more than 9 cm in a frame. Where something only grazes it, such as a chair back as she sits, it rises instead of darting in; that was the seat that failed now and then. It trails her slightly and leads a little when she crosses it. Behind the bar, or with a wall at her back, it goes further to her side and opens up by up to 7 degrees.
+2. **The view up against her on the stairs, and jumping.** Coming up through a floor the view jumped by 1.1 to 1.7 m in one frame. It now looks 0.7 s ahead of her, comes in early, stays low as she climbs, and steps round posts: no more than 9 cm in a frame. Where something only grazes it, such as a chair back as she sits, it rises instead of darting in; that was the seat that failed now and then. It trails her slightly and leads a little when she crosses it. Behind the bar, or with a wall at her back, it goes further to her side and opens up by up to 7 degrees. When it is so close beside her that she would leave the picture, it turns towards her a little. With an open door behind her it steps to her other side.
 3. **Nothing stood on the ground.** Only two fixed lamps cast shadows on Balanced. The same number now goes to the lamps nearest her, and they change over by fading (fine).
 4. **Shadow sides that were one flat tint.** On High Quality the global illumination was switched on but had no effect indoors: each room's reflection probe painted its own flat light over it. Now the probes keep to reflections when it is on, and light also comes off nearby things (SSIL).
 5. **Dotted panel grooves, hard hair, crawling rails.** The picture is smoothed over several frames (fine): MetalFX on a Mac, FSR 2.2 elsewhere. It is **Smoothing** in the graphics menu.
@@ -217,7 +217,7 @@ What gave the picture away as a game, worst first, and what was done about it. "
 
 ![Before and after on High Quality](screenshots/realism_high.jpg)
 
-Both are from the same cameras and moments, drawn in the container at 960×540. "Before" used 4x edge smoothing, because the container has no 2x; "after" is as the game ships, but with FSR 2.2 in place of a Mac's MetalFX. High Quality by the fire was drawn "after" with the garden hidden, to fit in memory; nothing of it shows there. [clips/walk_in.mp4](clips/walk_in.mp4) is the walk from the garden into the living room, made with `tests/walk_in.tscn`.
+Both are from the same cameras and moments, drawn in the container at 960×540. "Before" used 4x edge smoothing, because the container has no 2x; "after" is as the game ships, but with FSR 2.2 in place of a Mac's MetalFX. High Quality by the fire was drawn "after" with the garden hidden, to fit in memory; nothing of it shows there. [clips/walk_in.mp4](clips/walk_in.mp4) is the walk from the garden into the living room, made with `tests/walk_in.tscn` on Balanced. It was filmed in short parts and joined, so her ponytail moves a little at each join; that is the film, not the game.
 
 ### What it costs
 
@@ -363,13 +363,14 @@ Her logic is part of the 0.7 ms a frame that all the game's scripts take in the 
 - The close look by the fire is only lit by moonlight as well at the garden's fire pit: no moon reaches the living-room hearth. The room behind her stays sharp on the Performance and Mobile presets, and the daybed behind the chimney has no close look, because no warmth reaches it.
 - She can't take a book from a shelf, or walk about with a cup.
 - In the first-person view she isn't drawn, and neither is a cup or book while she holds it. Her sleeves were tried there, but so close to the view they are cut open.
+- Turning round just inside the open front door, the door's edge passes between the view and her for about a tenth of a second, and she fades for a moment.
 - Not judged on a real Mac: MetalFX smoothing, how long the bounced light takes to follow a lamp that is switched, and the speed of any of it. If something moving leaves a trail, set **Smoothing** to "Edges only".
 - The woods are lighter but still very dark, and the far trees are flat shapes.
 - Lamps and windows are still points of light, so their shadows are softened by guesswork rather than by the size of the lamp.
 - Rugs show no wet prints. They soak the water up instead.
 - She never puts her forearms on the bar: glasses, taps and stools leave no clear place wide enough. She rests one hand there.
 - On the Mobile preset her skin is flatter, because that renderer has no light passing through skin.
-- Some tests (`portrait`, `weight`) have failed now and then when the machine was busy, and passed when run alone.
+- The close look by the fire is still a little uncertain: in 8 runs of its tests there were 6 failures (13 before the realism pass). Mostly the view gives a jerk of 3 or 4 mm, or doesn't come round at one of the seats by the living-room fire. The `weight` test has also failed now and then when the machine was busy, and passed when run alone.
 - Speed is unmeasured on real hardware. The water and the fire are the heaviest parts when you stand close to them. If it's slow, lower **Water detail**, **Fire detail**, **Plant detail** or **Person detail** first.
 - Steam can look slightly grainy up close on the lower water settings.
 - Small bright reflections can break up at the edge of the screen, because reflections only know what's in view.

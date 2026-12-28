@@ -17,6 +17,7 @@ func _ready() -> void:
 		var path: String = "res://tests/test_%s.gd" % suite
 		if not ResourceLoader.exists(path):
 			continue
+		var before: Array[Node] = get_tree().root.get_children()
 		var case: TestCase = (load(path) as GDScript).new()
 		add_child(case)
 		for m: Dictionary in case.get_method_list():
@@ -34,6 +35,13 @@ func _ready() -> void:
 				for f: String in case.failures:
 					print("  FAIL %s.%s: %s" % [suite, test, f])
 		case.queue_free()
+		# The house it played in goes with it, or the next suite would stand in two at once.
+		for left: Node in get_tree().root.get_children():
+			if not before.has(left):
+				left.queue_free()
+		InputRouter.clear_simulation()
+		Settings.set_preset(Settings.Preset.BALANCED)
+		await get_tree().process_frame
 		await get_tree().process_frame
 	print("%d tests, %d failed" % [total, failed])
 	get_tree().quit(1 if failed > 0 else 0)
