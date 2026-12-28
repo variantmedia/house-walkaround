@@ -11,6 +11,14 @@ var _surface_environment: Environment
 var _camera: Camera3D
 var _under: bool = false
 var _time: float = 0.0
+var _probes: Dictionary[ReflectionProbe, ReflectionProbe.AmbientMode] = {}
+var _lamps: Dictionary[OmniLight3D, float] = {}
+
+## How quickly the light of a shaded lamp falls off close to it. 1 is a bare bulb.
+const SHADED: float = 0.45
+
+## How bright the picture is, and which lamps cast shadows.
+@onready var eyes: Eyes = Eyes.new(get_tree())
 
 func _ready() -> void:
 	add_to_group(&"graphics_director")
@@ -21,6 +29,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	RenderingServer.global_shader_parameter_set(&"game_time", _time)
+	eyes.update(get_tree().get_first_node_in_group(&"player") as Player, delta)
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
 		return
@@ -52,14 +61,38 @@ func apply() -> void:
 	if int(g.get("person", 1)) != 0:
 		skin = RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM if g["shadow_size"] >= 4096 else RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_LOW
 	RenderingServer.sub_surface_scattering_set_quality(skin)
-	_surface_environment.sdfgi_enabled = g["sdfgi"] and forward
+	var bounced: bool = g["sdfgi"] and forward
+	_surface_environment.sdfgi_enabled = bounced
+	_surface_environment.ssil_enabled = g.get("ssil", false) and forward
+	_even_light(not bounced)
 	_surface_environment.volumetric_fog_enabled = g["volumetric_fog"] and forward
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if g["shadow_size"] >= 4096 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	moon.directional_shadow_max_distance = g["shadow_distance"]
 	RenderingServer.global_shader_parameter_set(&"water_quality", float(g["water"]))
 	RenderingServer.global_shader_parameter_set(&"caustics_on", 1.0 if g["caustics"] else 0.0)
-	var budget: int = g["lamp_shadows"]
-	var lamps: Array[Node] = get_tree().get_nodes_in_group(&"shadow_lamp")
-	lamps.sort_custom(func(a: Node, b: Node) -> bool: return a.get_meta(&"rank", 99) < b.get_meta(&"rank", 99))
-	for i: int in lamps.size():
-		(lamps[i] as Light3D).shadow_enabled = i < budget
+	# Which lamps cast shadows goes by where she is: see eyes.gd.
+	eyes.again()
+	_soften_lamps(int(g.get("person", 1)) != 0)
+
+## Without bounced light each room has one flat tint, which its reflection probe gives it. With it that tint would cover
+## the bounce up entirely, so the probes keep to reflections.
+func _even_light(on: bool) -> void:
+	if _probes.is_empty():
+		for n: Node in get_tree().root.find_children("*", "ReflectionProbe", true, false):
+			_probes[n as ReflectionProbe] = (n as ReflectionProbe).ambient_mode
+	for r: ReflectionProbe in _probes:
+		if is_instance_valid(r):
+			r.ambient_mode = _probes[r] if on else ReflectionProbe.AMBIENT_DISABLED
+
+## A bare point of light a hand's width from a wall burns a white spot there. A shade spreads it: less strong close to,
+## the same a metre away. Performance and Mobile keep the lamps they had.
+func _soften_lamps(soft: bool) -> void:
+	if _lamps.is_empty():
+		for n: Node in get_tree().root.find_children("*", "Area3D", true, false):
+			if n is Lamp:
+				var l: OmniLight3D = n.get_node_or_null((n as Lamp).light_path) as OmniLight3D
+				if l != null:
+					_lamps[l] = l.omni_attenuation
+	for l: OmniLight3D in _lamps:
+		if is_instance_valid(l):
+			l.omni_attenuation = SHADED if soft else _lamps[l]

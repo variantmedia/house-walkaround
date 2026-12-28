@@ -1953,8 +1953,10 @@ func _finish(delta: float) -> void:
 	_shade.visible = simple
 	look.measure(eyes(), get_viewport().get_camera_3d())
 	for m: MeshInstance3D in _meshes:
-		m.visible = not gone and look.shows(m)
-		m.set_instance_shader_parameter(&"ghost", ghost)
+		# Looking down at the cup in her hand, there has to be a hand.
+		var own: bool = gone and things.has_hold() and (m.name == &"Skin" or m.name == &"Jumper")
+		m.visible = (own or not gone) and look.shows(m)
+		m.set_instance_shader_parameter(&"ghost", 2.0 if own else ghost)
 		m.set_instance_shader_parameter(&"soak", soak)
 		m.set_instance_shader_parameter(&"soak_line", soak_line)
 	for m: MeshInstance3D in _meshes:

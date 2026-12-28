@@ -127,7 +127,7 @@ func _every(part: int) -> void:
 		check(float(seen["step"]) < 0.075 and float(seen["jerk"]) < 0.012, "%s: going back it went %.1f cm in a frame, and jerked by %.2f cm" % [name_, seen["step"] * 100.0, seen["jerk"] * 100.0])
 		print("      back: step %.1f cm, change %.2f cm, room %.0f cm" % [seen["step"] * 100.0, seen["jerk"] * 100.0, seen["room"] * 100.0])
 		check(float(seen["room"]) > 0.05, "%s: going back the view came within %.0f cm of %s" % [name_, seen["room"] * 100.0, seen["what"]])
-		check(is_equal_approx((view.attributes as CameraAttributesPractical).exposure_multiplier, 1.0), name_ + ": the picture kept its brightness")
+		check(is_equal_approx((view.attributes as CameraAttributesPractical).exposure_multiplier, view.portrait.usual_light), name_ + ": the picture kept its brightness")
 	check(got > 0, "no portraits at all")
 
 func test_comes_round_1() -> void:

@@ -3,7 +3,7 @@ extends CanvasLayer
 
 const PAGES: PackedStringArray = ["Graphics", "Audio", "Controls"]
 const TOGGLES: Dictionary = {
-	"ssao": "Ambient occlusion", "ssr": "Screen reflections", "sdfgi": "Global illumination",
+	"ssao": "Ambient occlusion", "ssr": "Screen reflections", "sdfgi": "Global illumination", "ssil": "Light off nearby things",
 	"volumetric_fog": "Volumetric fog", "caustics": "Pool caustics", "glow": "Glow",
 	"focus": "Soft background",
 }

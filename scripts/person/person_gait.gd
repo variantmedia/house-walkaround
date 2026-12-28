@@ -31,6 +31,7 @@ class Foot:
 	var held: Quaternion = Quaternion.IDENTITY
 	var up: float = 0.0
 	var begun: float = 0.0               ## how far through its swing it left the ground
+	var again: float = -1.0              ## progress of putting it down anew in the middle of a stride, or -1
 
 var phase: float = 0.0
 ## 0 standing, 1 in full stride.
@@ -57,6 +58,10 @@ var placed: Array[Vector3] = []
 ## Where place_feet last put them, in figure space, for whoever moves her hips afterwards.
 var ankles: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var turns: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
+## A planted foot further than this from where the stride has it is picked up and put down again, in this many seconds.
+const FAR_OFF: float = 0.13
+const AGAIN_TIME: float = 0.20
+
 ## Told when a foot comes down: which, and where.
 var on_step: Callable = Callable()
 
@@ -215,12 +220,27 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 					f.ball.y = f.ground
 					if on_step.is_valid():
 						on_step.call(k, f.ball)
-				# A sharp turn drags the planted foot round a little rather than twisting the knee.
+					f.again = -1.0
+				# In a sharp turn she comes round on the ball of the foot. Once it is too far from where it should be, she
+				# picks it up and puts it down again: dragged along the floor it would look like a puppet's.
 				var off: Vector3 = Vector3(raw.x - f.ball.x, 0.0, raw.z - f.ball.z)
-				if off.length() > 0.16:
-					f.ball += off.normalized() * (off.length() - 0.16) * minf(delta * 14.0, 1.0)
 				var twist: float = wrapf(yaw - f.yaw, -PI, PI)
-				if absf(twist) > 0.55:
+				if f.again < 0.0 and off.length() > FAR_OFF and since < contact[k * 2 + 1] * 0.8:
+					f.again = 0.0
+					f.from = f.ball
+					f.from_yaw = f.yaw
+				if f.again >= 0.0:
+					f.again += delta / AGAIN_TIME
+					var s: float = smoothstep(0.0, 1.0, minf(f.again, 1.0))
+					f.ball = f.from.lerp(raw, s)
+					f.yaw = f.from_yaw + wrapf(yaw - f.from_yaw, -PI, PI) * s
+					up = maxf(up, sin(PI * minf(f.again, 1.0)) * (0.02 + 0.10 * f.from.distance_to(Vector3(raw.x, f.from.y, raw.z))))
+					if f.again >= 1.0:
+						f.again = -1.0
+						f.ball.y = _height(f.ball, figure.origin.y)
+						if on_step.is_valid():
+							on_step.call(k, f.ball)
+				elif absf(twist) > 0.55:
 					f.yaw += (twist - signf(twist) * 0.55) * minf(delta * 14.0, 1.0)
 				target = f.ball
 				f.ground = lerpf(f.ground, _height(f.ball, f.ground), minf(delta * 10.0, 1.0))

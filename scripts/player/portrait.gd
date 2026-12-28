@@ -22,6 +22,8 @@ const BRIGHT: float = 0.62
 
 ## 0 the usual view, 1 the portrait.
 var mix: float = 0.0
+## How bright the picture is when this isn't at work: what her eyes are used to (scripts/world/eyes.gd).
+var usual_light: float = 1.0
 ## What the meter last read, for tests and tuning.
 var reading: float = 0.0
 ## Where the view is to stand about her face: round (a yaw), up (a pitch) and how far.
@@ -80,9 +82,10 @@ func update(usual: Transform3D, delta: float) -> Transform3D:
 			_looked = 0
 	if not _on and mix <= 0.0:
 		_usual_at = Vector3.INF
+		_lens.exposure_multiplier = usual_light
 		if her.posing > 0.0:
 			her.posing = 0.0
-			_lens.exposure_multiplier = 1.0
+			_lens.exposure_multiplier = usual_light
 			_dim(0.0)
 			_dimmed.clear()
 		return usual
@@ -264,7 +267,8 @@ func _can_reach(usual: Transform3D) -> bool:
 		var s: float = _ease(i / 24.0)
 		var at: Vector3 = _face + _on_the_way(from, atan2(from.x, from.z) + _turn * s, shot.y, shot.z, s)
 		# Room for it to pass, and her in sight all the way.
-		if _camera.clear_way(was, at - was, RADIUS) < 1.0 or _camera.clear_way(at, (_face - at) * 0.72, 0.04) < 1.0:
+		# The usual view may be grazing something, over which it has risen.
+		if _camera.clear_way(was, at - was, minf(RADIUS, PlayerCamera.LENS + 0.01 * i)) < 1.0 or _camera.clear_way(at, (_face - at) * 0.72, 0.04) < 1.0:
 			return false
 		was = at
 	return true
@@ -297,7 +301,7 @@ func _meter(her: Person, delta: float) -> void:
 	_expose = want if _expose < 0.0 else lerpf(_expose, want, 1.0 - exp(-0.7 * delta))
 	var s: float = _ease(mix)
 	_dim(DIM * s)
-	_lens.exposure_multiplier = lerpf(1.0, _expose, s)
+	_lens.exposure_multiplier = lerpf(usual_light, _expose, s)
 
 ## How much light reaches her face: the brightest side of it counts most.
 func read_light(her: Person) -> float:

@@ -4,8 +4,24 @@ extends Camera3D
 ## walls crowd it, and dropping back into her own eyes to look at something closely.
 
 const RADIUS: float = 0.15
+## As near as anything may come to the lens before it would be cut open by it.
+const LENS: float = 0.075
+## How far it may rise to pass over what it only grazes, and how fast, a second.
+const OVER: float = 0.34
+const RISES: float = 1.1
+## The view gives a little as she moves: it trails her by this many seconds of her walk, and looks this many ahead of
+## her when she crosses it. Neither ever swings past.
+const TRAILS: float = 0.075
+const LEADS: float = 0.10
+const GIVES: float = 0.22
+## It looks this many seconds ahead of her for what will come between them, so that it is already coming in by then.
+const FORESEES: float = 0.7
+## Lower by this at the back as she goes upstairs, to stay under the floor above until she is nearly through it.
+const UNDER: float = 0.45
+## With a wall right behind her the view goes further to the side of her, a little higher, and opens up by this many degrees.
+const TIGHT: Vector3 = Vector3(0.16, 0.10, 7.0)
 ## Nearer than this she starts to fade; nearer than the first she is not drawn at all.
-const FADE: Vector2 = Vector2(0.36, 0.80)
+const FADE: Vector2 = Vector2(0.30, 0.58)
 ## How far back the view sits, by what she is doing, with the distance setting at 1.
 const BACK: Dictionary[StringName, float] = {&"Walking": 2.15, &"Running": 2.55, &"Falling": 2.55, &"SurfaceSwimming": 2.7, &"Underwater": 2.8, &"SlideRiding": 3.1, &"Seated": 2.15}
 
@@ -20,6 +36,7 @@ var portrait: Portrait
 var focus: Focus
 
 var _player: Player
+var _director: GraphicsDirector
 var _slip: Vector3 = Vector3.ZERO
 var _was: Vector3 = Vector3.INF
 var _back: float = 2.0
@@ -31,6 +48,16 @@ var _lift: float = 0.0
 ## Slid this far to the side, to pass a corner that would otherwise catch the view.
 var _dodge: float = 0.0
 var _dodge_speed: float = 0.0
+## Raised at the back, to see over something low behind her.
+var _over: float = 0.0
+## Where her walking has carried the view, off its place.
+var _drift: Vector3 = Vector3.ZERO
+## Lowered at the back, on the way up a stair.
+var _under: float = 0.0
+## How fast she is getting along, up and down as well.
+var _pace: Vector3 = Vector3.ZERO
+## How little room there is behind her, 0 to 1.
+var _tight: float = 0.0
 var _shape: SphereShape3D = SphereShape3D.new()
 var _query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 
@@ -49,6 +76,10 @@ func _ready() -> void:
 func snap() -> void:
 	_was = Vector3.INF
 	_slip = Vector3.ZERO
+	_drift = Vector3.ZERO
+	_over = 0.0
+	_under = 0.0
+	_pace = Vector3.ZERO
 
 func first_person() -> bool:
 	return close > 0.5
@@ -80,17 +111,28 @@ func _process(delta: float) -> void:
 	if room > 0.0:
 		_lift = maxf(_lift, _crowded(pivot, RADIUS + 0.01))
 	pivot.y += _lift
-	var from: Vector3 = pivot
-	var shoulder: Vector3 = from + view.x * _side + Vector3.UP * 0.05
+	_drift = _drift.lerp(_drifting(person, view), 1.0 - exp(-3.2 * delta))
+	var from: Vector3 = pivot + _drift * _clear(pivot, _drift)
+	_tight = lerpf(_tight, 1.0 - smoothstep(0.55, 1.25, _back), 1.0 - exp(-3.0 * delta)) if state != &"Seated" else 0.0
+	fov += TIGHT.z * _tight * (1.0 - c)
+	var shoulder: Vector3 = from + view.x * (_side + TIGHT.x * _tight) + Vector3.UP * (0.05 + TIGHT.y * _tight)
 	var line: Vector3 = view.z * _want
+	var climbs: bool = person.on_stairs() > 0.5 and _pace.y > 0.25 and view.z.dot(_pace) < 0.0
+	_under = move_toward(_under, UNDER if climbs else 0.0, delta * 0.7)
+	line -= Vector3.UP * _under
 	_dodge_speed = move_toward(_dodge_speed, clampf((_aside(shoulder, line, view.x) - _dodge) * 20.0, -1.4, 1.4), delta * 40.0)
 	_dodge += _dodge_speed * delta
 	shoulder += view.x * _dodge
 	shoulder = from + (shoulder - from) * _clear(from, shoulder - from)
-	var free: float = _clear(shoulder, line) * _want
+	var free: float = _behind(shoulder, line, delta) * _want
+	line += Vector3.UP * _over
 	# In at once, so that nothing is seen through; out again gently.
-	_back = minf(free, lerpf(_back, free, 1.0 - exp(-3.5 * delta)))
-	var at: Vector3 = shoulder + view.z * _back
+	var soon: float = _foreseen(shoulder, line) * _want
+	if soon < minf(free, _back):
+		_back = minf(free, lerpf(_back, soon, 1.0 - exp(-4.5 * delta)))
+	else:
+		_back = minf(free, lerpf(_back, minf(free, soon), 1.0 - exp(-3.5 * delta)))
+	var at: Vector3 = shoulder + line / _want * _back
 	at = _keep_side_of_water(at, state)
 	var roll: Basis = Basis(Vector3.BACK, _player.camera_roll())
 	var there: Transform3D = Transform3D(view * roll, at)
@@ -98,6 +140,9 @@ func _process(delta: float) -> void:
 		there = eye
 	elif c > 0.0:
 		there = there.interpolate_with(eye, c)
+	if _director == null:
+		_director = get_tree().get_first_node_in_group(&"graphics_director") as GraphicsDirector
+	portrait.usual_light = _director.eyes.exposure if _director != null else 1.0
 	global_transform = portrait.update(there, delta)
 	fov = portrait.fov(fov)
 	focus.update(self, person, portrait.nearness(), delta)
@@ -130,6 +175,7 @@ func _find_pivot(person: Person, delta: float) -> void:
 	var next: Vector3 = at + Vector3.UP * _high
 	if _was.is_finite():
 		var jump: Vector3 = next - _was
+		_pace = _pace.lerp((jump / maxf(delta, 0.001)).limit_length(4.0), 1.0 - exp(-7.0 * delta))
 		if jump.length() > 0.35:
 			_slip -= jump
 	else:
@@ -172,14 +218,38 @@ func _empty(at: Vector3) -> bool:
 ## than the view is, so there is time to move before anything catches. 0 if nothing is near, or if it is a wall she is walking by.
 func _aside(from: Vector3, line: Vector3, side: Vector3) -> float:
 	# On stairs, a side that works is kept: changing would bring the view past the rail, right up to her.
-	if _player.person.on_stairs() > 0.5 and absf(_dodge) > 0.04 and _clear(from + side * _dodge, line) * line.length() > 1.0:
+	if _player.person.on_stairs() > 0.5 and absf(_dodge) > 0.04 and _clear(from + side * _dodge, line) * line.length() > 1.0 \
+			and _open(from + side * _dodge + _pace * 0.4, line) * line.length() > 1.0:
 		return _dodge
 	_shape.radius = RADIUS + 0.12
 	var best: float = 0.0
-	for off: float in [0.0, _dodge, 0.16, -0.16, 0.32, -0.32]:
-		if _clear(from + side * off, line) > 0.95:
-			best = off
-			break
+	# One that will still be free a moment later is better than one that is only free now.
+	var on: Vector3 = _pace * 0.4 if _player.person.mode == Person.Mode.GROUND else Vector3.ZERO
+	var found: bool = false
+	# Towards her first: the other way there may be a post to cross.
+	for off: float in [0.0, _dodge, -0.16, 0.16, -0.32, 0.32]:
+		if _open(from + side * off, line) > 0.95 and (on.length() < 0.1 or _open(from + side * off, on) > 0.95):
+			if not found:
+				best = off
+				found = true
+			if on.length() < 0.1 or _open(from + side * off + on, line) > 0.95:
+				best = off
+				break
+	# Nowhere is free all the way back, but a post she is about to pass can still be stepped round.
+	if not found and on.length() > 0.1:
+		_shape.radius = LENS + 0.05
+		var top: float = 0.0
+		for off: float in [0.0, _dodge, -0.12, 0.12, -0.24, 0.24]:
+			var way: float = minf(_open(from + side * off, line), _open(from + side * off + on, line)) - absf(off) * 0.4
+			if off == 0.0:
+				way += 0.15
+			elif off == _dodge:
+				way += 0.08
+			elif way > top:
+				way *= _clear(from, side * off) * _open(from + side * off, on)
+			if way > top:
+				top = way
+				best = off
 	_shape.radius = RADIUS
 	# Turning to sit down with a wall close behind the view, or on stairs with the handrail rising behind her
 	# shoulder: step away from it rather than into her.
@@ -188,7 +258,7 @@ func _aside(from: Vector3, line: Vector3, side: Vector3) -> float:
 		if most < 1.1:
 			most += 0.25
 			for off: float in [_dodge, 0.35, -0.35, 0.55, -0.55, -0.2]:
-				var free: float = _clear(from + side * off, line) * line.length() * _clear(from, side * off)
+				var free: float = _open(from + side * off, line) * line.length() * _clear(from, side * off) * _open(from + side * off, on)
 				if free > most + 0.05:
 					most = free
 					best = off
@@ -216,6 +286,11 @@ func _clear(from: Vector3, move: Vector3) -> float:
 	var hit: PackedFloat32Array = get_world_3d().direct_space_state.cast_motion(_query)
 	return hit[0] if not hit.is_empty() else 1.0
 
+## The same, but 0 from a place that is already inside something, which a cast takes for free.
+func _open(from: Vector3, move: Vector3) -> float:
+	_query.motion = Vector3.ZERO
+	return _clear(from, move) if _empty(from) else 0.0
+
 ## The view stays on the same side of the surface as she does.
 func _keep_side_of_water(at: Vector3, state: StringName) -> Vector3:
 	var water: WaterVolume = _player.water
@@ -226,6 +301,53 @@ func _keep_side_of_water(at: Vector3, state: StringName) -> Vector3:
 	elif water.contains(Vector3(at.x, water.surface_y - 0.1, at.z), 0.3):
 		at.y = maxf(at.y, water.surface_y + 0.17)
 	return at
+
+## How much of the way back will be free a little further on, 0 to 1: the edge of the floor above as she comes up
+## through it, or a post she is about to pass.
+func _foreseen(shoulder: Vector3, line: Vector3) -> float:
+	var go: Vector3 = _pace * FORESEES
+	if go.length() < 0.15 or _player.person.mode != Person.Mode.GROUND:
+		return 1.0
+	var least: float = 1.0
+	_shape.radius = LENS
+	var reach: float = _clear(shoulder, go)
+	for part: float in [0.35, 0.7, 1.0]:
+		if part <= reach:
+			least = minf(least, _open(shoulder + go * part, line))
+	_shape.radius = RADIUS
+	return least
+
+## How far her walking carries the view: behind her as she goes, and a little to the side she is making for.
+func _drifting(person: Person, view: Basis) -> Vector3:
+	if person.mode != Person.Mode.GROUND or person.on_stairs() > 0.5:
+		return Vector3.ZERO
+	var going: Vector3 = _player.velocity * Vector3(1.0, 0.0, 1.0)
+	var across: Vector3 = view.x * going.dot(view.x)
+	return (across * LEADS - (going - across) * TRAILS).limit_length(GIVES)
+
+## How much of the way back is free, 0 to 1. Something that only grazes the view, such as the top of a chair she is
+## sinking into or the edge of a deck, doesn't pull it in: it rises until it is well clear. Only what would come before
+## the lens itself brings it in, and that at once.
+func _behind(shoulder: Vector3, line: Vector3, delta: float) -> float:
+	var over: float = 0.0
+	if _clear(shoulder, line) < 0.98:
+		for up: float in [0.08, 0.16, 0.25, OVER]:
+			if _clear(shoulder, line + Vector3.UP * up) >= 0.98:
+				over = up + 0.03
+				break
+	# Once up it stays until there is room to spare, or it would bob as she breathes.
+	if over < _over and over > 0.0 or over == 0.0 and _over > 0.0 and _clear(shoulder, line + Vector3.UP * maxf(_over - 0.06, 0.0)) < 0.98:
+		over = _over
+	_over = move_toward(_over, over, delta * (RISES if over > _over else RISES * 0.3))
+	var way: Vector3 = line + Vector3.UP * _over
+	var roomy: float = _clear(shoulder, way)
+	if roomy >= 0.98:
+		return roomy
+	_shape.radius = LENS
+	var bare: float = _clear(shoulder, way)
+	_shape.radius = RADIUS
+	# Where the lens would pass but the view as a whole would not, it comes in too, but takes its time.
+	return bare if bare < 0.98 or over <= 0.0 else maxf(roomy, minf(bare, _back / _want))
 
 ## The best direction to watch a seat from, as a yaw: clear of walls, and not from straight in front.
 func yaw_for_seat(eye: Vector3, facing: float, now: float) -> float:
