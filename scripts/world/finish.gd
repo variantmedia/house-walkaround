@@ -7,8 +7,8 @@ const SHADER: String = "res://shaders/lived.gdshader"
 const NOISE: String = "res://textures/patterns/noise.png"
 ## What each is like, beyond what its own file says.
 const KINDS: Dictionary = {
-	"paint": {"patches": 0.055, "shine": 0.17, "brush": 0.055, "rubbed": 0.75, "scuffs": 0.7},
-	"plaster": {"patches": 0.085, "shine": 0.10, "rubbed": 0.0, "scuffs": 0.45},
+	"paint": {"patches": 0.055, "shine": 0.17, "brush": 0.055, "uneven": 0.22, "rubbed": 0.75, "scuffs": 0.7},
+	"plaster": {"patches": 0.13, "shine": 0.12, "uneven": 1.0, "rubbed": 0.0, "scuffs": 0.45},
 	"timber": {"patches": 0.13, "shine": 0.12, "rubbed": 0.2, "scuffs": 0.3, "under": Color(0.60, 0.44, 0.29)},
 	"door_wood": {"patches": 0.10, "shine": 0.16, "rubbed": 0.55, "scuffs": 0.7, "under": Color(0.66, 0.48, 0.31)},
 	"oak": {"patches": 0.10, "shine": 0.18, "rubbed": 0.5, "scuffs": 0.6, "under": Color(0.76, 0.60, 0.41)},

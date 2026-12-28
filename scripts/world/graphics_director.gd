@@ -11,6 +11,7 @@ var _surface_environment: Environment
 var _camera: Camera3D
 var _under: bool = false
 var _time: float = 0.0
+var _air: Vector2 = Vector2.ZERO
 var _finish: Finish = Finish.new()
 var _probes: Dictionary[ReflectionProbe, ReflectionProbe.AmbientMode] = {}
 var _lamps: Dictionary[OmniLight3D, float] = {}
@@ -19,6 +20,9 @@ var _lamps: Dictionary[OmniLight3D, float] = {}
 const SHADED: float = 0.45
 ## How wide a shade is, on High only: the shadow of a chair leg starts sharp and blurs away from it.
 const WIDE: float = 0.07
+
+## The air on Balanced and High: how thick the haze is, and how far it takes the colour of the sky.
+const HAZE: Vector2 = Vector2(0.0028, 0.55)
 
 ## How bright the picture is, and which lamps cast shadows.
 @onready var eyes: Eyes = Eyes.new(get_tree())
@@ -52,31 +56,40 @@ func _process(delta: float) -> void:
 func game_time() -> float:
 	return _time
 
+func forward() -> bool:
+	return RenderingServer.get_current_rendering_method() == "forward_plus"
+
 func apply() -> void:
 	var g: Dictionary = Settings.graphics
-	var forward: bool = RenderingServer.get_current_rendering_method() == "forward_plus"
+	var full: bool = forward()
 	for env: Environment in [_surface_environment, underwater_environment]:
-		env.ssao_enabled = g["ssao"] and forward
-		env.ssr_enabled = g["ssr"] and forward
+		env.ssao_enabled = g["ssao"] and full
+		env.ssr_enabled = g["ssr"] and full
 		env.glow_enabled = g["glow"]
 	# Light spreading inside skin takes a pass of its own over the whole picture. Only she needs it.
 	var skin: RenderingServer.SubSurfaceScatteringQuality = RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_DISABLED
 	if int(g.get("person", 1)) != 0:
 		skin = RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM if g["shadow_size"] >= 4096 else RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_LOW
 	RenderingServer.sub_surface_scattering_set_quality(skin)
-	var bounced: bool = g["sdfgi"] and forward
+	var bounced: bool = g["sdfgi"] and full
 	_surface_environment.sdfgi_enabled = bounced
-	_surface_environment.ssil_enabled = g.get("ssil", false) and forward
+	_surface_environment.ssil_enabled = g.get("ssil", false) and full
 	_even_light(not bounced)
-	_surface_environment.volumetric_fog_enabled = g["volumetric_fog"] and forward
+	# The woods and hills take more of the colour of the sky the further off they are.
+	if _air == Vector2.ZERO:
+		_air = Vector2(_surface_environment.fog_density, _surface_environment.fog_aerial_perspective)
+	var air: Vector2 = HAZE if int(g.get("person", 1)) != 0 else _air
+	_surface_environment.fog_density = air.x
+	_surface_environment.fog_aerial_perspective = air.y
+	_surface_environment.volumetric_fog_enabled = g["volumetric_fog"] and full
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if g["shadow_size"] >= 4096 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	moon.directional_shadow_max_distance = g["shadow_distance"]
 	RenderingServer.global_shader_parameter_set(&"water_quality", float(g["water"]))
 	RenderingServer.global_shader_parameter_set(&"caustics_on", 1.0 if g["caustics"] else 0.0)
 	# Which lamps cast shadows goes by where she is: see eyes.gd.
 	eyes.again()
-	_soften_lamps(int(g.get("person", 1)) != 0, WIDE if g["shadow_size"] >= 4096 and forward else 0.0)
-	_finish.put_on(get_tree().root, int(g.get("person", 1)) != 0 and forward)
+	_soften_lamps(int(g.get("person", 1)) != 0, WIDE if g["shadow_size"] >= 4096 and full else 0.0)
+	_finish.put_on(get_tree().root, int(g.get("person", 1)) != 0 and full)
 
 ## Without bounced light each room has one flat tint, which its reflection probe gives it. With it that tint would cover
 ## the bounce up entirely, so the probes keep to reflections.

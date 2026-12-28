@@ -196,6 +196,42 @@ The aim is the same as indoors: a clear way in, a few places worth walking to, a
 
 Positions are in the grounds section of `tools/pipeline/layout.py`; the stonework is built by `tools/pipeline/grounds.py`, the planting by `place.py`, and the furniture and lights by `grounds()` in `assemble.py`.
 
+## The realism pass
+
+What gave the picture away as a game, worst first, and what was done about it. "Fine" means Balanced and High Quality; Performance and Mobile keep the look they had, apart from the camera and her feet, which are the same for all.
+
+1. **Rooms burnt out and flat.** The picture had one fixed brightness for the garden and for a room with six lamps, so her jumper and face went white. `eyes.gd` adds up the light where she stands and lets the picture settle to suit it, faster into light than into dark (fine). It works from the lamps themselves, so it costs no reading back of the picture. Table lamps also lost the white spot they burnt on the wall beside them.
+2. **The view up against her on the stairs, and jumping.** Coming up through a floor the view jumped by 1.1 to 1.7 m in one frame. It now looks 0.7 s ahead of her, comes in early, stays low as she climbs, and steps round posts: no more than 9 cm in a frame. Where something only grazes it, such as a chair back as she sits, it rises instead of darting in; that was the seat that failed now and then. It trails her slightly and leads a little when she crosses it. Behind the bar, or with a wall at her back, it goes further to her side and opens up by up to 7 degrees.
+3. **Nothing stood on the ground.** Only two fixed lamps cast shadows on Balanced. The same number now goes to the lamps nearest her, and they change over by fading (fine).
+4. **Shadow sides that were one flat tint.** On High Quality the global illumination was switched on but had no effect indoors: each room's reflection probe painted its own flat light over it. Now the probes keep to reflections when it is on, and light also comes off nearby things (SSIL).
+5. **Dotted panel grooves, hard hair, crawling rails.** The picture is smoothed over several frames (fine): MetalFX on a Mac, FSR 2.2 elsewhere. It is **Smoothing** in the graphics menu.
+6. **Paint, plaster and wood without a mark.** `shaders/lived.gdshader` adds brush marks, uneven gloss, hollows in the plaster, rubbed corners and scuffs by the floor. `finish.gd` swaps it in (fine); it draws nothing twice. Window panes reflect a little unevenly.
+7. **Feet dragged round in a sharp turn.** She used to slide a planted foot up to 37 cm when she turned about and 12 cm when she set off. Now she picks it up and puts it down again: 1.2 cm at most over starts, stops, turns, corners, curves and stairs. A slip of the thumb of up to four frames no longer makes her stumble.
+8. **Black woods.** Far trees and hills take more of the colour of the sky (fine).
+9. **Sound.** Steps are softer on rugs and hollow on stair treads, her clothes brush as she moves, and each room gives back its own small echo. There is none on Mobile.
+
+### What was compared
+
+**Smoothing**, over a slow turn in the living room on Balanced at 640×360. "Flicker" is how much each dot changes from frame to frame beyond the steady change that the turn itself makes; lower is steadier.
+
+| | Flicker, whole view | Her hair | Rails and lamps | Fine detail kept |
+| --- | --- | --- | --- | --- |
+| No smoothing | 9.9 | 10.5 | 21.1 | 7.7 |
+| Edges only, 4x (MSAA) | 7.8 | 7.7 | 15.9 | 7.0 |
+| Godot's TAA | 3.9 | 2.4 | 5.2 | 4.4 |
+| FSR 2.2 | 5.4 | 3.2 | 8.2 | 5.6 |
+
+TAA is the steadiest but blurs; FSR 2.2 keeps more. MetalFX can't run in the container, so it is untested.
+
+**Bounced light**, in the living room:
+
+- As shipped, global illumination (SDFGI) made no difference to any dot of the picture indoors.
+- With the probes' flat light off it does, and it follows lamps that are switched. This is what High Quality uses, with SSIL.
+- VoxelGI needs plain-coloured stand-ins for the floor and lampshades, whose own shaders it sees as black. It baked in seconds, but one picture took minutes on the software renderer and none was finished, so it was never judged.
+- LightmapGI wasn't tried: the lamps here can be switched off, and it can't follow that.
+
+**Small things of Godot 4.8**: multi-bounce occlusion is on; it changes the picture very little, and Performance by next to nothing. Contact shadows from the moon were tried and taken out: hardly visible, for 28 MB of video memory on every preset. Area lights were not tried. Her limbs still use the game's own solver, which already holds palms and feet to about a centimetre; Godot's new one was not compared with it.
+
 ## Detail pass
 
 - **Stairs and floors**: one balustrade runs from a newel at the foot, through the ceiling opening, to a landing newel and the attic guard rail. The flight has nosed treads, risers, strings and trim. The floors are laid board by board, so no pattern repeats, and wear follows the walking routes. See `tools/pipeline/cottage.py` and `boards.py`. In the annex, the top step of each flight is a board of its own, and you walk on the top of the ramp under the treads (it was built inside out until the hand rail work showed it). Climbing is even: the walk goes along the slope.
@@ -303,12 +339,11 @@ Her logic is part of the 0.7 ms a frame that all the game's scripts take in the 
 - Lamp shadows on a cushion don't follow the dent as it fills out, so for the first minute they can be a little off.
 - The close look by the fire is only lit by moonlight as well at the garden's fire pit: no moon reaches the living-room hearth. The room behind her stays sharp on the Performance and Mobile presets, and the daybed behind the chimney has no close look, because no warmth reaches it.
 - She can't take a book from a shelf, or walk about with a cup.
-- In the first-person view she isn't drawn, so a cup or book she holds seems to float.
+- In the first-person view she isn't drawn, and neither is a cup or book while she holds it. Her sleeves were tried there, but so close to the view they are cut open.
 - Rugs show no wet prints. They soak the water up instead.
-- At the top of the stairs going down, the view passes the edge of the floor above and she fades from it for a moment.
 - She never puts her forearms on the bar: glasses, taps and stools leave no clear place wide enough. She rests one hand there.
 - On the Mobile preset her skin is flatter, because that renderer has no light passing through skin.
-- `person.test_sits_in_every_seat` fails now and then in a full run, at a different seat each time: for a moment the view is pulled in close to her (at a pool seat, from 2.15 m to 0.66 m). It did so before the finer version too. What gets in the way there isn't known yet. `portrait` has also failed now and then when the machine was busy.
+- Some tests (`portrait`, `weight`) have failed now and then when the machine was busy, and passed when run alone.
 - Speed is unmeasured on real hardware. The water and the fire are the heaviest parts when you stand close to them. If it's slow, lower **Water detail**, **Fire detail**, **Plant detail** or **Person detail** first.
 - Steam can look slightly grainy up close on the lower water settings.
 - Small bright reflections can break up at the edge of the screen, because reflections only know what's in view.

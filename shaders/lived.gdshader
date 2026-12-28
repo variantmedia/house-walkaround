@@ -14,6 +14,7 @@ uniform float rough = 1.0;
 uniform float metal = 1.0;
 uniform float patches = 0.05;            // how much the colour wanders
 uniform float shine = 0.14;              // how much the gloss wanders
+uniform float uneven = 0.0;              // how far from flat a hand left it: 1 is a few millimetres
 uniform float brush = 0.0;               // depth of the marks of a brush, along the longer way
 uniform float rubbed = 0.5;              // how far corners are worn
 uniform vec4 under : source_color = vec4(0.62, 0.50, 0.36, 1.0); // what shows where they are
@@ -60,6 +61,17 @@ void fragment() {
 	float marks = smoothstep(0.06, 0.34, texture(noise_tex, flat_ * vec2(1.1, 3.4) + 0.3).r - 0.40 + low * 0.10) * low * scuffs;
 	colour *= 1.0 - marks * vec3(0.26, 0.29, 0.33) - low * scuffs * 0.07;
 	gloss += marks * 0.18;
+
+	// Trowelled by hand: lamplight along it shows the hollows.
+	if (uneven > 0.0) {
+		float h = (broad * 0.013 + mid * 0.0034) * uneven;
+		vec3 dx = dFdx(VERTEX);
+		vec3 dy = dFdy(VERTEX);
+		vec3 a = cross(dy, NORMAL);
+		vec3 b = cross(NORMAL, dx);
+		float size = dot(dx, a);
+		NORMAL = normalize(abs(size) * NORMAL - sign(size) * (dFdx(h) * a + dFdy(h) * b));
+	}
 
 	// The normal map, and over it the brush.
 	NORMAL_MAP = texture(nor_tex, UV).rgb;

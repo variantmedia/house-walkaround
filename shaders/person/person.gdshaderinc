@@ -5,7 +5,7 @@
 // that stays put when she sits down. scripts/person/person_body.gd sets the rest.
 instance uniform float soak_line = -1.0;  // metres up the standing figure the water has reached
 instance uniform float soak = 0.0;        // 1 dripping, 0 dry
-instance uniform float ghost = 0.0;       // 1 not drawn; 2 seen through her own eyes: only what is an arm's length off
+instance uniform float ghost = 0.0;       // 1 not drawn
 global uniform float game_time;
 
 #include "res://shaders/person/noise.gdshaderinc"
@@ -21,14 +21,10 @@ float wetness(vec2 rest) {
 }
 
 // An ordered pattern of holes: cheaper than blending, and hair stays in the right order.
-bool faded_at(vec2 pixel, float far) {
+bool faded(vec2 pixel) {
 	if (ghost < 0.004) {
 		return false;
-	}
-	if (ghost > 1.5) {
-		return far < 0.25;
 	}
 	float d = fract(52.9829189 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715))));
 	return d < ghost;
 }
-#define faded(pixel) faded_at(pixel, length(VERTEX))

@@ -66,6 +66,8 @@ var fires: Array[Node3D] = []
 
 var _player: Player
 var _meshes: Array[MeshInstance3D] = []
+## The cup or book in her hand while you look through her eyes.
+var _unseen: Thing
 var shadow: PersonShadow
 ## Which version of her is drawn, and how much of it.
 var look: PersonLook
@@ -1946,6 +1948,14 @@ func _finish(delta: float) -> void:
 	_press_seat()
 	body.apply()
 	var gone: bool = ghost > 0.985
+	# Through her own eyes there are no hands to hold it, so it isn't drawn floating there either.
+	var held: Thing = things.thing if gone and things.has_hold() else null
+	if held != _unseen:
+		if is_instance_valid(_unseen):
+			_unseen.show()
+		if held != null:
+			held.hide()
+		_unseen = held
 	shadow.follow(body, _figure)
 	if simple:
 		for k: int in 2:
@@ -1953,10 +1963,8 @@ func _finish(delta: float) -> void:
 	_shade.visible = simple
 	look.measure(eyes(), get_viewport().get_camera_3d())
 	for m: MeshInstance3D in _meshes:
-		# Looking down at the cup in her hand, there has to be a hand.
-		var own: bool = gone and things.has_hold() and (m.name == &"Skin" or m.name == &"Jumper")
-		m.visible = (own or not gone) and look.shows(m)
-		m.set_instance_shader_parameter(&"ghost", 2.0 if own else ghost)
+		m.visible = not gone and look.shows(m)
+		m.set_instance_shader_parameter(&"ghost", ghost)
 		m.set_instance_shader_parameter(&"soak", soak)
 		m.set_instance_shader_parameter(&"soak_line", soak_line)
 	for m: MeshInstance3D in _meshes:

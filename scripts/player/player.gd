@@ -16,7 +16,7 @@ signal prompt_changed(text: String)
 signal stepped(surface: StringName, running: bool)
 
 ## Physics frames that a sudden change of the stick has to last.
-const MEANT: int = 3
+const MEANT: int = 4
 const EYE_HEIGHT: float = 1.62
 const CROUCH_EYE: float = 1.05
 const SEATED_EYE: float = 0.72

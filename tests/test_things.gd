@@ -206,3 +206,22 @@ func test_taken_away_with_it() -> void:
 	p.reset_to_spawn()
 	await frames(5)
 	check(things.doing == PersonThings.Do.NOTHING and t.global_position.distance_to(t.home.origin) < 0.0001, "it went along with her")
+
+## Through her own eyes there is no hand to hold it, so it mustn't hang in the air by itself.
+func test_nothing_floats_in_first_person() -> void:
+	var seat: Seat = _seats(true)[0] as Seat
+	check(await _sit(seat), "she never sat")
+	await frames(60)
+	var t: Thing = Things.current.at_seat(seat.eye_position())
+	her.pick_up()
+	check(await until(func() -> bool: return things.doing == PersonThings.Do.HOLD, 400), "she never picked it up")
+	check(t.visible, "it is not drawn in the usual view")
+	InputRouter.sim_close = true
+	await frames(60)
+	check(not t.visible, "it floats in the first-person view")
+	InputRouter.sim_close = false
+	await frames(60)
+	check(t.visible, "it did not come back")
+	things.put_down()
+	await until(func() -> bool: return things.doing == PersonThings.Do.NOTHING, 600)
+	check(t.visible, "it is gone from the table")
