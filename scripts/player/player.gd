@@ -4,6 +4,8 @@ extends CharacterBody3D
 ## physics helpers, water queries, view angles and interaction. Person gives it a body to look at,
 ## and PlayerCamera watches her. The node's own yaw is where you look, not where she faces.
 
+# Sent by her states, and heard by the audio, the water and her body.
+@warning_ignore_start("unused_signal")
 signal state_changed(state: StringName)
 signal jumped
 signal landed(speed: float)
@@ -12,6 +14,7 @@ signal surfaced
 signal submerged_changed(under: bool)
 signal slide_started
 signal slide_ended
+@warning_ignore_restore("unused_signal")
 signal prompt_changed(text: String)
 signal stepped(surface: StringName, running: bool)
 ## E was pressed at a moment when it counts, with this in reach, or nothing.

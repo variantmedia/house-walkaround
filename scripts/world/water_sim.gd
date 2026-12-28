@@ -191,6 +191,7 @@ func _run(batches: Array[PackedFloat32Array], time: float, caustics: bool) -> vo
 		return
 	for i: int in batches.size():
 		var batch: PackedFloat32Array = batches[i]
+		@warning_ignore("integer_division")
 		var count: int = batch.size() / PUSH_FLOATS
 		if count > 0:
 			_rd.buffer_update(_buffer, 0, batch.size() * 4, batch.to_byte_array())

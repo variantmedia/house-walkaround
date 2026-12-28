@@ -78,6 +78,7 @@ func _begin() -> void:
 		table.resize(STRIDE)
 	for node: Node in get_tree().get_nodes_in_group(&"house_plants"):
 		_adopt(node as HousePlant)
+	@warning_ignore("integer_division")
 	count = table.size() / STRIDE
 	_plant_roots()
 	_fill_grid()
@@ -114,6 +115,7 @@ func also(m: ShaderMaterial) -> void:
 ## Gives a houseplant its number.
 func _adopt(plant: HousePlant) -> void:
 	var at: Vector3 = plant.root_point()
+	@warning_ignore("integer_division")
 	plant.number = table.size() / STRIDE
 	var give: float = 0.45 if plant.hanging else 1.0
 	table.append_array([at.x, at.y, at.z, plant.reach() * (-1.0 if plant.hanging else 1.0),
@@ -241,7 +243,9 @@ func _process(delta: float) -> void:
 	touch.append_array(PackedFloat32Array([FIELD_CELL, step, 1.0 if _player != null and _player.state_name() != &"SlideRiding" else 0.0]).to_byte_array())
 	_was = centre
 	var vents: Array[Vector4] = _open_vents(at, delta)
+	@warning_ignore("integer_division")
 	var puffs: int = _puffs.size() / 2
+	@warning_ignore("integer_division")
 	RenderingServer.call_on_render_thread(_run.bind(_describe(at, vents), touch, steps, step, puffs, vents.size() / 2))
 	_puffs.clear()
 	RenderingServer.global_shader_parameter_set(&"plant_touch", Vector4(at.x, at.z, FIELD * FIELD_CELL, at.y))
@@ -354,6 +358,7 @@ func _run(scene: PackedByteArray, touch: PackedByteArray, steps: int, step: floa
 		_rd.compute_list_bind_compute_pipeline(list, _pipes[1])
 		_rd.compute_list_bind_uniform_set(list, _touch_sets[_flip], 0)
 		_rd.compute_list_set_push_constant(list, touch, touch.size())
+		@warning_ignore("integer_division")
 		_rd.compute_list_dispatch(list, FIELD / 8, FIELD / 8, 1)
 		_flip = 1 - _flip
 	_rd.compute_list_end()

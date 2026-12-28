@@ -95,6 +95,7 @@ func _find(root: Node) -> void:
 static func roots(group: MultiMesh) -> PackedVector3Array:
 	var all: PackedFloat32Array = group.buffer
 	var out: PackedVector3Array = PackedVector3Array()
+	@warning_ignore("integer_division")
 	var each: int = all.size() / maxi(group.instance_count, 1)
 	for i: int in group.instance_count:
 		out.append(Vector3(all[i * each + 3], all[i * each + 7], all[i * each + 11]))

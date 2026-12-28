@@ -578,8 +578,8 @@ func _walk_pose(speed: float, delta: float) -> void:
 	for i: int in body.pos.size():
 		body.pos[i] = tip * body.pos[i]
 		body.rot[i] = tip * body.rot[i]
-	var climb: float = clampf(_velocity.y / maxf(speed, 0.8), -0.8, 0.8) * gait.moving
-	poses.spine(0.20 * maxf(climb, 0.0) + 0.05 * minf(climb, 0.0))
+	var slope: float = clampf(_velocity.y / maxf(speed, 0.8), -0.8, 0.8) * gait.moving
+	poses.spine(0.20 * maxf(slope, 0.0) + 0.05 * minf(slope, 0.0))
 	# What her weight does by itself: her hips run on past her feet and come back, her chest a little after them.
 	var carried: Vector3 = inverse * weight.hips()
 	body.shift(carried)
@@ -1281,11 +1281,11 @@ func _in_air(delta: float) -> void:
 	_figure = _stand_frame()
 	_walk_pose(minf(flat.length(), 1.2) * 0.35, 0.0)
 	var below: Dictionary = ground_at(_at + Vector3.DOWN * 0.2)
-	var ready: float = 0.0
+	var landing: float = 0.0
 	if not below.is_empty() and _player.velocity.y < 0.0:
-		ready = 1.0 - clampf((_at.y - float(below["y"])) / 0.45, 0.0, 1.0)
-	poses.spine(0.12 + 0.10 * ready)
-	poses.airborne(_fall_rise, ready, _mode_time, smoothstep(0.45, 0.9, _mode_time))
+		landing = 1.0 - clampf((_at.y - float(below["y"])) / 0.45, 0.0, 1.0)
+	poses.spine(0.12 + 0.10 * landing)
+	poses.airborne(_fall_rise, landing, _mode_time, smoothstep(0.45, 0.9, _mode_time))
 	_carry_over(delta)
 
 func _in_water(delta: float) -> void:
@@ -1416,6 +1416,7 @@ func _fit(seat: Seat) -> Dictionary:
 				under.append(heights[i])
 		if not under.is_empty():
 			under.sort()
+			@warning_ignore("integer_division")
 			top = under[under.size() / 2]
 		edge = 0.0
 		for i: int in range(6, heights.size()):

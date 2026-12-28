@@ -40,7 +40,7 @@ func _process(delta: float) -> void:
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1.0e6,
-		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576,
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0,
 		Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
 		player.state_name() if player != null else &"-", player.global_position.snappedf(0.01) if player != null else Vector3.ZERO,
 		RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_method(), get_viewport().scaling_3d_scale, get_window().size.x * get_viewport().scaling_3d_scale, get_window().size.y * get_viewport().scaling_3d_scale]

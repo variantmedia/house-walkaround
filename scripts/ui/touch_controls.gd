@@ -78,9 +78,9 @@ func _input(event: InputEvent) -> void:
 	if drag == null:
 		return
 	if drag.index == _stick_finger:
-		var offset: Vector2 = (drag.position - _stick_origin).limit_length(STICK_RADIUS)
-		_knob.position = _ring.size * 0.5 + offset - _knob.size * 0.5
-		var v: Vector2 = offset / STICK_RADIUS
+		var pull: Vector2 = (drag.position - _stick_origin).limit_length(STICK_RADIUS)
+		_knob.position = _ring.size * 0.5 + pull - _knob.size * 0.5
+		var v: Vector2 = pull / STICK_RADIUS
 		InputRouter.touch_move = Vector2(v.x, -v.y)
 		InputRouter.touch_run = v.length() > 0.96
 	elif drag.index == _look_finger:

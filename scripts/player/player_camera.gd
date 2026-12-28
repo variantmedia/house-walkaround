@@ -160,8 +160,8 @@ func _process(delta: float) -> void:
 ## How far the view has to turn, to the left, for her head to stay in the picture.
 func _to_her(there: Transform3D, person: Person) -> float:
 	var at: Vector3 = there.affine_inverse() * person.eyes()
-	var size: Vector2 = get_viewport().get_visible_rect().size
-	var half: float = atan(tan(deg_to_rad(fov) * 0.5) * size.x / maxf(size.y, 1.0))
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var half: float = atan(tan(deg_to_rad(fov) * 0.5) * screen.x / maxf(screen.y, 1.0))
 	var off: float = atan2(-at.x, maxf(-at.z, 0.02))
 	return clampf(signf(off) * maxf(absf(off) - half * KEEPS.x, 0.0), -KEEPS.y, KEEPS.y)
 

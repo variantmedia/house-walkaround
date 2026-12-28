@@ -91,6 +91,7 @@ func _process(delta: float) -> void:
 
 func _on_used(target: Node) -> void:
 	if recording:
+		@warning_ignore("integer_division")
 		_uses.append([_rows.size() / At.ROW, String(get_parent().get_path_to(target)) if target != null else ""])
 
 func _say(text: String) -> void:
@@ -98,5 +99,7 @@ func _say(text: String) -> void:
 	_said = 6.0
 
 func _clock() -> String:
+	@warning_ignore("integer_division")
 	var seconds: int = _rows.size() / At.ROW / Engine.physics_ticks_per_second
+	@warning_ignore("integer_division")
 	return "%d:%02d" % [seconds / 60, seconds % 60]

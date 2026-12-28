@@ -104,6 +104,7 @@ func _line(section: String, times: PackedFloat32Array) -> String:
 	var total: float = 0.0
 	for t: float in sorted:
 		total += t
+	@warning_ignore("integer_division")
 	var slow: int = maxi(1, sorted.size() / 100)
 	var slow_total: float = 0.0
 	for i: int in slow:

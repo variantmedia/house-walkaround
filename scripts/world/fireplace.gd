@@ -103,6 +103,7 @@ func _wire_sparks() -> void:
 		m.set_shader_parameter(&"flow_dir", global_transform.basis)
 
 func _log_count() -> int:
+	@warning_ignore("integer_division")
 	return sim.logs.size() / 2
 
 func _end(i: int) -> Vector3:
@@ -270,6 +271,7 @@ func _run_jets(delta: float) -> void:
 	_jets = _jets.filter(func(j: Dictionary) -> bool: return j["left"] > 0.0)
 
 func _on_measured(heat: float, height: float, across: float, sites: PackedVector2Array) -> void:
+	@warning_ignore("integer_division")
 	if sim.steps_run > sim.prewarm_steps / 2:
 		_usual = heat if _usual <= 0.0 else lerpf(_usual, heat, 0.004)
 		blaze = lerpf(blaze, clampf(heat / maxf(_usual, 1e-4), 0.2, 2.5), 0.45)

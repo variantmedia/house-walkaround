@@ -92,8 +92,8 @@ func _find_fingers() -> void:
 			for j: int in 3:
 				var i: int = id[StringName("%s%d%s" % [FINGERS[f], j + 1, s])]
 				var next: Vector3 = rest[id[StringName("%s%d%s" % [FINGERS[f], mini(j + 2, 3), s])]]
-				var way: Vector3 = (next - rest[i]).normalized() if j < 2 else (rest[i] - rest[parent[i]]).normalized()
-				_curl_axis[i] = way.cross(palm).normalized()
+				var onward: Vector3 = (next - rest[i]).normalized() if j < 2 else (rest[i] - rest[parent[i]]).normalized()
+				_curl_axis[i] = onward.cross(palm).normalized()
 				_curl_side[i] = Vector2(j, f)
 
 ## Lays a pose of the bank over the skeleton. locals: one rotation for each bank bone, relative to the one above.
@@ -181,9 +181,9 @@ func reach_foot(k: int, ankle: Vector3, turned: Quaternion, weight: float = 1.0,
 		hint = ahead.normalized() * 0.05 + out * smoothstep(0.0, 0.06, out.length())
 	_bend(u, l, e, _thigh, _calf, ankle, hint, weight)
 	var b: int = id[StringName("ball" + s)]
-	var toes: Quaternion = rot[e].inverse() * rot[b]
+	var bend: Quaternion = rot[e].inverse() * rot[b]
 	rot[e] = rot[e].slerp(turned, weight)
-	rot[b] = rot[e] * toes
+	rot[b] = rot[e] * bend
 	pos[b] = pos[e] + rot[e] * (rest[b] - rest[e])
 
 ## Bends the toes back up, as when pushing off.

@@ -122,6 +122,7 @@ func _read(walk: Dictionary, smooth: float) -> void:
 	_rows = walk["rows"]
 	_uses = (walk["uses"] as Array).duplicate()
 	_start = walk["start"]
+	@warning_ignore("integer_division")
 	_count = _rows.size() / WalkRecorder.At.ROW
 	var turned: float = 0.0
 	for i: int in _count:

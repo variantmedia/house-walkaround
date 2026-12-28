@@ -235,7 +235,7 @@ func _create(cells: Vector3i, cell: float) -> void:
 	flow_texture.texture_rd_rid = v[0]
 	_free_all(_rd, old)
 	_flip = 0
-	_dispatch("voxelize", 0, _constants(0.0, 0.0, 1.0, 1.0))
+	_dispatch("voxelize", 0, _constants(0.0, 0, 1.0, 1.0))
 	_live = true
 
 func _send_sites() -> void:
@@ -268,6 +268,7 @@ func _run(steps: int, events: PackedFloat32Array, time: float, pull: float, hear
 		return
 	if not events.is_empty():
 		_rd.buffer_update(_event_buffer, 0, events.size() * 4, events.to_byte_array())
+	@warning_ignore("integer_division")
 	var count: int = events.size() / EVENT_FLOATS
 	var list: int = _rd.compute_list_begin()
 	for i: int in steps:
@@ -299,6 +300,7 @@ func _report(f: PackedFloat32Array) -> void:
 	var high: float = 0.0
 	var across: float = 0.0
 	var states: PackedVector2Array = PackedVector2Array()
+	@warning_ignore("integer_division")
 	for i: int in f.size() / 4:
 		states.append(Vector2(f[i * 4], f[i * 4 + 1]))
 		heat += f[i * 4 + 2]

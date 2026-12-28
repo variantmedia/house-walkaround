@@ -116,6 +116,7 @@ func _judge() -> void:
 			late += 1
 	var lateness: float = late / float(_frames.size())
 	_chip.sort()
+	@warning_ignore("integer_division")
 	var busy: float = _chip[_chip.size() / 2] / share()
 	if lateness > TOO_MANY:
 		_easy = 0.0

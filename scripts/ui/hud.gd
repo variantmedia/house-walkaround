@@ -5,7 +5,6 @@ extends CanvasLayer
 @onready var _prompt: Label = $Prompt
 @onready var _fade: ColorRect = $Fade
 @onready var _hint: Label = $Hint
-@onready var _tint: ColorRect = $Underwater
 
 var _player: Player
 var _dot_shown: float = 0.0

@@ -48,7 +48,6 @@ var _next_sip: float = 3.0
 var _turn_at: float = -1.0
 var _reading: float = 0.0
 var _lips: Vector3 = Vector3.ZERO
-var _lean: float = 0.0
 var _drunk: float = 0.0
 var _hand_now: Transform3D
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -321,10 +320,10 @@ func _hold() -> PersonGrip.Hold:
 	var page: PersonGrip.Hold = her.grips.slab(1, thing.height() * 0.5)
 	var o: float = thing.open
 	if o < 0.5:
-		var h: PersonGrip.Hold = PersonGrip.mix(shut, flat, smoothstep(0.0, 0.10, o))
-		if h != shut:
-			h.middle = shut.middle
-		return h
+		var freed: PersonGrip.Hold = PersonGrip.mix(shut, flat, smoothstep(0.0, 0.10, o))
+		if freed != shut:
+			freed.middle = shut.middle
+		return freed
 	var h: PersonGrip.Hold = PersonGrip.mix(flat, page, smoothstep(0.70, 1.0, o))
 	if h != page:
 		h.middle = page.middle
@@ -437,7 +436,6 @@ func _place_arms(was: Array[Transform3D], wants: Array[Transform3D], _delta: flo
 		var busy: bool = h == k or _join > 0.0
 		if not busy and not turned:
 			continue
-		var side: float = 1.0 if h == 0 else -1.0
 		var elbow: Vector3 = body.at(&"forearm_l" if h == 0 else &"forearm_r") - body.at(&"upperarm_l" if h == 0 else &"upperarm_r")
 		# From wherever it was it goes where her wrist is easy.
 		var apart: float = smoothstep(0.03, 0.22, was[h].origin.distance_to(wants[h].origin)) if busy else 0.0

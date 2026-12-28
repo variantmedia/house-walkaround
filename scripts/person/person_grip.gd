@@ -280,8 +280,8 @@ func slab(k: int, thick: float) -> Hold:
 			least = cost.call(p)
 			best = p
 	h.thumb = _body.thumb_turns(k, best)
-	var j: PackedVector3Array = _body.thumb_joints(k, h.thumb, TIP[4])
-	h.gaps.append(absf(j[2].lerp(j[3], 0.7).dot(palm) - top - THUMB_PAD))
+	var joints: PackedVector3Array = _body.thumb_joints(k, h.thumb, TIP[4])
+	h.gaps.append(absf(joints[2].lerp(joints[3], 0.7).dot(palm) - top - THUMB_PAD))
 	_known[key] = h
 	return h
 
