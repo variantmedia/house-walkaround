@@ -99,7 +99,7 @@ To rebuild from the scripts instead, see the notes at the top of `tools/build_al
 
 ```sh
 Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn              # all suites
-Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- world     # controller, person, weight, house, things, portrait, detail, world or interface; world.test_name runs one
+Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- world     # controller, person, weight, house, things, steps, portrait, view, light, detail, world or interface; world.test_name runs one
 ```
 
 To save the fixed screenshot views, run `Godot --path . -- --shots out=/tmp/shots preset=1`. Presets are 0 Performance, 1 Balanced, 2 High Quality and 3 Mobile.

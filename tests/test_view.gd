@@ -64,3 +64,23 @@ func test_behind_the_bar() -> void:
 		await frames(60)
 		var gap: float = p.person.distance_to_view(p.camera.global_position)
 		check(gap > 0.6 and p.person.ghost < 0.05, "behind the bar, turned %d: the view is %.2f m from her and she is %.0f%% gone" % [turn * 45, gap, p.person.ghost * 100.0])
+		var head: float = p.camera.unproject_position(p.person.eyes()).x / p.camera.get_viewport().get_visible_rect().size.x
+		check(head > 0.0 and head < 1.0, "behind the bar, turned %d: her head is at %.2f of the picture" % [turn * 45, head])
+
+## The front door stands open behind the view when she has just come in and looks round to the fire.
+func test_inside_the_open_door() -> void:
+	var door: Door = null
+	for d: Node in get_tree().get_nodes_in_group(&"doors"):
+		if d.name == &"FrontDoor":
+			door = d as Door
+	await _put(Vector3(-0.8, 0.62, -1.85), 0.0)
+	door.interact(p)
+	await frames(150)
+	for turn: int in 36:
+		p.rotation.y -= deg_to_rad(45.0) / 36.0
+		await frames(1)
+	await frames(90)
+	var head: float = p.camera.unproject_position(p.person.eyes()).x / p.camera.get_viewport().get_visible_rect().size.x
+	check(head > 0.1 and head < 0.9 and p.person.ghost < 0.1, "her head is at %.2f of the picture and she is %.0f%% gone" % [head, p.person.ghost * 100.0])
+	door.interact(p)
+	await frames(120)

@@ -223,18 +223,22 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 					f.again = -1.0
 				# In a sharp turn she comes round on the ball of the foot. Once it is too far from where it should be, she
 				# picks it up and puts it down again: dragged along the floor it would look like a puppet's.
-				var off: Vector3 = Vector3(raw.x - f.ball.x, 0.0, raw.z - f.ball.z)
+				# Moved off the edge of a stair on purpose, it is where it should be.
+				var fit: Vector3 = raw + _forward * f.nudge
+				var off: Vector3 = Vector3(fit.x - f.ball.x, 0.0, fit.z - f.ball.z)
 				var twist: float = wrapf(yaw - f.yaw, -PI, PI)
 				if f.again < 0.0 and off.length() > FAR_OFF and since < contact[k * 2 + 1] * 0.8:
 					f.again = 0.0
 					f.from = f.ball
 					f.from_yaw = f.yaw
+					f.nudge = _footing(raw, _forward, figure.origin.y)[1]
+					fit = raw + _forward * f.nudge
 				if f.again >= 0.0:
 					f.again += delta / AGAIN_TIME
 					var s: float = smoothstep(0.0, 1.0, minf(f.again, 1.0))
-					f.ball = f.from.lerp(raw, s)
+					f.ball = f.from.lerp(fit, s)
 					f.yaw = f.from_yaw + wrapf(yaw - f.from_yaw, -PI, PI) * s
-					up = maxf(up, sin(PI * minf(f.again, 1.0)) * (0.02 + 0.10 * f.from.distance_to(Vector3(raw.x, f.from.y, raw.z))))
+					up = maxf(up, sin(PI * minf(f.again, 1.0)) * (0.02 + 0.10 * f.from.distance_to(Vector3(fit.x, f.from.y, fit.z))))
 					if f.again >= 1.0:
 						f.again = -1.0
 						f.ball.y = _height(f.ball, figure.origin.y)

@@ -11,6 +11,7 @@ Everything here was built and checked in a cloud container with no graphics card
 ## What to try first
 
 1. Run the benchmark (see the README) and send me `benchmark.txt`. It decides what gets tuned.
+   Then try four things in **Escape → Graphics**, in the living room: **Smoothing** ("Steady and sharp" against "Edges only", turning the view slowly past the stair rail), **High Quality** against Balanced, **Lamp shadows** (4 against 2), and on High Quality **Light off nearby things** on and off.
 2. Walk from the start to the front door, past the Mimi's House sign. You now watch the person you are playing. Does she feel like someone walking home, and is the view comfortable? The mouse wheel moves it nearer or further, and holding the right mouse button looks through her eyes.
 3. Leave her standing for a minute, then by the fire for another. Then sit on the sofa, in an armchair, on a bar stool and in the hot tub, and get up again.
 4. Stand by the hot tub and watch the steam, the jets and the overflow into the pool for a minute.
@@ -48,7 +49,9 @@ Everything here was built and checked in a cloud container with no graphics card
 | The person: the finer version | changing presets there and back puts on the right model, materials and shadow each time and lets go of the other; a blink still shuts her eyes; single hairs come and go without flicker; the background softens only when she is at rest and clears when she walks | in still frames | her eyes and hair in motion, and the speed |
 | The person: swimming, slide, hot tub, wet and dry clothes | soaking, drying, no broken poses | yes, in still frames | movement |
 | The person: what she does when left alone | several habits a minute, stops when you walk | yes, in still frames | too much or too little? |
-| The view: over her shoulder, close look, camera distance | stays out of walls, keeps its distance as she sits down | yes | comfort |
+| The view: over her shoulder, close look, camera distance | stays out of walls, keeps its distance as she sits down, no jump on the stairs, no fading behind the bar | yes | comfort |
+| Light that suits where she is: lamp shadows, brightness | shadows go to the lamps near her; brightness settles without a jump; Performance and Mobile keep theirs | yes | is the change from garden to room comfortable? |
+| Smoothing over time | | yes, FSR 2.2 only | MetalFX: trails, sharpness |
 | Path, garden, forest, mountains, night sky | yes | yes | |
 | Mimi's House sign | | yes | |
 | Cottage rooms, doors, attic stairs and reading nook | yes | yes | |
@@ -210,6 +213,26 @@ What gave the picture away as a game, worst first, and what was done about it. "
 8. **Black woods.** Far trees and hills take more of the colour of the sky (fine).
 9. **Sound.** Steps are softer on rugs and hollow on stair treads, her clothes brush as she moves, and each room gives back its own small echo. There is none on Mobile.
 
+![Before and after on Balanced](screenshots/realism_balanced.jpg)
+
+![Before and after on High Quality](screenshots/realism_high.jpg)
+
+Both are from the same cameras and moments, drawn in the container at 960×540. "Before" used 4x edge smoothing, because the container has no 2x; "after" is as the game ships, but with FSR 2.2 in place of a Mac's MetalFX. High Quality by the fire was drawn "after" with the garden hidden, to fit in memory; nothing of it shows there. [clips/walk_in.mp4](clips/walk_in.mp4) is the walk from the garden into the living room, made with `tests/walk_in.tscn`.
+
+### What it costs
+
+Draws, triangles in millions, 960×540 in the container. No frame rate can be measured there.
+
+| View | Balanced before | After | High before | After |
+| --- | --- | --- | --- | --- |
+| Outside | 1,570 / 2.07 | 1,730 / 3.04 | 1,979 / 2.74 | 2,061 / 2.74 |
+| Living room | 2,037 / 4.55 | 1,891 / 4.27 | 1,693 / 3.19 | 1,718 / 3.20 |
+| Stairs | 1,493 / 3.40 | 1,802 / 4.41 | 2,572 / 5.14 | 2,796 / 5.19 |
+| By the fire | 1,420 / 2.66 | 1,664 / 3.88 | 2,602 / 6.60 | not comparable |
+| Her face by a lamp | 1,594 / 3.49 | 1,872 / 4.83 | 2,173 / 4.68 | 2,196 / 4.68 |
+
+Texture memory went from 981 to 992 MB on Balanced, and stayed at about 1,450 MB on High Quality. High Quality now draws at 85% of the window's size and gives four lamps a shadow instead of six, to make up for the bounced light. Balanced costs more triangles in most views, because the lamp nearest her now casts a shadow of her and the furniture. Performance and Mobile have the same draws, triangles and textures as before in the two views compared, and their pictures differ by 0.2 of 255 or less.
+
 ### What was compared
 
 **Smoothing**, over a slow turn in the living room on Balanced at 640×360. "Flicker" is how much each dot changes from frame to frame beyond the steady change that the turn itself makes; lower is steadier.
@@ -340,6 +363,9 @@ Her logic is part of the 0.7 ms a frame that all the game's scripts take in the 
 - The close look by the fire is only lit by moonlight as well at the garden's fire pit: no moon reaches the living-room hearth. The room behind her stays sharp on the Performance and Mobile presets, and the daybed behind the chimney has no close look, because no warmth reaches it.
 - She can't take a book from a shelf, or walk about with a cup.
 - In the first-person view she isn't drawn, and neither is a cup or book while she holds it. Her sleeves were tried there, but so close to the view they are cut open.
+- Not judged on a real Mac: MetalFX smoothing, how long the bounced light takes to follow a lamp that is switched, and the speed of any of it. If something moving leaves a trail, set **Smoothing** to "Edges only".
+- The woods are lighter but still very dark, and the far trees are flat shapes.
+- Lamps and windows are still points of light, so their shadows are softened by guesswork rather than by the size of the lamp.
 - Rugs show no wet prints. They soak the water up instead.
 - She never puts her forearms on the bar: glasses, taps and stools leave no clear place wide enough. She rests one hand there.
 - On the Mobile preset her skin is flatter, because that renderer has no light passing through skin.

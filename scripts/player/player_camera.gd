@@ -20,6 +20,9 @@ const FORESEES: float = 0.7
 const UNDER: float = 0.45
 ## With a wall right behind her the view goes further to the side of her, a little higher, and opens up by this many degrees.
 const TIGHT: Vector3 = Vector3(0.16, 0.10, 7.0)
+## Her head stays within this part of the picture's half width: the view turns towards her, by no more than the second
+## (radians), when it is so close beside her that she would leave it.
+const KEEPS: Vector2 = Vector2(0.62, 0.60)
 ## Nearer than this she starts to fade; nearer than the first she is not drawn at all.
 const FADE: Vector2 = Vector2(0.30, 0.58)
 ## How far back the view sits, by what she is doing, with the distance setting at 1.
@@ -58,6 +61,8 @@ var _under: float = 0.0
 var _pace: Vector3 = Vector3.ZERO
 ## How little room there is behind her, 0 to 1.
 var _tight: float = 0.0
+## Turned this far towards her.
+var _glance: float = 0.0
 var _shape: SphereShape3D = SphereShape3D.new()
 var _query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 
@@ -80,6 +85,7 @@ func snap() -> void:
 	_over = 0.0
 	_under = 0.0
 	_pace = Vector3.ZERO
+	_glance = 0.0
 
 func first_person() -> bool:
 	return close > 0.5
@@ -136,6 +142,8 @@ func _process(delta: float) -> void:
 	at = _keep_side_of_water(at, state)
 	var roll: Basis = Basis(Vector3.BACK, _player.camera_roll())
 	var there: Transform3D = Transform3D(view * roll, at)
+	_glance = lerp_angle(_glance, _to_her(there, person) if person.mode == Person.Mode.GROUND else 0.0, 1.0 - exp(-9.0 * delta))
+	there.basis = Basis(Vector3.UP, _glance) * there.basis
 	if c >= 1.0:
 		there = eye
 	elif c > 0.0:
@@ -148,6 +156,14 @@ func _process(delta: float) -> void:
 	focus.update(self, person, portrait.nearness(), delta)
 	var gap: float = person.distance_to_view(global_position)
 	person.ghost = maxf(1.0 - smoothstep(FADE.x, FADE.y, gap), smoothstep(0.55, 0.9, close))
+
+## How far the view has to turn, to the left, for her head to stay in the picture.
+func _to_her(there: Transform3D, person: Person) -> float:
+	var at: Vector3 = there.affine_inverse() * person.eyes()
+	var size: Vector2 = get_viewport().get_visible_rect().size
+	var half: float = atan(tan(deg_to_rad(fov) * 0.5) * size.x / maxf(size.y, 1.0))
+	var off: float = atan2(-at.x, maxf(-at.z, 0.02))
+	return clampf(signf(off) * maxf(absf(off) - half * KEEPS.x, 0.0), -KEEPS.y, KEEPS.y)
 
 ## What the view turns about: a point at her neck, that never jumps even when she does.
 func _find_pivot(person: Person, delta: float) -> void:
@@ -251,9 +267,10 @@ func _aside(from: Vector3, line: Vector3, side: Vector3) -> float:
 				top = way
 				best = off
 	_shape.radius = RADIUS
-	# Turning to sit down with a wall close behind the view, or on stairs with the handrail rising behind her
-	# shoulder: step away from it rather than into her.
-	if best == 0.0 and (_player.person.mode == Person.Mode.SEAT or _player.person.on_stairs() > 0.5):
+	# Turning to sit down with a wall close behind the view, on stairs with the handrail rising behind her shoulder, or
+	# standing with an open door at her back: step away from it rather than into her.
+	var still: bool = _player.person.mode == Person.Mode.GROUND and _pace.length() < 0.25 and _door_behind(from, line)
+	if best == 0.0 and (_player.person.mode == Person.Mode.SEAT or _player.person.on_stairs() > 0.5 or still):
 		var most: float = _clear(from, line) * line.length()
 		if most < 1.1:
 			most += 0.25
@@ -263,6 +280,14 @@ func _aside(from: Vector3, line: Vector3, side: Vector3) -> float:
 					most = free
 					best = off
 	return best
+
+func _door_behind(from: Vector3, line: Vector3) -> bool:
+	var free: float = _clear(from, line)
+	if free > 0.95:
+		return false
+	_query.motion = Vector3.ZERO
+	_query.transform = Transform3D(Basis.IDENTITY, from + line * free + line.normalized() * 0.05)
+	return get_world_3d().direct_space_state.intersect_shape(_query, 4).any(func(hit: Dictionary) -> bool: return hit["collider"] is Door)
 
 ## The same for a view of another size, asked for by the portrait.
 func clear_way(from: Vector3, move: Vector3, radius: float) -> float:

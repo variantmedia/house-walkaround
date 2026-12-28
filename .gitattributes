@@ -1,6 +1,7 @@
 # Normalize line endings
 * text=auto eol=lf
 *.png binary
+*.mp4 binary
 *.jpg binary
 *.glb binary
 *.ogg binary
