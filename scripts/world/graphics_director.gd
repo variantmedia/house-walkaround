@@ -14,6 +14,8 @@ var _time: float = 0.0
 var _air: Vector2 = Vector2.ZERO
 var _finish: Finish = Finish.new()
 var woods: Woods = Woods.new()
+var sightlines: Sightlines
+var moon_shadows: MoonShadows = MoonShadows.new()
 var _probes: Dictionary[ReflectionProbe, ReflectionProbe.AmbientMode] = {}
 var _lamps: Dictionary[OmniLight3D, float] = {}
 
@@ -32,6 +34,7 @@ func _ready() -> void:
 	add_to_group(&"graphics_director")
 	_surface_environment = world_environment.environment
 	Settings.changed.connect(apply)
+	RenderingServer.frame_pre_draw.connect(_before_drawing)
 	apply()
 
 func _process(delta: float) -> void:
@@ -53,6 +56,27 @@ func _process(delta: float) -> void:
 		get_tree().set_group(&"above_water", &"visible", not under)
 		var bus: int = AudioServer.get_bus_index(&"World")
 		AudioServer.set_bus_effect_enabled(bus, 0, under)
+
+## Leaves out what can't be seen or won't be missed. The view has moved for the last time by now, so even as it jumps
+## somewhere else nothing is missing from the first picture.
+func _before_drawing() -> void:
+	if not is_inside_tree():
+		return
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var cottage: Node3D = get_parent().get_node_or_null(^"Cottage") as Node3D
+	if sightlines == null:
+		sightlines = Sightlines.new()
+		if cottage != null:
+			sightlines.gather(cottage)
+		moon_shadows.gather(get_parent().get_children().filter(func(n: Node) -> bool: return not n is Player), moon)
+	# Everything to be seen has one of these.
+	camera.cull_mask &= Sightlines.KINDS
+	var at: Vector3 = camera.get_camera_transform().origin
+	if cottage != null:
+		sightlines.update(cottage.to_local(at))
+	moon_shadows.update(at, get_process_delta_time())
 
 func game_time() -> float:
 	return _time

@@ -288,6 +288,23 @@ Textures take 6 to 7 MB more. Performance and Mobile have the same draws and tri
 
 To make the woods lighter or darker, change `brightness` for `fir_fine` and `fir_turn` in `tools/pipeline/materials.py`; the sheen and the sky's share are `silver` and `sky_amount` in `moonlit.gdshaderinc`. The mist's `density` is with `wood_mist`.
 
+## Leaving out what can't be seen
+
+Two things are left out of each picture, on every preset. `graphics_director.gd` works them out just before it is drawn.
+
+- **Furniture behind the cottage's walls** (`scripts/world/sightlines.gd`): from outside, a thing is drawn only if a line of sight could reach it through a window or door. Godot's own occlusion test is too coarse for this and left nothing out from the path. The openings are written down there and have to match `shell_mesh` in `tools/pipeline/assemble.py`. Reflections and lamp shadows still have everything in them. The annex is open at the front and is left as it was.
+- **The moon's shadows of small, distant things** (`scripts/world/moon_shadows.gd`): anything under 2.5 m across loses its shadow at 25 times its own size. To keep them for longer, raise `WORTH`.
+
+Draw calls on Balanced, at 480×270 with plain materials, so not comparable with the other tables here:
+
+| View | Before | Furniture left out | And fewer shadows |
+| --- | --- | --- | --- |
+| Start of the path | 1,536 | 1,494 | 1,424 |
+| Front, 16 m | 1,561 | 1,513 | 1,476 |
+| Fire pit | 1,607 | 1,532 | 1,482 |
+| Behind the cottage | 1,168 | 1,152 | 1,128 |
+| Living room | 1,165 | 1,165 | 1,141 |
+
 ## Detail pass
 
 - **Stairs and floors**: one balustrade runs from a newel at the foot, through the ceiling opening, to a landing newel and the attic guard rail. The flight has nosed treads, risers, strings and trim. The floors are laid board by board, so no pattern repeats, and wear follows the walking routes. See `tools/pipeline/cottage.py` and `boards.py`. In the annex, the top step of each flight is a board of its own, and you walk on the top of the ramp under the treads (it was built inside out until the hand rail work showed it). Climbing is even: the walk goes along the slope.

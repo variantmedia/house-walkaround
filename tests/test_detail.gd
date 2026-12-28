@@ -241,3 +241,92 @@ func test_doors_open_clear_of_the_walls() -> void:
 					room = minf(room, ((hit["position"] as Vector3) - knob).dot(out))
 			print("     %s: %.1f cm from the middle of its knob to the wall" % [d.name, room * 100.0])
 			check(room > 0.045, "%s: open, a knob is %.1f cm from the wall" % [d.name, room * 100.0])
+
+## Looks from somewhere, as when a picture is drawn from there.
+func _look_from(camera: Camera3D, at: Vector3, to: Vector3) -> void:
+	camera.global_position = at
+	camera.look_at(to)
+	await frames(1)
+	# Without a screen nothing is drawn, so nothing says that it is about to be.
+	(place.get_node(^"Director") as GraphicsDirector)._before_drawing()
+
+## From outside, nothing in the cottage is left out that a line through a window or door could reach.
+func test_what_the_walls_hide() -> void:
+	await _house()
+	var director: GraphicsDirector = place.get_node(^"Director") as GraphicsDirector
+	var door: Door = place.get_node(^"Cottage/FrontDoor") as Door
+	var camera: Camera3D = Camera3D.new()
+	place.add_child(camera)
+	camera.make_current()
+	# Where the view is, and the fewest things it should leave out.
+	var places: Dictionary[Vector3, int] = {
+		Vector3(4.6, 4.45, 33.5): 50, Vector3(2.7, 2.35, 16.0): 55, Vector3(-0.6, 1.8, 6.2): 55, Vector3(24.6, 1.3, 1.2): 100,
+		Vector3(-10.0, 1.65, 5.0): 40, Vector3(-5.4, 1.65, -8.6): 100, Vector3(1.0, 6.5, 4.0): 40, Vector3(8.0, 4.6, -5.0): 60,
+	}
+	for open: bool in [false, true]:
+		door.put(open)
+		for at: Vector3 in places:
+			await _look_from(camera, at, Vector3(0.0, 2.5, -3.5))
+			var lines: Sightlines = director.sightlines
+			check(lines != null and lines.left_out >= places[at], "from %s with the door %s only %d things are left out" % [at, "open" if open else "shut", lines.left_out if lines != null else -1])
+			if lines == null:
+				return
+			var through: Array[Sightlines.Opening] = Sightlines.openings.duplicate()
+			through.append(Sightlines.doorway if open else Sightlines.panes)
+			for m: MeshInstance3D in lines._things:
+				if lines.is_left_out(m):
+					var box: AABB = m.global_transform * m.get_aabb()
+					for i: int in 27:
+						@warning_ignore("integer_division")
+						var p: Vector3 = box.position + box.size * Vector3(i % 3, i / 3 % 3, i / 9) * 0.5
+						check(not _reaches(at, p, through), "%s is left out, and can be seen from %s" % [place.get_path_to(m), at])
+	door.put(false)
+	for n: Node in place.find_children("*", "GeometryInstance3D", true, false):
+		check((n as GeometryInstance3D).layers & camera.cull_mask != 0, "%s is on no layer that the camera sees" % place.get_path_to(n))
+	# What is left out is not seen, and is still lit by the lamps of its room.
+	var left: int = Sightlines.unseen(Sightlines.INDOOR | 1 << LightZones.FIRST_BIT)
+	check(left & camera.cull_mask == 0 and left & (1 << LightZones.FIRST_BIT) != 0, "left out, a thing has the wrong layers")
+	# Indoors everything is there, on the first picture after coming in.
+	await _look_from(camera, Vector3(0.6, 2.2, -3.0), Vector3(2.0, 1.5, -5.0))
+	check(director.sightlines.left_out == 0, "%d things are missing indoors" % director.sightlines.left_out)
+	for l: Node in place.get_node(^"Cottage").find_children("*", "Light3D", true, false):
+		var mask: int = (l as Light3D).shadow_caster_mask
+		check(mask & Sightlines.INDOOR == 0 or mask & Sightlines.UNSEEN != 0, "%s loses the shadows of what is left out" % l.name)
+		mask = (l as Light3D).light_cull_mask
+		check(mask & Sightlines.INDOOR == 0 or mask & Sightlines.UNSEEN != 0, "%s doesn't light what is left out" % l.name)
+	player.camera.make_current()
+	camera.queue_free()
+
+## Whether a straight line from outside to a point in the cottage goes through an opening, and not through the attic floor.
+func _reaches(at: Vector3, p: Vector3, through: Array[Sightlines.Opening]) -> bool:
+	for o: Sightlines.Opening in through:
+		if (at[o.axis] - o.wall) * o.side <= 0.0:
+			continue
+		var c: Vector3 = at.lerp(p, (o.wall - at[o.axis]) / (p[o.axis] - at[o.axis]))
+		if c[2 - o.axis] < o.from.x or c[2 - o.axis] > o.to.x or c.y < o.from.y or c.y > o.to.y:
+			continue
+		if (c.y > Sightlines.FLOOR) == (p.y > Sightlines.FLOOR):
+			return true
+		var f: Vector3 = c.lerp(p, (Sightlines.FLOOR - c.y) / (p.y - c.y))
+		if Sightlines.WELL.has_point(Vector2(f.x, f.z)):
+			return true
+	return false
+
+## Small things far off cast no shadow of the moon, and have it back by the time she is near.
+func test_far_small_shadows() -> void:
+	await _house()
+	var director: GraphicsDirector = place.get_node(^"Director") as GraphicsDirector
+	var camera: Camera3D = Camera3D.new()
+	place.add_child(camera)
+	camera.make_current()
+	await _look_from(camera, Vector3(4.6, 4.45, 33.5), Vector3(3.9, 3.4, 20.0))
+	var moon: MoonShadows = director.moon_shadows
+	check(moon.without >= 40, "from the start of the path only %d small things go without a shadow" % moon.without)
+	for i: int in range(0, moon._things.size(), 7):
+		var g: GeometryInstance3D = moon._things[i]
+		check(MoonShadows.size_of(g) < MoonShadows.BIG, "%s is too big to lose its shadow" % g.name)
+		var middle: Vector3 = moon._boxes[i].get_center()
+		await _look_from(camera, middle + Vector3(0.3, 1.0, 2.0), middle)
+		check(g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "%s has no shadow from close by" % place.get_path_to(g))
+	player.camera.make_current()
+	camera.queue_free()
