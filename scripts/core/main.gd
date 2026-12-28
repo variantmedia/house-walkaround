@@ -16,4 +16,5 @@ func _ready() -> void:
 	elif args.has("--audit"):
 		add_child((load("res://tests/render_audit.gd") as GDScript).new())
 	else:
+		add_child(Pace.new())
 		add_child(WalkRecorder.new())

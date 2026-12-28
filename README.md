@@ -54,6 +54,8 @@ You can change the movement and action keys under **Pause > Controls**. **Camera
 
 **Pause > Graphics** has Performance, Balanced (the default), High Quality and Mobile. High Quality adds global illumination, screen reflections and volumetric fog; if it doesn't hold 60 FPS, set **Frame limit** to 30.
 
+Balanced keeps to an even 60 pictures a second (**Keep an even 60**). It chooses how sharply to draw from the size of the window, because a Retina screen has four or five times the dots of the window the game opens in, then draws a little softer if the graphics chip falls behind and sharper again when there is room. **Render scale** is the sharpest it goes. F3 shows the scale it is using and how long the graphics chip and the processor take over a picture.
+
 Each part can also be set by itself there. **Person detail** is Full on Balanced and High Quality, which draw finer firs in the woods and a finer version of her: larger, clearer eyes, fuller hair with single strands, softer skin and closer clothes. Simple, which Performance and Mobile use, draws a plainer version with fewer triangles further off, leaves out what only shows close to, and puts a soft patch of shade under each foot, because those two have no lamp shadows. **Soft background** lets the room behind her go a little out of focus when she is at rest indoors; touching anything clears it. **Smoothing** steadies thin rails, panel grooves and hair while the view moves: "Steady and sharp" uses Apple's MetalFX on a Mac; if you see trails behind moving things, choose "Edges only". **Light off nearby things** and **Global illumination** are the first to switch off if High Quality is slow. [docs/PERSON.md](docs/PERSON.md) lists what can be adjusted and how to undo each part.
 
 ![Her in four views at each picture setting](docs/screenshots/person_quality.jpg)
@@ -67,9 +69,9 @@ cd house-walkaround
 
 The two dashes on their own are needed: they pass `--benchmark` to the game rather than to Godot.
 
-The camera flies past the path, through the cottage and over the pool once for each of the three desktop presets, then the game quits. It takes about two minutes. Plug the Mac in, close other apps and leave the window in front.
+The camera flies past the path, through the cottage and over the pool once for each of the three desktop presets, then the game quits. It takes about two minutes and fills the screen, as when you play; add `windowed` after `--benchmark` for the small window. Plug the Mac in, close other apps and leave the game in front.
 
-The report has average FPS, 1% low FPS and frame times. It's printed in the terminal and saved to:
+The report has average FPS, 1% low FPS, frame times, and how much of each the graphics chip (`chip ms`) and the processor (`cpu ms`) spent drawing. A chip time of 0 means that the Mac doesn't say. It's printed in the terminal and saved to:
 
 ```
 ~/Library/Application Support/Godot/app_userdata/Moonlit Cottage/benchmark.txt

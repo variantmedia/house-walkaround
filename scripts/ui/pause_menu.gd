@@ -5,7 +5,7 @@ const PAGES: PackedStringArray = ["Graphics", "Audio", "Controls"]
 const TOGGLES: Dictionary = {
 	"ssao": "Ambient occlusion", "ssr": "Screen reflections", "sdfgi": "Global illumination", "ssil": "Light off nearby things",
 	"volumetric_fog": "Volumetric fog", "caustics": "Pool caustics", "glow": "Glow",
-	"focus": "Soft background",
+	"focus": "Soft background", "hold": "Keep an even 60 (softer when busy)",
 }
 
 var _listening: StringName = &""
@@ -95,10 +95,10 @@ func _graphics_page() -> void:
 	_choice("Preset", names, Settings.preset, func(i: int) -> void:
 		Settings.set_preset(i as Settings.Preset)
 		_show_page.call_deferred("Graphics"))
-	_choice("Frame limit", ["Off", "30", "60", "120"], [0, 30, 60, 120].find(Settings.fps_cap), func(i: int) -> void:
+	_choice("Frame limit", ["Automatic", "30", "60", "120"], [0, 30, 60, 120].find(Settings.fps_cap), func(i: int) -> void:
 		Settings.fps_cap = [0, 30, 60, 120][i]
 		Settings.commit())
-	_slider("Render scale", 0.4, 1.0, Settings.graphics["render_scale"], func(v: float) -> void: Settings.set_graphic("render_scale", v))
+	_slider("Render scale (at most)" if Settings.graphics.get("hold", false) else "Render scale", 0.4, 1.0, Settings.graphics["render_scale"], func(v: float) -> void: Settings.set_graphic("render_scale", v))
 	_choice("Smoothing", ["Edges only", "Steady", "Steady and sharp"], int(Settings.graphics.get("steady", 0)), func(i: int) -> void: Settings.set_graphic("steady", i))
 	_slider("Vegetation", 0.1, 1.0, Settings.graphics["vegetation"], func(v: float) -> void: Settings.set_graphic("vegetation", v))
 	_slider("Draw distance", 0.4, 1.3, Settings.graphics["view_distance"], func(v: float) -> void: Settings.set_graphic("view_distance", v))

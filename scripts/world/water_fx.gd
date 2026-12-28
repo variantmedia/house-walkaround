@@ -21,12 +21,30 @@ var _travel: float = 0.0
 var _last: Vector3 = Vector3.ZERO
 var _was_in: bool = false
 var _clock: float = 0.0
+## Whether each water is in view, not counting what the house hides.
+var _seen: Dictionary[WaterVolume, VisibleOnScreenNotifier3D] = {}
 
 func _ready() -> void:
+	for water: WaterVolume in [pool, tub]:
+		_seen[water] = _watch(water)
 	_player = get_tree().get_first_node_in_group(&"player") as Player
 	if _player != null:
 		_player.splashed.connect(_on_splashed)
 		_player.surfaced.connect(func() -> void: _on_splashed(0.2))
+
+## Feels for a water from a little above it down to its floor, where its light falls.
+func _watch(water: WaterVolume) -> VisibleOnScreenNotifier3D:
+	var box: AABB = AABB(Vector3(water.outline[0].x, -water.depth, water.outline[0].y), Vector3(0.0, water.depth + 0.3, 0.0))
+	for p: Vector2 in water.outline:
+		box = box.expand(Vector3(p.x, 0.0, p.y))
+	var seen: VisibleOnScreenNotifier3D = VisibleOnScreenNotifier3D.new()
+	seen.aabb = box.grow(0.4)
+	water.add_child(seen)
+	return seen
+
+func _process(_delta: float) -> void:
+	for water: WaterVolume in _seen:
+		_sim_for(water).resting = not _seen[water].is_on_screen() and (_player == null or _player.water != water)
 
 func _physics_process(delta: float) -> void:
 	_clock += delta

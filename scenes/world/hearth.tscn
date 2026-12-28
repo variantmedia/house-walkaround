@@ -150,6 +150,7 @@ light_size = 0
 omni_range = 7.5
 omni_attenuation = 1.1
 light_cull_mask = 5
+shadow_caster_mask = 36
 shadow_bias = 0.06
 shadow_blur = 2.2
 
@@ -217,3 +218,12 @@ fireplace = NodePath("..")
 [node name="Shape" type="CollisionShape3D" parent="Poker"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
 shape = SubResource("r6")
+
+[node name="Logs" parent="Structure"]
+layers = 33
+
+[node name="Masonry" parent="Structure"]
+layers = 33
+
+[node name="Iron" parent="Structure"]
+layers = 33

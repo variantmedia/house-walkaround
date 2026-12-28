@@ -18,22 +18,22 @@ const PRESETS: Dictionary = {
 	Preset.PERFORMANCE: {
 		"render_scale": 0.7, "shadow_size": 2048, "shadow_distance": 45.0, "lamp_shadows": 0,
 		"sdfgi": false, "ssao": false, "ssr": false, "volumetric_fog": false, "glow": true,
-		"vegetation": 0.45, "view_distance": 0.6, "msaa": 0, "fxaa": true, "caustics": true, "water": 1, "fire": 1, "plants": 0, "person": 0, "focus": false, "max_fps": 0, "eyes": false, "steady": 0, "ssil": false,
+		"vegetation": 0.45, "view_distance": 0.6, "msaa": 0, "fxaa": true, "caustics": true, "water": 1, "fire": 1, "plants": 0, "person": 0, "focus": false, "max_fps": 0, "eyes": false, "steady": 0, "ssil": false, "hold": false,
 	},
 	Preset.BALANCED: {
 		"render_scale": 0.8, "shadow_size": 2048, "shadow_distance": 60.0, "lamp_shadows": 2,
 		"sdfgi": false, "ssao": true, "ssr": false, "volumetric_fog": false, "glow": true,
-		"vegetation": 0.75, "view_distance": 0.85, "msaa": 1, "fxaa": false, "caustics": true, "water": 2, "fire": 2, "plants": 1, "person": 1, "focus": true, "max_fps": 0, "eyes": true, "steady": 2, "ssil": false,
+		"vegetation": 0.75, "view_distance": 0.85, "msaa": 1, "fxaa": false, "caustics": true, "water": 2, "fire": 2, "plants": 1, "person": 1, "focus": true, "max_fps": 0, "eyes": true, "steady": 2, "ssil": false, "hold": true,
 	},
 	Preset.HIGH: {
 		"render_scale": 0.85, "shadow_size": 4096, "shadow_distance": 90.0, "lamp_shadows": 4,
 		"sdfgi": true, "ssao": true, "ssr": true, "volumetric_fog": true, "glow": true,
-		"vegetation": 1.0, "view_distance": 1.0, "msaa": 1, "fxaa": false, "caustics": true, "water": 3, "fire": 3, "plants": 1, "person": 1, "focus": true, "max_fps": 0, "eyes": true, "steady": 2, "ssil": true,
+		"vegetation": 1.0, "view_distance": 1.0, "msaa": 1, "fxaa": false, "caustics": true, "water": 3, "fire": 3, "plants": 1, "person": 1, "focus": true, "max_fps": 0, "eyes": true, "steady": 2, "ssil": true, "hold": false,
 	},
 	Preset.MOBILE: {
 		"render_scale": 0.7, "shadow_size": 1024, "shadow_distance": 30.0, "lamp_shadows": 0,
 		"sdfgi": false, "ssao": false, "ssr": false, "volumetric_fog": false, "glow": true,
-		"vegetation": 0.35, "view_distance": 0.5, "msaa": 1, "fxaa": false, "caustics": true, "water": 0, "fire": 0, "plants": 0, "person": 0, "focus": false, "max_fps": 60, "eyes": false, "steady": 0, "ssil": false,
+		"vegetation": 0.35, "view_distance": 0.5, "msaa": 1, "fxaa": false, "caustics": true, "water": 0, "fire": 0, "plants": 0, "person": 0, "focus": false, "max_fps": 60, "eyes": false, "steady": 0, "ssil": false, "hold": false,
 	},
 }
 const BUSES: PackedStringArray = ["Master", "Ambience", "Water", "Effects"]
@@ -41,6 +41,8 @@ const BUSES: PackedStringArray = ["Master", "Ambience", "Water", "Effects"]
 var preset: Preset = Preset.BALANCED
 var graphics: Dictionary = {}
 var fps_cap: int = 0
+## The sharpest that Pace lets the picture be drawn just now. 1 leaves it to the setting.
+var scale_limit: float = 1.0
 var fullscreen: bool = false
 var mouse_sensitivity: float = 1.0
 var invert_y: bool = false
@@ -86,6 +88,24 @@ func _temporal() -> Viewport.Scaling3DMode:
 		return Viewport.SCALING_3D_MODE_METALFX_TEMPORAL
 	return Viewport.SCALING_3D_MODE_FSR2
 
+## How many dots are drawn.
+func apply_scale() -> void:
+	var viewport: Viewport = get_viewport()
+	var scale: float = minf(graphics["render_scale"], scale_limit)
+	# MetalFX can only fill in so much. Asked for more, Godot would change to FSR 2, which is far slower.
+	if viewport.scaling_3d_mode == Viewport.SCALING_3D_MODE_METALFX_TEMPORAL:
+		scale = maxf(scale, RenderingServer.get_rendering_device().limit_get(RenderingDevice.LIMIT_METALFX_TEMPORAL_SCALER_MIN_SCALE) / 1.0e6 + 0.001)
+	viewport.scaling_3d_scale = scale
+
+## On a 120 Hz screen a game that manages 70 to 90 shows some pictures for twice as long as others, which looks rougher
+## than an even 60. A slower screen keeps the time itself, and a limit on top would only get out of step with it.
+func _frame_limit() -> int:
+	if fps_cap > 0:
+		return fps_cap
+	if graphics.get("hold", false) and DisplayServer.screen_get_refresh_rate() > Pace.RATE * 1.25:
+		return Pace.RATE
+	return int(graphics["max_fps"])
+
 func apply_window() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -96,7 +116,7 @@ func apply_window() -> void:
 	# smoothing within one frame can't. 1 is Godot's own; 2 also sharpens as it goes, with Apple's MetalFX where there is one.
 	var steady: int = int(graphics.get("steady", 0)) if forward else 0
 	viewport.scaling_3d_mode = _temporal() if steady == 2 else Viewport.SCALING_3D_MODE_FSR if forward else Viewport.SCALING_3D_MODE_BILINEAR
-	viewport.scaling_3d_scale = graphics["render_scale"]
+	apply_scale()
 	viewport.use_taa = steady == 1
 	# At its sharpest it draws a dark outline round every thin edge.
 	viewport.fsr_sharpness = 0.2 if int(graphics["person"]) == 0 else 0.7
@@ -105,7 +125,7 @@ func apply_window() -> void:
 	viewport.positional_shadow_atlas_size = graphics["shadow_size"]
 	RenderingServer.directional_shadow_atlas_set_size(graphics["shadow_size"], true)
 	viewport.mesh_lod_threshold = 1.0 if preset == Preset.HIGH else 2.0
-	Engine.max_fps = fps_cap if fps_cap > 0 else int(graphics["max_fps"])
+	Engine.max_fps = _frame_limit()
 	# A film is made at the size it was started with.
 	if not OS.has_feature("mobile") and not OS.has_feature("movie"):
 		var mode: DisplayServer.WindowMode = DisplayServer.window_get_mode()

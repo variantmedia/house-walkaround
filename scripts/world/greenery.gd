@@ -221,7 +221,8 @@ func _find_touching(at: Vector3) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	var step: float = 1.0 / 30.0 if int(Settings.graphics.get("plants", 1)) == 0 else 1.0 / 60.0
-	_owed = minf(_owed + delta, step * 4.0)
+	# No more than two steps to catch up: a slow picture must not make the next one slower still.
+	_owed = minf(_owed + delta, step * 2.5)
 	var steps: int = int(_owed / step)
 	if steps == 0:
 		return

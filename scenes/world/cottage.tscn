@@ -526,6 +526,9 @@ cast_shadow = 0
 layers = 4
 cast_shadow = 0
 
+[node name="Trim" parent="Structure"]
+layers = 33
+
 [node name="Climbers" parent="." instance=ExtResource("3")]
 
 [node name="FrontDoor" type="AnimatableBody3D" parent="."]

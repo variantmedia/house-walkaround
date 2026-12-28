@@ -2,7 +2,7 @@
 
 This cottage is **Mimi's House**, the first of a planned neighborhood. The name and the sign's position are `HOUSE_NAME` in `tools/pipeline/props.py` and `SIGN` in `tools/pipeline/layout.py`.
 
-Everything here was built and checked in a cloud container with no graphics card. On an M1 MacBook Pro, Performance is fine to play and Balanced is still jumpy (December 2026); no benchmark has been run there yet, and nobody has tried an iPhone.
+Everything here was built and checked in a cloud container with no graphics card. On an M1 MacBook Pro, Performance is fine to play and Balanced was jumpy (December 2026). It has since been [made lighter and steadier](#balanced-on-a-macbook), which is not yet tried there; no benchmark has been run there yet, and nobody has tried an iPhone.
 
 - **Tested**: covered by the automatic tests
 - **Looked at**: checked in pictures rendered in the container
@@ -389,6 +389,18 @@ What the house pays to answer her, Balanced at 480×270 (`--audit only=answers`)
 The close look by the fire, Balanced at 480×270 (`--fixed-fps 60 … --audit only=portrait`): 1,277 draws and 4.37 M triangles, against 2,472 and 4.37 M for the usual view from the same chair. That was with the plainer version of her, 0.276 M triangles. With the finer one, in a later run, the close look was 994 draws and 3.39 M, against 1,330 and 2.82 M for the usual view; the usual view came out 1,100 draws lighter than in the first run with nothing in it removed, probably because fewer lamps were drawing their shadows again on the measured frame, so the two runs can't be compared. What the blur behind her costs a real graphics card is unmeasured.
 
 Her logic is part of the 0.7 ms a frame that all the game's scripts take in the container.
+
+## Balanced on a MacBook
+
+What made Balanced jumpy on an M1 MacBook Pro, as far as the code and Godot's own source can tell, and what was done. None of it has been timed on a Mac.
+
+- **Dots.** Godot draws a share of the window's real dots, and full screen on a 14-inch Retina screen has 5.9 million of them, against 1.4 million in the 1600×900 window the game was tuned in. At 0.8 that was 3.8 million dots a picture. `scripts/core/pace.gd` now starts from about 2 million whatever the window (0.59 on that screen), and MetalFX fills in the rest.
+- **Evenness.** With no limit on a 120 Hz screen, some pictures stay up twice as long as others. Balanced now keeps to 60 there. Pace gives up some sharpness if over a tenth of the pictures in two seconds are late and the graphics chip is the reason, and takes it back after 20 easy seconds. It remembers what turned out to be too sharp, so it doesn't go up and down.
+- **The fire's shadows.** The hearth's light moves with its flames, so its shadows are drawn on every frame, and it was the one lamp indoors that also drew what is outside: 312 things and 2.36 million triangles at full detail, most of them trees behind the walls. Now it is the room and its furniture: 86 things and 0.52 million. In a picture with everything but the flames held still, the old and new shadows differ by no more than two pictures of the old.
+- **Slow frames.** The water, fires and plants used to make up for a slow frame with up to four steps in the next, which made that one slow too. Now it is two at most.
+- **Unseen water.** The pool and the hot tub stand still while neither is in view. A wall doesn't always count as hiding them, so they still move for some views indoors.
+
+`tests/test_pace.gd` plays Pace against a pretend graphics chip. The `light` and `world` tests hold the other two in place.
 
 ## Known issues
 

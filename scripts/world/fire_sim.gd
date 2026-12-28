@@ -119,7 +119,8 @@ func _process(delta: float) -> void:
 	if lazy and Engine.get_process_frames() % 4 != 0:
 		_events.clear()
 		return
-	_owed = minf(_owed + delta, STEP * 3.0)
+	# No more than two steps to catch up: a slow picture must not make the next one slower still.
+	_owed = minf(_owed + delta, STEP * 2.5)
 	var steps: int = int(_owed / STEP)
 	_owed -= steps * STEP
 	# Catch up in slices after a start, so nobody waits for the fire to light

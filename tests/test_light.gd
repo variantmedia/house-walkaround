@@ -77,3 +77,19 @@ func test_plain_presets_are_left_alone() -> void:
 			for l: OmniLight3D in director.get(&"_lamps"):
 				check(l.omni_attenuation == director.get(&"_lamps")[l] and l.light_size == 0.0, "%s changed a lamp" % Settings.PRESET_NAMES[preset])
 	Settings.set_preset(Settings.Preset.BALANCED)
+
+## The fire's light moves with its flames, so its shadows are drawn on every single frame. It once drew every tree beyond
+## the walls into them as well, which was more than the rest of the picture put together.
+func test_the_hearth_casts_only_the_room() -> void:
+	await _stand(Vector3(0.6, 0.62, -3.0))
+	var fire: OmniLight3D = place.get_node(^"Cottage/Hearth/Light") as OmniLight3D
+	for path: NodePath in [^"Cottage/Hearth/Structure/Logs", ^"Cottage/Hearth/Structure/Masonry", ^"Cottage/Hearth/Structure/Iron", ^"Cottage/Structure/Trim"]:
+		var part: MeshInstance3D = place.get_node(path) as MeshInstance3D
+		check(part.layers & fire.shadow_caster_mask != 0, "the fire casts no shadow of %s" % path)
+		check(part.layers & fire.light_cull_mask != 0, "the fire doesn't light %s" % path)
+	for scene: String in ["Vegetation", "Garden", "Terrain", "Pool"]:
+		for n: Node in place.get_node(scene).find_children("*", "GeometryInstance3D", true, false):
+			var g: GeometryInstance3D = n as GeometryInstance3D
+			if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and g.layers & fire.shadow_caster_mask != 0:
+				check(false, "the fire indoors casts a shadow of %s" % place.get_path_to(g))
+				return

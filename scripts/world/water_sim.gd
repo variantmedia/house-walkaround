@@ -29,6 +29,8 @@ const PUSH_FLOATS: int = 8
 var surface_texture: Texture2DRD = Texture2DRD.new()
 var caustic_texture: Texture2DRD = Texture2DRD.new()
 var steps_run: int = 0
+## Stands still, while nobody can see it.
+var resting: bool = false
 ## How often anything has touched this water. Counted even without a GPU.
 var touches: int = 0
 
@@ -76,7 +78,11 @@ func push(at: Vector2, radius: float, height: float, speed: float = 0.0, foam: f
 	_pushes.append_array([at.x, at.y, maxf(radius, cell_size * 1.6), height, speed, foam, 0.0, 0.0])
 
 func _process(delta: float) -> void:
-	_owed = minf(_owed + delta, STEP * 4.0)
+	if resting:
+		_pushes.clear()
+		return
+	# No more than two steps to catch up: a slow picture must not make the next one slower still.
+	_owed = minf(_owed + delta, STEP * 2.5)
 	var steps: int = int(_owed / STEP)
 	if steps > 0:
 		_owed -= steps * STEP

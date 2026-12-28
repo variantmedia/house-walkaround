@@ -88,6 +88,7 @@ class Set(Scene):
         fade = s.make('GradientTexture1D', gradient=s.make('Gradient', offsets=Raw('PackedFloat32Array(0, 0.8, 1)'), colors=Raw('PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.9, 1, 1, 1, 0)')))
         pm = dict(emission_shape=3, emission_box_extents=V3(*box), direction=V3(*vel[0]), spread=float(spread), initial_velocity_min=float(vel[1]), initial_velocity_max=float(vel[2]), gravity=V3(0, -9.81, 0), damping_min=.1, damping_max=.5, scale_min=float(size[0]), scale_max=float(size[1]), color=col(.86, .95, .96), color_ramp=fade, lifetime_randomness=.35)
         return s.node(n, 'GPUParticles3D', parent, groups=('above_water',), transform=xf(pos), amount=amount, lifetime=float(life), one_shot=oneshot, emitting=not oneshot, explosiveness=.93 if oneshot else 0.0, randomness=.6, preprocess=0.0 if oneshot else float(life), transform_align=3, visibility_aabb=Raw(f'AABB({-reach}, {-reach}, {-reach}, {2 * reach}, {2 * reach}, {2 * reach})'), process_material=s.make('ParticleProcessMaterial', **pm), draw_pass_1=s.make('QuadMesh', size=Raw('Vector2(1, 1.9)'), material=s.res('materials/droplet.tres')), cast_shadow=0)
+BY_FIRE = 32          # what only the hearth casts shadows of, besides what every lamp indoors does
 INSIDE = 5            # interior lights touch layers 1 and 3 (furniture); exterior stone sits on layer 2
 OUTSIDE = 1048575
 
@@ -137,7 +138,7 @@ def shell_mesh(o, e):
     return V, I
 
 def cottage():
-    s = Set('Cottage'); s.nodes[0][1]['script'] = s.res('scripts/world/furnished.gd'); b = s.inst('Structure', 'models/cottage.glb'); [s.tweak(n, b, layers=2, cast_shadow=0) for n in tiles('models/cottage.glb', 'Stones')]; [s.tweak(n, b, cast_shadow=0) for n in (*tiles('models/cottage.glb', 'Walls'), 'Roof')]; [s.tweak(n, b, layers=4, **({'cast_shadow': 0} if m.startswith('Boards') else {})) for m in ('Interior', 'Stairs', 'BoardsGround', 'BoardsAttic') for n in tiles('models/cottage.glb', m)]; s.inst('Climbers', 'models/climbers.glb')
+    s = Set('Cottage'); s.nodes[0][1]['script'] = s.res('scripts/world/furnished.gd'); b = s.inst('Structure', 'models/cottage.glb'); [s.tweak(n, b, layers=2, cast_shadow=0) for n in tiles('models/cottage.glb', 'Stones')]; [s.tweak(n, b, cast_shadow=0) for n in (*tiles('models/cottage.glb', 'Walls'), 'Roof')]; [s.tweak(n, b, layers=4, **({'cast_shadow': 0} if m.startswith('Boards') else {})) for m in ('Interior', 'Stairs', 'BoardsGround', 'BoardsAttic') for n in tiles('models/cottage.glb', m)]; s.tweak('Trim', b, layers=1 + BY_FIRE); s.inst('Climbers', 'models/climbers.glb')
     for n, g, pos, w, ang, yaw in (('FrontDoor', 'door_front', (-.55, FLOOR, -.17), 1.1, 1.75, 0), ('SideDoor', 'door_side', (4.10, FLOOR, -5.48), .84, 1.42, 90)):
         d = s.node(n, 'AnimatableBody3D', transform=xf(pos, yaw), script=s.res('scripts/world/door.gd'), open_angle=ang); s.nodes[-1][1]['metadata/surface'] = Raw('&"wood"'); s.nodes[-1][1]['is_open'] = n == 'SideDoor'
         s.inst('Leaf', f'models/{g}.glb', d); s.node('Shape', 'CollisionShape3D', d, transform=xf((w / 2, 1.04, 0)), shape=s.make('BoxShape3D', size=V3(w - .02, 2.08, .06))); s.sound('Sound', 'audio/door.wav', (w / 2, 1, 0), -4, 14, parent=d, loop=False)
@@ -210,7 +211,10 @@ def fire_scene(c):
         s.node(n, 'GPUParticles3D', amount=amount, lifetime=life, randomness=1.0, local_coords=False, interpolate=True, fixed_fps=60, visibility_aabb=Raw(c['aabb']), process_material=parts[n], draw_pass_1=s.make('QuadMesh', size=Raw('Vector2(2, 2)'), material=s.res(f'materials/{mat}.tres')), cast_shadow=0, gi_mode=0)
     s.node('Sim', 'Node3D', script=s.res('scripts/world/fire_sim.gd'), origin=V3(*c['origin']), extent=V3(*c['size']), rim=PIT_RIM if c is PIT_FIRE else 0.0, grate=0.0 if c is PIT_FIRE else .235, flame_top=c['top'], logs=Raw('PackedVector4Array(%s)' % ', '.join('%g' % v for p, r in c['logs'] for v in (*p, r))), materials=Raw(str(mats)[:-2] + ', %s])' % ', '.join(str(m) for m in parts.values())))
     s.node('Flames', 'MeshInstance3D', transform=xf(mid), mesh=s.make('BoxMesh', size=V3(*c['size']), material=s.res(f"materials/{c['pre']}flames.tres")), cast_shadow=0, gi_mode=0, visibility_range_end=26.0)
-    s.omni('Light', *c['light'], col(1, .60, .28), mask=c['mask'], atten=1.1); s.nodes[-1][1].update(shadow_bias=.06, shadow_blur=2.2); s.omni('LowLight', *c['low'], 3.0, col(1, .50, .20), mask=c['mask'])
+    s.omni('Light', *c['light'], col(1, .60, .28), mask=c['mask'], atten=1.1); s.nodes[-1][1].update(shadow_bias=.06, shadow_blur=2.2)
+    # It moves with the flames, so its shadows are drawn on every frame: only of the room, not of the trees beyond the walls.
+    if c is HEARTH_FIRE: s.nodes[-1][1]['shadow_caster_mask'] = 4 + BY_FIRE; [s.tweak(n, b, layers=1 + BY_FIRE) for n in ('Logs', 'Masonry', 'Iron')]
+    s.omni('LowLight', *c['low'], 3.0, col(1, .50, .20), mask=c['mask'])
     s.sound('Roar', 'audio/fire.wav', (0, .5, 0) if c is PIT_FIRE else (.2, .5, 0), c['roar'], c['reach'], 'Ambience', unit=2.4)
     for n, f, db in (('Pops', 'pop_0', 9), ('Crackles', 'crackle_0', 6), ('Hiss', 'hiss', 0)): s.sound(n, f'audio/{f}.wav', (0, .4, 0) if c is PIT_FIRE else (.3, .4, 0), db, c['reach'], unit=2.6, loop=False); s.nodes[-1][1]['attenuation_filter_cutoff_hz'] = 20500.0
     s.node('ViewCheck', 'VisibleOnScreenNotifier3D', transform=xf(mid), aabb=Raw('AABB(-0.8, -0.9, -0.9, 1.6, 1.8, 1.8)'))

@@ -326,6 +326,19 @@ func test_player_disturbs_the_water() -> void:
 	InputRouter.clear_simulation()
 	check(sim.touches - before > 60, "swimming left no wake (%d)" % (sim.touches - before))
 
+func test_unseen_water_rests() -> void:
+	# Nothing is ever on screen in a test, so only being in it keeps a water moving.
+	var pool: WaterSim = world.get_node("Pool/PoolSim") as WaterSim
+	var tub: WaterSim = world.get_node("Pool/TubSim") as WaterSim
+	if DisplayServer.get_name() != "headless":
+		return
+	p.teleport(Vector3(0.6, 0.62, -3.0), 0.0)
+	await frames(10)
+	check(pool.resting and tub.resting, "the water moves with nobody to see it")
+	p.teleport(Vector3(12.0, -0.6, 3.5), 0.0)
+	await frames(30)
+	check(not pool.resting and tub.resting, "she is in the pool and it stands still")
+
 func test_every_seat() -> void:
 	var seats: Array[Node] = []
 	for scene: String in ["Cottage", "Annex", "Pool", "Garden"]:
