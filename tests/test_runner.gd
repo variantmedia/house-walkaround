@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- controller
 ## A single test is suite.test_name.
 
-const SUITES: PackedStringArray = ["controller", "person", "weight", "steps", "house", "things", "portrait", "view", "light", "detail", "world", "interface"]
+const SUITES: PackedStringArray = ["controller", "person", "weight", "steps", "house", "things", "portrait", "view", "light", "detail", "woods", "world", "interface"]
 
 func _ready() -> void:
 	Settings.persist = false

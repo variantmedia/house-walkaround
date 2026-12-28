@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" load_steps=5 format=3]
+
+[ext_resource type="Shader" path="res://shaders/plants/bark_fine.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://textures/pbr/pine_bark_diff.jpg" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/pbr/pine_bark_nor.jpg" id="t1"]
+[ext_resource type="Texture2D" path="res://textures/pbr/pine_bark_arm.jpg" id="t2"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/diff_tex = ExtResource("t0")
+shader_parameter/nor_tex = ExtResource("t1")
+shader_parameter/arm_tex = ExtResource("t2")
+shader_parameter/tint = Color(0.9777, 0.9309, 0.9063, 1.0)
+shader_parameter/normal_depth = 1.2
+shader_parameter/bough_amp = 0.13

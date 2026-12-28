@@ -18,6 +18,9 @@ const VIEWS: Dictionary = {
 	"face_lamp": [Vector3(-0.5, 0.62, -3.9), 60.0, 150.0, -4.0],
 	"face_outside": [Vector3(1.8, 0.3, 8.0), 180.0, 165.0, -4.0],
 	"library": [Vector3(8.6, 0.05, -4.2), 20.0, 0.0, -8.0],
+	"terrace": [Vector3(18.9, 1.0, 4.6), -72.0, 0.0, -2.0],
+	"valley": [Vector3(22.6, 1.0, -0.2), -38.0, 0.0, 0.0],
+	"garden": [Vector3(-3.0, 1.0, 8.0), 62.0, 0.0, 2.0],
 	"woods": [Vector3(4.6, 2.55, 29.5), 5.0, 0.0, -2.0],
 }
 
@@ -87,7 +90,9 @@ func _ready() -> void:
 				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1.0e6,
 				player.person.ghost, _eyes().level, _eyes().exposure, (Time.get_ticks_msec() - began) / 1000.0])
 			for i: int in int(args["pan"]):
-				player.rotation.y += deg_to_rad(0.15)
+				player.rotation.y += deg_to_rad(float(args.get("turn", "0.15")))
+				# walk=0.1 also carries her that many metres a frame, backwards: what is far comes into view and goes off.
+				player.global_position += player.global_basis.z * float(args.get("walk", "0"))
 				await get_tree().process_frame
 				await RenderingServer.frame_post_draw
 				_save("%s/%s_%s_%03d.png" % [args["out"], view, preset, i])
@@ -135,6 +140,9 @@ func _try(what: String) -> void:
 			on = get_viewport()
 		"moon":
 			on = _main.get_node(^"Moon")
+		"firs":
+			for m: String in ["fir_fine", "fir_turn", "trunk_pine_fine"]:
+				(load("res://materials/%s.tres" % m) as ShaderMaterial).set_shader_parameter(name_.get_slice(".", 1), value)
 		"probe":
 			for n: Node in _main.find_children("*", "ReflectionProbe", true, false):
 				n.set(name_.get_slice(".", 1), value)

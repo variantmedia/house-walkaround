@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://shaders/plants/fir_turn.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://textures/foliage/fir_turn_diff.png" id="t0"]
+[ext_resource type="Texture2D" path="res://textures/foliage/fir_turn_form.png" id="t1"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/albedo_tex = ExtResource("t0")
+shader_parameter/form_tex = ExtResource("t1")
+shader_parameter/tint = Color(0.8095, 0.9640, 0.9777, 1.0)
+shader_parameter/tint_b = Color(0.9547, 1.0000, 0.9453, 1.0)
+shader_parameter/brightness = 2.2
+shader_parameter/wide = Vector4(0.3929, 0.4342, 0.5864, 0.2803)
+shader_parameter/tall = Vector4(1.0251, 1.0252, 1.0251, 0.8484)

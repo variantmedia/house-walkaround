@@ -86,6 +86,11 @@ tres('terrain', 'ShaderMaterial', dict(mask_tex='terrain/mask.png', grass_d='pbr
 tres('mountains', 'ShaderMaterial', dict(noise_tex=N), {}, 'mountains'); tres('mist', 'ShaderMaterial', dict(noise_tex=N), {}, 'mist'); tres('sky', 'ShaderMaterial', dict(panorama='sky/dusk_panorama.png', moon_tex='sky/moon.png'), {}, 'sky')
 def leaf(name, atlas, nor, a, b, **kw): tres(name, 'ShaderMaterial', dict(albedo_tex=f'foliage/{atlas}_diff.png', **({'normal_tex': f'foliage/{nor}_nor.jpg'} if nor else {})), dict(tint=col(a), tint_b=col(b), **kw), 'plants/leaf')
 leaf('fir', 'fir', 'fir', (.70, .85, .72), (.95, 1.0, .80), brightness=1.0, bough_amp=.13, leaf_amp=.03, underside=.15, translucency=.2); leaf('fir_far', 'fir_card', None, (.78, .92, .86), (.95, 1.05, .92), brightness=1.15, cutoff=.4)
+WIDE, TALL = (5.894 / 15, 4.776 / 11, 4.105 / 7, 3.644 / 13), (15.377 / 15, 11.277 / 11, 7.176 / 7, 11.029 / 13)   # as impostor.sheets() reports them, over each tree's height
+FIR = dict(tint=col((.62, .92, .95)), tint_b=col((.90, 1.0, .88)))
+tres('fir_fine', 'ShaderMaterial', dict(albedo_tex='foliage/fir_diff.png', normal_tex='foliage/fir_nor.jpg'), dict(FIR, brightness=2.2, bough_amp=.13, leaf_amp=.03), 'plants/fir_fine')
+tres('fir_turn', 'ShaderMaterial', dict(albedo_tex='foliage/fir_turn_diff.png', form_tex='foliage/fir_turn_form.png'), dict(FIR, brightness=2.2, wide='Vector4(%.4f, %.4f, %.4f, %.4f)' % WIDE, tall='Vector4(%.4f, %.4f, %.4f, %.4f)' % TALL), 'plants/fir_turn')
+tres('wood_mist', 'ShaderMaterial', dict(noise_tex=N), dict(turns='true', soft=2.5, near='Vector2(9.0, 24.0)', density=.42), 'mist')
 leaf('leaf_warm', 'leaves', 'leaves', (.80, .85, .60), (1.1, 1.0, .62), brightness=.95, bough_amp=.20, leaf_amp=.045, translucency=.5); leaf('leaf_green', 'leaves', 'leaves', (.85, 1.0, .8), (1.15, 1.1, .8), brightness=1.25, bough_amp=.022, leaf_amp=.016, gloss=.30, translucency=.4); leaf('lavender', 'lavender', None, (.80, .82, .70), (.72, .76, .74), brightness=.62, bough_amp=.030, leaf_amp=.010, underside=0., translucency=.4)
 tres('rose', 'ShaderMaterial', {}, dict(petal='true', whole='true', tint=col((.92, .27, .33)), tint_b=col((.98, .44, .42)), brightness=.72, translucency=.45, bough_amp=.030), 'plants/solid'); tres('grass_blade', 'ShaderMaterial', {}, dict(tint=col((.050, .092, .022)), tint_b=col((.095, .135, .036)), brightness=1.0, translucency=.22, bough_amp=.008), 'plants/solid')
 # Houseplants: every leaf comes from one sheet
@@ -95,6 +100,7 @@ tres('cabbage_leaf', 'ShaderMaterial', HL, dict(tint=col((1.9, 1.35, 2.1)), tint
 tres('house_hang', 'ShaderMaterial', {}, dict(rigid='true', rough=.55), 'plants/solid')
 # Trunks that move with their leaves, and planted boxes whose colours are painted on
 for n, t, c, d in (('trunk_oak', 'bark_brown_02', (.72, .62, .54), 1.5), ('trunk_pine', 'pine_bark', (.72, .60, .54), 1.2)): tres(n, 'ShaderMaterial', dict(diff_tex=f'pbr/{t}_diff.jpg', nor_tex=f'pbr/{t}_nor.jpg', arm_tex=f'pbr/{t}_arm.jpg'), dict(tint=col(c), normal_depth=d, bough_amp=.20 if n == 'trunk_oak' else .13), 'plants/bark')
+tres('trunk_pine_fine', 'ShaderMaterial', dict(diff_tex='pbr/pine_bark_diff.jpg', nor_tex='pbr/pine_bark_nor.jpg', arm_tex='pbr/pine_bark_arm.jpg'), dict(tint=col((.95, .85, .80)), normal_depth=1.2, bough_amp=.13), 'plants/bark_fine')
 tres('planted', 'ShaderMaterial', {}, dict(petal='true', rigged='false', bough_amp=.018, translucency=.3), 'plants/solid')
 # Poly Haven models
 sizes = {}

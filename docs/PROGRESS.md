@@ -17,7 +17,8 @@ Everything here was built and checked in a cloud container with no graphics card
 4. Stand by the hot tub and watch the steam, the jets and the overflow into the pool for a minute.
 5. Stand at the fireplace in the living room for a minute with the sound on, then press E to stir it. Open and close the front door and watch the fire catch the draught.
 6. Look around the redesigned rooms: sit on the daybed by the fire, walk through the panelled passage to the library, and climb to the sleeping loft.
-7. Go outside: sit by the fire pit over the valley for a minute with the sound on, press E at the pit to stir it, then follow the stepping stones from the front path through the kitchen garden and all the way round the house. Is anything too dark to find your way?
+7. Look at the woods from the front path and from the fire pit, then walk towards them. Are they light enough to read as trees and still night? Do any of them flicker, or change shape as you come near?
+   Then sit by the fire pit over the valley for a minute with the sound on, press E at the pit to stir it, then follow the stepping stones from the front path through the kitchen garden and all the way round the house. Is anything too dark to find your way?
 8. Ride the slide from the game room. Stand at the start tub first and listen to the jets. Is the camera comfortable? Does the splash feel right?
 9. Swim: watch your wake reach the walls and bounce back, then dive and look up.
 10. Sit in the hot tub (E), then get out.
@@ -210,7 +211,7 @@ What gave the picture away as a game, worst first, and what was done about it. "
 5. **Dotted panel grooves, hard hair, crawling rails.** The picture is smoothed over several frames (fine): MetalFX on a Mac, FSR 2.2 elsewhere. It is **Smoothing** in the graphics menu.
 6. **Paint, plaster and wood without a mark.** `shaders/lived.gdshader` adds brush marks, uneven gloss, hollows in the plaster, rubbed corners and scuffs by the floor. `finish.gd` swaps it in (fine); it draws nothing twice. Window panes reflect a little unevenly.
 7. **Feet dragged round in a sharp turn.** She used to slide a planted foot up to 37 cm when she turned about and 12 cm when she set off. Now she picks it up and puts it down again: 1.2 cm at most over starts, stops, turns, corners, curves and stairs. A slip of the thumb of up to four frames no longer makes her stumble.
-8. **Black woods.** Far trees and hills take more of the colour of the sky (fine).
+8. **Black woods.** Far trees and hills take more of the colour of the sky (fine). The rest is in [The woods by moonlight](#the-woods-by-moonlight).
 9. **Sound.** Steps are softer on rugs and hollow on stair treads, her clothes brush as she moves, and each room gives back its own small echo. There is none on Mobile.
 
 ![Before and after on Balanced](screenshots/realism_balanced.jpg)
@@ -254,6 +255,37 @@ TAA is the steadiest but blurs; FSR 2.2 keeps more. MetalFX can't run in the con
 - LightmapGI wasn't tried: the lamps here can be switched off, and it can't follow that.
 
 **Small things of Godot 4.8**: multi-bounce occlusion is on; it changes the picture very little, and Performance by next to nothing. Contact shadows from the moon were tried and taken out: hardly visible, for 28 MB of video memory on every preset. Area lights were not tried. Her limbs still use the game's own solver, which already holds palms and feet to about a centimetre; Godot's new one was not compared with it.
+
+## The woods by moonlight
+
+The firs used to be near-black cut-outs, and every tree beyond about 60 m was the same picture on three crossed cards. On Balanced and High Quality `scripts/world/woods.gd` now changes them for finer ones; Performance and Mobile keep the old ones, and the finer ones are not even loaded there. It works from the trees it finds in the scene, so it needs nothing new for the next house in the neighborhood.
+
+- **Near by**: a fuller model of each fir (`fir_fine()` in `foliage.py`). Boughs sag and lift at the tip, hang like a roof on either side, carry side sprays, and are uneven, with gaps and dead twigs below. Same places, heights, trunks and sway as before.
+- **Light**: `moonlit.gdshaderinc` lets moonlight wrap round and through the needles, and draws a silver sheen where the moon stands behind them and can reach. Needles are paler and greyer, shade is counted once instead of twice, and the trees' dark side gets a little of the sky. Nothing else in the garden takes this light, so the lawn and house look as they did.
+- **Far off**: four trees, one with a broken top, painted from eight sides each by `impostor.py`, with a second sheet that says which way every bough faces. One card turns to face the view and shows the right side, and the moon lights it (`fir_turn.gdshader`). Height, width, lean and shade differ from tree to tree.
+- **The change-over**: a near fir gives way to a card of that very tree, dot by dot, over 39 to 46 m on Balanced and 46 to 54 m on High.
+- **Mist**: thin banks where the firs stand thick (`_lay_mist()`), which clear within 9 m of the view.
+- **Oaks and birches** keep their models; more of the light comes through their leaves.
+
+![Before and after, Balanced](screenshots/woods_balanced.jpg)
+
+![Before and after, High Quality](screenshots/woods_high.jpg)
+
+Left is before, right is after, from the same cameras at 960×540 in the container. In the woods view the firs at the left edge went from 99% of dots nearly black to 61%; the house, lawn and path in the same pictures kept their brightness exactly.
+
+What it costs, as draws and triangles in millions (same method as above, before and after drawn afresh):
+
+| View | Balanced before | After | High before | After |
+| --- | --- | --- | --- | --- |
+| Outside | 1,580 / 2.07 | 1,617 / 2.16 | 2,061 / 2.74 | not drawn |
+| Garden swing | 634 / 1.65 | 659 / 1.73 | | |
+| Woods path | 1,548 / 2.10 | 1,575 / 2.15 | 2,071 / 2.92 | not drawn |
+| Fire terrace | 467 / 1.43 | 486 / 1.47 | 511 / 1.61 | 526 / 1.67 |
+| Valley | 343 / 1.32 | 360 / 1.36 | 386 / 1.39 | 398 / 1.45 |
+
+Textures take 6 to 7 MB more. Performance and Mobile have the same draws and triangles as before and the same picture, to 0.02 of 255. "Not drawn": the container's software renderer runs out of memory drawing the whole house on High with four more shaders to compile, so High was compared only where the house is out of view, and checked by eye on the garden side with the house hidden. Walking 5 m backwards through the change-over showed no jump, and slightly less flicker than before (10.2 against 10.6).
+
+To make the woods lighter or darker, change `brightness` for `fir_fine` and `fir_turn` in `tools/pipeline/materials.py`; the sheen and the sky's share are `silver` and `sky_amount` in `moonlit.gdshaderinc`. The mist's `density` is with `wood_mist`.
 
 ## Detail pass
 
@@ -365,7 +397,7 @@ Her logic is part of the 0.7 ms a frame that all the game's scripts take in the 
 - In the first-person view she isn't drawn, and neither is a cup or book while she holds it. Her sleeves were tried there, but so close to the view they are cut open.
 - Turning round just inside the open front door, the door's edge passes between the view and her for about a tenth of a second, and she fades for a moment.
 - Not judged on a real Mac: MetalFX smoothing, how long the bounced light takes to follow a lamp that is switched, and the speed of any of it. If something moving leaves a trail, set **Smoothing** to "Edges only".
-- The woods are lighter but still very dark, and the far trees are flat shapes.
+- The oaks and birches at the edge of the woods are still dark, coarse shapes against the sky: their leaves are few and large, and they have no finer model as the firs have. Where a far tree is seen against its own hillside it is still a painted card.
 - Lamps and windows are still points of light, so their shadows are softened by guesswork rather than by the size of the lamp.
 - Rugs show no wet prints. They soak the water up instead.
 - She never puts her forearms on the bar: glasses, taps and stools leave no clear place wide enough. She rests one hand there.

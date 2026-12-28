@@ -13,6 +13,7 @@ var _under: bool = false
 var _time: float = 0.0
 var _air: Vector2 = Vector2.ZERO
 var _finish: Finish = Finish.new()
+var woods: Woods = Woods.new()
 var _probes: Dictionary[ReflectionProbe, ReflectionProbe.AmbientMode] = {}
 var _lamps: Dictionary[OmniLight3D, float] = {}
 
@@ -90,6 +91,9 @@ func apply() -> void:
 	eyes.again()
 	_soften_lamps(int(g.get("person", 1)) != 0, WIDE if g["shadow_size"] >= 4096 and full else 0.0)
 	_finish.put_on(get_tree().root, int(g.get("person", 1)) != 0 and full)
+	woods.put_on(get_tree().root, int(g.get("person", 1)) != 0 and full)
+	# After Vegetation has set the ranges for this view distance, whichever of the two hears of the change first.
+	woods.reach.call_deferred(float(g["view_distance"]))
 
 ## Without bounced light each room has one flat tint, which its reflection probe gives it. With it that tint would cover
 ## the bounce up entirely, so the probes keep to reflections.

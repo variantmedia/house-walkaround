@@ -401,7 +401,7 @@ def world():
     t = s.node('Terrain', 'Node3D', script=s.res('scripts/world/terrain.gd'), mask=s.res('textures/terrain/mask.png')); s.inst('Ground', 'models/terrain.glb', t); s.inst('Mountains', 'models/mountains.glb')
     s.inst('Vegetation', 'scenes/world/vegetation.scn')
     s.node('Breeze', 'Node', script=s.res('scripts/world/breeze.gd'), origin=V3(FIREPIT[0], 0, FIREPIT[1]))
-    leafy = sorted(f for f in glob.glob('../../materials/*.tres') if 'shaders/plants/' in open(f).read())
+    leafy = sorted(f for f in glob.glob('../../materials/*.tres') if 'shaders/plants/' in open(f).read() and '_fine' not in f and 'fir_turn' not in f)   # those come with scripts/world/woods.gd
     s.node('Greenery', 'Node', refs=('vegetation',), script=s.res('scripts/world/greenery.gd'), vegetation=path('../Vegetation'), materials=Raw('Array[ShaderMaterial]([%s])' % ', '.join(str(s.res('materials/' + os.path.basename(f))) for f in leafy)), hearth=V3(HEARTH[0], FLOOR + 1.5, HEARTH[2]))
     fx = s.node('PlantFx', 'Node3D', script=s.res('scripts/world/plant_fx.gd'))
     s.node('Petals', 'GPUParticles3D', fx, emitting=False, amount=220, lifetime=14.0, local_coords=False, interpolate=True, fixed_fps=60, visibility_aabb=Raw('AABB(-40, -4, -40, 80, 16, 80)'), process_material=s.make('ShaderMaterial', shader=s.res('shaders/plants/drift.gdshader')), draw_pass_1=s.make('PlaneMesh', size=Raw('Vector2(2, 2)'), subdivide_width=1, subdivide_depth=3, material=s.make('ShaderMaterial', shader=s.res('shaders/plants/petal.gdshader'))), cast_shadow=0, gi_mode=0)

@@ -99,6 +99,18 @@ func _begin() -> void:
 	_live = true
 	set_process(true)
 
+## Takes on a material that was not there at the start: see woods.gd.
+func also(m: ShaderMaterial) -> void:
+	if materials.has(m):
+		return
+	materials.append(m)
+	# Before _begin has run there is nothing to give yet, and it will see to this one with the rest.
+	if root_texture != null:
+		m.set_shader_parameter(&"plant_roots", root_texture)
+	if _live:
+		m.set_shader_parameter(&"plant_state", state_texture)
+		m.set_shader_parameter(&"touch_field", touch_texture)
+
 ## Gives a houseplant its number.
 func _adopt(plant: HousePlant) -> void:
 	var at: Vector3 = plant.root_point()
