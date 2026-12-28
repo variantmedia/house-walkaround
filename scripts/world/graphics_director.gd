@@ -11,11 +11,14 @@ var _surface_environment: Environment
 var _camera: Camera3D
 var _under: bool = false
 var _time: float = 0.0
+var _finish: Finish = Finish.new()
 var _probes: Dictionary[ReflectionProbe, ReflectionProbe.AmbientMode] = {}
 var _lamps: Dictionary[OmniLight3D, float] = {}
 
 ## How quickly the light of a shaded lamp falls off close to it. 1 is a bare bulb.
 const SHADED: float = 0.45
+## How wide a shade is, on High only: the shadow of a chair leg starts sharp and blurs away from it.
+const WIDE: float = 0.07
 
 ## How bright the picture is, and which lamps cast shadows.
 @onready var eyes: Eyes = Eyes.new(get_tree())
@@ -72,7 +75,8 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set(&"caustics_on", 1.0 if g["caustics"] else 0.0)
 	# Which lamps cast shadows goes by where she is: see eyes.gd.
 	eyes.again()
-	_soften_lamps(int(g.get("person", 1)) != 0)
+	_soften_lamps(int(g.get("person", 1)) != 0, WIDE if g["shadow_size"] >= 4096 and forward else 0.0)
+	_finish.put_on(get_tree().root, int(g.get("person", 1)) != 0 and forward)
 
 ## Without bounced light each room has one flat tint, which its reflection probe gives it. With it that tint would cover
 ## the bounce up entirely, so the probes keep to reflections.
@@ -86,7 +90,7 @@ func _even_light(on: bool) -> void:
 
 ## A bare point of light a hand's width from a wall burns a white spot there. A shade spreads it: less strong close to,
 ## the same a metre away. Performance and Mobile keep the lamps they had.
-func _soften_lamps(soft: bool) -> void:
+func _soften_lamps(soft: bool, wide: float) -> void:
 	if _lamps.is_empty():
 		for n: Node in get_tree().root.find_children("*", "Area3D", true, false):
 			if n is Lamp:
@@ -96,3 +100,4 @@ func _soften_lamps(soft: bool) -> void:
 	for l: OmniLight3D in _lamps:
 		if is_instance_valid(l):
 			l.omni_attenuation = SHADED if soft else _lamps[l]
+			l.light_size = wide

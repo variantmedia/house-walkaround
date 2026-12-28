@@ -15,6 +15,8 @@ signal slide_ended
 signal prompt_changed(text: String)
 signal stepped(surface: StringName, running: bool)
 
+## Physics frames that a sudden change of the stick has to last.
+const MEANT: int = 3
 const EYE_HEIGHT: float = 1.62
 const CROUCH_EYE: float = 1.05
 const SEATED_EYE: float = 0.72
@@ -37,6 +39,8 @@ const RADIUS: float = 0.26
 @export var air_accel: float = 2.6
 @export var swim_accel: float = 2.4
 
+var _stick: Vector2 = Vector2.ZERO
+var _doubt_since: int = -1
 var pitch: float = 0.0
 var camera_roll_target: float = 0.0
 var head_height_target: float = EYE_HEIGHT
@@ -175,10 +179,25 @@ func _settle() -> void:
 
 # --- Movement helpers ------------------------------------------------------
 
+## A thumb that slips, or crosses from one key to the next, doesn't make her stumble: a stop or a sharp turn counts only
+## once it has lasted a few frames. Setting off, gentle turns and looking about are at once.
+func _meant(stick: Vector2) -> Vector2:
+	var sudden: bool = _stick.length() > 0.3 and is_grounded_state() and Vector2(velocity.x, velocity.z).length() > 0.6 \
+		and (stick.length() < 0.1 or stick.normalized().dot(_stick.normalized()) < 0.5)
+	if not sudden:
+		_doubt_since = -1
+		_stick = stick
+	elif _doubt_since < 0:
+		_doubt_since = Engine.get_physics_frames()
+	elif Engine.get_physics_frames() - _doubt_since >= MEANT:
+		_doubt_since = -1
+		_stick = stick
+	return _stick
+
 func wish_direction() -> Vector3:
 	if person != null and person.busy():
 		return Vector3.ZERO
-	var i: Vector2 = InputRouter.move_vector()
+	var i: Vector2 = _meant(InputRouter.move_vector())
 	if i.length() > 0.05:
 		_walk_up = Callable()
 		_back_left = 0.0

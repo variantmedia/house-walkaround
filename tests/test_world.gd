@@ -70,8 +70,9 @@ func test_path_to_front_door_and_inside() -> void:
 	p.rotation.y = 0.0
 	await frames(10)
 	InputRouter.press_interact()
-	await frames(65)
-	check((world.get_node("Cottage/FrontDoor") as Door).is_open, "E did not open the front door")
+	# She steps up to it first, and that takes a little longer from a little further off.
+	check(await until(func() -> bool: return (world.get_node("Cottage/FrontDoor") as Door).is_open, 90), "E did not open the front door")
+	await frames(40)
 	await _walk([Vector3(0.1, 0, -1.7)])
 	_near(p.global_position.y, 0.6, 0.05, "living room floor")
 	check(p.surface_below() == &"wood", "floor sounds like %s" % p.surface_below())

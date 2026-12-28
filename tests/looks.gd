@@ -73,7 +73,7 @@ func _ready() -> void:
 			await _frames(110)
 			InputRouter.quiet = 0.0
 			if args.has("vary"):
-				await _vary(String(args["vary"]).split("|"), "%s/%s_%s" % [args["out"], view, preset], int(args["settle"]))
+				await _vary(String(args["vary"]).split("|"), "%s/%s_%s" % [args["out"], view, preset], int(args["settle"]), int(args["pan"]))
 				continue
 			var began: int = Time.get_ticks_msec()
 			RenderingServer.render_loop_enabled = true
@@ -94,7 +94,7 @@ func _ready() -> void:
 			RenderingServer.render_loop_enabled = false
 	get_tree().quit()
 
-func _vary(lists: PackedStringArray, to: String, settle: int) -> void:
+func _vary(lists: PackedStringArray, to: String, settle: int, pan: int) -> void:
 	RenderingServer.render_loop_enabled = true
 	for i: int in lists.size():
 		for t: String in lists[i].split(";", false):
@@ -106,6 +106,14 @@ func _vary(lists: PackedStringArray, to: String, settle: int) -> void:
 			if f == 0:
 				print("  first frame %.1f s" % ((Time.get_ticks_msec() - began) / 1000.0))
 		_save("%s_%d.png" % [to, i])
+		var player: Player = get_tree().get_first_node_in_group(&"player") as Player
+		var yaw: float = player.rotation.y
+		for f: int in pan:
+			player.rotation.y += deg_to_rad(0.15)
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			_save("%s_%d_%03d.png" % [to, i, f])
+		player.rotation.y = yaw
 		print("LOOK %s_%d [%s]: %.0f MB video, %.1f s" % [to.get_file(), i, lists[i], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1.0e6, (Time.get_ticks_msec() - began) / 1000.0])
 	RenderingServer.render_loop_enabled = false
 

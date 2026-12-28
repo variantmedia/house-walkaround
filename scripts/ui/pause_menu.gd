@@ -99,12 +99,13 @@ func _graphics_page() -> void:
 		Settings.fps_cap = [0, 30, 60, 120][i]
 		Settings.commit())
 	_slider("Render scale", 0.4, 1.0, Settings.graphics["render_scale"], func(v: float) -> void: Settings.set_graphic("render_scale", v))
+	_choice("Smoothing", ["Edges only", "Steady", "Steady and sharp"], int(Settings.graphics.get("steady", 0)), func(i: int) -> void: Settings.set_graphic("steady", i))
 	_slider("Vegetation", 0.1, 1.0, Settings.graphics["vegetation"], func(v: float) -> void: Settings.set_graphic("vegetation", v))
 	_slider("Draw distance", 0.4, 1.3, Settings.graphics["view_distance"], func(v: float) -> void: Settings.set_graphic("view_distance", v))
 	_slider("Field of view", 45.0, 85.0, Settings.field_of_view, func(v: float) -> void:
 		Settings.field_of_view = v
 		Settings.commit())
-	_choice("Lamp shadows", ["None", "2 lamps", "6 lamps"], [0, 2, 6].find(int(Settings.graphics["lamp_shadows"])), func(i: int) -> void: Settings.set_graphic("lamp_shadows", [0, 2, 6][i]))
+	_choice("Lamp shadows", ["None", "2 lamps", "4 lamps", "6 lamps"], [0, 2, 4, 6].find(int(Settings.graphics["lamp_shadows"])), func(i: int) -> void: Settings.set_graphic("lamp_shadows", [0, 2, 4, 6][i]))
 	_choice("Water detail", ["Phone", "Low", "Medium", "High"], int(Settings.graphics["water"]), func(i: int) -> void: Settings.set_graphic("water", i))
 	_choice("Fire detail", ["Phone", "Low", "Medium", "High"], int(Settings.graphics["fire"]), func(i: int) -> void: Settings.set_graphic("fire", i))
 	_choice("Plant detail", ["Simple", "Full"], int(Settings.graphics.get("plants", 1)), func(i: int) -> void: Settings.set_graphic("plants", i))

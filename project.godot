@@ -571,6 +571,7 @@ textures/vram_compression/import_s3tc_bptc=true
 textures/vram_compression/import_etc2_astc=true
 textures/default_filters/anisotropic_filtering_level=3
 occlusion_culling/use_occlusion_culling=true
+lights_and_shadows/multi_bounce_occlusion/enabled=true
 
 [shader_globals]
 

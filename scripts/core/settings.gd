@@ -18,22 +18,22 @@ const PRESETS: Dictionary = {
 	Preset.PERFORMANCE: {
 		"render_scale": 0.7, "shadow_size": 2048, "shadow_distance": 45.0, "lamp_shadows": 0,
 		"sdfgi": false, "ssao": false, "ssr": false, "volumetric_fog": false, "glow": true,
-		"vegetation": 0.45, "view_distance": 0.6, "msaa": 0, "fxaa": true, "caustics": true, "water": 1, "fire": 1, "plants": 0, "person": 0, "focus": false, "max_fps": 0, "eyes": false, "ssil": false,
+		"vegetation": 0.45, "view_distance": 0.6, "msaa": 0, "fxaa": true, "caustics": true, "water": 1, "fire": 1, "plants": 0, "person": 0, "focus": false, "max_fps": 0, "eyes": false, "steady": 0, "ssil": false,
 	},
 	Preset.BALANCED: {
 		"render_scale": 0.8, "shadow_size": 2048, "shadow_distance": 60.0, "lamp_shadows": 2,
 		"sdfgi": false, "ssao": true, "ssr": false, "volumetric_fog": false, "glow": true,
-		"vegetation": 0.75, "view_distance": 0.85, "msaa": 1, "fxaa": false, "caustics": true, "water": 2, "fire": 2, "plants": 1, "person": 1, "focus": true, "max_fps": 0, "eyes": true, "ssil": false,
+		"vegetation": 0.75, "view_distance": 0.85, "msaa": 1, "fxaa": false, "caustics": true, "water": 2, "fire": 2, "plants": 1, "person": 1, "focus": true, "max_fps": 0, "eyes": true, "steady": 2, "ssil": false,
 	},
 	Preset.HIGH: {
-		"render_scale": 1.0, "shadow_size": 4096, "shadow_distance": 90.0, "lamp_shadows": 6,
+		"render_scale": 0.85, "shadow_size": 4096, "shadow_distance": 90.0, "lamp_shadows": 4,
 		"sdfgi": true, "ssao": true, "ssr": true, "volumetric_fog": true, "glow": true,
-		"vegetation": 1.0, "view_distance": 1.0, "msaa": 1, "fxaa": false, "caustics": true, "water": 3, "fire": 3, "plants": 1, "person": 1, "focus": true, "max_fps": 0, "eyes": true, "ssil": true,
+		"vegetation": 1.0, "view_distance": 1.0, "msaa": 1, "fxaa": false, "caustics": true, "water": 3, "fire": 3, "plants": 1, "person": 1, "focus": true, "max_fps": 0, "eyes": true, "steady": 2, "ssil": true,
 	},
 	Preset.MOBILE: {
 		"render_scale": 0.7, "shadow_size": 1024, "shadow_distance": 30.0, "lamp_shadows": 0,
 		"sdfgi": false, "ssao": false, "ssr": false, "volumetric_fog": false, "glow": true,
-		"vegetation": 0.35, "view_distance": 0.5, "msaa": 1, "fxaa": false, "caustics": true, "water": 0, "fire": 0, "plants": 0, "person": 0, "focus": false, "max_fps": 60, "eyes": false, "ssil": false,
+		"vegetation": 0.35, "view_distance": 0.5, "msaa": 1, "fxaa": false, "caustics": true, "water": 0, "fire": 0, "plants": 0, "person": 0, "focus": false, "max_fps": 60, "eyes": false, "steady": 0, "ssil": false,
 	},
 }
 const BUSES: PackedStringArray = ["Master", "Ambience", "Water", "Effects"]
@@ -80,16 +80,28 @@ func commit() -> void:
 	changed.emit()
 	save_file()
 
+func _temporal() -> Viewport.Scaling3DMode:
+	var device: RenderingDevice = RenderingServer.get_rendering_device()
+	if device != null and device.has_feature(RenderingDevice.SUPPORTS_METALFX_TEMPORAL):
+		return Viewport.SCALING_3D_MODE_METALFX_TEMPORAL
+	return Viewport.SCALING_3D_MODE_FSR2
+
 func apply_window() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	var viewport: Viewport = get_viewport()
 	# FSR needs the Forward+ renderer; the Mobile renderer scales bilinearly.
 	var forward: bool = RenderingServer.get_current_rendering_method() == "forward_plus"
-	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if forward else Viewport.SCALING_3D_MODE_BILINEAR
+	# Smoothing over several frames holds thin rails, panel grooves and hair still while the view moves, which edge
+	# smoothing within one frame can't. 1 is Godot's own; 2 also sharpens as it goes, with Apple's MetalFX where there is one.
+	var steady: int = int(graphics.get("steady", 0)) if forward else 0
+	viewport.scaling_3d_mode = _temporal() if steady == 2 else Viewport.SCALING_3D_MODE_FSR if forward else Viewport.SCALING_3D_MODE_BILINEAR
 	viewport.scaling_3d_scale = graphics["render_scale"]
-	viewport.msaa_3d = int(graphics["msaa"]) as Viewport.MSAA
-	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if graphics["fxaa"] else Viewport.SCREEN_SPACE_AA_DISABLED
+	viewport.use_taa = steady == 1
+	# At its sharpest it draws a dark outline round every thin edge.
+	viewport.fsr_sharpness = 0.2 if int(graphics["person"]) == 0 else 0.7
+	viewport.msaa_3d = Viewport.MSAA_DISABLED if steady != 0 else int(graphics["msaa"]) as Viewport.MSAA
+	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if graphics["fxaa"] and steady == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	viewport.positional_shadow_atlas_size = graphics["shadow_size"]
 	RenderingServer.directional_shadow_atlas_set_size(graphics["shadow_size"], true)
 	viewport.mesh_lod_threshold = 1.0 if preset == Preset.HIGH else 2.0
