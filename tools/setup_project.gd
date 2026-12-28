@@ -88,6 +88,7 @@ func _initialize() -> void:
 	_action("pause", [_key(KEY_ESCAPE), _pad(JOY_BUTTON_START)])
 	_action("debug_overlay", [_key(KEY_F3)])
 	_action("fullscreen", [_key(KEY_F11)])
+	_action("record", [_key(KEY_R)])
 	var err: Error = ProjectSettings.save()
 	print("project.godot saved: ", error_string(err))
 	quit()

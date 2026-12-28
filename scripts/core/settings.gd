@@ -106,7 +106,8 @@ func apply_window() -> void:
 	RenderingServer.directional_shadow_atlas_set_size(graphics["shadow_size"], true)
 	viewport.mesh_lod_threshold = 1.0 if preset == Preset.HIGH else 2.0
 	Engine.max_fps = fps_cap if fps_cap > 0 else int(graphics["max_fps"])
-	if not OS.has_feature("mobile"):
+	# A film is made at the size it was started with.
+	if not OS.has_feature("mobile") and not OS.has_feature("movie"):
 		var mode: DisplayServer.WindowMode = DisplayServer.window_get_mode()
 		var is_full: bool = mode == DisplayServer.WINDOW_MODE_FULLSCREEN
 		if fullscreen != is_full:

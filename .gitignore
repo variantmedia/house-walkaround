@@ -32,4 +32,7 @@ __pycache__/
 builds/
 tools/pipeline/build_plants.json
 flythrough.avi
+flythrough.mp4
+walk.avi
+walk.mp4
 override.cfg

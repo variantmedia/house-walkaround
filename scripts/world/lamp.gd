@@ -35,6 +35,11 @@ func interact(_player: Player) -> void:
 	if _sound != null:
 		_sound.play()
 
+## On or off without a sound.
+func put(on: bool) -> void:
+	lit = on
+	_apply()
+
 func _apply() -> void:
 	if _light != null:
 		_light.visible = lit

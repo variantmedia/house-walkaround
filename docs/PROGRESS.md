@@ -2,7 +2,7 @@
 
 This cottage is **Mimi's House**, the first of a planned neighborhood. The name and the sign's position are `HOUSE_NAME` in `tools/pipeline/props.py` and `SIGN` in `tools/pipeline/layout.py`.
 
-Everything here was built and checked in a cloud container with no graphics card. **Nobody has played it on a Mac or an iPhone yet**, so frame rate, feel and sound still need you.
+Everything here was built and checked in a cloud container with no graphics card. On an M1 MacBook Pro, Performance is fine to play and Balanced is still jumpy (December 2026); no benchmark has been run there yet, and nobody has tried an iPhone.
 
 - **Tested**: covered by the automatic tests
 - **Looked at**: checked in pictures rendered in the container
@@ -80,6 +80,7 @@ Everything here was built and checked in a cloud container with no graphics card
 | Touch controls | yes | yes | on an iPhone |
 | Sound | files load | | listen to all of it |
 | Graphics presets and benchmark | | yes | frame rate |
+| Filming a recorded walk on High Quality | she ends within 5 cm of where she did, through the same door, over the same jump and in the same seat; the view turns evenly however roughly it was recorded | yes, three seconds on Performance at a small size; High needs a graphics card | the film itself, and how long it takes |
 | iPhone export | | Mobile renderer only | everything |
 
 ## How she works

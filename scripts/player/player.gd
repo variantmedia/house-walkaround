@@ -14,6 +14,8 @@ signal slide_started
 signal slide_ended
 signal prompt_changed(text: String)
 signal stepped(surface: StringName, running: bool)
+## E was pressed at a moment when it counts, with this in reach, or nothing.
+signal used(target: Node)
 
 ## Physics frames that a sudden change of the stick has to last.
 const MEANT: int = 4
@@ -520,9 +522,18 @@ func _touch_point(node: Node) -> Vector3:
 		return node.call(&"touch_point", global_position)
 	return (node as Node3D).global_position if node is Node3D else global_position
 
+## False while she is still busy with the last thing.
+func free_to_use() -> bool:
+	return _use_in < 0.0 and not _walk_up.is_valid() and (person == null or not person.busy())
+
+## Chooses what the next press of E is for, when a recorded walk is done again.
+func aim_at(target: Node) -> void:
+	_target = target
+
 func _on_interact() -> void:
-	if _use_in >= 0.0 or _walk_up.is_valid() or (person != null and person.busy()):
+	if not free_to_use():
 		return
+	used.emit(_target)
 	if state_name() == &"Seated":
 		if person != null:
 			_state.call(&"use")

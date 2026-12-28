@@ -54,8 +54,14 @@ func swings_at(from: Vector3) -> Vector3:
 
 ## Shut at once and without a sound, for tools that measure the house.
 func shut() -> void:
-	rotation.y = _closed_yaw
-	is_open = false
+	put(false)
+
+## Open or shut at once and without a sound.
+func put(open: bool) -> void:
+	if _tween != null:
+		_tween.kill()
+	rotation.y = _closed_yaw + (open_angle if open else 0.0)
+	is_open = open
 
 ## True while it swings.
 func is_moving() -> bool:

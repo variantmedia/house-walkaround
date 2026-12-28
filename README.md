@@ -46,6 +46,7 @@ The first minute can stutter while the Mac compiles shaders. Later runs start cl
 | Pause | Escape | Start |
 | Debug overlay | F3 | |
 | Fullscreen | F11 | |
+| Record a walk to film, and stop | R | |
 
 You can change the movement and action keys under **Pause > Controls**. **Camera distance** there goes all the way down to a first-person view. Settings are saved in `user://settings.cfg`.
 
@@ -99,7 +100,7 @@ To rebuild from the scripts instead, see the notes at the top of `tools/build_al
 
 ```sh
 Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn              # all suites
-Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- world     # controller, person, weight, house, things, steps, portrait, view, light, detail, world or interface; world.test_name runs one
+Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- world     # controller, person, weight, house, things, steps, portrait, view, light, detail, woods, world, interface or film; world.test_name runs one
 ```
 
 To save the fixed screenshot views, run `Godot --path . -- --shots out=/tmp/shots preset=1`. Presets are 0 Performance, 1 Balanced, 2 High Quality and 3 Mobile.
@@ -116,6 +117,21 @@ The iPhone groundwork is in place: touch controls, landscape orientation, safe a
 
 To try the touch controls on the Mac, open `scenes/main.tscn`, turn on **Force Visible** on the `TouchControls` node, and turn on **Emulate Touch From Mouse** in Project Settings.
 
+## Film your own walk
+
+A film doesn't have to be made as fast as it is watched. Walk about on Performance, where it runs smoothly, and the game does the same walk again on High Quality, a picture at a time, however long each one takes. The film plays at a steady 60 pictures a second.
+
+1. Once: `brew install ffmpeg`.
+2. Play on **Performance**. Press **R** (standing up), walk about, and press **R** again.
+3. Quit the game, then:
+
+```sh
+tools/film_walk.sh                          # films the last walk in 2560x1440 at 60 frames a second, with sound, as walk.mp4
+tools/film_walk.sh 1920x1080 30 test.mp4    # smaller and rougher, to try it out
+```
+
+Leave the game's window open and in front while it films; it takes longer than the walk did. She goes where you went, opens the same doors and sits in the same seats, and the view turns the way you turned it, with the jerks of the mouse evened out. Add `smooth=0.3` for slower, softer turns or `smooth=0` for none, and `walk=NAME.walk` for an older walk. Walks are kept in `~/Library/Application Support/Godot/app_userdata/Moonlit Cottage/walks/`. Little things she does by herself, such as blinking or shifting her weight, differ each time.
+
 ## Drone fly-through
 
 One continuous flight through the whole property: over the woods, through the front door, up to the attic, out of the gable window, round the garden, through the game room, down the slide, across the pool, through the library and round the fire pit.
@@ -126,6 +142,6 @@ tools/film_flythrough.sh                      # film it in 4K at 60 frames a sec
 tools/film_flythrough.sh 1920x1080 30         # or at another size and rate
 ```
 
-Filming writes `flythrough.avi`, which is large, and runs slower than real time. macOS may cap the picture at your screen's size.
+Filming runs slower than real time and writes `flythrough.mp4`. On the way there it needs room for a much larger `flythrough.avi`, which it deletes; without `ffmpeg` that is all you get, and QuickTime can't open it. macOS may cap the picture at your screen's size.
 
 The route is a list of waypoints in `tools/pipeline/flight.py`; run that file after changing them, then Godot with `--headless --path . -- --fly --check` to list anything the drone would touch. The glass of the gable window is the only thing it should name.
