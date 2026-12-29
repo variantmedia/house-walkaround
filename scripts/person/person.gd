@@ -175,6 +175,8 @@ var _seat_yaw: float = 0.0
 var _after: Vector3 = Vector3.INF
 var _seat_habit: int = 0
 var _next_seat_habit: float = 9.0
+## Seconds since she began to settle into another way of sitting.
+var _settling: float = 0.0
 var _climb_from: Vector3 = Vector3.ZERO
 var _climb_to: Vector3 = Vector3.ZERO
 var _climb_edge: Vector3 = Vector3.ZERO
@@ -1654,7 +1656,9 @@ func _fidget(delta: float) -> void:
 			choices.append_array([4, 4, 4])
 		var manner: int = choices[_rng.randi() % choices.size()]
 		make_comfortable(manner, _rng.randi() % (4 if manner < 2 and not _plan["lifts"] else 3))
-	var ease_: float = 1.0 - exp(-2.6 * delta)
+	# She gets going gradually, or her head would jolt, and the view with it.
+	_settling += delta
+	var ease_: float = 1.0 - exp(-3.1 * smoothstep(0.0, 0.9, _settling) * delta)
 	for key: StringName in [&"lean", &"slump", &"curl"]:
 		_plan_now[String(key)] = lerpf(_plan_now[String(key)], _plan[String(key)], ease_)
 	_plan_now["armed"] = _plan["armed"]
@@ -1667,6 +1671,7 @@ func _fidget(delta: float) -> void:
 ## Settles into another way of sitting. manner: see _rest_hands. way: what her feet do.
 func make_comfortable(manner: int, way: int) -> void:
 	_seat_habit = manner
+	_settling = 0.0
 	_plan = _plan.duplicate(true)
 	_rest_hands(_plan, _seat_habit)
 	if not _plan.has("lean0"):

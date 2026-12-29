@@ -139,6 +139,31 @@ func test_comes_round_2() -> void:
 func test_comes_round_3() -> void:
 	await _every(2)
 
+## Before it comes round, too: she leans forward, sits back and warms her hands, and the view goes with her softly.
+func test_view_is_steady_as_she_settles() -> void:
+	Settings.portraits = false
+	for seat: Seat in _by_fires():
+		if not _name(seat) in ["Garden/Seat3", "Garden/Seat4", "Cottage/Seat5"]:
+			continue
+		check(await _sit(seat), _name(seat) + ": she never sat")
+		await frames(150)
+		for manner: int in [2, 0, 4, 1]:
+			her.set(&"_next_seat_habit", 9999.0)
+			her.make_comfortable(manner, 0)
+			# From one drawn frame to the next, whatever kind the wait before this ended on.
+			await get_tree().process_frame
+			var at: Vector3 = view.global_position
+			var last: Vector3 = Vector3.INF
+			var worst: float = 0.0
+			for i: int in 200:
+				await get_tree().process_frame
+				var step: Vector3 = view.global_position - at
+				if last.is_finite():
+					worst = maxf(worst, (step - last).length())
+				at = view.global_position
+				last = step
+			check(worst < 0.006, "%s: as she settles (%d) the view jerked by %.2f cm" % [_name(seat), manner, worst * 100.0])
+
 func _chair() -> Seat:
 	var best: Seat = null
 	for s: Seat in _by_fires():

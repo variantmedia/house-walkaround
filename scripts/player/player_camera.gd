@@ -48,6 +48,8 @@ var _side: float = 0.3
 var _high: float = 1.45
 ## Raised by this much, to be clear of a chair back or whatever else her head is against.
 var _lift: float = 0.0
+var _lowers: bool = false
+var _lift_speed: float = 0.0
 ## Slid this far to the side, to pass a corner that would otherwise catch the view.
 var _dodge: float = 0.0
 var _dodge_speed: float = 0.0
@@ -86,6 +88,7 @@ func snap() -> void:
 	_under = 0.0
 	_pace = Vector3.ZERO
 	_glance = 0.0
+	_lift_speed = 0.0
 
 func first_person() -> bool:
 	return close > 0.5
@@ -112,8 +115,13 @@ func _process(delta: float) -> void:
 	# It comes down only for more than a trifle, or it would bob as she breathes.
 	if room > _lift:
 		_lift = lerpf(_lift, room, 1.0 - exp(-9.0 * delta))
-	elif room < _lift - 0.025 or room <= 0.0:
-		_lift = move_toward(_lift, room, delta * 0.25)
+		_lowers = false
+		_lift_speed = 0.0
+	else:
+		# Once it does, it goes all the way, starting and stopping softly.
+		_lowers = _lift > 0.0 and (room < _lift - 0.025 or room <= 0.0 or (_lowers and room < _lift - 0.002))
+		_lift_speed = move_toward(_lift_speed, clampf((_lift - room) * 4.0 + 0.004, 0.0, 0.25) if _lowers else 0.0, delta * 1.2)
+		_lift = maxf(_lift - _lift_speed * delta, room)
 	if room > 0.0:
 		_lift = maxf(_lift, _crowded(pivot, RADIUS + 0.01))
 	pivot.y += _lift
@@ -126,7 +134,9 @@ func _process(delta: float) -> void:
 	var climbs: bool = person.on_stairs() > 0.5 and _pace.y > 0.25 and view.z.dot(_pace) < 0.0
 	_under = move_toward(_under, UNDER if climbs else 0.0, delta * 0.7)
 	line -= Vector3.UP * _under
-	_dodge_speed = move_toward(_dodge_speed, clampf((_aside(shoulder, line, view.x) - _dodge) * 20.0, -1.4, 1.4), delta * 40.0)
+	# Walking, there is a post to miss. Seated there is no hurry, and any haste would show.
+	var hurry: Vector3 = Vector3(5.0, 0.4, 3.0) if state == &"Seated" else Vector3(20.0, 1.4, 40.0)
+	_dodge_speed = move_toward(_dodge_speed, clampf((_aside(shoulder, line, view.x) - _dodge) * hurry.x, -hurry.y, hurry.y), delta * hurry.z)
 	_dodge += _dodge_speed * delta
 	shoulder += view.x * _dodge
 	shoulder = from + (shoulder - from) * _clear(from, shoulder - from)

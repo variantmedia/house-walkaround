@@ -41,6 +41,8 @@ var _turn: float = 0.0
 var _held: float = 0.0
 var _usual_at: Vector3 = Vector3.INF
 var _usual_speed: Vector3 = Vector3.ZERO
+## Where the usual view was a frame ago, while it is the one shown.
+var _usual_was: Vector3 = Vector3.INF
 var _tuck: float = 1.0
 var _expose: float = 1.0
 var _next_try: float = 0.0
@@ -82,6 +84,8 @@ func update(usual: Transform3D, delta: float) -> Transform3D:
 			_looked = 0
 	if not _on and mix <= 0.0:
 		_usual_at = Vector3.INF
+		_usual_speed = ((usual.origin - _usual_was) / maxf(delta, 1e-4)).limit_length(0.8) if _usual_was.is_finite() else Vector3.ZERO
+		_usual_was = usual.origin
 		_lens.exposure_multiplier = usual_light
 		if her.posing > 0.0:
 			her.posing = 0.0
@@ -96,7 +100,7 @@ func update(usual: Transform3D, delta: float) -> Transform3D:
 	_speed += (pull * pull * ((1.0 if _on else 0.0) - mix) - 2.0 * maxf(pull, 0.4) * _speed) * delta
 	# The last of the way back doesn't linger.
 	mix = clampf(mix + (_speed - (0.0 if _on else 0.05 * _urge)) * delta, 0.0, 1.0)
-	if not _on and mix < 0.0015:
+	if not _on and mix < 0.0004:
 		mix = 0.0
 		_speed = 0.0
 	her.posing = mix
@@ -111,9 +115,9 @@ func update(usual: Transform3D, delta: float) -> Transform3D:
 	_face += _face_speed * delta
 	_meter(her, delta)
 	# The usual view darts in when something comes before it; from here that would show as a jolt.
+	# It may be on the move already, and goes on from there.
 	if not _usual_at.is_finite():
 		_usual_at = usual.origin
-		_usual_speed = Vector3.ZERO
 	elif _on:
 		_usual_speed += ((usual.origin - _usual_at) * 64.0 - _usual_speed * 16.0) * delta
 		_usual_at += _usual_speed * delta
