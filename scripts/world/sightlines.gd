@@ -67,6 +67,10 @@ const STIRS: float = 0.05
 var left_out: int = 0
 
 var _things: Array[MeshInstance3D] = []
+## Where each is in the lists.
+var _place: Dictionary[MeshInstance3D, int] = {}
+## Those that something else is drawn in place of, just now: see joined_up.gd.
+var _stood_in: Dictionary[MeshInstance3D, bool] = {}
 var _boxes: Array[AABB] = []
 var _out: PackedByteArray = PackedByteArray()
 var _was: Vector3 = Vector3.INF
@@ -83,6 +87,7 @@ func gather(cottage: Node3D) -> void:
 			continue
 		var box: AABB = (cottage.global_transform.affine_inverse() * m.global_transform * m.get_aabb()).grow(STIRS)
 		if SHELL.encloses(box):
+			_place[m] = _things.size()
 			_things.append(m)
 			_boxes.append(box)
 	_out.resize(_things.size())
@@ -111,16 +116,27 @@ func update(at: Vector3) -> void:
 		if out != _out[i]:
 			_out[i] = out
 			if is_instance_valid(_things[i]):
-				RenderingServer.instance_set_layer_mask(_things[i].get_instance(), unseen(_things[i].layers) if out == 1 else _things[i].layers)
+				_show(_things[i])
+
+func _show(m: MeshInstance3D) -> void:
+	RenderingServer.instance_set_layer_mask(m.get_instance(), unseen(m.layers) if _stood_in.has(m) or is_left_out(m) else m.layers)
+
+## Something else is drawn in place of some things, or no longer is.
+func stand_in(things: Array[MeshInstance3D], on: bool) -> void:
+	for m: MeshInstance3D in things:
+		if on:
+			_stood_in[m] = true
+		else:
+			_stood_in.erase(m)
+		_show(m)
 
 ## The layers of a thing while it is left out.
 static func unseen(layers: int) -> int:
 	return UNSEEN | (layers & ~KINDS)
 
-## Whether a mesh is left out, for tests.
+## Whether a mesh is left out.
 func is_left_out(m: MeshInstance3D) -> bool:
-	var i: int = _things.find(m)
-	return i >= 0 and _out[i] == 1
+	return _place.has(m) and _out[_place[m]] == 1
 
 ## The openings whose outer side a place is on.
 static func openings_toward(at: Vector3, door_shut: bool) -> Array[Opening]:

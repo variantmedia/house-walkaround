@@ -312,21 +312,66 @@ func _reaches(at: Vector3, p: Vector3, through: Array[Sightlines.Opening]) -> bo
 			return true
 	return false
 
-## Small things far off cast no shadow of the moon, and have it back by the time she is near.
-func test_far_small_shadows() -> void:
+## What never moves is drawn joined, from a file: it has to match things as they stand.
+func test_joined_pieces_match_the_house() -> void:
+	await _house()
+	var all: Joined = load(Joined.PATH) as Joined
+	check(all.drawn.size() > 150 and all.cast.size() > 150, "only %d things are drawn joined, and %d cast joined shadows" % [all.drawn.size(), all.cast.size()])
+	var made: Dictionary[NodePath, AABB] = {}
+	var made_from: Array = [all.drawn, all.cast]
+	for one: Dictionary in all.distant:
+		made_from.append(one["things"])
+	for boxes: Dictionary in made_from:
+		made.merge(boxes)
+	for path: NodePath in made:
+		var m: MeshInstance3D = place.get_node_or_null(path) as MeshInstance3D
+		check(m != null, "%s is gone: run tools/bake_joined.tscn" % path)
+		if m == null:
+			continue
+		var box: AABB = m.global_transform * m.get_aabb()
+		check(box.position.distance_to(made[path].position) < 0.002 and box.end.distance_to(made[path].end) < 0.002, "%s has moved: run tools/bake_joined.tscn" % path)
+		var above: Node = m
+		while above != place.get_node(String(path.get_name(0)) as NodePath):
+			check(above.get_script() == null, "%s may move, and is drawn joined" % path)
+			above = above.get_parent()
+	check(all.distant.size() >= 8, "the furniture is joined across storeys")
+	# Joined, they fill what they filled apart.
+	for one: Dictionary in all.distant:
+		var box: AABB = (one["mesh"] as Mesh).get_aabb()
+		check((one["box"] as AABB).grow(0.01).encloses(box) and box.grow(0.05).encloses(one["box"]), "the furniture of %s is another size joined" % one["house"])
+	var pieces: int = 0
+	for one: Dictionary in all.always + all.distant + all.shadows:
+		pieces += (one["mesh"] as Mesh).get_surface_count()
+	check(pieces < 300, "%d joined surfaces" % pieces)
+
+## From far off a storey's furniture is drawn joined, and from near or inside apart; never both, and never neither.
+func test_joined_furniture_comes_and_goes() -> void:
 	await _house()
 	var director: GraphicsDirector = place.get_node(^"Director") as GraphicsDirector
 	var camera: Camera3D = Camera3D.new()
 	place.add_child(camera)
 	camera.make_current()
-	await _look_from(camera, Vector3(4.6, 4.45, 33.5), Vector3(3.9, 3.4, 20.0))
-	var moon: MoonShadows = director.moon_shadows
-	check(moon.without >= 40, "from the start of the path only %d small things go without a shadow" % moon.without)
-	for i: int in range(0, moon._things.size(), 7):
-		var g: GeometryInstance3D = moon._things[i]
-		check(MoonShadows.size_of(g) < MoonShadows.BIG, "%s is too big to lose its shadow" % g.name)
-		var middle: Vector3 = moon._boxes[i].get_center()
-		await _look_from(camera, middle + Vector3(0.3, 1.0, 2.0), middle)
-		check(g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "%s has no shadow from close by" % place.get_path_to(g))
+	await _look_from(camera, Vector3(2.7, 2.35, 16.0), Vector3(2.7, 2.35, 0.0))
+	var up: JoinedUp = director.joined
+	var lines: Sightlines = director.sightlines
+	check(camera.cull_mask & JoinedUp.FAR != 0, "the camera doesn't see the joined furniture")
+	check(up.storeys.filter(func(s: JoinedUp.Storey) -> bool: return s.on).size() >= 4, "from the front hardly any furniture is joined")
+	for at: Vector3 in [Vector3(2.7, 2.35, 16.0), Vector3(-1.9, 2.25, -0.9), Vector3(24.6, 1.3, 1.2), Vector3(7.0, 4.6, -5.0), Vector3(3.0, 1.6, 9.0)]:
+		await _look_from(camera, at, Vector3(2.0, 2.0, -3.5))
+		for s: JoinedUp.Storey in up.storeys:
+			check(not s.on or at.distance_to(at.clamp(s.box.position, s.box.end)) > JoinedUp.AWAY - JoinedUp.BACK, "from %s furniture close by is drawn joined" % at)
+			for m: MeshInstance3D in s.things:
+				check(lines._stood_in.has(m) == s.on, "from %s, %s is drawn twice or not at all" % [at, place.get_path_to(m)])
+	for n: Node in place.find_children("*", "Light3D", true, false):
+		var mask: int = (n as Light3D).light_cull_mask
+		check(mask & Sightlines.INDOOR == 0 or mask & JoinedUp.FAR != 0, "%s doesn't light the joined furniture" % place.get_path_to(n))
+	# The paint is the same as on what it stands for, on every preset.
+	var paint: Material = load("res://materials/paint.tres") as Material
+	check(director._finish.worn(paint) != paint, "the joined walls have the plain paint")
+	Settings.set_preset(Settings.Preset.PERFORMANCE)
+	Settings.commit()
+	check(director._finish.worn(paint) == paint, "the joined walls keep the lived-in paint")
+	Settings.set_preset(Settings.Preset.BALANCED)
+	Settings.commit()
 	player.camera.make_current()
 	camera.queue_free()

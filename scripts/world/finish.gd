@@ -37,6 +37,10 @@ func put_on(root: Node, on: bool) -> void:
 		elif is_instance_valid(w[0]):
 			(w[0] as MeshInstance3D).set_surface_override_material(w[1], _lived[w[2]] if on else w[2])
 
+## What a plain material looks like now.
+func worn(plain: Material) -> Material:
+	return _lived.get(plain, plain) if _on else plain
+
 func _find(root: Node) -> void:
 	for kind: String in KINDS:
 		var plain: BaseMaterial3D = load("res://materials/%s.tres" % kind) as BaseMaterial3D

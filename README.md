@@ -90,7 +90,7 @@ The report has average FPS, 1% low FPS, frame times, and how much of each the gr
 | `tests/` | Automated tests, the screenshot tour and the draw call audit |
 | `tools/pipeline/` | Python scripts that generated the models, textures, sounds and world scenes |
 
-She has her own scene, `scenes/person/person.tscn`, and her own scripts in `scripts/person/`. How she works is in [docs/PROGRESS.md](docs/PROGRESS.md#how-she-works). If you move or add furniture, run `godot --headless --path . res://tools/bake_contacts.tscn` and then `bake_seats.tscn`, `bake_things.tscn`, `bake_shadows.tscn` and `bake_cushions.tscn` in the same folder the same way, so that she can fit herself to it, find what to hold and have her mug within reach, and so that its shadow is where it is. **F3** shows the frame rate; press it again to see everything she can touch.
+She has her own scene, `scenes/person/person.tscn`, and her own scripts in `scripts/person/`. How she works is in [docs/PROGRESS.md](docs/PROGRESS.md#how-she-works). If you move or add furniture, run `godot --headless --path . res://tools/bake_contacts.tscn` and then `bake_seats.tscn`, `bake_things.tscn`, `bake_shadows.tscn`, `bake_joined.tscn` and `bake_cushions.tscn` in the same folder the same way, so that she can fit herself to it, find what to hold and have her mug within reach, and so that it and its shadow are drawn where it is. **F3** shows the frame rate; press it again to see everything she can touch.
 
 Everything is an ordinary Godot scene, so you can open `scenes/world/cottage.tscn` and move furniture, change lamps or add props in the editor.
 

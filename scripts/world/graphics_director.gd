@@ -15,7 +15,7 @@ var _air: Vector2 = Vector2.ZERO
 var _finish: Finish = Finish.new()
 var woods: Woods = Woods.new()
 var sightlines: Sightlines
-var moon_shadows: MoonShadows = MoonShadows.new()
+var joined: JoinedUp = JoinedUp.new()
 var _probes: Dictionary[ReflectionProbe, ReflectionProbe.AmbientMode] = {}
 var _lamps: Dictionary[OmniLight3D, float] = {}
 
@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 		var bus: int = AudioServer.get_bus_index(&"World")
 		AudioServer.set_bus_effect_enabled(bus, 0, under)
 
-## Leaves out what can't be seen or won't be missed. The view has moved for the last time by now, so even as it jumps
+## Leaves out what can't be seen, and draws what never moves in a few large pieces. The view has moved for the last time by now, so even as it jumps
 ## somewhere else nothing is missing from the first picture.
 func _before_drawing() -> void:
 	if not is_inside_tree():
@@ -70,13 +70,14 @@ func _before_drawing() -> void:
 		sightlines = Sightlines.new()
 		if cottage != null:
 			sightlines.gather(cottage)
-		moon_shadows.gather(get_parent().get_children().filter(func(n: Node) -> bool: return not n is Player), moon)
+		joined.start(get_parent() as Node3D, sightlines, not forward())
+		joined.dress(_finish)
 	# Everything to be seen has one of these.
-	camera.cull_mask &= Sightlines.KINDS
+	camera.cull_mask = camera.cull_mask & Sightlines.KINDS | JoinedUp.FAR
 	var at: Vector3 = camera.get_camera_transform().origin
 	if cottage != null:
 		sightlines.update(cottage.to_local(at))
-	moon_shadows.update(at, get_process_delta_time())
+	joined.update(at)
 
 func game_time() -> float:
 	return _time
@@ -115,6 +116,7 @@ func apply() -> void:
 	eyes.again()
 	_soften_lamps(int(g.get("person", 1)) != 0, WIDE if g["shadow_size"] >= 4096 and full else 0.0)
 	_finish.put_on(get_tree().root, int(g.get("person", 1)) != 0 and full)
+	joined.dress(_finish)
 	woods.put_on(get_tree().root, int(g.get("person", 1)) != 0 and full)
 	# After Vegetation has set the ranges for this view distance, whichever of the two hears of the change first.
 	woods.reach.call_deferred(float(g["view_distance"]))

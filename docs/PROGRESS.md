@@ -288,22 +288,26 @@ Textures take 6 to 7 MB more. Performance and Mobile have the same draws and tri
 
 To make the woods lighter or darker, change `brightness` for `fir_fine` and `fir_turn` in `tools/pipeline/materials.py`; the sheen and the sky's share are `silver` and `sky_amount` in `moonlit.gdshaderinc`. The mist's `density` is with `wood_mist`.
 
-## Leaving out what can't be seen
+## Less to draw
 
-Two things are left out of each picture, on every preset. `graphics_director.gd` works them out just before it is drawn.
+`graphics_director.gd` does two things just before each picture is drawn. Neither is meant to be seen.
 
-- **Furniture behind the cottage's walls** (`scripts/world/sightlines.gd`): from outside, a thing is drawn only if a line of sight could reach it through a window or door. Godot's own occlusion test is too coarse for this and left nothing out from the path. The openings are written down there and have to match `shell_mesh` in `tools/pipeline/assemble.py`. Reflections and lamp shadows still have everything in them. The annex is open at the front and is left as it was.
-- **The moon's shadows of small, distant things** (`scripts/world/moon_shadows.gd`): anything under 2.5 m across loses its shadow at 25 times its own size. To keep them for longer, raise `WORTH`.
+- **What never moves is drawn in a few large pieces** (`scripts/world/joined_up.gd`). `tools/bake_joined.gd` joins walls, paving and garden things by what they are made of, in `models/joined.res`: 404 surfaces become 101. The moon's and lamps' shadows of them become 56 surfaces in place of 476. From 8 m off, the furniture of a storey is drawn joined too, 105 surfaces for 196, and its points are at most 4 mm out of place. The scene keeps everything as it was, only not drawn, so what she touches is found as before. On the Mobile renderer only the shadows are joined, because it lights each piece with only eight lamps.
+- **Furniture behind the cottage's walls is left out** (`scripts/world/sightlines.gd`): from outside, a thing is drawn only if a line of sight could reach it through a window or door. Godot's own occlusion test is too coarse for this. The openings are written down there and have to match `shell_mesh` in `tools/pipeline/assemble.py`. Reflections and lamp shadows still have everything in them.
 
-Draw calls on Balanced, at 480×270 with plain materials, so not comparable with the other tables here:
+**Run `tools/bake_joined.tscn` after moving, adding or changing anything that stands still**, or it is still drawn where it was; `test_detail.gd` fails until then. For another house, add its name to `PLACES` and its floors to `STOREYS` in the tool. Whatever has a script on it or above it is left alone.
 
-| View | Before | Furniture left out | And fewer shadows |
-| --- | --- | --- | --- |
-| Start of the path | 1,536 | 1,494 | 1,424 |
-| Front, 16 m | 1,561 | 1,513 | 1,476 |
-| Fire pit | 1,607 | 1,532 | 1,482 |
-| Behind the cottage | 1,168 | 1,152 | 1,128 |
-| Living room | 1,165 | 1,165 | 1,141 |
+Draw calls on Balanced before both and after, at 640×360 with simpler materials, so not comparable with the other tables here:
+
+| View | Before | After |
+| --- | --- | --- |
+| Start of the path | 1,545 | 1,010 |
+| Front, 16 m | 1,571 | 998 |
+| Fire pit | 1,619 | 1,035 |
+| Behind the cottage | 1,170 | 809 |
+| Living room | 1,144 | 828 |
+
+It takes 23 MB more video memory. In seven views at most 0.7% of the dots changed, along edges and on the smallest bulbs; the living room was the same to the dot. The joined pieces were also drawn alone in the real materials, with as little difference.
 
 ## Detail pass
 

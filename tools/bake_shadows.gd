@@ -96,7 +96,7 @@ func _join(all: Array, mesh: Mesh, i: int, at: Transform3D) -> void:
 	var a: Array = mesh.surface_get_arrays(i)
 	var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var size: float = at.basis.get_scale().abs()[at.basis.get_scale().abs().max_axis_index()]
-	var index: PackedInt32Array = _plainer(mesh, i, NEAR_ENOUGH / size)
+	var index: PackedInt32Array = MeshParts.plainer(mesh, i, NEAR_ENOUGH / size)
 	var to: PackedVector3Array = all[0]
 	var out: PackedInt32Array = all[1]
 	var new: Dictionary[Vector3i, int] = {}
@@ -123,21 +123,6 @@ func _join(all: Array, mesh: Mesh, i: int, at: Transform3D) -> void:
 	all[0] = to
 	all[1] = out
 
-## The coarsest of the plainer versions the importer has made of a surface that is never further off than this.
-func _plainer(mesh: Mesh, i: int, near: float) -> PackedInt32Array:
-	var index: PackedInt32Array = mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX]
-	for lod: Dictionary in RenderingServer.mesh_get_surface(mesh.get_rid(), i).get("lods", []):
-		if float(lod["edge_length"]) > near:
-			break
-		var data: PackedByteArray = lod["index_data"]
-		var wide: bool = mesh.surface_get_array_len(i) > 65535
-		index = PackedInt32Array()
-		@warning_ignore("integer_division")
-		index.resize(data.size() / (4 if wide else 2))
-		for k: int in index.size():
-			index[k] = data.decode_u32(k * 4) if wide else data.decode_u16(k * 2)
-	return index
-
 ## What she casts her shadow with: her own skin, clothes and hair, plainer, and without the shapes her face can make.
 func _her(model: String, path: String) -> Error:
 	var out: MeshLibrary = MeshLibrary.new()
@@ -154,10 +139,10 @@ func _her(model: String, path: String) -> Error:
 			var from: Array = m.mesh.surface_get_arrays(i)
 			@warning_ignore("integer_division")
 			before += (from[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
-			var index: PackedInt32Array = _plainer(m.mesh, i, near)
+			var index: PackedInt32Array = MeshParts.plainer(m.mesh, i, near)
 			if model == PersonLook.FINE and m.name == &"Hair":
 				index = _half_the_locks(from, index)
-			var a: Array = _only_used(from, index)
+			var a: Array = MeshParts.only_used(from, index)
 			@warning_ignore("integer_division")
 			after += (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 			plain.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, m.mesh.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
@@ -176,26 +161,4 @@ func _half_the_locks(from: Array, index: PackedInt32Array) -> PackedInt32Array:
 	for k: int in range(0, index.size(), 3):
 		if roundi(tones[index[k]].g * 255.0) % 2 == 0:
 			out.append_array(index.slice(k, k + 3))
-	return out
-
-## The same surface with fewer triangles, and only the points those use.
-func _only_used(from: Array, index: PackedInt32Array) -> Array:
-	var count: int = (from[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-	var to: Dictionary[int, int] = {}
-	var fresh: PackedInt32Array = PackedInt32Array()
-	for v: int in index:
-		if not to.has(v):
-			to[v] = to.size()
-		fresh.append(to[v])
-	var out: Array = []
-	out.resize(Mesh.ARRAY_MAX)
-	for kind: int in Mesh.ARRAY_INDEX:
-		if from[kind] == null:
-			continue
-		var each: int = from[kind].size() / count
-		var some: Variant = from[kind].slice(0, 0)
-		for v: int in to:
-			some.append_array(from[kind].slice(v * each, (v + 1) * each))
-		out[kind] = some
-	out[Mesh.ARRAY_INDEX] = fresh
 	return out
