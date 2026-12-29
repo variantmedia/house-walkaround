@@ -4,6 +4,8 @@ extends RefCounted
 
 const BONES: int = 6
 const STEP: float = 1.0 / 120.0
+## The air about her goes along with her by this much, or her hair would stream out behind her at a walk.
+const CARRIED: float = 0.82
 
 var _body: PersonBody
 var _ids: PackedInt32Array = PackedInt32Array()
@@ -13,6 +15,7 @@ var _at: PackedVector3Array = PackedVector3Array()
 var _was: PackedVector3Array = PackedVector3Array()
 var _owed: float = 0.0
 var _awake: bool = false
+var _going: Vector3 = Vector3.ZERO
 
 func _init(body: PersonBody) -> void:
 	_body = body
@@ -38,12 +41,13 @@ func update(figure: Transform3D, delta: float, float_up: float, wind: Vector3, h
 		for i: int in BONES:
 			_at[i + 1] = _at[i] + figure.basis * (head * _rest_way[i]) * _length[i]
 		_was = _at.duplicate()
+		_going = Vector3.ZERO
 	_owed = minf(_owed + delta, 0.05)
 	var from: Vector3 = _at[0]
 	var steps: int = int(_owed / STEP)
 	_owed -= steps * STEP
 	var pull: Vector3 = Vector3.DOWN * lerpf(9.8, -0.5, float_up)
-	var keep: float = exp(-STEP * lerpf(lerpf(5.2, 4.0, heavy), 6.0, float_up))
+	var keep: float = exp(-STEP * lerpf(lerpf(6.5, 5.0, heavy), 6.0, float_up))
 	# What it rests against: the back of the head, the neck in its collar, and the back.
 	var skull: Vector3 = figure * (_body.at(&"head") + head * Vector3(0.0, 0.085, 0.022))
 	var collar: Vector3 = figure * (_body.at(&"neck") + _body.way(&"neck") * Vector3(0.0, 0.045, 0.0))
@@ -51,11 +55,14 @@ func update(figure: Transform3D, delta: float, float_up: float, wind: Vector3, h
 	var low: Vector3 = figure * (_body.at(&"spine2") + _body.way(&"spine2") * Vector3(0.0, 0.06, 0.012))
 	# It may swing past her ear, but not round her neck: her shoulders and collar are in the way.
 	var behind: Vector3 = figure.basis * (head * Vector3(0.0, 0.0, -1.0))
+	if steps > 0:
+		_going = _going.lerp((root - from) * Vector3(1.0, 0.0, 1.0) / steps, 1.0 - exp(-6.0 * steps * STEP))
+	var along: Vector3 = _going * CARRIED * (1.0 - float_up)
 	for s: int in steps:
 		_at[0] = from.lerp(root, float(s + 1) / steps)
 		_was[0] = _at[0]
 		for i: int in range(1, BONES + 1):
-			var speed: Vector3 = (_at[i] - _was[i]) * keep
+			var speed: Vector3 = along + (_at[i] - _was[i] - along) * keep
 			_was[i] = _at[i]
 			_at[i] += speed.limit_length(4.0 * STEP + _at[0].distance_to(_was[0])) + (pull + wind * (1.1 - 0.6 * heavy)) * STEP * STEP
 		for pass_: int in 2:

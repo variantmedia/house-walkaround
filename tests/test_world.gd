@@ -77,6 +77,61 @@ func test_path_to_front_door_and_inside() -> void:
 	_near(p.global_position.y, 0.6, 0.05, "living room floor")
 	check(p.surface_below() == &"wood", "floor sounds like %s" % p.surface_below())
 
+## Pressing E and walking on at once is how anyone does it. The door opens, and she goes in upright.
+func test_walks_in_as_the_door_opens() -> void:
+	await _door("Cottage/FrontDoor", false)
+	p.teleport(Vector3(0, 0.65, 0.75), 0.0)
+	p.pitch = -0.1
+	await frames(30)
+	InputRouter.press_interact()
+	await frames(2)
+	InputRouter.sim_move = Vector2(0, 1)
+	var bent: float = 0.0
+	for i: int in 260:
+		await get_tree().process_frame
+		bent = maxf(bent, (p.person.body.way(&"spine3") * Vector3.UP).angle_to(Vector3.UP))
+		if p.global_position.z < -1.2:
+			break
+	InputRouter.clear_simulation()
+	check(p.global_position.z < -1.2, "she only got to z %.2f" % p.global_position.z)
+	check(rad_to_deg(bent) < 22.0, "she bent over by %.0f degrees" % rad_to_deg(bent))
+
+## No wall, plant or chair where the stairs come out.
+func test_stairs_come_out_in_the_clear() -> void:
+	for f: Dictionary in Contacts.of_house().flights:
+		var edges: PackedVector3Array = f["edges"]
+		var on: Vector3 = ((edges[-1] - edges[0]) * Vector3(1, 0, 1)).normalized()
+		# The library's side door shuts right behind its steps.
+		if get_tree().get_nodes_in_group(&"doors").any(func(n: Node) -> bool: return (n as Node3D).global_position.distance_to(edges[-1]) < 0.9):
+			continue
+		for d: float in [0.35, 0.60]:
+			check(p.can_stand_at(edges[-1] + on * d + Vector3.UP * 0.01, 0.20), "something stands %.2f m past the top of the stairs at %s" % [d, edges[-1].snappedf(0.01)])
+	# Up from the library, she turns through a doorway into the game room.
+	for z: float in [-9.0, -8.6, -8.2]:
+		check(p.can_stand_at(Vector3(10.1, 3.01, z), 0.20), "something stands in the doorway at the top of the stairs, at z %.1f" % z)
+
+## Every handrail can be seen, and got hold of, from one side at least.
+func test_handrails_clear_the_walls() -> void:
+	var probe: MeshProbe = MeshProbe.new(world)
+	world.add_child(probe)
+	for r: Dictionary in Contacts.of_house().rails:
+		var points: PackedVector3Array = r["points"]
+		var hidden: int = 0
+		var seen: int = 0
+		for i: int in range(0, points.size() - 1, 4):
+			var at: Vector3 = points[i].lerp(points[i + 1], 0.5)
+			var side: Vector3 = (points[i + 1] - points[i]).cross(Vector3.UP).normalized() * 0.25
+			probe.feel(AABB(at - Vector3.ONE * 0.3, Vector3.ONE * 0.6))
+			await frames(2)
+			var free: bool = false
+			for way: Vector3 in [side, -side]:
+				var hit: Dictionary = probe.ray(at + way, at)
+				free = free or hit.is_empty() or (hit["position"] as Vector3).distance_to(at) < 0.05
+			seen += 1
+			hidden += 0 if free else 1
+		check(hidden * 5 <= seen, "the rail from %s is in a wall at %d of %d places" % [points[0].snappedf(0.01), hidden, seen])
+	probe.queue_free()
+
 func test_living_room_kitchen_dining_loop() -> void:
 	p.teleport(Vector3(0.1, 0.65, -1.7), 0.0)
 	await _walk([Vector3(1.0, 0, -1.9), Vector3(2.75, 0, -1.7), Vector3(1.0, 0, -1.9), Vector3(0.45, 0, -2.6), Vector3(0.6, 0, -3.2), Vector3(1.75, 0, -3.35), Vector3(1.8, 0, -5.2), Vector3(0.6, 0, -5.55), Vector3(-1.5, 0, -5.55), Vector3(-1.6, 0, -3.4), Vector3(-0.9, 0, -2.0)], false)

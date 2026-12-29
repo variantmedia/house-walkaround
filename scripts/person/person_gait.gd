@@ -11,6 +11,24 @@ const TOE_OUT: Array[float] = [0.20, -0.16]
 ## At ease, one foot is under her and the other rests a little out in front, turned out: across, ahead, turn.
 const UNDER: Vector3 = Vector3(0.080, 0.105, 0.10)
 const RESTING: Vector3 = Vector3(0.130, 0.165, 0.36)
+## How much of what the actors did with the rest of themselves she keeps as she walks: 1 is all of it, 0 none. They
+## strode about for a camera. Hips, back and arms are quieter here, and her feet go exactly where theirs went.
+const KEEPS: Dictionary[StringName, float] = {
+	&"pelvis": 0.52, &"spine1": 0.60, &"spine2": 0.60, &"spine3": 0.60, &"neck": 0.60, &"neck2": 0.60, &"head": 0.60,
+	&"clavicle_l": 0.50, &"clavicle_r": 0.50, &"upperarm_l": 0.68, &"upperarm_r": 0.68, &"forearm_l": 0.60, &"forearm_r": 0.60,
+	&"hand_l": 0.50, &"hand_r": 0.50}
+## The same for where her hips go: across, up and down, and along.
+const KEEPS_HIPS: Vector3 = Vector3(0.75, 0.62, 0.75)
+## Hips this much lower in a walk, so that both legs reach the ground without her dipping to it at every step.
+const SOFT_KNEES: float = 0.012
+## Up or down a slope she takes shorter steps: this much shorter for each metre it rises in a metre.
+const SHORTER: float = 1.3
+## The heel of the foot behind her comes up as far as this, in radians, before her hips go down to it.
+const HEEL_UP: float = 0.62
+## Hips that have had to go down stay down up to this far for the next step, instead of bobbing at each one.
+const STAY_LOW: float = 0.035
+## A run needs more of it: this far back towards all.
+const RUN_KEEPS: float = 0.55
 ## How bent the knee of the leg that carries her is, standing and in mid-stride.
 const EASY_KNEE: float = 0.07
 
@@ -24,6 +42,8 @@ class Foot:
 	var lift: float = 0.0
 	var aim: float = 0.0
 	var step: float = -1.0               ## progress of a step taken while standing, or -1
+	var now: Vector3 = Vector3.ZERO      ## where that step has brought it, and which way it points there
+	var now_yaw: float = 0.0
 	var from: Vector3 = Vector3.ZERO
 	var from_yaw: float = 0.0
 	var tilt: Quaternion = Quaternion.IDENTITY
@@ -76,8 +96,13 @@ var _pause: float = 0.0
 var _hip_drop: float = 0.0
 var _rise: float = 0.0
 var _sole: Array[Vector3] = []
+## How steep the ground is along her way, 0.1 for a metre in ten.
+var _grade: float = 0.0
 ## This stride against the captured one: shorter steps swing the feet less.
 var _reach: float = 1.0
+## The strides as she walks them, by the bank they came from: clip -> [a pose for each frame, where the pelvis is].
+static var _calmed: Dictionary[int, Dictionary] = {}
+var _strides: Dictionary = {}
 
 ## ground: a function from a place in the world to {y, normal}, or an empty dictionary over nothing.
 func _init(body: PersonBody, ground: Callable) -> void:
@@ -89,6 +114,66 @@ func _init(body: PersonBody, ground: Callable) -> void:
 	for i: int in _bank.bones.size():
 		_a.append(Quaternion.IDENTITY)
 		_b.append(Quaternion.IDENTITY)
+	var key: int = _bank.get_instance_id()
+	if not _calmed.has(key):
+		_calmed[key] = {}
+		for clip: StringName in LADDER:
+			_calmed[key][clip] = _calm(clip)
+	_strides = _calmed[key]
+
+## One captured stride with less going on above the legs. Everything is drawn in towards its own middle over the stride,
+## then each leg is bent again to put its foot back where it was.
+func _calm(clip: StringName) -> Array:
+	var count: int = _bank.clips[clip]["frames"]
+	var bones: int = _bank.bones.size()
+	var more: float = RUN_KEEPS if clip == LADDER[-1] else 0.0
+	var poses: Array[Array] = []
+	var roots: PackedVector3Array = PackedVector3Array()
+	var middle: Vector3 = Vector3.ZERO
+	for i: int in count:
+		var pose_: Array[Quaternion] = []
+		pose_.resize(bones)
+		roots.append(_bank.sample(clip, i, pose_))
+		poses.append(pose_)
+		middle += roots[i] / count
+	var means: Array[Quaternion] = []
+	for b: int in bones:
+		var sum: Quaternion = Quaternion(0.0, 0.0, 0.0, 0.0)
+		for i: int in count:
+			var q: Quaternion = poses[i][b]
+			sum += q if q.dot(poses[0][b]) >= 0.0 else -q
+		means.append(sum.normalized())
+	for i: int in count:
+		_body.compose(poses[i], roots[i])
+		var ankle: Array[Vector3] = [_body.ankle_of(0), _body.ankle_of(1)]
+		var foot: Array[Quaternion] = [_body.way(&"foot_l"), _body.way(&"foot_r")]
+		var was: Quaternion = poses[i][0]
+		for b: int in bones:
+			if KEEPS.has(_bank.bones[b]):
+				poses[i][b] = means[b].slerp(poses[i][b], lerpf(KEEPS[_bank.bones[b]], 1.0, more))
+		# Her thighs hang from her hips, and are not to turn with them.
+		for b: StringName in [&"thigh_l", &"thigh_r"]:
+			var t: int = _bank.bones.find(b)
+			poses[i][t] = (poses[i][0] as Quaternion).inverse() * was * poses[i][t]
+		roots[i] = middle + (roots[i] - middle) * KEEPS_HIPS.lerp(Vector3.ONE, more) + Vector3.DOWN * SOFT_KNEES * (1.0 - more)
+		_body.compose(poses[i], roots[i])
+		for k: int in 2:
+			_body.reach_foot(k, ankle[k], foot[k])
+		_body.locals_of(poses[i])
+	return [poses, roots]
+
+## A calmed stride at a frame, as MotionBank.sample gives the captured one.
+func _stride_at(clip: StringName, frame: float, out: Array[Quaternion]) -> Vector3:
+	var roots: PackedVector3Array = _strides[clip][1]
+	frame = fposmod(frame, roots.size())
+	var a: int = int(frame) % roots.size()
+	var b: int = (a + 1) % roots.size()
+	var t: float = frame - floorf(frame)
+	var x: Array[Quaternion] = _strides[clip][0][a]
+	var y: Array[Quaternion] = _strides[clip][0][b]
+	for i: int in x.size():
+		out[i] = MotionBank.blend(x[i], y[i], t)
+	return roots[a].lerp(roots[b], t)
 
 ## Where a foot goes when she stands, and how far it turns out.
 func stance(k: int) -> Vector3:
@@ -144,6 +229,7 @@ func pose(speed: float, delta: float, out: Array[Quaternion]) -> Vector3:
 	elif speed < slow:
 		stride *= lerpf(0.42, 1.0, speed / slow)
 	var natural: float = lerpf(lo["stride"], hi["stride"], t)
+	stride *= 1.0 - minf(absf(_grade) * SHORTER, 0.30) * (1.0 - smoothstep(2.0, 3.2, speed))
 	if stair > 0.01:
 		stride = lerpf(stride, tread * (2.0 if speed < 1.45 else 4.0), stair)
 	_reach = stride / natural
@@ -160,9 +246,9 @@ func pose(speed: float, delta: float, out: Array[Quaternion]) -> Vector3:
 	var root: Vector3 = _bank.sample(stand_clip, _stand_time * MotionBank.FPS, out)
 	root.x = root.x * 0.35 + weight * 0.044
 	if moving > 0.002:
-		var ra: Vector3 = _bank.sample(LADDER[first], phase * 40.0, _a)
+		var ra: Vector3 = _stride_at(LADDER[first], phase * 40.0, _a)
 		if t > 0.002:
-			var rb: Vector3 = _bank.sample(LADDER[first + 1], phase * 40.0, _b)
+			var rb: Vector3 = _stride_at(LADDER[first + 1], phase * 40.0, _b)
 			ra = ra.lerp(rb, t)
 			for i: int in _a.size():
 				_a[i] = MotionBank.blend(_a[i], _b[i], t)
@@ -184,6 +270,10 @@ func _start(_speed: float) -> void:
 	# From standing, the other foot is under her rather than out in front, so the first step is a short one.
 	phase = fposmod(contact[k * 2] + contact[k * 2 + 1] + (1.0 - contact[k * 2 + 1]) * 0.42, 1.0)
 	for f: Foot in feet:
+		# Setting off in the middle of a step, it goes on from where it is, not from where it last stood.
+		if f.step >= 0.0:
+			f.ball = f.now
+			f.yaw = f.now_yaw
 		f.step = -1.0
 
 ## Puts her feet on the ground and sits her hips where both can reach it. Call after the trunk is posed.
@@ -192,6 +282,7 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 	var yaw: float = figure.basis.get_euler().y
 	var speed: float = Vector2(velocity.x, velocity.z).length()
 	_forward = velocity / speed if speed > 0.05 else figure.basis.z
+	_feel_grade(figure.origin, speed, delta)
 	var inverse: Transform3D = figure.affine_inverse()
 	var toe: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
 	_pause -= delta
@@ -293,6 +384,8 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 				f.from = figure * Vector3(ball.x, 0.0, ball.z) + f.slip * 0.3
 				f.from.y = f.ground + up
 				f.from_yaw = yaw
+				f.now = f.from
+				f.now_yaw = yaw
 			var other: Foot = feet[1 - k]
 			var off: Vector3 = Vector3(ideal.x - f.ball.x, 0.0, ideal.z - f.ball.z)
 			var twist: float = wrapf(ideal_yaw - f.yaw, -PI, PI)
@@ -315,6 +408,8 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 				turned = Quaternion(Vector3.RIGHT, 0.45 * sin(PI * clampf(f.step, 0.0, 1.0)) * (1.0 - f.step))
 				face = f.from_yaw + wrapf(ideal_yaw - f.from_yaw, -PI, PI) * s
 				f.ground = target.y
+				f.now = target
+				f.now_yaw = face
 				if f.step >= 1.0:
 					f.step = -1.0
 					f.ball = goal
@@ -344,6 +439,8 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 		turned = local_tilt * turned
 		var place: Vector3 = inverse * target
 		place.y += _body.ball_height + f.up
+		if f.planted and _was_moving:
+			turned = _raise_heel(k, place, turned, level_turn, grip)
 		ankles[k] = place - turned * _sole[k]
 		turns[k] = turned
 		# The heel comes up before the toes do.
@@ -359,11 +456,37 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 		var rise: float = sqrt(maxf(most * most - flat * flat, 0.04))
 		drop = maxf(drop, hip.y - (ankles[k].y + rise))
 	drop = clampf(drop, 0.0, 0.55)
-	_hip_drop = lerpf(_hip_drop, drop, 1.0 - exp(-(28.0 if drop > _hip_drop else 9.0) * delta))
+	var low: float = STAY_LOW + absf(_grade) * 0.5
+	var back: float = lerpf(9.0, 1.2, moving * (1.0 - smoothstep(low * 0.8, low * 1.6, _hip_drop)))
+	_hip_drop = lerpf(_hip_drop, drop, 1.0 - exp(-(28.0 if drop > _hip_drop else back) * delta))
 	_body.shift(Vector3.DOWN * maxf(_hip_drop, drop * 0.7) * grip)
 	for k: int in 2:
 		_body.reach_foot(k, ankles[k], turns[k], grip)
 		_body.toes(k, toe[k] * grip)
+
+## The foot behind her rolls up on its ball as she leaves it, as far as it must for that leg to reach.
+func _raise_heel(k: int, ball: Vector3, turned: Quaternion, level_turn: Quaternion, grip: float) -> Quaternion:
+	var hip: Vector3 = _body.at(&"thigh_l" if k == 0 else &"thigh_r") + Vector3.DOWN * _hip_drop * 0.5 * grip
+	if ball.z > hip.z - 0.02:
+		return turned
+	var most: float = _body.leg_length * 0.985
+	var by: float = 0.0
+	var way: Quaternion = turned
+	while hip.distance_to(ball - way * _sole[k]) > most and by < HEEL_UP:
+		by += 0.02
+		way = Quaternion(level_turn * Vector3.RIGHT, by) * turned
+	return way
+
+## Kerbs and stairs are not slopes: only an even rise from well behind her to well ahead counts.
+func _feel_grade(at: Vector3, speed: float, delta: float) -> void:
+	var now: float = 0.0
+	if speed > 0.2 and stair < 0.5:
+		var here: float = _height(at, at.y)
+		var up: float = (_height(at + _forward * 0.45, here) - here) / 0.45
+		var down: float = (here - _height(at - _forward * 0.45, here)) / 0.45
+		if up * down > 0.0 and maxf(absf(up), absf(down)) < 0.45:
+			now = signf(up) * minf(absf(up), absf(down))
+	_grade = lerpf(_grade, now, 1.0 - exp(-4.0 * delta))
 
 ## Raises or lowers her hips until the leg that carries her is all but straight, as anyone's is who is at ease.
 func _stand_up(delta: float, grip: float) -> void:

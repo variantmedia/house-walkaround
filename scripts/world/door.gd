@@ -52,6 +52,18 @@ func swings_at(from: Vector3) -> Vector3:
 		return Vector3.ZERO
 	return (global_basis * Vector3(0.25, 0.0, signf(local.z))).normalized()
 
+## How far open it is just now, 0 to 1.
+func opened() -> float:
+	return clampf((rotation.y - _closed_yaw) / open_angle, 0.0, 1.0)
+
+## The way through the doorway from the side someone stands on, level, or nowhere if they are not in front of it.
+func way_through(from: Vector3) -> Vector3:
+	var frame: Transform3D = global_transform * Transform3D(Basis(Vector3.UP, _closed_yaw - rotation.y), Vector3.ZERO)
+	var local: Vector3 = frame.affine_inverse() * from
+	if absf(local.z) > 1.3 or local.x < -0.4 or local.x > 1.6:
+		return Vector3.ZERO
+	return (frame.basis * Vector3(0.0, 0.0, -signf(local.z))).normalized()
+
 ## Shut at once and without a sound, for tools that measure the house.
 func shut() -> void:
 	put(false)

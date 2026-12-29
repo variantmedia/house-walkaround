@@ -152,6 +152,13 @@ def chimney(k):
     k.lathe('iron', [(0, 0), (.33, .0), (.33, .02), (.05, .2), (0, .21)], (cx, top + .66, cz), 18)
     for a in range(4): k.tube('iron', [(cx + .16 * math.cos(a * math.pi / 2), top + .5, cz + .16 * math.sin(a * math.pi / 2)), (cx + .18 * math.cos(a * math.pi / 2), top + .7, cz + .18 * math.sin(a * math.pi / 2))], .01, 5)
 
+SLAB = .15       # how high each outside step is
+def slope(k, col, lo, hi, a, b, top, up):
+    """A smooth way up a few outside steps, in place of their edges: lo and hi are the fronts of the lowest and highest tread as (along, y),
+    a to b is how wide it is, top how far the floor above goes on, and up the frame its along and height are measured in."""
+    m = (hi[1] - lo[1]) / (hi[0] - lo[0]); r = SLAB / 2; foot = lo[0] - (lo[1] - r + .06) / m; head = hi[0] + r / m
+    k.prism(up, Polygon([(foot, -.06), (head, hi[1]), (top, hi[1]), (top, -.5), (foot, -.5)]), a, b, None, col=col)
+
 def porch(k):
     k.node = 'Stones'
     # Landing and steps of thick slabs on rubble
@@ -161,7 +168,10 @@ def porch(k):
         k.box('mortar', (-w + .02, y - .16, 0), (w - .02, y - .05, d), 0)
         k.stones(Frame((-w + .02, 0, d - .03), X, Y), sbox(0, y - .16, 2 * w - .04, y - .06), rows=(.1, .1), widths=(.25, .5), proud=(.0, .02))
         for sg in (-1, 1): k.stones(Frame((sg * (w - .03), 0, d if sg > 0 else 0), -Z * sg, Y), sbox(0, y - .16, d, y - .06), rows=(.1, .1), proud=(0, .02))
-        k.colbox('stone', (0, y - .3, d / 2), np.eye(3), (w, .3, d / 2))
+        # Up the middle she walks on a slope. The slabs are solid only where they stick out beyond it.
+        if i: [k.colbox('stone', (sg * (w + 1.25) / 2, y - .3, d / 2), np.eye(3), ((w - 1.25) / 2, .3, d / 2)) for sg in (-1, 1)]
+    front = [(d + .015, FLOOR - i * SLAB) for i, d in ((3, 1.9), (2, 1.59), (1, 1.27), (0, .95))]
+    slope(k, 'stone', (-front[0][0], front[0][1]), (-front[-1][0], FLOOR), -1.25, 1.25, 0, Frame((0, 0, 0), -Z, Y)); k.touch('flight', [(0, y, z) for z, y in front], Y, size=2.5)
     # Awning: hipped shingle roof on curved brackets
     k.node = 'Roof'; w, d, yt, yb = 1.55, 1.2, 3.78, 3.18; r = .55
     A = [v3(-r - .35, yt, .02), v3(r + .35, yt, .02), v3(w, yb, d), v3(-w, yb, d), v3(-w, yb, .02), v3(w, yb, .02)]

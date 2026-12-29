@@ -127,6 +127,31 @@ func test_walks_tall() -> void:
 					straightest[k] = minf(straightest[k], _knee(k))
 		check(maxf(straightest[0], straightest[1]) < 16.0, "at %.1f the leg that carries her never gets straighter than %.0f degrees" % [push, maxf(straightest[0], straightest[1])])
 
+## A walk is a quiet thing: her hips keep level, more or less, and her ponytail hangs down her back.
+func test_walks_quietly() -> void:
+	await _course(Vector3(-2, 0.05, 14))
+	InputRouter.sim_move = Vector2(0, 1)
+	await frames(90)
+	var low: Vector3 = Vector3.INF
+	var high: Vector3 = -Vector3.INF
+	var hand: Vector2 = Vector2(INF, -INF)
+	var tail: float = 0.0
+	for i: int in 150:
+		await get_tree().process_frame
+		var tilt: Vector3 = Basis(her.body.way(&"pelvis")).get_euler()
+		var at: Vector3 = Vector3(tilt.y, tilt.z, her.body.pos[0].y)
+		low = low.min(at)
+		high = high.max(at)
+		var z: float = her.body.hand_of(0).z
+		hand = Vector2(minf(hand.x, z), maxf(hand.y, z))
+		var points: PackedVector3Array = her.hair.get(&"_at")
+		tail += (points[-1] - points[0]).angle_to(Vector3.DOWN) / 150.0
+	var by: Vector3 = high - low
+	check(by.z < 0.045, "her hips bob by %.1f cm" % (by.z * 100.0))
+	check(rad_to_deg(by.x) < 9.0 and rad_to_deg(by.y) < 9.0, "her hips twist %.0f and roll %.0f degrees" % [rad_to_deg(by.x), rad_to_deg(by.y)])
+	check(hand.y - hand.x > 0.10 and hand.y - hand.x < 0.27, "her hand swings %.0f cm" % ((hand.y - hand.x) * 100.0))
+	check(rad_to_deg(tail) < 33.0, "her ponytail streams out at %.0f degrees" % rad_to_deg(tail))
+
 func test_feet_find_the_stairs() -> void:
 	await _course(Vector3(-6, 0.05, -2.5))
 	InputRouter.sim_move = Vector2(0, 1)

@@ -203,15 +203,36 @@ func wish_direction() -> Vector3:
 	if person != null and person.busy():
 		return Vector3.ZERO
 	var i: Vector2 = _meant(InputRouter.move_vector())
-	if i.length() > 0.05:
+	var asked: Vector3 = (global_basis.x * i.x - global_basis.z * i.y).limit_length(1.0)
+	if i.length() > 0.05 and not _on_way_to_door(asked):
 		_walk_up = Callable()
 		_back_left = 0.0
+		return _wait_for_door(asked)
 	elif _back_left > 0.0:
 		return _back * 0.62
 	elif _walk_up.is_valid():
 		var to: Vector3 = ((_walk_up.call() as Vector3) - global_position) * Vector3(1.0, 0.0, 1.0)
-		return to.normalized() * clampf((to.length() - _stand_off) * 1.5, 0.22, 0.62)
-	return (global_basis.x * i.x - global_basis.z * i.y).limit_length(1.0)
+		# Right up to a door that will swing away, and no creeping over the last of it.
+		var near: bool = _stand_off == DOOR_AWAY
+		return to.normalized() * clampf((to.length() - _stand_off) * (2.6 if near else 1.5), 0.32 if near else 0.22, 0.62)
+	return asked
+
+## Walking on toward a door you have asked her to open doesn't call it off.
+func _on_way_to_door(way: Vector3) -> bool:
+	if not _walk_up.is_valid() or not is_instance_valid(_using) or not _using is Door:
+		return false
+	return way.normalized().dot((_using as Door).way_through(global_position)) > 0.5
+
+## A door that opens away from her is let swing first: she goes into the gap as it widens instead of leaning on the wood.
+func _wait_for_door(way: Vector3) -> Vector3:
+	var door: Door = _using as Door if is_instance_valid(_using) else null
+	if door == null or person == null or not (_use_in >= 0.0 or (door.is_open and door.is_moving())):
+		return way
+	var through: Vector3 = door.way_through(global_position)
+	var ahead: float = way.dot(through)
+	if ahead <= 0.0:
+		return way
+	return way - through * ahead * (1.0 - smoothstep(0.12, 0.70, door.opened()))
 
 ## What is left of the last stair to smooth over.
 func step_offset() -> float:
@@ -442,6 +463,8 @@ func try_climb_out() -> bool:
 const REACH: float = 2.3
 ## How near she goes to things to use them.
 const STAND_OFF: Dictionary[StringName, float] = {&"door": 0.52, &"switch": 0.50, &"leaves": 0.48, &"push": 0.52, &"poke": 0.95}
+## A door that swings away from her she can stand right up to, and open without leaning.
+const DOOR_AWAY: float = 0.40
 
 func _update_target() -> void:
 	var text: String = ""
@@ -550,6 +573,8 @@ func _on_interact() -> void:
 			if _using is Door:
 				hand = (_using as Door).grip(global_position)
 			_stand_off = float(STAND_OFF.get(_using.call(&"touch_kind"), 0.60))
+			if _using is Door and (_using as Door).swings_at(global_position) == Vector3.ZERO:
+				_stand_off = DOOR_AWAY
 			_walk_up = hand
 			_walk_left = 2.6
 			_stall = 0.0

@@ -110,6 +110,13 @@ func tread_at(at: Vector3, near: float) -> float:
 			return edges[mini(floori(s), edges.size() - 1)].y
 	return INF
 
+## True on the short stretch in front of the first tread, where what she walks on already rises but the floor does not.
+func before_flight(at: Vector3, near: float) -> bool:
+	for f: Dictionary in flights:
+		if _up_flight(f, at, near, 1.0) < 0.0:
+			return true
+	return false
+
 ## How deep the treads are of the stairs that a walk this way is on or about to take, or 0. A foot can still be on
 ## the stairs when the rest of her has left them.
 func treads_ahead(at: Vector3, near: float, way: Vector3) -> float:

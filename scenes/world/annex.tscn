@@ -936,37 +936,6 @@ omni_attenuation = 1
 [node name="CeramicVase01" parent="." instance=ExtResource("50")]
 transform = Transform3D(0.75, 0, 0, 0, 0.75, -0, 0, 0, 0.75, 9.05, 4.09, -8.62)
 
-[node name="PlantPalmTall2" type="Node3D" parent="."]
-transform = Transform3D(0.84, 0, 0, 0, 0.84, -0, 0, 0, 0.84, 10.3, 3, -8.4)
-script = ExtResource("18")
-root_height = 0.3
-height = 1.55
-hz = 0.87287
-damping = 0.15
-hanging = false
-exposure = 0.08
-spread = 0.66
-
-[node name="Model" parent="PlantPalmTall2" instance=ExtResource("29")]
-
-[node name="Pot" type="StaticBody3D" parent="PlantPalmTall2"]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.16, 0)
-metadata/surface = &"stone"
-
-[node name="Shape" type="CollisionShape3D" parent="PlantPalmTall2/Pot"]
-shape = SubResource("r9")
-
-[node name="Leaves" type="Area3D" parent="PlantPalmTall2"]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 1.075, 0)
-collision_layer = 2
-collision_mask = 0
-monitoring = false
-script = ExtResource("20")
-
-[node name="Shape" type="CollisionShape3D" parent="PlantPalmTall2/Leaves"]
-transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
-shape = SubResource("r10")
-
 [node name="PlantSnakePlant" type="Node3D" parent="."]
 transform = Transform3D(1.05, 0, 0, 0, 1.05, -0, 0, 0, 1.05, 4.62, 3, -6.55)
 script = ExtResource("18")

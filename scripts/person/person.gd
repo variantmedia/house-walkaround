@@ -22,6 +22,9 @@ const RISE_TIME: float = 0.95
 const CLIMB_TIME: float = 1.35
 const REACH_BEFORE: float = 0.26
 const TURN_KNOB: float = 0.18
+## She goes with a door as far as this much more of a lean than it took to reach it, in radians, and then lets go.
+const DOOR_LEAN: float = 0.07
+const LET_GO: float = 0.42
 ## Her hand on a rail is this far ahead of her, and holds on for about this much of the way before it moves up.
 ## As far as she will step to lean on something, and turn to it.
 const LEAN_STEP: float = 0.50
@@ -486,10 +489,18 @@ func ground_at(at: Vector3) -> Dictionary:
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(_query)
 	if hit.is_empty() or (hit["normal"] as Vector3).y < 0.3:
 		return {}
-	# Stairs are a ramp to walk on. Her feet go on the treads.
-	var tread: float = _contacts.tread_at(at, (hit["position"] as Vector3).y) if (hit["normal"] as Vector3).y < 0.9 else INF
-	if is_finite(tread):
-		return {"y": tread, "normal": Vector3.UP}
+	# Stairs are a ramp to walk on. Her feet go on the treads, and on the floor before them, which lies under the ramp.
+	if (hit["normal"] as Vector3).y < 0.96:
+		var high: Vector3 = hit["position"]
+		var tread: float = _contacts.tread_at(at, high.y)
+		if is_finite(tread):
+			return {"y": tread, "normal": Vector3.UP}
+		if _contacts.before_flight(at, high.y):
+			_query.from = high + Vector3.DOWN * 0.01
+			_query.to = high + Vector3.DOWN * 0.30
+			var under: Dictionary = get_world_3d().direct_space_state.intersect_ray(_query)
+			if not under.is_empty() and (under["normal"] as Vector3).y > 0.9:
+				hit = under
 	return {"y": (hit["position"] as Vector3).y, "normal": hit["normal"]}
 
 # --- On her feet ----------------------------------------------------------------
@@ -545,7 +556,7 @@ func _on_ground(delta: float) -> void:
 		var fire: Node3D = near_fire(2.3)
 		if _lean != null and not _lean_over:
 			_turn_to(_lean.yaw, 5.0, 2.2, delta)
-		elif not _gesture.is_empty():
+		elif not _gesture.is_empty() and not _door_moves():
 			var there: Vector3 = _gesture_point() - _at
 			if absf(wrapf(_yaw_of(there) - facing, -PI, PI)) > 0.65:
 				_turn_to(_yaw_of(there), 7.0, 5.0, delta)
@@ -574,16 +585,16 @@ func _walk_pose(speed: float, delta: float) -> void:
 	# Into bends, against pushes and up slopes.
 	var inverse: Basis = _figure.basis.inverse()
 	var push: Vector3 = inverse * _push
-	var tip: Quaternion = Quaternion(Vector3.RIGHT, clampf(push.z * 0.018, -0.16, 0.16)) * Quaternion(Vector3.BACK, clampf(_spin * speed * 0.017 - push.x * 0.004, -0.20, 0.20))
+	var tip: Quaternion = Quaternion(Vector3.RIGHT, clampf(push.z * 0.009, -0.08, 0.08)) * Quaternion(Vector3.BACK, clampf(_spin * speed * 0.011 - push.x * 0.003, -0.13, 0.13))
 	for i: int in body.pos.size():
 		body.pos[i] = tip * body.pos[i]
 		body.rot[i] = tip * body.rot[i]
 	var slope: float = clampf(_velocity.y / maxf(speed, 0.8), -0.8, 0.8) * gait.moving
-	poses.spine(0.20 * maxf(slope, 0.0) + 0.05 * minf(slope, 0.0))
+	poses.spine(0.12 * maxf(slope, 0.0) + 0.05 * minf(slope, 0.0) - 0.035 * gait.moving * (1.0 - smoothstep(1.9, 2.8, speed)))
 	# What her weight does by itself: her hips run on past her feet and come back, her chest a little after them.
 	var carried: Vector3 = inverse * weight.hips()
 	body.shift(carried)
-	var after: Vector3 = (inverse * weight.over_speed) * 0.60
+	var after: Vector3 = (inverse * weight.over_speed) * 0.40
 	body.turn(&"spine1", Quaternion(Vector3.RIGHT, 0.16 * tanh(after.z / 0.16)) * Quaternion(Vector3.BACK, 0.09 * tanh(-after.x / 0.09)))
 	body.turn(&"spine1", Quaternion(Vector3.UP, weight.shoulders() * 0.55))
 	body.turn(&"spine3", Quaternion(Vector3.UP, weight.shoulders() * 0.45))
@@ -918,6 +929,10 @@ func _brushing(inverse: Transform3D, delta: float) -> void:
 		body.splay[k] = 0.7 * w
 		body.curl[k] = lerpf(body.curl[k], 0.16, w)
 
+## Once a door gives, she looks where she is going and not at the knob.
+func _door_moves() -> bool:
+	return not _gesture.is_empty() and _gesture["kind"] == &"door" and float(_gesture["time"]) > float(_gesture["before"]) and not _player.backing_off()
+
 func _reaching(inverse: Transform3D, delta: float) -> void:
 	if _poker != null:
 		_poker.visible = false
@@ -932,7 +947,8 @@ func _reaching(inverse: Transform3D, delta: float) -> void:
 		_gesture = {}
 		return
 	var w: float = smoothstep(0.0, before, t) * (1.0 - smoothstep(before + hold, before + hold + after, t))
-	var there: Vector3 = inverse * _gesture_point()
+	# What she has let go of no longer leads her hand: it comes back to her side from where it was.
+	var there: Vector3 = _gesture["let"]["there"] if _gesture.has("let") else inverse * _gesture_point()
 	var kind: StringName = _gesture["kind"]
 	var k: int = _gesture["hand"]
 	# Her chest goes with the arm: that shoulder leads.
@@ -1018,6 +1034,11 @@ func _take_hold(inverse: Transform3D, k: int, thing: Dictionary, t: float, befor
 	var out: Vector3 = (turned_in * (thing["out"] as Vector3)).normalized()
 	var along: Vector3 = (turned_in * (thing["along"] as Vector3)).normalized()
 	var middle: Vector3 = inverse * Contacts.middle_of(thing)
+	if _gesture.has("let"):
+		out = _gesture["let"]["out"]
+		along = _gesture["let"]["along"]
+		middle = _gesture["let"]["middle"]
+	var held_at: Dictionary = {"out": out, "along": along, "middle": middle, "there": inverse * _gesture_point()}
 	# A pull hangs on whatever side of the lamp it is: she comes at it from where she stands.
 	if kind == &"pull" or kind == &"cup":
 		out = ((body.at(&"upperarm_l" if k == 0 else &"upperarm_r") - middle) * Vector3(1.0, 0.0, 1.0)).normalized()
@@ -1035,17 +1056,24 @@ func _take_hold(inverse: Transform3D, k: int, thing: Dictionary, t: float, befor
 	# In from the front, a little high, with the hand open.
 	var way_in: float = 1.0 - smoothstep(there * 0.45, there * 0.95, t) * (1.0 - smoothstep(before + hold + after * 0.2, before + hold + after, t))
 	middle += out * 0.07 * way_in + Vector3.UP * 0.02 * way_in
-	_lean_to(k, middle - turned * grip.middle, w)
+	var lean: float = _lean_to(k, middle - turned * grip.middle, w)
+	if _gesture["kind"] == &"door" and not _gesture.has("let"):
+		if t <= before:
+			_gesture["leant"] = lean
+		elif t > before + hold or lean > float(_gesture.get("leant", 0.0)) + DOOR_LEAN:
+			_gesture["let"] = held_at
+			_gesture["hold"] = minf(t - before, hold)
+			_gesture["after"] = LET_GO
 	body.take(k, grip, middle, turned, Vector3(side * 0.6, -0.9, -0.3), w, shut)
 	body.curl[k] = lerpf(body.curl[k], 0.16, w * (1.0 - shut))
 
-## Leans from the hips, just far enough that her wrist gets there without her arm being stretched.
-func _lean_to(k: int, wrist: Vector3, w: float) -> void:
+## Leans from the hips, just far enough that her wrist gets there without her arm being stretched. Says how far that is.
+func _lean_to(k: int, wrist: Vector3, w: float) -> float:
 	var hips: Vector3 = body.at(&"pelvis")
 	var shoulder: Vector3 = body.at(&"upperarm_l" if k == 0 else &"upperarm_r")
 	var way: Vector3 = ((wrist - shoulder) * Vector3(1.0, 0.0, 1.0)).normalized()
 	if way == Vector3.ZERO or shoulder.distance_to(wrist) < body.arm_length * 0.95:
-		return
+		return 0.0
 	var axis: Vector3 = Vector3.UP.cross(way)
 	var lean: float = 0.0
 	var nearest: float = INF
@@ -1059,6 +1087,7 @@ func _lean_to(k: int, wrist: Vector3, w: float) -> void:
 		if gap < body.arm_length * 0.95:
 			break
 		lean += 0.02
+	var whole: float = best
 	best *= w
 	# Her hips go back as her shoulders go forward, and her head stays up.
 	body.shift(-way * 0.16 * best + Vector3.DOWN * 0.03 * best)
@@ -1066,6 +1095,7 @@ func _lean_to(k: int, wrist: Vector3, w: float) -> void:
 	body.turn(&"spine1", Quaternion(axis, best * 0.30))
 	poses.nod(-0.40 * best)
 	_feet_down()
+	return whole
 
 ## The hips have moved, so the legs must find the ground again: lower, if they no longer reach.
 ## stand: 1 to have her stand as tall as her feet let her.
@@ -1176,7 +1206,9 @@ func _somewhere_to_lean() -> PersonLean.Plan:
 
 ## Whether there is a level floor and room for her where a lean would put her, and nothing in the way of getting there.
 func can_lean(p: PersonLean.Plan) -> bool:
-	if is_finite(_contacts.climb_at(p.spot, _at.y)):
+	# Not on the stairs. The level floor before and after them will do.
+	var climb: float = _contacts.climb_at(p.spot, _at.y)
+	if is_finite(climb) and absf(climb - _at.y) > 0.03:
 		return false
 	# All round where her feet will be: it may be at the top of a stairwell.
 	for by: Vector3 in [Vector3.ZERO, Vector3(0.20, 0.0, 0.0), Vector3(-0.20, 0.0, 0.0), Vector3(0.0, 0.0, 0.26 if p.way == PersonLean.Way.BACK else -0.22)]:
@@ -1796,7 +1828,7 @@ func _interest(delta: float) -> Vector3:
 	var held: Vector3 = things.look(true)
 	if held.is_finite():
 		return held
-	if not _gesture.is_empty():
+	if not _gesture.is_empty() and not _door_moves():
 		return _gesture_point()
 	if _brush[0] > 0.5 or _brush[1] > 0.5:
 		if fposmod(_time, 5.0) < 2.2:

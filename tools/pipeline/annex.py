@@ -1,7 +1,9 @@
 """Three-level timber and stone annex, its stairs and railings."""
 from layout import *
 from kit import *
-from cottage import railing, window, T_DARK, T_MID, T_INT, _fb
+from cottage import railing, window, slope, SLAB, T_DARK, T_MID, T_INT, _fb
+
+RAILS = (AZ0 + .30 + .085, PART_Z - .20)      # the wall side stands off the stone below, the thicker of the two walls
 
 def stairs(k, y0):
     S = AST; r = S['rise'] / S['n']; z0, z1 = S['z0'], S['z1']
@@ -16,8 +18,17 @@ def stairs(k, y0):
     for i in range(m): j = (i + 1) % m; F += [i, j + m, j, i, i + m, j + m]
     F += [0, 1, 2, 0, 2, 3, 0, 3, 4, 5, 7, 6, 5, 8, 7, 5, 9, 8]; k.collide('wood', V, F[::-1])   # the way round that makes the top of it solid
     k.touch('flight', [(S['x0'] + i * S['run'], y0 + (i + 1) * r, (z0 + z1) / 2) for i in range(S['n'])], Y, size=z1 - z0)
-    for z in (z0 + .06, z1 - .05):   # handrails
+    for z in RAILS:   # handrails, clear of the walls by a hand's thickness
         k.beam('timber', (S['x0'], y0 + 1.0, z), (x1, y0 + S['rise'] + .95, z), .05, .06, .015, T_MID); up = norm(v3(.05 - S['rise'], x1 - S['x0'], 0)); k.touch('rail', [v3(S['x0'], y0 + 1.0, z) + up * .03, v3(x1, y0 + S['rise'] + .95, z) + up * .03], up, size=.05)
+
+    # Iron brackets carry them where there is wall behind, and a post where the terrace flight comes out above it
+    rng, k.rng = k.rng, np.random.default_rng(29); high = lambda x: y0 + 1.0 + (x - S['x0']) / (x1 - S['x0']) * (S['rise'] - .05)
+    for z, faces in ((RAILS[0], (AZ0 + .30, AZ0 + .24)), (RAILS[1], (PART_Z - .12, PART_Z - .12))):
+        for x in [S['x0'] + a for a in ((.35, 1.65, 3.6) if y0 == 0 else (.35, 1.75))]:
+            y = high(x) - .03; w = faces[0 if y0 == 0 and y < 2.5 else 1]; o = norm(v3(0, 0, z - w)); k.lathe('iron', [(0, 0), (.026, 0), (.026, .005), (.010, .009), (0, .009)], (x, y - .075, w), 14, axis=np.array([X, o, np.cross(X, o)]))
+            k.tube('iron', [(x, y - .075, w), (x, y - .075, w + (z - w) * .55), (x, y - .066, w + (z - w) * .85), (x, y - .045, z), (x, y + .004, z)], .0075, 8)
+        if y0 > 0: k.box('timber', (x1 - .075, y0 + S['rise'], z - .025), (x1 - .025, high(x1 - .05) - .02, z + .025), .006, T_MID)
+    k.rng = rng
 
 def build(k):
     zf, zb = AZ1, AZ0; up = Frame((0, 0, 0), X, -Z); plan = lambda x0, z0, x1, z1: sbox(x0, -z1, x1, -z0)
@@ -79,7 +90,8 @@ def build(k):
     for i in range(3):
         y = FLOOR - .15 * (i + 1); x = AX0 + .02 + .3 * i
         k.box('flagstone', (x, 0 if i == 2 else y - .15, SIDE_DOOR_Z - .6), (x + .32, y, SIDE_DOOR_Z + .6), .012, None)
-        k.colbox('stone', (AX0 + (x + .32 - AX0) / 2, y / 2, SIDE_DOOR_Z), np.eye(3), ((x + .32 - AX0) / 2, y / 2, .6))
+    front = [(AX0 + .02 + .3 * i + .305, FLOOR - SLAB * (i + 1)) for i in (2, 1, 0)] + [(AX0 + .035, FLOOR)]
+    slope(k, 'stone', (-front[0][0], front[0][1]), (-front[-1][0], FLOOR), -.6, .6, -AX0, Frame((0, 0, SIDE_DOOR_Z), -X, Y)); k.touch('flight', [(x, y, SIDE_DOOR_Z) for x, y in front], Y, size=1.2)
     # --- Railings
     k.node = 'Railings'; ir = dict(baluster='iron')
     zr = zf + .02; xr = AX1 + .02
