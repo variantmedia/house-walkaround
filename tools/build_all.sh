@@ -19,6 +19,8 @@ godot --headless --path . -s tools/bake_motion.gd 2>&1 | grep -E "ERROR" || true
 godot --headless --path . res://tools/bake_contacts.tscn > /tmp/pipeline_step.log 2>&1 || { grep -E "MISSED|ERROR" /tmp/pipeline_step.log; echo "FAILED: bake_contacts"; exit 1; }
 grep "contacts:" /tmp/pipeline_step.log
 godot --headless --path . res://tools/bake_seats.tscn 2>&1 | grep -E "seats,|ERROR"
+# What her boots, hands, legs and back can feel: the house and garden as they are drawn, and not the plain shapes she bumps into.
+godot --headless --path . res://tools/bake_touch.tscn 2>&1 | grep -E "touch:|ERROR"
 # A mug, a glass or a book for every seat that has a table within her reach.
 godot --headless --path . res://tools/bake_things.tscn 2>&1 | grep -E "things:|ERROR"
 # The furniture joined into a few unseen shapes, so that a lamp has little to draw when it draws its shadows again.

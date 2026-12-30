@@ -9,7 +9,7 @@ extends MultiMeshInstance3D
 const MOST: int = 64
 ## How deep a boot goes in, how many seconds until it has gone, and how soft the edge of it is.
 const GROUND: Dictionary[StringName, Vector3] = {
-	&"rug": Vector3(0.55, 14.0, 1.0), &"grass": Vector3(0.75, 40.0, 0.6), &"leaves": Vector3(0.95, 90.0, 0.35), &"soil": Vector3(1.0, 150.0, 0.1),
+	&"rug": Vector3(0.80, 16.0, 0.8), &"grass": Vector3(0.75, 40.0, 0.6), &"leaves": Vector3(0.95, 90.0, 0.35), &"soil": Vector3(1.0, 150.0, 0.1),
 }
 const SOLE: Vector2 = Vector2(0.17, 0.31)
 

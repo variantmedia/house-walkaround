@@ -90,7 +90,7 @@ The report has average FPS, 1% low FPS, frame times, and how much of each the gr
 | `tests/` | Automated tests, the screenshot tour and the draw call audit |
 | `tools/pipeline/` | Python scripts that generated the models, textures, sounds and world scenes |
 
-She has her own scene, `scenes/person/person.tscn`, and her own scripts in `scripts/person/`. How she works is in [docs/PROGRESS.md](docs/PROGRESS.md#how-she-works). If you move or add furniture, run `godot --headless --path . res://tools/bake_contacts.tscn` and then `bake_seats.tscn`, `bake_things.tscn`, `bake_shadows.tscn`, `bake_joined.tscn` and `bake_cushions.tscn` in the same folder the same way, so that she can fit herself to it, find what to hold and have her mug within reach, and so that it and its shadow are drawn where it is. **F3** shows the frame rate; press it again to see everything she can touch.
+She has her own scene, `scenes/person/person.tscn`, and her own scripts in `scripts/person/`. How she works is in [docs/PROGRESS.md](docs/PROGRESS.md#how-she-works). If you move or add furniture, run `godot --headless --path . res://tools/bake_contacts.tscn` and then `bake_seats.tscn`, `bake_touch.tscn`, `bake_things.tscn`, `bake_shadows.tscn`, `bake_joined.tscn` and `bake_cushions.tscn` in the same folder the same way, so that she can fit herself to it, find what to hold and have her mug within reach, and so that it and its shadow are drawn where it is. **F3** shows the frame rate; press it again to see everything she can touch.
 
 Everything is an ordinary Godot scene, so you can open `scenes/world/cottage.tscn` and move furniture, change lamps or add props in the editor.
 
@@ -102,7 +102,7 @@ To rebuild from the scripts instead, see the notes at the top of `tools/build_al
 
 ```sh
 Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn              # all suites
-Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- world     # controller, person, weight, house, things, steps, portrait, view, light, detail, woods, world, interface or film; world.test_name runs one
+Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- world     # controller, person, weight, pace, house, things, steps, touch, portrait, view, light, detail, woods, world, interface or film; world.test_name runs one
 ```
 
 To save the fixed screenshot views, run `Godot --path . -- --shots out=/tmp/shots preset=1`. Presets are 0 Performance, 1 Balanced, 2 High Quality and 3 Mobile.

@@ -21,6 +21,8 @@ const WALLS: float = 0.40
 ## From her wrist down to what her palm slides on, and from her wrist to her fingertips.
 const PALM: float = 0.036
 const WRIST_OFF: float = 0.052
+## The same with her palm flat against something.
+const PRESSED: float = 0.026
 
 ## Round where her palm lies, what else must be free, and how level it has to be.
 const ROOM: Array[Vector3] = [Vector3(0.0, 0.0, 0.10), Vector3(0.05, 0.0, 0.04), Vector3(-0.05, 0.0, 0.04)]
@@ -246,8 +248,9 @@ func _lay(k: int, h: Hand, w: float) -> void:
 			wrist = h.at + h.up * WRIST_OFF - Vector3(0.0, 0.06, 0.10)
 			palm = (-h.up + Vector3(0.0, -0.1, -0.2)).normalized()
 		_:
-			fingers = (Vector3(side * 0.10, 0.95, 0.0) - h.up * 0.10).normalized()
-			wrist = h.at + h.up * (WRIST_OFF - 0.004) - Vector3(0.0, 0.07, 0.0)
+			# Flat on it, the heel of her hand too.
+			fingers = Vector3(side * 0.10, 0.95, 0.0).normalized()
+			wrist = h.at + h.up * PRESSED - Vector3(0.0, 0.07, 0.0)
 			elbow = Vector3(side * 0.60, -0.80, -0.10)
 	# No further than her arm goes without leaning.
 	wrist = from + (wrist - from).limit_length(_body.arm_length * 0.97)

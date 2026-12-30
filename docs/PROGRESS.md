@@ -28,7 +28,9 @@ Everything here was built and checked in a cloud container with no graphics card
 14. Walk slowly through the rose bed and the lavender by the front path, then stop and watch them settle. Press E on a few houseplants, set the hanging pothos in the kitchen swinging, and shake the old oak by the path.
 15. Stand by the fire pit in a gust. Do the flames and the lavender lean the same way at about the same time?
 16. Sit in the chair by the living-room fire, take your hands off the controls and wait ten seconds. Then do the same at the garden's fire pit. Does the close look come too soon? Does it go back quickly enough when you move the mouse?
-17. Try **Escape → Graphics → Water detail**, **Fire detail**, **Plant detail** and **Person detail** on each setting. Can you see the difference between her Simple and Full versions from where you play?
+17. Walk close along the kitchen worktop, the bookshelves and a wall, and straight into a few things: chairs, the bar, the banister. Do her hands go out in time, and does it ever look as if she is feeling her way in the dark? Then stop halfway up a stair and turn round on it.
+18. Walk across the living-room rug and then the grass by the front path, and look back. Are the marks of her boots too faint, or too much?
+19. Try **Escape → Graphics → Water detail**, **Fire detail**, **Plant detail** and **Person detail** on each setting. Can you see the difference between her Simple and Full versions from where you play?
 
 ## Features
 
@@ -41,8 +43,9 @@ Everything here was built and checked in a cloud container with no graphics card
 | The person: seats | sits in and gets up from every one, hips on the seat | most of them | |
 | The person: what she can touch | every point is within 1 cm of a surface; every rail, doorknob, lamp, counter and reachable chair back has some | yes, drawn in the house | |
 | The person: the stair rail | up and down the cottage and annex stairs, her palm stays within 1 cm of the rail for as long as it is beside her, and the view keeps her in sight | yes, in still frames | does it look natural moving? |
-| The person: leaning | every edge and door frame she could lean on with room to stand, 443 leans: what touches is within about a centimetre (her sleeves may press in up to 2 cm, which is wool), and her feet stay put; she starts by herself, stops at once when you walk, and never does it by a fire or in the first-person view | yes, in still frames | how often? does it look natural? |
+| The person: leaning | every edge and door frame she could lean on with room to stand, 435 leans: what touches is within about a centimetre (her sleeves may press in up to 2 cm, which is wool), and her feet stay put; she starts by herself, stops at once when you walk, and never does it by a fire or in the first-person view | yes, in still frames | how often? does it look natural? |
 | The person: weight | stopping, turning, sitting on hard and soft seats and getting up each carry her a little too far and let her come back | in numbers and still frames | the best thing to judge by playing |
+| The person: contact with what is around her | walking into things at 16 places, standing on two flights of stairs, sitting at tables and the bar, hands on worktops and walls, boot marks; the audit [below](#how-close-it-comes) | hands, seats, stairs, rugs and grass | walk along the worktop and the walls, sit everywhere |
 | The house answers her | all 35 soft seats: the cloth lies within 2.5 cm of her, never dents further than its padding, and is its old self after a few minutes; the near curtain swings when she passes and the far one doesn't; each wet print is where that foot came down, fainter than the last, never on grass, and gone in two minutes; her hem goes down the wind, further in a gust | yes, in still frames | do the curtains and the hem move enough, or too much? |
 | The person: things in her hand | every seat with a mug, glass or book beside it, 27 of 47: she picks it up, uses it and puts it back, watched frame by frame. It never moves more than 3 cm in a frame or changes its speed suddenly, her hand never leaves it by 1 cm, it clears the table and the chair arm, it meets her lips within 1.2 cm, her wrist never bends further than a wrist does, and it ends exactly where it stood; getting up with it puts it back first | yes, in still frames | does it look natural moving? do you find that E picks it up? |
 | The person: the close look by the fire | at all nine seats a fire warms, the view comes round without a jump or a change of speed you could see, passes at least 5 cm from everything, keeps her eyes near the middle of the picture with nothing in front of them, and lights her face the same everywhere; anything you touch sends it back; the lamps come back up exactly; it can be switched off | yes, by firelight, lamplight and moonlight | does it come too soon, or in the way? |
@@ -115,6 +118,12 @@ Nothing she does is a finished animation played from start to end. Each frame st
 - **Wet prints**: after the water, each footfall on stone, tile or wood leaves the mark of that boot, turned as the foot was (`wet_prints.gd`). They get fainter as her soles run out, faster on grass, and dry from the edges in: about a minute and a half on the boards for the wettest, sooner near a fire. Where she stands and drips there is a small pool. Rugs and grass soak it up and show nothing. There are never more than 128 marks, drawn together.
 - **Her jumper**: the hem and the slack of each sleeve are small weights on springs, held back by the air and pushed by the garden's wind (`person_cloth.gd`). The cloth can only stand away from her, never go into her. Walls keep the wind out, except near an open door. Her ponytail feels the same wind, but the air near her goes along with her, so it hangs down her back at a walk.
 - **Everything she can touch** is worked out by the build (`contacts.gd`, `models/person/contacts.res`). The Python that makes a rail, doorknob, lamp pull, bar or glass also says where a hand goes, and `tools/bake_contacts.gd` finds each copy in the finished house and checks the point against what you see. The furniture that was downloaded can't say, so its edges are found by feeling round the rooms from everywhere she can stand. There are 16 handrails, 59 things to take hold of, 451 places to lean or rest a hand and 20 sides of door frames. Press **F3** twice to see them. She uses the rails, knobs, pulls and poker. The glasses and cups that belong to the bar and shelves have a tested grip, but she only picks up the ones put beside her seat. For each edge the bake also measures its height from the floor, how far it is clear each way, the shape of its top, and what stands beside it.
+- **She touches what is drawn**: a game bumps its people into plain boxes and lets arms and feet go through whatever is really there. Here the last thing that happens to every pose is that her body meets the house as you see it (`person_touch.gd`). The build keeps 866,000 triangles of the house and garden for touch alone (`tools/bake_touch.gd`, `touch_world.gd`), on a physics layer of its own, and doors feel where they stand. Her trunk stands clear first, then each limb from the shoulder or hip out to the fingertips: a joint can never end up behind something the one before it is in front of. Each part is pushed out by its own thickness, and an elbow or a knee swings to where it would for a person. What a limb had to do is remembered and let go of slowly, so nothing trembles. Hard things she meets at once; cloth and flesh give a few millimetres, and the shaders of her clothes and skin lay them flat against what they press on.
+- **Fingers** each find their own rest. Every joint of every finger folds or straightens until its pad lies on the thing, so a hand on a chair back, a book or the edge of a table looks different each time.
+- **Her soles** are felt at nine points (`person_soles.gd`), and whichever comes down first is what she stands on. Standing on stairs, among chair legs, or sitting at a low table, each foot looks for the nearest place where the whole boot is on one level with nothing in it or in the shin above, and turns out across the tread if that is what it takes.
+- **Hands go out** to what she passes (`person_reach.gd`): along a worktop or a table they slide on a clear patch as wide as a hand and lift over what stands there, and when she comes up against a wall both palms meet it before she does.
+- **She keeps clear** of what is drawn as she walks, not only of the plain shapes (`keep_clear` in `player.gd`). In a seat she doesn't lean onto her knees if a table is there, and doesn't cross her legs if there is no room for the foot.
+- **Marks of her boots** stay in what is soft (`ground_marks.gd`): 16 seconds in a rug, 40 in grass, 90 in leaves, two and a half minutes in soil. Grass goes down under her real feet and leaves part round a hand held out to them. Her legs and hands ripple the water, and the air she drags along as she passes pulls at the fire.
 - **The fire** warms her. Stand in front of it and after a few seconds she holds out her hands, turns them and rubs them together, and her cheeks flush.
 - **Plants**: she trails a hand through whatever grows beside the path. The leaves part round her as they did before.
 - **Water**: the jumper and jeans darken up to the line the water reached and drip. They dry in a few minutes, or in under one by a fire. Out of the water and still cold, she hugs herself and shivers.
@@ -125,9 +134,25 @@ Nothing she does is a finished animation played from start to end. Each frame st
 
 She walks at 1.6 m a second and runs at 3.7, slower than the old first-person speeds of 2.6 and 5.2, because those are a jog and a sprint when you can see the legs doing it. Change `walk_speed` and `run_speed` on the player to taste.
 
-What's simplified: clothes were draped once by a cloth simulation and then follow her body, so the jumper doesn't swing by itself. Her hands can pass through small things on a table. She can't carry anything away from her seat.
+What's simplified: clothes were draped once by a cloth simulation and then follow her body, so the jumper doesn't swing by itself. Her arms and fingers still don't feel the rest of her, so a hand can press into her own jumper. She can't carry anything away from her seat.
 
-`scenes/person/person.tscn` is a scene of its own, so she can walk into the next house in the neighborhood. To change how she looks, edit `body.py`, `face.py`, `hair.py` or `paint.py` in `tools/pipeline/person/` and run `tools/build_all.sh`, which rebuilds her with everything else. After moving furniture, run `tools/bake_contacts.tscn`, `tools/bake_seats.tscn` and then `tools/bake_things.tscn` and `tools/bake_cushions.tscn` again.
+`scenes/person/person.tscn` is a scene of its own, so she can walk into the next house in the neighborhood. To change how she looks, edit `body.py`, `face.py`, `hair.py` or `paint.py` in `tools/pipeline/person/` and run `tools/build_all.sh`, which rebuilds her with everything else. After moving furniture, run `tools/bake_contacts.tscn`, `tools/bake_seats.tscn`, `tools/bake_touch.tscn` and then `tools/bake_things.tscn` and `tools/bake_cushions.tscn` again.
+
+### How close it comes
+
+`tests/touch_audit.tscn` walks, stands and sits her all over the house and measures how deep any of 16 parts of her goes into anything drawn. It can be run by itself:
+
+```
+Godot --headless --fixed-fps 60 --path . res://tests/touch_audit.tscn -- walk count=60      # walk, stand or seats
+```
+
+| Moments with any part more than 5 mm inside something | Before | Now |
+| --- | --- | --- |
+| Walking into and along things | 79% | 11% |
+| Standing close to things, stairs included | 35% | 11% |
+| Every seat, every way she sits in it | 69% | 26% |
+
+What is left is mostly 1 to 2 cm of a foot or calf among table and chair legs. Sitting, her trunk, arms and palms go into nothing. It costs 0.3 to 1.2 ms more of the processor a frame in the container, most against a wall with both hands on it; it hasn't been measured on a Mac or an iPhone. To see her as she was, add `bare=1` to `tests/person_film.tscn`.
 
 ## How the water works
 

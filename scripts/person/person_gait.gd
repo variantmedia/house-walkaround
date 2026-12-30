@@ -55,6 +55,7 @@ class Foot:
 	var aside: Vector3 = Vector3.ZERO    ## how far it keeps to the side of whatever stands there
 	var stood: Vector3 = Vector3.INF     ## the place that was worked out for, while she stands
 	var stood_yaw: float = 0.0
+	var askew: float = 0.0                ## and how much further out it turns for that
 	var air: float = 0.0                 ## how far it is from having to come down where it does: 1 in the middle of a swing
 	var toe: Vector3 = Vector3.INF       ## where its toe was a frame ago, in the world, to know where it is going
 	var over: float = 0.0                ## how much higher it swings, to be over what its toe is about to reach
@@ -216,10 +217,10 @@ func reset(figure: Transform3D) -> void:
 		f.yaw = yaw + toe_out(k)
 		f.ball = figure * stance(k)
 		f.ball.y = _height(f.ball, figure.origin.y)
-		f.aside = _aside(k, f.ball, f.yaw, figure)
-		f.stood = f.ball
-		f.stood_yaw = f.yaw
+		_find_room(k, f.ball, f.yaw, figure, k == 1)
 		f.ball += f.aside
+		f.yaw += f.askew
+		f.ball.y = _height(f.ball, figure.origin.y)
 		f.ground = f.ball.y
 		f.fit = 0.0
 
@@ -402,10 +403,9 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 			var ideal_yaw: float = yaw + toe_out(k)
 			# Looked for once for each place, and kept: asked again from where that brought it, the answer might be another.
 			if ideal.distance_squared_to(f.stood) > 0.0004 or absf(wrapf(ideal_yaw - f.stood_yaw, -PI, PI)) > 0.12:
-				f.stood = ideal
-				f.stood_yaw = ideal_yaw
-				f.aside = _aside(k, Vector3(ideal.x, _height(ideal, figure.origin.y), ideal.z), ideal_yaw, figure)
+				_find_room(k, Vector3(ideal.x, _height(ideal, figure.origin.y), ideal.z), ideal_yaw, figure, true)
 			ideal += f.aside
+			ideal_yaw += f.askew
 			if not f.planted:
 				# Caught in mid-stride: put it down where she is stopping.
 				f.planted = true
@@ -420,8 +420,10 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 			var twist: float = wrapf(ideal_yaw - f.yaw, -PI, PI)
 			# Left far behind by a sudden stop, a foot does not wait its turn.
 			var free: bool = (other.step < 0.0 and _pause <= 0.0) or (other.step > 0.45 and off.length() > 0.30)
-			if f.step < 0.0 and free and (off.length() > (0.035 if restless else 0.13) or absf(twist) > (0.16 if restless else 0.50)):
-				var worse: bool = off.length() + absf(twist) * 0.25 >= Vector3(figure * stance(1 - k) - other.ball).length() * 0.98 + absf(wrapf(yaw + toe_out(1 - k) - other.yaw, -PI, PI)) * 0.25 - 0.02
+			# Where something is in the way she doesn't put up with nearly right.
+			var fussy: bool = restless or f.askew != 0.0 or f.aside.length_squared() > 0.0001
+			if f.step < 0.0 and free and (off.length() > (0.035 if fussy else 0.13) or absf(twist) > (0.16 if fussy else 0.50)):
+				var worse: bool = off.length() + absf(twist) * 0.25 >= Vector3(figure * stance(1 - k) + other.aside - other.ball).length() * 0.98 + absf(wrapf(yaw + toe_out(1 - k) + other.askew - other.yaw, -PI, PI)) * 0.25 - 0.02
 				if worse:
 					f.step = 0.0
 					f.from = f.ball
@@ -524,6 +526,19 @@ func _meet_ground(k: int, figure: Transform3D, toe: float, delta: float) -> void
 	# Up at once, or it would be in the ground; down to it only as fast as a foot is set down.
 	f.fit = want if want > f.fit else lerpf(f.fit, want, 1.0 - exp(-26.0 * delta))
 	ankles[k].y += f.fit
+
+## Works out where a foot that belongs here can really stand. heed: her other foot stands already, so not on top of it.
+func _find_room(k: int, ideal: Vector3, yaw: float, figure: Transform3D, heed: bool) -> void:
+	var f: Foot = feet[k]
+	var other: Foot = feet[1 - k]
+	f.stood = Vector3(ideal.x, figure.origin.y, ideal.z)
+	f.stood_yaw = yaw
+	f.aside = Vector3.ZERO
+	f.askew = 0.0
+	if soles != null:
+		var there: Array = soles.stand(k, ideal, yaw, figure.origin, other.stood + other.aside if heed else Vector3.INF, other.stood_yaw + other.askew)
+		f.aside = there[0]
+		f.askew = there[1]
 
 func _aside(k: int, ball: Vector3, yaw: float, figure: Transform3D) -> Vector3:
 	return soles.aside(k, ball, yaw, figure.origin) if soles != null else Vector3.ZERO

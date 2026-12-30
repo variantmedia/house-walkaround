@@ -1263,7 +1263,20 @@ func _clear_above(p: PersonLean.Plan) -> bool:
 	ask.collision_mask = TouchWorld.LAYER
 	ask.exclude = TouchWorld.current.movers()
 	ask.transform = Transform3D(Basis.IDENTITY, Vector3(p.spot.x, maxf(p.at.y + 0.04 + chest.height * 0.5, _at.y + 1.02), p.spot.z))
-	return get_world_3d().direct_space_state.intersect_shape(ask, 1).is_empty()
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	if not space.intersect_shape(ask, 1).is_empty():
+		return false
+	if p.way == PersonLean.Way.FOREARMS:
+		# Nor on either side where an elbow goes, and as far as it moves while she leans.
+		var elbow: BoxShape3D = BoxShape3D.new()
+		elbow.size = Vector3(0.13, 0.08, 0.16)
+		ask.shape = elbow
+		var facing: Basis = Basis(Vector3.UP, atan2(-p.out.x, -p.out.z))
+		for side: float in [1.0, -1.0]:
+			ask.transform = Transform3D(facing, p.at + facing * Vector3(side * 0.25, 0.095, -0.10))
+			if not space.intersect_shape(ask, 1).is_empty():
+				return false
+	return true
 
 func _leaning(inverse: Transform3D, _delta: float) -> void:
 	if _lean == null or _lean_in <= 0.0:
@@ -1716,7 +1729,11 @@ func _fidget(delta: float) -> void:
 
 ## Settles into another way of sitting. manner: see _rest_hands. way: what her feet do.
 func make_comfortable(manner: int, way: int) -> void:
-	_seat_habit = manner
+	# No folding down over her knees with a table in front of her.
+	_seat_habit = 0 if manner == 2 and not _room_to_fold() else manner
+	# Nor a foot in the air where a table is.
+	if way == 3 and not _room_to_cross():
+		way = 0
 	_settling = 0.0
 	_plan = _plan.duplicate(true)
 	_rest_hands(_plan, _seat_habit)
@@ -1745,6 +1762,78 @@ func make_comfortable(manner: int, way: int) -> void:
 				_plan["fingers"][k] = Vector3(-side, 0.12, 0.35)
 				continue
 			ankles[k] = Vector3(x, 0.0, 0.0) + [Vector3(side * 0.095, body.ankle_height, z + 0.02), Vector3(side * 0.10, body.ankle_height, z + (0.16 if k == 0 else -0.05)), Vector3(-side * 0.045, body.ankle_height + (0.05 if k == 0 else 0.0), z + 0.22 + (0.03 if k == 0 else 0.0))][way]
+		if way != 3 and not _clear_feet() and way != 0:
+			make_comfortable(manner, 0)
+
+## Whether nothing is where her chest and forearms go when she leans on her knees.
+func _room_to_fold() -> bool:
+	if not PersonTouch.on:
+		return true
+	var hips: Vector3 = _plan["hips"]
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(0.62, 0.22, 0.42)
+	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	q.shape = box
+	q.collision_mask = TouchWorld.HARD
+	q.transform = _figure * Transform3D(Basis.IDENTITY, hips + Vector3(0.0, 0.30, 0.42))
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+## Whether nothing is where her foot hangs with one knee over the other.
+func _room_to_cross() -> bool:
+	if not PersonTouch.on:
+		return true
+	var hips: Vector3 = _plan["hips"]
+	var ball: SphereShape3D = SphereShape3D.new()
+	ball.radius = 0.13
+	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	q.shape = ball
+	q.collision_mask = TouchWorld.HARD
+	q.transform = _figure * Transform3D(Basis.IDENTITY, Vector3(hips.x - 0.16, body.ankle_height + 0.20, hips.z + 0.72))
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+## Where a table's leg or a footstool is in the way of a foot on the floor, that foot finds a place beside it. Returns
+## false if there is none.
+func _clear_feet() -> bool:
+	if gait.soles == null or not PersonTouch.on:
+		return true
+	var found: bool = true
+	var yaw: float = _figure.basis.get_euler().y
+	var ankles: Array = _plan["ankles"]
+	var other: Vector3 = Vector3.INF
+	var other_yaw: float = 0.0
+	# Ankles crossed, the one underneath is set down first, and the other goes over it.
+	for k: int in [1, 0]:
+		var turn: Quaternion = _plan["turns"][k]
+		var to_ball: Vector3 = body.rest[body.id[StringName("ball_" + PersonBody.SIDES[k])]] - body.rest[body.id[StringName("foot_" + PersonBody.SIDES[k])]]
+		var ball: Vector3 = (ankles[k] as Vector3) + turn * to_ball
+		var out: float = turn.get_euler().y
+		var at: Vector3 = _figure * Vector3(ball.x, 0.0, ball.z)
+		var floor_at: Dictionary = ground_at(at)
+		if floor_at.is_empty() or absf(float(floor_at["y"]) - at.y) > 0.10:
+			continue
+		at.y = floor_at["y"]
+		var crossed: bool = k == 0 and (ankles[0] as Vector3).x < (ankles[1] as Vector3).x
+		# Under a low table there may be no room at all: then further back, nearer to her chair.
+		var clear: Array = []
+		for back: float in [0.0, 0.12, 0.24]:
+			var one: Array = gait.soles.stand(k, at - _figure.basis.z * back, yaw + out, Vector3(_figure.origin.x, at.y, _figure.origin.z), Vector3.INF if crossed else other, other_yaw)
+			if clear.is_empty() or float(one[2]) < float(clear[2]) - 0.2:
+				clear = [(one[0] as Vector3) - _figure.basis.z * back, one[1], one[2]]
+			if float(clear[2]) < 0.2:
+				break
+		var by: Vector3 = _figure.basis.inverse() * (clear[0] as Vector3)
+		var turned: Quaternion = Quaternion(Vector3.UP, clear[1]) * turn
+		var ankle: Vector3 = ball + by - turned * to_ball
+		# Down on what is drawn there, the pile of a rug or a stone.
+		var up: float = gait.soles.off_ground(_figure, gait.soles.points(k, ankle, turned, 0.0))
+		if is_finite(up):
+			ankle.y += clampf(up, 0.0 if (ankles[k] as Vector3).y > body.ankle_height + 0.02 else -0.04, 0.06)
+		_plan["turns"][k] = turned
+		ankles[k] = ankle
+		other = at + (clear[0] as Vector3)
+		other_yaw = yaw + out + float(clear[1])
+		found = found and float(clear[2]) < 0.3
+	return found
 
 ## Straight there if the way is clear, else round whichever end of it is.
 func _way_to(spot: Vector3) -> PackedVector3Array:

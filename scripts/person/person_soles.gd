@@ -141,3 +141,97 @@ func aside(k: int, ball: Vector3, yaw: float, from: Vector3) -> Vector3:
 			break
 		by += most * 1.02
 	return by.limit_length(0.30)
+
+## The places near where a foot would stand that it might stand instead, nearest first: how far across her, how far
+## ahead, and how much further out it turns.
+static var _tries: Array[Vector3] = []
+
+## Where to stand a foot on stairs and among things: somewhere the whole boot is on one level, with nothing in it and
+## nothing in the shin above it, as near as can be to where it would be. She sets it across the tread if that is what it
+## takes. other: where her other foot stands, or INF. Returns how far aside it goes, how
+## much further out it turns, and how badly it stands even so: 0 if nothing is in its way.
+func stand(k: int, ball: Vector3, yaw: float, from: Vector3, other: Vector3, other_yaw: float) -> Array:
+	var plain: Vector3 = aside(k, ball, yaw, from)
+	if _stands(k, ball + plain, yaw, from.y) <= 0.0:
+		return [plain, 0.0, 0.0]
+	if _tries.is_empty():
+		for turn: float in [0.0, 0.25, 0.5, 0.8, 1.1, -0.2]:
+			for x: int in range(-4, 5):
+				for z: int in range(-4, 5):
+					if x * x + z * z <= 17:
+						_tries.append(Vector3(x * 0.05, z * 0.05, turn))
+		_tries.sort_custom(func(a: Vector3, b: Vector3) -> bool: return _far(a) < _far(b))
+	var side: float = 1.0 if k == 0 else -1.0
+	var hers: Basis = Basis(Vector3.UP, yaw)
+	var best: Array = [plain, 0.0, _stands(k, ball + plain, yaw, from.y)]
+	var least: float = float(best[2]) + plain.length()
+	for one: Vector3 in _tries:
+		if _far(one) >= least:
+			break
+		var by: Vector3 = hers * Vector3(one.x * side, 0.0, one.y)
+		var turned: float = yaw + one.z * side
+		if other.is_finite() and _near_other(ball + by, turned, other, other_yaw):
+			continue
+		if _behind(from, ball + by):
+			continue
+		var bad: float = _stands(k, ball + by, turned, from.y)
+		if bad + _far(one) < least:
+			least = bad + _far(one)
+			best = [by, one.z * side, bad]
+	return best
+
+## Whether a place is on the far side of something from where she is: her leg would have to go through it.
+func _behind(from: Vector3, ball: Vector3) -> bool:
+	for high: float in [0.12, 0.34]:
+		var y: float = maxf(from.y, ball.y) + high
+		_ray.from = Vector3(from.x, y, from.z)
+		_ray.to = Vector3(ball.x, y, ball.z)
+		if not _body.skeleton.get_world_3d().direct_space_state.intersect_ray(_ray).is_empty():
+			return true
+	return false
+
+static func _far(one: Vector3) -> float:
+	return Vector2(one.x, one.y).length() + absf(one.z) * 0.10
+
+## Whether her two boots would be on top of each other.
+func _near_other(a: Vector3, a_yaw: float, b: Vector3, b_yaw: float) -> bool:
+	var heel_a: Vector3 = a - Vector3(sin(a_yaw), 0.0, cos(a_yaw)) * 0.15
+	var heel_b: Vector3 = b - Vector3(sin(b_yaw), 0.0, cos(b_yaw)) * 0.15
+	var flat: Vector3 = Vector3(1.0, 0.0, 1.0)
+	var pair: PackedVector3Array = Geometry3D.get_closest_points_between_segments(a * flat, heel_a * flat, b * flat, heel_b * flat)
+	return pair[0].distance_squared_to(pair[1]) < 0.0121
+
+## How badly a boot stands here: 0 if it is all on one level and clear, and that level is about her own.
+func _stands(k: int, ball: Vector3, yaw: float, level: float) -> float:
+	var turned: Basis = Basis(Vector3.UP, yaw)
+	var side: float = 1.0 if k == 0 else -1.0
+	var rest: Vector3 = _body.rest[_body.id[StringName("ball_" + PersonBody.SIDES[k])]]
+	var top: float = -INF
+	var low: float = INF
+	var over: Vector3 = Vector3(ball.x, maxf(ball.y, level), ball.z)
+	for i: int in [0, 5, 6, 7]:
+		var y: float = under(over + turned * ((POINTS[i] * Vector3(side, 1.0, 1.0) - rest) * Vector3(1.0, 0.0, 1.0)), 0.16, 0.50)
+		top = maxf(top, y)
+		low = minf(low, y)
+	if not is_finite(top):
+		return 9.0
+	# Half over an edge it can stand, but not as gladly.
+	var bad: float = 0.0 if top - low < 0.02 else 0.12
+	# At the top of a flight, on the landing sooner than one leg down the stairs.
+	bad += maxf(absf(top - level) - 0.14, 0.0) * 4.0
+	var space: PhysicsDirectSpaceState3D = _body.skeleton.get_world_3d().direct_space_state
+	_boot.shape = _boots[k]
+	_boot.transform = Transform3D(turned, Vector3(ball.x, top, ball.z))
+	if not space.intersect_shape(_boot, 1).is_empty():
+		bad += 0.5
+	if _shin == null:
+		_shin = CapsuleShape3D.new()
+		_shin.radius = 0.052
+		_shin.height = 0.34
+	_boot.shape = _shin
+	_boot.transform = Transform3D(Basis.IDENTITY, Vector3(ball.x, top + 0.10 + _shin.height * 0.5, ball.z) + turned * Vector3(0.0, 0.0, -0.11))
+	if not space.intersect_shape(_boot, 1).is_empty():
+		bad += 0.4
+	return bad
+
+var _shin: CapsuleShape3D

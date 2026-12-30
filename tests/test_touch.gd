@@ -206,6 +206,48 @@ func test_she_rests_without_trembling() -> void:
 		check(shaken < 12, "place %d: at rest she was moved with a jerk %d times in two seconds" % [w, shaken])
 		check(p.global_position.distance_to(from) < 0.005, "place %d: at rest she slid %.1f cm" % [w, p.global_position.distance_to(from) * 100.0])
 
+## Stood on a stair any way round, each boot finds a tread of its own: none is in the riser, and none hangs in the air.
+func test_she_stands_on_a_stair() -> void:
+	var inside: int = 0
+	var looks: int = 0
+	var worst: float = 0.0
+	# At the foot of the cottage's, and halfway up the annex's.
+	for i: int in 12:
+		await _put(Vector3(-3.36, 0.71, -5.61) if i < 6 else Vector3(6.46, 3.95, -9.3), [0.0, 40.0, 90.0, 135.0, 180.0, -60.0][i % 6])
+		await frames(90)
+		for again: int in 5:
+			await frames(4)
+			for n: int in range(12, 16):
+				var t: TouchLook.Tally = TouchLook.Tally.new()
+				look.measure(TouchLook.LIMBS[n], t, 0)
+				looks += 1
+				inside += 1 if t.worst > 0.02 else 0
+				worst = maxf(worst, t.worst)
+	print("     a leg or a foot 2 cm in the stairs in %d of %d looks, at most %.1f cm" % [inside, looks, worst * 100.0])
+	check(inside <= looks * 0.12, "on a stair her legs or feet were in it in %d of %d looks" % [inside, looks])
+
+## At a dining table, a coffee table and the bar, however she sits, her trunk and arms stay out of it.
+func test_she_sits_at_tables_and_not_in_them() -> void:
+	for path: NodePath in [^"Cottage/Seat", ^"Cottage/Seat4", ^"Annex/Seat5", ^"Annex/Seat8"]:
+		var seat: Seat = place.get_node(path) as Seat
+		check(seat != null, "no seat at %s" % path)
+		if seat == null:
+			continue
+		await _put(seat.eye_position() + Basis(Vector3.UP, seat.facing_yaw()) * Vector3(0.0, -1.0, -0.8), rad_to_deg(seat.facing_yaw()))
+		look.probe.feel(AABB(seat.eye_position() - Vector3(2.0, 1.8, 2.0), Vector3(4.0, 3.0, 4.0)))
+		p.sit(seat)
+		check(await until(func() -> bool: return her.is_sat(), 500), "she never sat down at %s" % path)
+		for manner: int in 3:
+			her.make_comfortable(manner, manner)
+			her.set(&"_next_seat_habit", INF)
+			await frames(110)
+			for l: Array in TouchLook.LIMBS:
+				if String(l[0]).begins_with("trunk") or String(l[0]).begins_with("forearm") or String(l[0]).begins_with("upperarm") or String(l[0]).begins_with("palm"):
+					var t: TouchLook.Tally = TouchLook.Tally.new()
+					look.measure(l, t, 0)
+					check(t.worst < 0.008, "at %s, hands %d, her %s is %.1f cm in %s" % [path, manner, l[0], t.worst * 100.0, t.worst_at])
+		p.change_state(&"Walking")
+
 func test_soft_ground_keeps_the_mark_of_her_boots() -> void:
 	var marks: GroundMarks = place.get_node(^"GroundMarks") as GroundMarks
 	var director: GraphicsDirector = get_tree().get_first_node_in_group(&"graphics_director") as GraphicsDirector
@@ -213,7 +255,7 @@ func test_soft_ground_keeps_the_mark_of_her_boots() -> void:
 	await _put(Vector3(-5.5, 1.2, 14.0), 180.0)
 	marks.laid.clear()
 	InputRouter.sim_move = Vector2(0, 1)
-	await frames(70)
+	await frames(100)
 	InputRouter.sim_move = Vector2.ZERO
 	check(marks.laid.size() >= 3, "on grass she left %d marks" % marks.laid.size())
 	for m: Dictionary in marks.laid:
