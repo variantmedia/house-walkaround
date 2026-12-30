@@ -22,7 +22,7 @@ const FOLDED_ELBOW: float = 0.056
 ## The finer version of her has closer sleeves: how much less wool there is on them.
 const CLOSER: float = 0.011
 ## From the pelvis to the back of her jumper.
-const BEHIND: float = 0.146
+const BEHIND: float = 0.148
 const HIPS: float = 0.885
 const WAIST: float = 0.074
 const TRUNK: float = 0.371

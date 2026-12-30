@@ -48,6 +48,8 @@ var grips: PersonGrip
 var poses: PersonPoses
 var weight: PersonWeight = PersonWeight.new()
 var leans: PersonLean
+## Finds what her body touches, and makes it give way.
+var touch: PersonTouch
 var hair: PersonHair
 var cloth: PersonCloth
 var face: PersonFace
@@ -204,6 +206,10 @@ func _ready() -> void:
 	_contacts = Contacts.of_house()
 	leans = PersonLean.new(body, grips)
 	leans.trim = PersonLean.CLOSER if look.fine else 0.0
+	if TouchWorld.current != null:
+		gait.soles = PersonSoles.new(body)
+	touch = PersonTouch.new(body)
+	touch.dress(look.fine)
 	gait.on_step = _on_foot_down
 	poses = PersonPoses.new(body)
 	hair = PersonHair.new(body)
@@ -236,6 +242,7 @@ func _apply_detail() -> void:
 	simple = int(Settings.graphics.get("person", 1)) == 0
 	if look.wear(not simple):
 		face.fit(_meshes)
+		touch.dress(look.fine)
 		shadow.wear(_meshes, look.fine)
 	face.fine = look.fine
 	leans.trim = PersonLean.CLOSER if look.fine else 0.0
@@ -272,6 +279,9 @@ func snap() -> void:
 	_last_root = Vector3.INF
 	_idle = 0.0
 	_gesture = {}
+	if TouchWorld.current != null:
+		TouchWorld.current.be_ready(_at)
+	touch.snap()
 	_figure = _stand_frame()
 	gait.reset(_figure)
 	hair.wake()
@@ -1984,6 +1994,10 @@ func _finish(delta: float) -> void:
 	hair.update(_figure, delta, maxf(_under, 0.55 if mode == Mode.SWIM else 0.0), wind, soak if soak_line > 1.4 else 0.0)
 	cloth.update(_figure, delta, _air * 2.2, soak if soak_line > 0.75 else 0.0, _under)
 	_press_seat()
+	touch.meet(_figure, delta, mode == Mode.GROUND, _lean_in if _lean != null else 0.0,
+		_lean_in if _lean != null and _lean.way == PersonLean.Way.SHOULDER else 0.0, _hands_busy())
+	body.close_fingers()
+	touch.fingers(delta, _hands_busy())
 	body.apply()
 	var gone: bool = ghost > 0.985
 	# Through her own eyes there are no hands to hold it, so it isn't drawn floating there either.
@@ -2021,6 +2035,17 @@ func _finish(delta: float) -> void:
 		if m.name == &"Skin":
 			m.set_instance_shader_parameter(&"flush", clampf(warmth * 0.7 + exertion, 0.0, 1.0))
 			m.set_instance_shader_parameter(&"chill", _shiver)
+
+## For each hand, how much it is where it is on purpose: on a rail, a knob or a table top, or round a cup.
+func _hands_busy() -> PackedFloat32Array:
+	var out: PackedFloat32Array = PackedFloat32Array([body.grip_in[0], body.grip_in[1]])
+	if _lean != null and _lean.way in [PersonLean.Way.FOREARMS, PersonLean.Way.HANDS, PersonLean.Way.BACK]:
+		out = PackedFloat32Array([maxf(out[0], _lean_in), maxf(out[1], _lean_in)])
+	if not _gesture.is_empty():
+		for k: int in 2:
+			if _gesture["both"] or int(_gesture["hand"]) == k:
+				out[k] = 1.0
+	return out
 
 ## The garden's breeze where she stands. Walls keep it out, all but near an open door.
 func _wind_here() -> Vector3:

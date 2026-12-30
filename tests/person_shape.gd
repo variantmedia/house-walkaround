@@ -10,7 +10,7 @@ var _picked: Dictionary[String, PackedInt32Array] = {}
 
 func _init(her: Person) -> void:
 	_skeleton = her.find_children("*", "Skeleton3D", true, false)[0]
-	for name_: StringName in [&"Jumper", &"Skin", &"Jeans"]:
+	for name_: StringName in [&"Jumper", &"Skin", &"Jeans", &"Boots"]:
 		var m: MeshInstance3D = her.find_child(name_, true, false) as MeshInstance3D
 		var a: Array = m.mesh.surface_get_arrays(0)
 		var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]

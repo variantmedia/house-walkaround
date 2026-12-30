@@ -1,6 +1,7 @@
 """Finishes the draped clothes into parts ready to export: ribbed bands, seams, texture coordinates in metres, and boots."""
 import math, pickle
 import numpy as np
+import soles
 from body import Body, INDEX, NAMES, SRC
 from clothes import *
 
@@ -178,7 +179,9 @@ def boots_part(b):
             if i < 3:
                 l2, m2, r2 = rows[i + 1]; o = np.array([0, .002, .0032]); P.append(tube('lace', G(np.array([l, (l + r2) / 2 * .5 + (m + m2) / 4 + o, r2])), .0016, Wn(m), (0, 0, 0, 1))); P.append(tube('lace', G(np.array([r, (r + l2) / 2 * .5 + (m + m2) / 4 + o * 1.4, l2])), .0016, Wn(m), (0, 0, 0, 1)))
             for e in (l, r): P.append(tube('eyelet', G(np.array([e + [0, 0, -.003], e + [0, .0004, .0012]])), .0030, Wn(e), (1, 0, 0, 1), 8))
-    o = join('boots', *P); return o
+    o = join('boots', *P)
+    for sg, a in ((1, 'l'), (-1, 'r')): k = o.V[:, 0] * sg > 0; o.V[k], o.N[k] = soles.fit(o.V[k] + [0, SOLE, 0], o.N[k], b.J[INDEX['foot_' + a]], b.J[INDEX['ball_' + a]]); o.V[k] -= [0, SOLE, 0]
+    return o
 
 def over(top, under, gap=.0065):
     """Lifts the lower part of one garment clear of the one beneath, spread out softly so that no dent shows where it was lifted."""

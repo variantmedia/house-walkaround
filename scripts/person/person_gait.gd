@@ -52,6 +52,8 @@ class Foot:
 	var up: float = 0.0
 	var begun: float = 0.0               ## how far through its swing it left the ground
 	var again: float = -1.0              ## progress of putting it down anew in the middle of a stride, or -1
+	var aside: Vector3 = Vector3.ZERO    ## how far it keeps to the side of whatever stands there
+	var fit: float = 0.0                 ## how much higher it goes than the stride has it, for its sole to meet the ground
 
 var phase: float = 0.0
 ## 0 standing, 1 in full stride.
@@ -81,6 +83,9 @@ var turns: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
 ## A planted foot further than this from where the stride has it is picked up and put down again, in this many seconds.
 const FAR_OFF: float = 0.13
 const AGAIN_TIME: float = 0.20
+
+## Feels the ground that is drawn, where there is any to feel. Otherwise the feet go by what she bumps into.
+var soles: PersonSoles
 
 ## Told when a foot comes down: which, and where.
 var on_step: Callable = Callable()
@@ -206,7 +211,10 @@ func reset(figure: Transform3D) -> void:
 		f.yaw = yaw + toe_out(k)
 		f.ball = figure * stance(k)
 		f.ball.y = _height(f.ball, figure.origin.y)
+		f.aside = _aside(k, f.ball, f.yaw, figure)
+		f.ball += f.aside
 		f.ground = f.ball.y
+		f.fit = 0.0
 
 ## The stride at a speed, before feet are placed. Returns where the pelvis is.
 func pose(speed: float, delta: float, out: Array[Quaternion]) -> Vector3:
@@ -308,6 +316,8 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 					f.ball = raw + _forward * f.nudge
 					f.yaw = yaw
 					f.ground = _height(f.ball, figure.origin.y)
+					f.aside = _aside(k, Vector3(f.ball.x, f.ground, f.ball.z), yaw, figure)
+					f.ball += f.aside
 					f.ball.y = f.ground
 					if on_step.is_valid():
 						on_step.call(k, f.ball)
@@ -315,7 +325,7 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 				# In a sharp turn she comes round on the ball of the foot. Once it is too far from where it should be, she
 				# picks it up and puts it down again: dragged along the floor it would look like a puppet's.
 				# Moved off the edge of a stair on purpose, it is where it should be.
-				var fit: Vector3 = raw + _forward * f.nudge
+				var fit: Vector3 = raw + _forward * f.nudge + f.aside
 				var off: Vector3 = Vector3(fit.x - f.ball.x, 0.0, fit.z - f.ball.z)
 				var twist: float = wrapf(yaw - f.yaw, -PI, PI)
 				if f.again < 0.0 and off.length() > FAR_OFF and since < contact[k * 2 + 1] * 0.8:
@@ -324,6 +334,8 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 					f.from_yaw = f.yaw
 					f.nudge = _footing(raw, _forward, figure.origin.y)[1]
 					fit = raw + _forward * f.nudge
+					f.aside = _aside(k, Vector3(fit.x, f.ground, fit.z), yaw, figure)
+					fit += f.aside
 				if f.again >= 0.0:
 					f.again += delta / AGAIN_TIME
 					var s: float = smoothstep(0.0, 1.0, minf(f.again, 1.0))
@@ -363,6 +375,8 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 				f.nudge = lerpf(f.nudge, spot[1], 1.0 - exp(-10.0 * delta))
 				var fade: float = 1.0 - smoothstep(0.0, 0.85, swing)
 				target = raw + f.slip * fade + _forward * f.nudge * smoothstep(0.25, 0.95, swing)
+				f.aside = f.aside.lerp(_aside(k, Vector3(target.x, f.ground, target.z), yaw, figure), 1.0 - exp(-22.0 * delta))
+				target += f.aside
 				var level: float = lerpf(f.lift, f.aim, smoothstep(0.02, 0.62, swing))
 				# Clear a riser before reaching it.
 				var climb: float = maxf(f.aim - f.lift, 0.0)
@@ -377,6 +391,7 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 			# Standing: feet stay where they are until standing like that would look wrong.
 			var ideal: Vector3 = figure * stance(k)
 			var ideal_yaw: float = yaw + toe_out(k)
+			ideal += _aside(k, Vector3(ideal.x, f.ground, ideal.z), ideal_yaw, figure)
 			if not f.planted:
 				# Caught in mid-stride: put it down where she is stopping.
 				f.planted = true
@@ -428,7 +443,9 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 				turned = Quaternion.IDENTITY
 				f.lift = f.ground
 		# Turn it to face its way, and lay it to the slope when it is down.
-		var slope: Quaternion = _slope(target) if f.planted and f.step < 0.0 else Quaternion.IDENTITY
+		var slope: Quaternion = Quaternion.IDENTITY
+		if f.planted and f.step < 0.0:
+			slope = soles.lie(k, target, face) if soles != null else _slope(target)
 		f.tilt = f.tilt.slerp(slope, 1.0 - exp(-16.0 * delta))
 		var level_turn: Quaternion = Quaternion(Vector3.UP, wrapf(face - yaw, -PI, PI))
 		# A foot caught mid-roll settles flat instead of snapping.
@@ -446,6 +463,8 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 		# The heel comes up before the toes do.
 		var pitch: float = (turned * Vector3.BACK).y
 		toe[k] = clampf(-asin(clampf(pitch, -1.0, 1.0)), 0.0, 0.9) if f.planted else 0.0
+		if soles != null:
+			_meet_ground(k, figure, toe[k] * grip, delta)
 	_stand_up(delta, grip)
 	# Hips no higher than both legs can reach.
 	var drop: float = 0.0
@@ -463,6 +482,20 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 	for k: int in 2:
 		_body.reach_foot(k, ankles[k], turns[k], grip)
 		_body.toes(k, toe[k] * grip)
+
+## Raises or lowers a foot until its sole is on the ground: on the heel as it comes down, then flat, then on the toes.
+func _meet_ground(k: int, figure: Transform3D, toe: float, delta: float) -> void:
+	var f: Foot = feet[k]
+	var off: float = soles.off_ground(figure, soles.points(k, ankles[k], turns[k], toe))
+	var want: float = 0.0
+	if is_finite(off):
+		want = clampf(off, -0.05, 0.12) if f.planted and f.step < 0.0 and f.again < 0.0 else clampf(off, 0.0, 0.12)
+	# Up at once, or it would be in the ground; down to it only as fast as a foot is set down.
+	f.fit = want if want > f.fit else lerpf(f.fit, want, 1.0 - exp(-26.0 * delta))
+	ankles[k].y += f.fit
+
+func _aside(k: int, ball: Vector3, yaw: float, figure: Transform3D) -> Vector3:
+	return soles.aside(k, ball, yaw, figure.origin) if soles != null else Vector3.ZERO
 
 ## The foot behind her rolls up on its ball as she leaves it, as far as it must for that leg to reach.
 func _raise_heel(k: int, ball: Vector3, turned: Quaternion, level_turn: Quaternion, grip: float) -> Quaternion:

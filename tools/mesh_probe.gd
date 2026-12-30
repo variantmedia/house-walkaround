@@ -8,6 +8,8 @@ const LAYER: int = 1 << 19
 const NOTHING: Array[String] = ["water", "mist", "steam", "smoke", "flame", "motes", "wisp", "fuzz", "glow", "shadow"]
 
 var world: Node
+## More that is nothing, for a test that has no use for what gets out of the way by itself.
+var nor: Array[String] = []
 var _meshes: Array[MeshInstance3D] = []
 var _done: Dictionary = {}
 
@@ -133,7 +135,7 @@ func material_of(hit: Dictionary) -> String:
 
 func _is_nothing(m: MeshInstance3D, mat: Material) -> bool:
 	var name_: String = String(m.name).to_lower() + " " + (mat.resource_path.get_file() if mat != null else "")
-	return NOTHING.any(func(w: String) -> bool: return w in name_)
+	return (NOTHING + nor).any(func(w: String) -> bool: return w in name_)
 
 ## Every triangle of a mesh that is something, three points at a time.
 func _faces(m: MeshInstance3D) -> PackedVector3Array:

@@ -27,6 +27,9 @@ var curl: PackedFloat32Array = PackedFloat32Array([0.32, 0.32])
 var thumb: PackedFloat32Array = PackedFloat32Array([0.25, 0.25])
 var splay: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
 
+## How far each joint of each finger is folded, before it met anything: three for each of four fingers of each hand.
+var folded: PackedFloat32Array = PackedFloat32Array()
+
 ## What each hand holds, and how far it has closed on it.
 var grip: Array[PersonGrip.Hold] = [null, null]
 var grip_in: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
@@ -41,6 +44,7 @@ var _curl_axis: Dictionary[int, Vector3] = {}
 var _curl_side: Dictionary[int, Vector2] = {}
 var _palm: PackedVector3Array = PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
 var _reach_dir: PackedVector3Array = PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
+var _digits: PackedInt32Array = PackedInt32Array()
 var _from_bank: PackedInt32Array = PackedInt32Array()
 ## Every bone that hangs from each bone.
 var _below: Array[PackedInt32Array] = []
@@ -76,6 +80,11 @@ func _init(s: Skeleton3D, motion: MotionBank) -> void:
 	_fore = rest[id[&"forearm_l"]].distance_to(rest[id[&"hand_l"]])
 	leg_length = _thigh + _calf
 	arm_length = _upper + _fore
+	folded.resize(24)
+	for side: StringName in SIDES:
+		for finger: StringName in FINGERS + [&"thumb"]:
+			for j: int in 3:
+				_digits.append(id[StringName("%s%d_%s" % [finger, j + 1, side])])
 	_find_fingers()
 
 func _find_fingers() -> void:
@@ -324,11 +333,32 @@ func take(k: int, hold: PersonGrip.Hold, middle: Vector3, turned: Quaternion, el
 func upper_arm() -> float:
 	return _upper
 
+func thigh() -> float:
+	return _thigh
+
+## Turns a hand, with its fingers.
+func hold_way(k: int, turned: Quaternion) -> void:
+	rot[id[&"hand_l" if k == 0 else &"hand_r"]] = turned
+	_carry_hand(k)
+
 func reach_way(k: int) -> Vector3:
 	return _reach_dir[k]
 
 func palm_rest(k: int) -> Vector3:
 	return _palm[k]
+
+## The bone of a finger's joint, or a thumb's (f 4).
+func finger_bone(k: int, f: int, j: int) -> int:
+	return _digits[k * 15 + f * 3 + j]
+
+## Which way that part of it points, in the space of that bone.
+func onward(k: int, f: int, j: int) -> Vector3:
+	var i: int = finger_bone(k, f, j)
+	return (rest[finger_bone(k, f, j + 1)] - rest[i]).normalized() if j < 2 else (rest[i] - rest[parent[i]]).normalized()
+
+## The axis a finger's joint folds about, or a thumb's (f 4), in the space of that bone.
+func fold_axis(k: int, f: int, j: int) -> Vector3:
+	return _thumb_axis(k) if f == 4 else _curl_axis[finger_bone(k, f, j)]
 
 func finger_axis(k: int, f: int) -> Vector3:
 	return _curl_axis[id[StringName("%s1_%s" % [FINGERS[f], SIDES[k]])]]
@@ -378,8 +408,8 @@ func thumb_joints(k: int, turns: Array[Quaternion], tip: float) -> PackedVector3
 			out.append(p + q * (rest[i] - rest[parent[i]]).normalized() * tip)
 	return out
 
-## Closes the fingers, shares each limb's twist along it, and hands the pose to the skeleton.
-func apply() -> void:
+## Closes the fingers, each as far as it is meant to be.
+func close_fingers() -> void:
 	for k: int in 2:
 		var s: String = "_" + String(SIDES[k])
 		var h: int = id[StringName("hand" + s)]
@@ -391,21 +421,30 @@ func apply() -> void:
 				var amount: float = curl[k] * [1.15, 1.55, 0.95][j] * (0.86 + 0.09 * f)
 				if held > 0.0:
 					amount = lerpf(amount, grip[k].fingers[f * 3 + j], held)
+				folded[k * 12 + f * 3 + j] = amount
 				var q: Quaternion = Quaternion(_curl_axis[i], amount)
 				if j == 0:
 					q = _fan(k, f, splay[k] * (1.0 - held)) * q
 				rot[i] = (rot[h] if j == 0 else rot[parent[i]]) * q
-		var across: Vector3 = _curl_axis[id[StringName("index1" + s)]]
+				pos[i] = pos[parent[i]] + rot[parent[i]] * (rest[i] - rest[parent[i]])
+		var across: Vector3 = _thumb_axis(k)
 		for j: int in 3:
 			var i: int = id[StringName("thumb%d%s" % [j + 1, s])]
 			var base: Quaternion = rot[h] if j == 0 else rot[parent[i]]
 			if j == 0:
 				# Modelled stretched out; at rest it lies along the hand.
 				base *= Quaternion(_palm[k], (0.50 - 0.45 * splay[k]) * (-1.0 if k == 0 else 1.0))
-			rot[i] = base * Quaternion((across * 0.6 + _reach_dir[k] * (0.8 if k == 0 else -0.8)).normalized(), thumb[k] * [0.5, 0.55, 0.7][j])
+			rot[i] = base * Quaternion(across, thumb[k] * [0.5, 0.55, 0.7][j])
 			if held > 0.0:
 				var above: Quaternion = rot[h] if j == 0 else rot[parent[i]]
 				rot[i] = rot[i].slerp(above * grip[k].thumb[j], held)
+			pos[i] = pos[parent[i]] + rot[parent[i]] * (rest[i] - rest[parent[i]])
+
+## Shares each limb's twist along it, and hands the pose to the skeleton.
+func apply() -> void:
+	for k: int in 2:
+		var s: String = "_" + String(SIDES[k])
+		var h: int = id[StringName("hand" + s)]
 		# Forearm: the skin follows the hand's roll more and more toward the wrist.
 		_share(StringName("forearm_twist" + s), StringName("forearm" + s), h, 0.6)
 		_share(StringName("upperarm_twist" + s), StringName("upperarm" + s), id[StringName("forearm" + s)], 0.45)
