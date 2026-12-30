@@ -351,12 +351,16 @@ func move_with_steps(delta: float) -> void:
 	apply_floor_snap()
 
 ## The boxes she bumps into are plain, and what is drawn may stand out from them. So she keeps clear of that too, from her
-## knees up: her legs find their own way round what is lower. She is narrow from front to back, and as wide as her arms.
+## knees up. Her legs find their own way round what is lower, but for a little room at her knees. She is narrow from front
+## to back, and as wide as her arms.
 const CLEAR: float = 0.175
 const CLEAR_SIDE: float = 0.275
 const CLEAR_FROM: float = 0.46
+## Below that, down to what she can step up on, it is her knees that need room.
+const CLEAR_KNEES: float = 0.155
 const ARMS_FROM: float = 0.78
 
+var _knees_clear_of: PhysicsShapeQueryParameters3D
 var _clear_of: PhysicsShapeQueryParameters3D
 
 func keep_clear(delta: float) -> void:
@@ -372,20 +376,32 @@ func keep_clear(delta: float) -> void:
 	_clear_of.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * (CLEAR_FROM + (_clear_of.shape as CapsuleShape3D).height * 0.5))
 	_clear_of.exclude = TouchWorld.current.movers()
 	var met: PackedVector3Array = get_world_3d().direct_space_state.collide_shape(_clear_of, 16)
+	if _knees_clear_of == null:
+		var knees: CylinderShape3D = CylinderShape3D.new()
+		knees.radius = CLEAR_KNEES
+		knees.height = CLEAR_FROM - STEP_HEIGHT - 0.03
+		_knees_clear_of = PhysicsShapeQueryParameters3D.new()
+		_knees_clear_of.shape = knees
+		_knees_clear_of.collision_mask = TouchWorld.HARD
+	_knees_clear_of.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * (CLEAR_FROM - (_knees_clear_of.shape as CylinderShape3D).height * 0.5))
+	_knees_clear_of.exclude = _clear_of.exclude
+	var low: int = met.size()
+	met.append_array(get_world_3d().direct_space_state.collide_shape(_knees_clear_of, 16))
 	var side: Vector3 = person.global_basis.x.normalized() if person != null else global_basis.x
 	var ways: PackedVector3Array = PackedVector3Array()
 	var out: Vector3 = Vector3.ZERO
 	for i: int in range(0, met.size(), 2):
 		var by: Vector3 = met[i + 1] - met[i]
 		# What she could walk up, or under, is no wall.
-		if absf(by.normalized().y) > 0.6:
+		# Seen from her knees it is the edge of a table, whichever way the shape would sooner go.
+		if i < low and absf(by.normalized().y) > 0.6:
 			continue
 		var from: Vector3 = (global_position - met[i + 1]) * Vector3(1.0, 0.0, 1.0)
 		var off: float = from.length()
 		if off < 0.03:
 			continue
 		var way: Vector3 = from / off
-		var wide: float = lerpf(CLEAR, CLEAR_SIDE, smoothstep(0.0, 0.5, absf(way.dot(side)))) if met[i + 1].y - global_position.y > ARMS_FROM else CLEAR
+		var wide: float = lerpf(CLEAR, CLEAR_SIDE, smoothstep(0.0, 0.5, absf(way.dot(side)))) if met[i + 1].y - global_position.y > ARMS_FROM else CLEAR if i < low else CLEAR_KNEES
 		if off > wide - 0.0005:
 			continue
 		ways.append(way)

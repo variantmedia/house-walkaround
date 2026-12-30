@@ -185,21 +185,33 @@ func _find_places() -> void:
 			continue
 		been[key] = true
 		count += 1
-		var far: int = ceili(REACH / APART)
-		for x: int in range(-far, far + 1):
-			for z: int in range(-far, far + 1):
-				if Vector2(x, z).length() * APART <= REACH:
-					var to: Vector2i = square + Vector2i(x, z)
-					var list: PackedFloat32Array = _near.get(to, PackedFloat32Array())
-					if not list.has(key.y * 0.25):
-						list.append(key.y * 0.25)
-						_near[to] = list
+		_reach_from(key)
 		for way: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
 			ask.from = middle + Vector3.UP * 0.75
 			ask.to = ask.from + way * (APART + 0.12)
 			if space.intersect_ray(ask).is_empty():
 				next.append(middle + way * APART)
+	# And all the way down the slide, which she can't walk.
+	for n: Node in _world.find_children("*", "Path3D", true, false):
+		if n is Waterslide:
+			var slide: Waterslide = n as Waterslide
+			for i: int in ceili(slide.length() / APART) + 1:
+				var at: Vector3 = slide.rider_position(i * APART)
+				_reach_from(Vector3i(roundi(at.x / APART), roundi(at.y / 0.25), roundi(at.z / APART)))
+				count += 1
 	print("touch: looked from %d places" % count)
+
+## Marks what is within reach of a place: its square, and how high it is in quarters of a metre.
+func _reach_from(key: Vector3i) -> void:
+	var far: int = ceili(REACH / APART)
+	for x: int in range(-far, far + 1):
+		for z: int in range(-far, far + 1):
+			if Vector2(x, z).length() * APART <= REACH:
+				var to: Vector2i = Vector2i(key.x + x, key.z + z)
+				var list: PackedFloat32Array = _near.get(to, PackedFloat32Array())
+				if not list.has(key.y * 0.25):
+					list.append(key.y * 0.25)
+					_near[to] = list
 
 func _in_reach(a: Vector3, b: Vector3, c: Vector3) -> bool:
 	var low: Vector3 = a.min(b).min(c)

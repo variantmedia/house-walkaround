@@ -108,6 +108,13 @@ var arms: Array[Limb] = [Limb.new(), Limb.new()]
 var legs: Array[Limb] = [Limb.new(), Limb.new()]
 ## How free each foot is to go round things: 1 in the air, 0 on the ground and for the last of its way there.
 var lifted: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
+## Whether she is reaching for something in particular: a knob, a switch, a cup.
+var reaching: bool = false
+## How far a foot may go out of its way.
+var way_off: float = 0.16
+## Which way and how far each foot on the ground would have to go for that leg to be clear, in the world. Nothing moves it
+## from here: she has to pick it up.
+var snagged: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 ## How much each hand means to lie on what is there, so that its fingers go down to it.
 var lays: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
 ## How far a hand that is exactly where it is meant to be may still be moved. One laid on the back of a chair was fitted to
@@ -263,6 +270,10 @@ func meet(figure: Transform3D, delta: float, standing: bool, seated: bool, place
 	_far = maxf(FURTHEST * delta * 60.0, went * 2.0)
 	if standing:
 		var held: Array[Transform3D] = _where_hands_are()
+		# What her legs are up against moves her hips, but not away from what she reaches for.
+		if reaching:
+			for l: Limb in legs:
+				l.left = Vector3.ZERO
 		if not skip.has("trunk"):
 			_trunk(delta, 1.0 - placed)
 		_keep_hold(held, busy)
@@ -508,18 +519,24 @@ func _leg(k: int, delta: float) -> void:
 		var turned: Basis = _figure.basis * Basis(_body.way(StringName("foot" + s)))
 		var at: Vector3 = _figure * _body.ankle_of(k) + _figure.basis * l.end
 		var pushed: bool = false
+		# Beyond a thin wall it would only be pushed further out: first back to the side her hip is on.
+		var back: Vector3 = _past(hip, at, 0.05)
+		if back != Vector3.ZERO:
+			pushed = true
+			at += back
 		for i: int in TRIES:
 			var by: Vector3 = _in_way(_boots[k], Transform3D(turned, at), Part.FOOT)
 			if by.length_squared() < 1e-6:
 				break
 			pushed = true
 			at += by
-		l.end = l.end_goes.on((_back * at - _body.ankle_of(k)).limit_length(0.16), _far, pushed)
+		l.end = l.end_goes.on((_back * at - _body.ankle_of(k)).limit_length(way_off), _far, pushed)
 	else:
 		l.end = l.end_goes.on(l.end, _far, false)
 	if l.end.length_squared() * free > 1e-7:
 		_body.reach_foot(k, _body.ankle_of(k) + l.end * free, _body.way(StringName("foot" + s)))
 	var foot: Vector3 = _figure * _body.ankle_of(k)
+	snagged[k] = Vector3.ZERO
 	l.left *= exp(-20.0 * delta)
 	var knee: Vector3 = _on_circle(meant + _figure.basis * l.joint, hip, foot, a, b)
 	var left: Vector3 = Vector3.ZERO
@@ -527,7 +544,7 @@ func _leg(k: int, delta: float) -> void:
 	for i: int in TRIES:
 		var by: Vector3 = _past(hip, knee, THIGH.y)
 		by += _in_way(_shapes[&"thigh"], _line(hip, knee + by), (Part.THIGH_L + k) as Part) / clampf(_along / a, 0.4, 1.0)
-		by += _in_way(_shapes[&"calf"], _line(knee + by, foot), (Part.CALF_L + k) as Part) / clampf(1.0 - _along / b, 0.4, 1.0)
+		by += _shin_off(hip, knee + by, foot, (Part.CALF_L + k) as Part) / clampf(1.0 - _along / b, 0.4, 1.0)
 		if by.length_squared() < 1e-7:
 			left = Vector3.ZERO
 			break
@@ -537,6 +554,14 @@ func _leg(k: int, delta: float) -> void:
 		left = by - (to - knee)
 		knee = to
 	l.left = (left * Vector3(1.0, 0.0, 1.0)).limit_length(0.03)
+	if free < 0.05:
+		var boot: Vector3 = _in_way(_boots[k], Transform3D(_figure.basis * Basis(_body.way(StringName("foot" + s))), foot), Part.FOOT)
+		var level: Vector3 = boot * Vector3(1.0, 0.0, 1.0)
+		if level.length() > boot.length() * 0.7:
+			snagged[k] = level
+		elif touching:
+			var shin: Vector3 = _shin_off(hip, knee, foot, Part.FOOT)
+			snagged[k] = (shin / clampf(_along / b, 0.4, 1.0)).limit_length(0.12)
 	var off: Vector3 = _figure.basis.inverse() * (knee - meant)
 	l.joint = l.joint_goes.on(off, _far, touching)
 	if l.joint.length_squared() > 1e-7:
@@ -545,6 +570,21 @@ func _leg(k: int, delta: float) -> void:
 		var line: Vector3 = ankle - _body.at(StringName("thigh" + s))
 		var out: Vector3 = knee - _body.at(StringName("thigh" + s))
 		_body.reach_foot(k, ankle, _body.way(StringName("foot" + s)), 1.0, (out - line * out.dot(line) / line.length_squared()).normalized())
+
+## How far her shin has to go to be out of what it is in, and which way. Upright it stands on a foot, so that is never up or down:
+## met by the edge of a low table from above, it goes back to the side her hip is on.
+func _shin_off(hip: Vector3, knee: Vector3, foot: Vector3, part: Part) -> Vector3:
+	var out: Vector3 = _in_way(_shapes[&"calf"], _line(knee, foot), part)
+	if out == Vector3.ZERO or absf(out.y) < out.length() * 0.5 or absf(knee.y - foot.y) < knee.distance_to(foot) * 0.6:
+		return out
+	var there: float = clampf(_along, 0.0, knee.distance_to(foot))
+	# A little below the edge, where there is a side to it.
+	var at: Vector3 = knee.lerp(foot, clampf((there + 0.03) / knee.distance_to(foot), 0.0, 1.0))
+	var back: Vector3 = _past(Vector3(hip.x, at.y, hip.z), at, CALF.y) * Vector3(1.0, 0.0, 1.0)
+	if back != Vector3.ZERO:
+		return back
+	var away: Vector3 = (at - _met) * Vector3(1.0, 0.0, 1.0)
+	return away.normalized() * maxf(CALF.y - away.length(), 0.0)
 
 ## A leg of hers in a seat. Her hips stay, and the foot and the knee look for a place that is clear: a shin on this side of
 ## a table, a thigh that bends over the edge of the seat and not through it. Once found it is kept, until she sits
@@ -588,7 +628,8 @@ func _find_room(k: int) -> void:
 	var out: float = 1.0 if k == 0 else -1.0
 	var least: float = INF
 	# Where it is meant to be first, and if there it only gets from one side of a table leg into the other, from beside it.
-	for start: Vector3 in [Vector3.ZERO, Vector3(0.0, 0.0, -0.10), Vector3(out * 0.10, 0.0, 0.0), Vector3(-out * 0.09, 0.0, 0.0), Vector3(out * 0.07, 0.0, -0.18), Vector3(0.0, 0.0, 0.10)]:
+	for start: Vector3 in [Vector3.ZERO, Vector3(0.0, 0.0, -0.10), Vector3(out * 0.10, 0.0, 0.0), Vector3(-out * 0.09, 0.0, 0.0), Vector3(out * 0.07, 0.0, -0.18), Vector3(0.0, 0.0, 0.10),
+			Vector3(0.0, 0.0, -0.20), Vector3(out * 0.16, 0.0, -0.08), Vector3(-out * 0.05, 0.0, -0.28), Vector3(out * 0.10, 0.0, -0.30)]:
 		var foot: Vector3 = foot_meant + _figure.basis * start
 		var knee: Vector3 = _on_circle(knee_meant, hip, foot, a, b)
 		for i: int in 10:
@@ -616,7 +657,7 @@ func _find_room(k: int) -> void:
 				l.room = [_figure.basis.inverse() * (knee - knee_meant), _figure.basis.inverse() * (foot - foot_meant)]
 			if step.length() + by.length() + back.length() < 0.002:
 				return
-			foot = foot_meant + (foot + (step + back).limit_length(0.06) * 0.9 - foot_meant).limit_length(0.30)
+			foot = foot_meant + (foot + (step + back).limit_length(0.06) * 0.9 - foot_meant).limit_length(0.36)
 			# Beside a footstool, not up on it.
 			foot.y = minf(foot.y, foot_meant.y + 0.08)
 			var to: Vector3 = _on_circle(knee + by * 0.9, hip, foot, a, b)

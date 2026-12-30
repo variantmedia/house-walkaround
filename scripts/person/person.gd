@@ -1424,6 +1424,11 @@ func _on_slide(delta: float) -> void:
 	_figure = Transform3D(Basis(up.cross(along).normalized(), up, along).orthonormalized(), seat)
 	poses.ride(_steep, _thrill, _sway, _time)
 	_carry_over(delta)
+	# Getting in, she lifts her feet over the rim and then puts them down.
+	var over: float = 0.30 * smoothstep(0.0, 0.10, _mode_time) * (1.0 - smoothstep(0.35, 0.85, _mode_time))
+	if over > 0.001:
+		for k: int in 2:
+			body.reach_foot(k, body.ankle_of(k) + Vector3.UP * over, body.way(&"foot_l" if k == 0 else &"foot_r"))
 
 func _climbing(delta: float) -> void:
 	var t: float = clampf(_mode_time / CLIMB_TIME, 0.0, 1.0)
@@ -1762,7 +1767,7 @@ func make_comfortable(manner: int, way: int) -> void:
 				_plan["fingers"][k] = Vector3(-side, 0.12, 0.35)
 				continue
 			ankles[k] = Vector3(x, 0.0, 0.0) + [Vector3(side * 0.095, body.ankle_height, z + 0.02), Vector3(side * 0.10, body.ankle_height, z + (0.16 if k == 0 else -0.05)), Vector3(-side * 0.045, body.ankle_height + (0.05 if k == 0 else 0.0), z + 0.22 + (0.03 if k == 0 else 0.0))][way]
-		if way != 3 and not _clear_feet() and way != 0:
+		if way != 3 and not _clear_feet(way == 2) and way != 0:
 			make_comfortable(manner, 0)
 
 ## Whether nothing is where her chest and forearms go when she leans on her knees.
@@ -1792,8 +1797,8 @@ func _room_to_cross() -> bool:
 	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 ## Where a table's leg or a footstool is in the way of a foot on the floor, that foot finds a place beside it. Returns
-## false if there is none.
-func _clear_feet() -> bool:
+## false if there is none. crossed: at the ankles, and then they have to stay about where they are, or they would not be.
+func _clear_feet(crossing: bool = false) -> bool:
 	if gait.soles == null or not PersonTouch.on:
 		return true
 	var found: bool = true
@@ -1809,14 +1814,17 @@ func _clear_feet() -> bool:
 		var out: float = turn.get_euler().y
 		var at: Vector3 = _figure * Vector3(ball.x, 0.0, ball.z)
 		var floor_at: Dictionary = ground_at(at)
-		if floor_at.is_empty() or absf(float(floor_at["y"]) - at.y) > 0.10:
+		if floor_at.is_empty() or float(floor_at["y"]) < at.y - 0.10:
 			continue
-		at.y = floor_at["y"]
+		# Much higher, that is the top of a table: she has her feet on the floor under it, or in front.
+		if float(floor_at["y"]) < at.y + 0.10:
+			at.y = floor_at["y"]
+		var hip: Vector3 = (_plan["hips"] as Vector3) + Vector3(0.09 if k == 0 else -0.09, 0.0, 0.0)
 		var crossed: bool = k == 0 and (ankles[0] as Vector3).x < (ankles[1] as Vector3).x
 		# Under a low table there may be no room at all: then further back, nearer to her chair.
 		var clear: Array = []
 		for back: float in [0.0, 0.12, 0.24]:
-			var one: Array = gait.soles.stand(k, at - _figure.basis.z * back, yaw + out, Vector3(_figure.origin.x, at.y, _figure.origin.z), Vector3.INF if crossed else other, other_yaw)
+			var one: Array = gait.soles.stand(k, at - _figure.basis.z * back, yaw + out, Vector3(_figure.origin.x, at.y, _figure.origin.z), Vector3.INF if crossed else other, other_yaw, _figure * hip, _figure.basis * (_plan["knees"][k] as Vector3))
 			if clear.is_empty() or float(one[2]) < float(clear[2]) - 0.2:
 				clear = [(one[0] as Vector3) - _figure.basis.z * back, one[1], one[2]]
 			if float(clear[2]) < 0.2:
@@ -1832,7 +1840,7 @@ func _clear_feet() -> bool:
 		ankles[k] = ankle
 		other = at + (clear[0] as Vector3)
 		other_yaw = yaw + out + float(clear[1])
-		found = found and float(clear[2]) < 0.3
+		found = found and float(clear[2]) < (0.05 if crossing else 0.3) and not (crossing and by.length() > 0.08)
 	return found
 
 ## Straight there if the way is clear, else round whichever end of it is.
@@ -2122,10 +2130,17 @@ func _finish(delta: float) -> void:
 	for k: int in 2:
 		var f: PersonGait.Foot = gait.feet[k]
 		touch.gives[k] = 0.024 if _lean != null and _lean.way == PersonLean.Way.ONE and _lean.side == k else 0.001
-		touch.lifted[k] = sin(PI * clampf(f.step, 0.0, 1.0)) if f.step >= 0.0 else (0.0 if f.planted else f.air)
+		touch.lifted[k] = 1.0 if mode == Mode.SLIDE else sin(PI * clampf(f.step, 0.0, 1.0)) if f.step >= 0.0 else (0.0 if f.planted else 1.0)
 	touch.cushioned = _plan.get("soft", false)
-	touch.meet(_figure, delta, mode == Mode.GROUND or (mode == Mode.SEAT and _sit == Sit.COMING), mode == Mode.SEAT and _sit != Sit.COMING, _lean_in if _lean != null else 0.0,
+	touch.reaching = not _gesture.is_empty()
+	# Getting into the slide she lifts them over the rim.
+	touch.way_off = 0.32 if mode == Mode.SLIDE else 0.16
+	touch.meet(_figure, delta, mode == Mode.GROUND or mode == Mode.SLIDE or (mode == Mode.SEAT and _sit == Sit.COMING), mode == Mode.SEAT and _sit != Sit.COMING, _lean_in if _lean != null else 0.0,
 		_lean_in if _lean != null and _lean.way == PersonLean.Way.SHOULDER else 0.0, _hands_busy())
+	for k: int in 2:
+		# Reaching for something or leaning on it she stands still.
+		gait.feet[k].snag = touch.snagged[k] if not touch.reaching and (_lean == null or _lean_in <= 0.0) else Vector3.ZERO
+		gait.feet[k].pushed = _figure.basis * (touch.legs[k].end * Vector3(1.0, 0.0, 1.0)) if touch.lifted[k] > 0.0 and gait.feet[k].step < 0.0 else Vector3.ZERO
 	body.close_fingers()
 	touch.fingers(delta, _hands_busy())
 	body.apply()

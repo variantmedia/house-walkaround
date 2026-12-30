@@ -3,7 +3,8 @@ extends TouchLook
 ##   godot --headless --fixed-fps 60 --path . res://tests/touch_audit.tscn -- walk part=0/4 count=200
 ## Kinds: walk (about the rooms and the garden, at random but the same each time), stand (left alone close to things), seats, ground.
 ## part=I/N does the I-th of N shares, so that several can run at once. bare: without PersonTouch and PersonSoles, for comparison. where: names what she met by more
-## than 2 cm, and with all, by more than 5 mm.
+## than 2 cm, and with all, by more than 5 mm. only=22,40 does those by themselves, as they are numbered in what where prints, or seats by name: Annex/Seat5.
+## whims=3 has her in other moods, where she would do the same things every time.
 
 const SAMPLE: int = 4
 ## In front of the house, and up in the attic.
@@ -25,8 +26,7 @@ func _ready() -> void:
 	if _args.has("bare"):
 		PersonTouch.on = false
 		her.gait.soles = null
-	for whims: RandomNumberGenerator in [her.get(&"_rng"), her.face.get(&"_rng"), her.things.get(&"_rng")]:
-		whims.seed = 11
+	_whims(0)
 	for d: Node in get_tree().get_nodes_in_group(&"doors"):
 		(d as Door).shut()
 	if _args.has("places"):
@@ -46,13 +46,25 @@ func _ready() -> void:
 	_report()
 	get_tree().quit()
 
+## The same whims at each place every time, so that what is found there can be looked at by itself.
+func _whims(number: int) -> void:
+	for whims: RandomNumberGenerator in [her.get(&"_rng"), her.face.get(&"_rng"), her.things.get(&"_rng")]:
+		whims.seed = 11 + number + 1000 * int(_arg("whims", "0"))
+	her.set(&"_time", 0.0)
+	her.set(&"_weight_goal", 0.8)
+	her.gait.weight = 0.8
+	her.gait.stood = 1.0
+
 func _arg(name_: String, other: String) -> String:
 	for a: String in _args:
 		if a.begins_with(name_ + "="):
 			return a.get_slice("=", 1)
 	return other
 
-func _mine(i: int) -> bool:
+func _mine(i: int, name_: String = str(i)) -> bool:
+	var only: String = _arg("only", "")
+	if only != "":
+		return name_ in only.split(",")
 	var part: String = _arg("part", "0/1")
 	return i % int(part.get_slice("/", 1)) == int(part.get_slice("/", 0))
 
@@ -127,7 +139,10 @@ func _walks() -> void:
 		var drift: float = _rng.randf_range(-0.4, 0.4)
 		if not _mine(i):
 			continue
-		await _put(places[i], yaw)
+		_whims(i)
+		# In another mood she comes from a little further back, so that another part of her stride gets there.
+		var from: Vector3 = places[i] + Basis(Vector3.UP, yaw) * Vector3(0.0, 0.0, 0.11 * int(_arg("whims", "0")))
+		await _put(from if p.can_stand_at(from) else places[i], yaw)
 		_was = "walk %d" % i
 		InputRouter.sim_move = Vector2(drift, 1.0)
 		InputRouter.sim_run = run
@@ -155,8 +170,9 @@ func _stands() -> void:
 	var every: int = maxi(roundi(float(places.size()) / int(_arg("count", "60"))), 1)
 	for i: int in range(0, places.size(), every):
 		@warning_ignore("integer_division")
-		if not _mine(i / every):
+		if not _mine(i / every, str(i)):
 			continue
+		_whims(i)
 		await _put(places[i], ways[i])
 		_was = "stand %d" % i
 		# What she gets up to: each habit in turn, close to something.
@@ -175,8 +191,9 @@ func _stands() -> void:
 func _seats() -> void:
 	var seats: Array[Node] = world.find_children("*", "Seat", true, false)
 	for i: int in seats.size():
-		if not _mine(i):
+		if not _mine(i, str(world.get_path_to(seats[i]))):
 			continue
+		_whims(i)
 		var s: Seat = seats[i] as Seat
 		var eye: Vector3 = s.eye_position()
 		probe.feel(AABB(eye - Vector3(2.0, 1.8, 2.0), Vector3(4.0, 3.0, 4.0)))

@@ -224,11 +224,72 @@ func test_she_stands_on_a_stair() -> void:
 				inside += 1 if t.worst > 0.02 else 0
 				worst = maxf(worst, t.worst)
 	print("     a leg or a foot 2 cm in the stairs in %d of %d looks, at most %.1f cm" % [inside, looks, worst * 100.0])
-	check(inside <= looks * 0.12, "on a stair her legs or feet were in it in %d of %d looks" % [inside, looks])
+	check(inside <= looks * 0.05, "on a stair her legs or feet were in it in %d of %d looks" % [inside, looks])
 
-## At a dining table, a coffee table and the bar, however she sits, her trunk and arms stay out of it.
+## Walks her along low things her body goes past, a shelf, a basket and two low tables, and looks at her legs.
+func test_her_feet_go_round_what_is_low() -> void:
+	var inside: int = 0
+	var looks: int = 0
+	var worst: float = 0.0
+	for id: String in ["LibraryShelves", "WickerBasket012", "DrumTable", "CoffeeTable"]:
+		var thing: Node3D = place.get_node("Annex/" + id) as Node3D
+		var box: AABB = AABB(thing.global_position, Vector3.ZERO)
+		for m: Node in thing.find_children("*", "MeshInstance3D", true, false):
+			box = box.merge((m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb())
+		var middle: Vector3 = box.get_center()
+		for turn: int in 8:
+			# At its edge and not its middle, so that she is led along it.
+			var way: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, turn * TAU / 8.0)
+			var at: Vector3 = Vector3(middle.x, box.position.y + 0.02, middle.z) - way * (absf(way.x) * box.size.x * 0.5 + absf(way.z) * box.size.z * 0.5 + 0.75) + way.cross(Vector3.UP) * 0.22
+			if not p.can_stand_at(at):
+				continue
+			await _put(at, rad_to_deg(atan2(-way.x, -way.z)))
+			InputRouter.sim_move = Vector2(0.0, 1.0)
+			for f: int in 15:
+				await frames(5)
+				for n: int in range(12, 16):
+					var t: TouchLook.Tally = TouchLook.Tally.new()
+					look.measure(TouchLook.LIMBS[n], t, 0)
+					looks += 1
+					inside += 1 if t.worst > 0.02 else 0
+					worst = maxf(worst, t.worst)
+			InputRouter.sim_move = Vector2.ZERO
+	print("     a leg or a foot 2 cm in something low in %d of %d looks, at most %.1f cm" % [inside, looks, worst * 100.0])
+	check(looks > 600, "she got to too few places: %d looks" % looks)
+	check(inside <= looks * 0.02, "walking past low things her legs or feet were in them in %d of %d looks" % [inside, looks])
+
+## Over the rim and down the slide, her legs lie in the chute and not through it.
+func test_her_legs_lie_in_the_slide() -> void:
+	var slide: Waterslide = null
+	for n: Node in place.find_children("*", "Path3D", true, false):
+		if n is Waterslide:
+			slide = n as Waterslide
+	check(slide != null, "no slide")
+	if slide == null:
+		return
+	var way: Vector3 = slide.direction_at(0.0)
+	await _put(slide.rider_position(0.0) - Vector3(way.x, 0.0, way.z).normalized() * 0.4, rad_to_deg(atan2(-way.x, -way.z)))
+	p.ride_slide(slide)
+	var inside: int = 0
+	var looks: int = 0
+	var worst: float = 0.0
+	while p.state_name() == &"SlideRiding" and looks < 2000:
+		await frames(4)
+		if p.state_name() != &"SlideRiding":
+			break
+		for n: int in range(12, 16):
+			var t: TouchLook.Tally = TouchLook.Tally.new()
+			look.measure(TouchLook.LIMBS[n], t, 0)
+			looks += 1
+			inside += 1 if t.worst > 0.03 else 0
+			worst = maxf(worst, t.worst)
+	print("     a leg or a foot 3 cm in the slide in %d of %d looks, at most %.1f cm" % [inside, looks, worst * 100.0])
+	check(looks > 100, "she was hardly on it: %d looks" % looks)
+	check(inside <= looks * 0.02, "on the slide her legs or feet were through it in %d of %d looks" % [inside, looks])
+
+## At a dining table, a coffee table and the bar, however she sits, she stays out of it.
 func test_she_sits_at_tables_and_not_in_them() -> void:
-	for path: NodePath in [^"Cottage/Seat", ^"Cottage/Seat4", ^"Annex/Seat5", ^"Annex/Seat8"]:
+	for path: NodePath in [^"Cottage/Seat", ^"Cottage/Seat4", ^"Annex/Seat5", ^"Annex/Seat6", ^"Annex/Seat8"]:
 		var seat: Seat = place.get_node(path) as Seat
 		check(seat != null, "no seat at %s" % path)
 		if seat == null:
@@ -242,10 +303,11 @@ func test_she_sits_at_tables_and_not_in_them() -> void:
 			her.set(&"_next_seat_habit", INF)
 			await frames(110)
 			for l: Array in TouchLook.LIMBS:
-				if String(l[0]).begins_with("trunk") or String(l[0]).begins_with("forearm") or String(l[0]).begins_with("upperarm") or String(l[0]).begins_with("palm"):
+				var foot: bool = String(l[0]).begins_with("foot") or String(l[0]).begins_with("calf")
+				if foot or String(l[0]).begins_with("trunk") or String(l[0]).begins_with("forearm") or String(l[0]).begins_with("upperarm") or String(l[0]).begins_with("palm"):
 					var t: TouchLook.Tally = TouchLook.Tally.new()
 					look.measure(l, t, 0)
-					check(t.worst < 0.008, "at %s, hands %d, her %s is %.1f cm in %s" % [path, manner, l[0], t.worst * 100.0, t.worst_at])
+					check(t.worst < (0.025 if foot else 0.008), "at %s, hands %d, her %s is %.1f cm in %s" % [path, manner, l[0], t.worst * 100.0, t.worst_at])
 		p.change_state(&"Walking")
 
 func test_soft_ground_keeps_the_mark_of_her_boots() -> void:

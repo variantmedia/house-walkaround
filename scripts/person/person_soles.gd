@@ -36,6 +36,8 @@ func _init(body: PersonBody) -> void:
 	_ray.collision_mask = TouchWorld.LAYER
 	_ray.hit_back_faces = true
 	_boot.collision_mask = TouchWorld.LAYER
+	_shin.radius = 0.060
+	_shin.height = 0.36
 	# A boot from above the sole to the ankle, from the ball of the foot, level.
 	for k: int in 2:
 		var side: float = 1.0 if k == 0 else -1.0
@@ -110,8 +112,9 @@ func lie(k: int, at: Vector3, yaw: float) -> Quaternion:
 	return Quaternion(Vector3.UP, up) if up.y > 0.8 else Quaternion.IDENTITY
 
 ## How far a boot must keep to the side, level, so as not to stand in the leg of a chair or go through a wall. ball: where
-## it would be, on the ground. from: a place at its own height that is clear, under the middle of her.
-func aside(k: int, ball: Vector3, yaw: float, from: Vector3) -> Vector3:
+## it would be, on the ground. from: a place at its own height that is clear, under the middle of her. shin: her leg above it
+## has to have room too, as it will when she stands on that foot.
+func aside(k: int, ball: Vector3, yaw: float, from: Vector3, shin: bool = false) -> Vector3:
 	var turned: Basis = Basis(Vector3.UP, yaw)
 	var side: float = 1.0 if k == 0 else -1.0
 	var middle: Vector3 = turned * Vector3(side * 0.004, 0.0, -0.055)
@@ -129,8 +132,12 @@ func aside(k: int, ball: Vector3, yaw: float, from: Vector3) -> Vector3:
 			var n: Vector3 = ((hit["normal"] as Vector3) * Vector3(1.0, 0.0, 1.0)).normalized()
 			var past: float = 0.05 - (_ray.to - (hit["position"] as Vector3)).dot(n)
 			by += n * clampf(past, 0.0, 0.30)
-	for i: int in 3:
+	for i: int in (6 if shin else 3):
+		_boot.shape = _boots[k]
 		_boot.transform = Transform3D(turned, ball + by)
+		if i % 2 == 1 and shin:
+			_boot.shape = _shin
+			_boot.transform = _shin_at(k, ball + by, turned, ball + by + turned * Vector3(0.0, 1.0, -0.11))
 		var met: PackedVector3Array = space.collide_shape(_boot, 16)
 		var most: Vector3 = Vector3.ZERO
 		for j: int in range(0, met.size(), 2):
@@ -138,6 +145,8 @@ func aside(k: int, ball: Vector3, yaw: float, from: Vector3) -> Vector3:
 			if out.length_squared() > most.length_squared():
 				most = out
 		if most.length_squared() < 1e-7:
+			if shin and i % 2 == 0:
+				continue
 			break
 		by += most * 1.02
 	return by.limit_length(0.30)
@@ -148,11 +157,14 @@ static var _tries: Array[Vector3] = []
 
 ## Where to stand a foot on stairs and among things: somewhere the whole boot is on one level, with nothing in it and
 ## nothing in the shin above it, as near as can be to where it would be. She sets it across the tread if that is what it
-## takes. other: where her other foot stands, or INF. Returns how far aside it goes, how
-## much further out it turns, and how badly it stands even so: 0 if nothing is in its way.
-func stand(k: int, ball: Vector3, yaw: float, from: Vector3, other: Vector3, other_yaw: float) -> Array:
+## takes. hip, ahead: where that leg comes from, and which way its knee points. other: where her other foot stands, or INF.
+## Returns how far aside it goes, how much further out it turns, and how badly it stands even so: 0 if nothing is in its way.
+func stand(k: int, ball: Vector3, yaw: float, from: Vector3, other: Vector3, other_yaw: float, hip: Vector3, ahead: Vector3) -> Array:
+	# On two stairs at once her hips are only as high as the lower foot lets them be, and the other knee bends.
+	if other.is_finite():
+		hip.y = minf(hip.y, other.y + _body.ankle_height + _body.leg_length * 0.985)
 	var plain: Vector3 = aside(k, ball, yaw, from)
-	if _stands(k, ball + plain, yaw, from.y) <= 0.0:
+	if _stands(k, ball + plain, yaw, from.y, hip, ahead) <= 0.0:
 		return [plain, 0.0, 0.0]
 	if _tries.is_empty():
 		for turn: float in [0.0, 0.25, 0.5, 0.8, 1.1, -0.2]:
@@ -163,7 +175,7 @@ func stand(k: int, ball: Vector3, yaw: float, from: Vector3, other: Vector3, oth
 		_tries.sort_custom(func(a: Vector3, b: Vector3) -> bool: return _far(a) < _far(b))
 	var side: float = 1.0 if k == 0 else -1.0
 	var hers: Basis = Basis(Vector3.UP, yaw)
-	var best: Array = [plain, 0.0, _stands(k, ball + plain, yaw, from.y)]
+	var best: Array = [plain, 0.0, _stands(k, ball + plain, yaw, from.y, hip, ahead)]
 	var least: float = float(best[2]) + plain.length()
 	for one: Vector3 in _tries:
 		if _far(one) >= least:
@@ -174,11 +186,22 @@ func stand(k: int, ball: Vector3, yaw: float, from: Vector3, other: Vector3, oth
 			continue
 		if _behind(from, ball + by):
 			continue
-		var bad: float = _stands(k, ball + by, turned, from.y)
+		var bad: float = _stands(k, ball + by, turned, from.y, hip, ahead)
 		if bad + _far(one) < least:
 			least = bad + _far(one)
 			best = [by, one.z * side, bad]
 	return best
+
+## The same place, or if there is a wall before it, the foot of that wall. Beyond it the ground may be anything.
+func this_side(from: Vector3, to: Vector3) -> Vector3:
+	var high: Vector3 = Vector3(0.0, from.y + 0.55, 0.0)
+	_ray.from = Vector3(from.x, 0.0, from.z) + high
+	_ray.to = Vector3(to.x, 0.0, to.z) + high
+	var hit: Dictionary = _body.skeleton.get_world_3d().direct_space_state.intersect_ray(_ray)
+	if hit.is_empty() or absf((hit["normal"] as Vector3).y) > 0.5:
+		return to
+	var n: Vector3 = ((hit["normal"] as Vector3) * Vector3(1.0, 0.0, 1.0)).normalized()
+	return to + n * maxf(0.06 - (_ray.to - (hit["position"] as Vector3)).dot(n), 0.0)
 
 ## Whether a place is on the far side of something from where she is: her leg would have to go through it.
 func _behind(from: Vector3, ball: Vector3) -> bool:
@@ -202,19 +225,22 @@ func _near_other(a: Vector3, a_yaw: float, b: Vector3, b_yaw: float) -> bool:
 	return pair[0].distance_squared_to(pair[1]) < 0.0121
 
 ## How badly a boot stands here: 0 if it is all on one level and clear, and that level is about her own.
-func _stands(k: int, ball: Vector3, yaw: float, level: float) -> float:
+func _stands(k: int, ball: Vector3, yaw: float, level: float, hip: Vector3, ahead: Vector3) -> float:
 	var turned: Basis = Basis(Vector3.UP, yaw)
 	var side: float = 1.0 if k == 0 else -1.0
 	var rest: Vector3 = _body.rest[_body.id[StringName("ball_" + PersonBody.SIDES[k])]]
-	var top: float = -INF
-	var low: float = INF
 	var over: Vector3 = Vector3(ball.x, maxf(ball.y, level), ball.z)
-	for i: int in [0, 5, 6, 7]:
-		var y: float = under(over + turned * ((POINTS[i] * Vector3(side, 1.0, 1.0) - rest) * Vector3(1.0, 0.0, 1.0)), 0.16, 0.50)
-		top = maxf(top, y)
-		low = minf(low, y)
+	# It comes down on what is under the ball of the foot. A higher stair under her toes doesn't carry it: that is in its way.
+	var top: float = under(over, 0.16, 0.50)
 	if not is_finite(top):
 		return 9.0
+	var most: float = top + ABOVE
+	var low: float = top
+	for i: int in [0, 5, 6, 7]:
+		var y: float = under(over + turned * ((POINTS[i] * Vector3(side, 1.0, 1.0) - rest) * Vector3(1.0, 0.0, 1.0)), 0.16, 0.50)
+		if y <= most:
+			top = maxf(top, y)
+		low = minf(low, y)
 	# Half over an edge it can stand, but not as gladly.
 	var bad: float = 0.0 if top - low < 0.02 else 0.12
 	# At the top of a flight, on the landing sooner than one leg down the stairs.
@@ -224,14 +250,32 @@ func _stands(k: int, ball: Vector3, yaw: float, level: float) -> float:
 	_boot.transform = Transform3D(turned, Vector3(ball.x, top, ball.z))
 	if not space.intersect_shape(_boot, 1).is_empty():
 		bad += 0.5
-	if _shin == null:
-		_shin = CapsuleShape3D.new()
-		_shin.radius = 0.052
-		_shin.height = 0.34
 	_boot.shape = _shin
-	_boot.transform = Transform3D(Basis.IDENTITY, Vector3(ball.x, top + 0.10 + _shin.height * 0.5, ball.z) + turned * Vector3(0.0, 0.0, -0.11))
+	_boot.transform = _shin_from(k, Vector3(ball.x, top, ball.z), turned, hip, ahead)
 	if not space.intersect_shape(_boot, 1).is_empty():
 		bad += 0.4
 	return bad
 
-var _shin: CapsuleShape3D
+## The lower part of her shin, from above the ankle on.
+var _shin: CapsuleShape3D = CapsuleShape3D.new()
+
+## Where it is above a foot that stands here: to the knee, bent as much as it has to be under a hip as high as that.
+func _shin_from(k: int, ball: Vector3, turned: Basis, hip: Vector3, ahead: Vector3) -> Transform3D:
+	var ankle: Vector3 = _ankle_at(k, ball, turned)
+	var line: Vector3 = hip - ankle
+	var high: float = _body.thigh()
+	var low: float = _body.leg_length - high
+	var far: float = minf(line.length(), _body.leg_length * 0.998)
+	line = line.normalized()
+	var along: float = (low * low - high * high + far * far) / (2.0 * far)
+	var out: Vector3 = (ahead - line * ahead.dot(line)).normalized()
+	return _shin_at(k, ball, turned, ankle + line * along + out * sqrt(maxf(low * low - along * along, 0.0)))
+
+func _ankle_at(k: int, ball: Vector3, turned: Basis) -> Vector3:
+	var s: String = "_" + String(PersonBody.SIDES[k])
+	return ball + turned * (_body.rest[_body.id[StringName("foot" + s)]] - _body.rest[_body.id[StringName("ball" + s)]]) + Vector3.UP * _body.ball_height
+
+func _shin_at(k: int, ball: Vector3, turned: Basis, knee: Vector3) -> Transform3D:
+	var ankle: Vector3 = _ankle_at(k, ball, turned)
+	var up: Vector3 = (knee - ankle).normalized()
+	return Transform3D(Basis(Quaternion(Vector3.UP, up)), ankle + up * (0.03 + _shin.height * 0.5))

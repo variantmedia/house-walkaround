@@ -55,8 +55,11 @@ class Foot:
 	var aside: Vector3 = Vector3.ZERO    ## how far it keeps to the side of whatever stands there
 	var stood: Vector3 = Vector3.INF     ## the place that was worked out for, while she stands
 	var stood_yaw: float = 0.0
+	var snag: Vector3 = Vector3.ZERO     ## which way it has to go for the leg to be clear of what it is in, told by whoever feels that
+	var moves: int = 0                   ## how often it has been moved for that since it was put here
+	var pushed: Vector3 = Vector3.ZERO   ## how far it was moved round something on its way through the air, told by the same
+	var went: Vector3 = Vector3.ZERO     ## and by how much the last time
 	var askew: float = 0.0                ## and how much further out it turns for that
-	var air: float = 0.0                 ## how far it is from having to come down where it does: 1 in the middle of a swing
 	var toe: Vector3 = Vector3.INF       ## where its toe was a frame ago, in the world, to know where it is going
 	var over: float = 0.0                ## how much higher it swings, to be over what its toe is about to reach
 	var fit: float = 0.0                 ## how much higher it goes than the stride has it, for its sole to meet the ground
@@ -88,6 +91,8 @@ var ankles: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var turns: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
 ## A planted foot further than this from where the stride has it is picked up and put down again, in this many seconds.
 const FAR_OFF: float = 0.13
+## In something by more than this, a foot is put down somewhere else.
+const SNAG: float = 0.006
 const AGAIN_TIME: float = 0.20
 
 ## Feels the ground that is drawn, where there is any to feel. Otherwise the feet go by what she bumps into.
@@ -321,11 +326,17 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 			if on:
 				if not f.planted:
 					f.planted = true
-					f.ball = raw + _forward * f.nudge
+					f.moves = 0
+					f.ball = _this_side(raw + _forward * f.nudge, figure)
 					f.yaw = yaw
 					f.ground = _height(f.ball, figure.origin.y)
 					f.aside = _aside(k, Vector3(f.ball.x, f.ground, f.ball.z), yaw, figure)
 					f.ball += f.aside
+					# It lands where it had to go, and does not slide back into what it went round.
+					f.ball += f.pushed
+					f.pushed = Vector3.ZERO
+					f.aside = f.ball - raw - _forward * f.nudge
+					f.ground = _height(f.ball, figure.origin.y)
 					f.ball.y = f.ground
 					if on_step.is_valid():
 						on_step.call(k, f.ball)
@@ -336,13 +347,17 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 				var fit: Vector3 = raw + _forward * f.nudge + f.aside
 				var off: Vector3 = Vector3(fit.x - f.ball.x, 0.0, fit.z - f.ball.z)
 				var twist: float = wrapf(yaw - f.yaw, -PI, PI)
-				if f.again < 0.0 and off.length() > FAR_OFF and since < contact[k * 2 + 1] * 0.8:
+				var caught: bool = f.snag.length_squared() > SNAG * SNAG and f.moves < 2
+				if f.again < 0.0 and (off.length() > FAR_OFF or caught) and since < contact[k * 2 + 1] * 0.8:
 					f.again = 0.0
 					f.from = f.ball
 					f.from_yaw = f.yaw
 					f.nudge = _footing(raw, _forward, figure.origin.y)[1]
 					fit = raw + _forward * f.nudge
 					f.aside = _aside(k, Vector3(fit.x, f.ground, fit.z), yaw, figure)
+					if caught:
+						f.moves += 1
+						f.aside += f.snag * 1.15
 					fit += f.aside
 				if f.again >= 0.0:
 					f.again += delta / AGAIN_TIME
@@ -371,7 +386,6 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 				var swing: float = (since - contact[k * 2 + 1]) / maxf(1.0 - contact[k * 2 + 1], 0.05)
 				if f.begun < 0.0:
 					f.begun = minf(swing, 0.6) if swing > 0.12 else 0.0
-				f.air = smoothstep(0.02, 0.15, swing) * (1.0 - smoothstep(0.50, 0.85, swing))
 				var left: float = (1.0 - swing) * (1.0 - contact[k * 2 + 1]) * stride / maxf(speed, 0.3)
 				if f.begun > 0.0:
 					swing = clampf((swing - f.begun) / (1.0 - f.begun), 0.0, 1.0)
@@ -379,12 +393,14 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 					turned = Quaternion.IDENTITY.slerp(turned, smoothstep(0.0, 0.4, swing))
 				# Look at where it will land, and move that off the edge of a stair.
 				var land: Vector3 = figure.origin + velocity * left + figure.basis * Vector3(0.09 if k == 0 else -0.09, 0.0, 0.0) + _forward * stride * contact[k * 2 + 1] * 0.52
+				land = _this_side(land, figure)
 				var spot: Array = _footing(land, _forward, figure.origin.y)
 				f.aim = lerpf(f.aim, spot[0], 1.0 - exp(-14.0 * delta)) if swing > 0.05 else spot[0]
 				f.nudge = lerpf(f.nudge, spot[1], 1.0 - exp(-10.0 * delta))
 				var fade: float = 1.0 - smoothstep(0.0, 0.85, swing)
 				target = raw + f.slip * fade + _forward * f.nudge * smoothstep(0.25, 0.95, swing)
-				f.aside = f.aside.lerp(_aside(k, Vector3(target.x, f.ground, target.z), yaw, figure), 1.0 - exp(-22.0 * delta))
+				var near: Vector3 = _this_side(target, figure)
+				f.aside = f.aside.lerp(near - target + _aside(k, Vector3(near.x, f.ground, near.z), yaw, figure), 1.0 - exp(-22.0 * delta))
 				target += f.aside
 				var level: float = lerpf(f.lift, f.aim, smoothstep(0.02, 0.62, swing))
 				# Clear a riser before reaching it.
@@ -404,6 +420,21 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 			# Looked for once for each place, and kept: asked again from where that brought it, the answer might be another.
 			if ideal.distance_squared_to(f.stood) > 0.0004 or absf(wrapf(ideal_yaw - f.stood_yaw, -PI, PI)) > 0.12:
 				_find_room(k, Vector3(ideal.x, _height(ideal, figure.origin.y), ideal.z), ideal_yaw, figure, true)
+			# Still caught on something there: a little further from it.
+			var caught: bool = f.planted and f.step < 0.0 and f.snag.length_squared() > SNAG * SNAG and f.moves < 4
+			if caught and feet[1 - k].step < 0.0 and _pause <= 0.0:
+				f.moves += 1
+				# Too far, and it is caught on the other side: back by half of that.
+				f.went = f.snag * (1.15 if f.moves == 1 or f.snag.dot(f.went) >= 0.0 else 0.5)
+				# Her hips have settled since she chose this place: if there is a better one now, there.
+				var there: Array = _room(k, Vector3(ideal.x, _height(ideal, figure.origin.y), ideal.z), ideal_yaw, figure, true)
+				if float(there[2]) < 0.2 and (there[0] as Vector3).distance_to(f.aside) > 0.01:
+					f.went = (there[0] as Vector3) - f.aside
+					f.askew = there[1]
+				f.aside = (f.aside + f.went).limit_length(0.32)
+				f.step = 0.0
+				f.from = f.ball
+				f.from_yaw = f.yaw
 			ideal += f.aside
 			ideal_yaw += f.askew
 			if not f.planted:
@@ -434,6 +465,9 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 				var goal: Vector3 = ideal
 				goal.y = _height(ideal, figure.origin.y)
 				target = f.from.lerp(goal, s)
+				# On to a higher stair it goes up and then across, down to a lower one across and then down.
+				var level: float = smoothstep(0.0, 0.55, f.step) if goal.y > f.from.y else smoothstep(0.45, 1.0, f.step)
+				target.y = lerpf(f.from.y, goal.y, lerpf(s, level, smoothstep(0.03, 0.10, absf(goal.y - f.from.y))))
 				var reach: float = Vector2(goal.x - f.from.x, goal.z - f.from.z).length()
 				up = sin(PI * clampf(f.step, 0.0, 1.0)) * (0.035 + 0.10 * reach + maxf(goal.y - f.from.y, 0.0) * 0.5)
 				turned = Quaternion(Vector3.RIGHT, 0.45 * sin(PI * clampf(f.step, 0.0, 1.0)) * (1.0 - f.step))
@@ -530,18 +564,30 @@ func _meet_ground(k: int, figure: Transform3D, toe: float, delta: float) -> void
 ## Works out where a foot that belongs here can really stand. heed: her other foot stands already, so not on top of it.
 func _find_room(k: int, ideal: Vector3, yaw: float, figure: Transform3D, heed: bool) -> void:
 	var f: Foot = feet[k]
-	var other: Foot = feet[1 - k]
 	f.stood = Vector3(ideal.x, figure.origin.y, ideal.z)
 	f.stood_yaw = yaw
+	f.moves = 0
 	f.aside = Vector3.ZERO
 	f.askew = 0.0
 	if soles != null:
-		var there: Array = soles.stand(k, ideal, yaw, figure.origin, other.stood + other.aside if heed else Vector3.INF, other.stood_yaw + other.askew)
+		var there: Array = _room(k, ideal, yaw, figure, heed)
 		f.aside = there[0]
 		f.askew = there[1]
 
+func _room(k: int, ideal: Vector3, yaw: float, figure: Transform3D, heed: bool) -> Array:
+	if soles == null:
+		return [Vector3.ZERO, 0.0, 9.0]
+	var other: Foot = feet[1 - k]
+	var beside: Vector3 = other.stood + other.aside
+	beside.y = _height(beside, figure.origin.y) if heed else 0.0
+	return soles.stand(k, ideal, yaw, figure.origin, beside if heed else Vector3.INF, other.stood_yaw + other.askew,
+		figure * _body.at(&"thigh_l" if k == 0 else &"thigh_r"), figure.basis * Vector3(0.10 if k == 0 else -0.10, 0.0, 1.0))
+
 func _aside(k: int, ball: Vector3, yaw: float, figure: Transform3D) -> Vector3:
-	return soles.aside(k, ball, yaw, figure.origin) if soles != null else Vector3.ZERO
+	return soles.aside(k, ball, yaw, figure.origin, true) if soles != null else Vector3.ZERO
+
+func _this_side(at: Vector3, figure: Transform3D) -> Vector3:
+	return soles.this_side(figure.origin, at) if soles != null else at
 
 ## The foot behind her rolls up on its ball as she leaves it, as far as it must for that leg to reach.
 func _raise_heel(k: int, ball: Vector3, turned: Quaternion, level_turn: Quaternion, grip: float) -> Quaternion:
