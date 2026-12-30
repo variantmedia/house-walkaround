@@ -233,6 +233,29 @@ func test_cottage_to_library() -> void:
 	if await _walk([Vector3(3.2, 0, -5.9), Vector3(4.6, 0, -5.9), Vector3(6.0, 0, -6.6)], false):
 		_near(p.global_position.y, 0.0, 0.08, "library floor")
 
+## The steps between them carry her up as well.
+func test_library_to_cottage() -> void:
+	await _door("Cottage/SideDoor", true)
+	p.teleport(Vector3(6.4, 0.05, -5.9), PI / 2.0)
+	await frames(10)
+	if await _walk([Vector3(5.6, 0, -5.9), Vector3(4.9, 0, -5.9), Vector3(4.2, 0, -5.9), Vector3(3.2, 0, -5.9)], false):
+		_near(p.global_position.y, 0.6, 0.05, "cottage floor")
+
+## Under every tread in the house there is something solid to walk on, across its whole width.
+func test_every_stair_is_solid() -> void:
+	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
+	for f: Dictionary in Contacts.of_house().flights:
+		var edges: PackedVector3Array = f["edges"]
+		var on: Vector3 = ((edges[-1] - edges[0]) * Vector3(1, 0, 1)).normalized()
+		var wide: Vector3 = on.cross(Vector3.UP) * (float(f["wide"]) * 0.5 - 0.2)
+		for edge: Vector3 in edges:
+			for side: float in [-1.0, 0.0, 1.0]:
+				var at: Vector3 = edge + on * 0.02 + wide * side
+				var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.DOWN * 0.8, 1, [p.get_rid()])
+				var hit: Dictionary = space.intersect_ray(ray)
+				var y: float = (hit["position"] as Vector3).y if not hit.is_empty() else -INF
+				check(absf(y - at.y) < 0.13, "%.2f m between the tread at %s and what carries her" % [at.y - y, at.snappedf(0.01)])
+
 func test_annex_levels_on_foot() -> void:
 	p.teleport(Vector3(8.2, 0.05, -2.0), 0.0)
 	if not await _walk([Vector3(5.8, 0, -3.4), Vector3(5.4, 0, -6.6), Vector3(4.85, 0, -8.3), Vector3(4.85, 0, -9.4), Vector3(9.9, 0, -9.4)]):

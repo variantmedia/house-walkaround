@@ -157,7 +157,8 @@ def slope(k, col, lo, hi, a, b, top, up):
     """A smooth way up a few outside steps, in place of their edges: lo and hi are the fronts of the lowest and highest tread as (along, y),
     a to b is how wide it is, top how far the floor above goes on, and up the frame its along and height are measured in."""
     m = (hi[1] - lo[1]) / (hi[0] - lo[0]); r = SLAB / 2; foot = lo[0] - (lo[1] - r + .06) / m; head = hi[0] + r / m
-    k.prism(up, Polygon([(foot, -.06), (head, hi[1]), (top, hi[1]), (top, -.5), (foot, -.5)]), a, b, None, col=col)
+    over = [(head, hi[1]), (top, hi[1])] if head < top else [(top, hi[1] - (head - top) * m)]      # a slope that is still climbing at the wall stops there: past it the outline would cross itself, and be solid from below
+    k.prism(up, Polygon([(foot, -.06), *over, (top, -.5), (foot, -.5)]), a, b, None, col=col)
 
 def porch(k):
     k.node = 'Stones'

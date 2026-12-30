@@ -192,6 +192,24 @@ func stand(k: int, ball: Vector3, yaw: float, from: Vector3, other: Vector3, oth
 			best = [by, one.z * side, bad]
 	return best
 
+## How high a boot stands with its ball here, on the ground: there, or if a stair or a ledge under its heel or toes would
+## be in it, on that.
+func carries(k: int, ball: Vector3, yaw: float) -> float:
+	var turned: Basis = Basis(Vector3.UP, yaw)
+	var space: PhysicsDirectSpaceState3D = _body.skeleton.get_world_3d().direct_space_state
+	_boot.shape = _boots[k]
+	_boot.transform = Transform3D(turned, ball)
+	if space.intersect_shape(_boot, 1).is_empty():
+		return ball.y
+	var side: float = 1.0 if k == 0 else -1.0
+	var rest: Vector3 = _body.rest[_body.id[StringName("ball_" + PersonBody.SIDES[k])]]
+	var high: float = ball.y
+	for i: int in [0, 1, 2, 5, 6, 7]:
+		high = maxf(high, under(ball + turned * ((POINTS[i] * Vector3(side, 1.0, 1.0) - rest) * Vector3(1.0, 0.0, 1.0)), 0.24, 0.0))
+	# Against the leg of a table or a wall there is nothing to stand on.
+	_boot.transform.origin.y = high
+	return high if high > ball.y and space.intersect_shape(_boot, 1).is_empty() else ball.y
+
 ## The same place, or if there is a wall before it, the foot of that wall. Beyond it the ground may be anything.
 func this_side(from: Vector3, to: Vector3) -> Vector3:
 	var high: Vector3 = Vector3(0.0, from.y + 0.55, 0.0)

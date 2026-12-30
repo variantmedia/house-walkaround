@@ -150,17 +150,25 @@ Godot --headless --fixed-fps 60 --path . res://tests/touch_audit.tscn -- stand w
 
 | Moments with any part more than 5 mm inside something | Before | First version | Now |
 | --- | --- | --- | --- |
-| Walking into and along things | 79% | 11% | 10% |
+| Walking into and along things | 79% | 11% | 6% |
 | Standing close to things, stairs included | 35% | 11% | 6% |
-| Every seat, every way she sits in it | 69% | 26% | 20% |
+| Every seat, every way she sits in it | 69% | 26% | 19% |
 
-| Moments with a foot or calf more than 2 cm inside something | First version | Now |
+Feet and calves more than 2 cm inside something, against the version before the annex's steps, the slide and the beanbag were put right. Both walked the same 120 routes (`walk count=60 seed=5` and `seed=6`):
+
+| Moments | Version before | Now |
 | --- | --- | --- |
-| Walking, of 2,280 | 73 | 34 |
-| Standing, of 1,425 | 62 | 28 |
-| Seats, of 467 | 21 | 10 |
+| Walking, of 4,560 | 72 | 19 |
+| Standing, of 1,425 | 11 | 9 |
+| Seats, of 469 | 10 | 1 |
 
-What is left while walking is brief, mostly a tenth of a second and up to 7 cm, where she is steered hard into a low thing: a basket by the console, the side of the annex's stairs, a corner of a sofa. Of the 28 standing, 25 are in the first second after the audit drops her on a stair, before she has moved her feet. Nine of the ten in seats are one place, 2.3 cm into the coffee table at Cottage/Seat10. In the slide her legs are 2.3 cm in at most once she lies in it; stepping in from the side of the tub, one goes about 5 cm in for a moment. Sitting, her trunk, arms and palms go into nothing. It costs 0.3 to 1.2 ms more of the processor a frame in the container, most against a wall with both hands on it; it hasn't been measured on a Mac or an iPhone. To see her as she was, add `bare=1` to `tests/person_film.tscn`.
+Three things in the house were behind most of it, and not her legs:
+
+- **The steps from the library up to the cottage's side door** had nothing solid under them: the slope that carries her folded over itself and was solid only from below. She sank through the treads and could not walk back up into the cottage. `world.test_library_to_cottage` and `world.test_every_stair_is_solid` watch over it.
+- **The lower end of the slide** was not solid, so she walked into the chute. That one place was about half of the 72.
+- **The beanbag in the attic** faced the coffee table with no floor for her feet between them. It is turned a little, so that the table is beside her.
+
+Of the 19 walking, 8 are in the first moments after the audit puts her down. The rest are single moments, up to 5 cm, where a leg swings into something just as she is stopped by it: the iron at the hearth, a sideboard, the annex's stone wall. Those standing are nearly all in the first half second after she is dropped on a stair, and vary from 2 to 9 between runs. The one in a seat is the throw on the attic's armchair. In the slide her legs are 2.3 cm in at most once she lies in it; stepping in from the side of the tub, one goes about 5 cm in for a moment. Sitting, her trunk, arms and palms go into nothing. It costs 0.3 to 1.2 ms more of the processor a frame in the container, most against a wall with both hands on it; it hasn't been measured on a Mac or an iPhone. To see her as she was, add `bare=1` to `tests/person_film.tscn`.
 
 ## How the water works
 

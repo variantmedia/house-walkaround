@@ -1894,10 +1894,10 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.55, 0)
 shape = SubResource("r38")
 
 [node name="Beanbag" parent="." instance=ExtResource("97")]
-transform = Transform3D(-0.46947, 0, -0.88295, 0, 1, -0, 0.88295, -0, -0.46947, 2.35, 3.5, -3.28)
+transform = Transform3D(-0.24192, 0, -0.9703, 0, 1, -0, 0.9703, -0, -0.24192, 2.35, 3.5, -3.28)
 
 [node name="Seat10" type="Area3D" parent="."]
-transform = Transform3D(0.46947, 0, 0.88295, 0, 1, -0, -0.88295, 0, 0.46947, 2.35, 4.45, -3.28)
+transform = Transform3D(0.24192, 0, 0.9703, 0, 1, -0, -0.9703, 0, 0.24192, 2.35, 4.45, -3.28)
 collision_layer = 2
 collision_mask = 0
 monitoring = false

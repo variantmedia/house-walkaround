@@ -39,6 +39,7 @@ class Foot:
 	var slip: Vector3 = Vector3.ZERO     ## what is left of the difference between plant and stride
 	var turn: float = 0.0
 	var ground: float = 0.0
+	var on: float = 0.0                  ## how high what it stands on is: the ground, or the edge of a stair that carries it
 	var lift: float = 0.0
 	var aim: float = 0.0
 	var step: float = -1.0               ## progress of a step taken while standing, or -1
@@ -225,8 +226,9 @@ func reset(figure: Transform3D) -> void:
 		_find_room(k, f.ball, f.yaw, figure, k == 1)
 		f.ball += f.aside
 		f.yaw += f.askew
-		f.ball.y = _height(f.ball, figure.origin.y)
+		f.ball.y = _rest(k, f.ball, f.yaw, figure.origin.y)
 		f.ground = f.ball.y
+		f.on = f.ball.y
 		f.fit = 0.0
 
 ## The stride at a speed, before feet are placed. Returns where the pelvis is.
@@ -333,10 +335,12 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 					f.aside = _aside(k, Vector3(f.ball.x, f.ground, f.ball.z), yaw, figure)
 					f.ball += f.aside
 					# It lands where it had to go, and does not slide back into what it went round.
-					f.ball += f.pushed
+					# Nor is it put through a wall to get clear of it.
+					f.ball = _this_side(f.ball + f.pushed, figure)
 					f.pushed = Vector3.ZERO
 					f.aside = f.ball - raw - _forward * f.nudge
-					f.ground = _height(f.ball, figure.origin.y)
+					f.on = _rest(k, f.ball, yaw, figure.origin.y)
+					f.ground = f.on
 					f.ball.y = f.ground
 					if on_step.is_valid():
 						on_step.call(k, f.ball)
@@ -358,7 +362,9 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 					if caught:
 						f.moves += 1
 						f.aside += f.snag * 1.15
+					f.aside += _this_side(fit + f.aside, figure) - fit - f.aside
 					fit += f.aside
+					f.on = _rest(k, fit, yaw, figure.origin.y)
 				if f.again >= 0.0:
 					f.again += delta / AGAIN_TIME
 					var s: float = smoothstep(0.0, 1.0, minf(f.again, 1.0))
@@ -367,13 +373,14 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 					up = maxf(up, sin(PI * minf(f.again, 1.0)) * (0.02 + 0.10 * f.from.distance_to(Vector3(fit.x, f.from.y, fit.z))))
 					if f.again >= 1.0:
 						f.again = -1.0
-						f.ball.y = _height(f.ball, figure.origin.y)
+						f.on = _rest(k, f.ball, f.yaw, figure.origin.y)
+						f.ball.y = f.on
 						if on_step.is_valid():
 							on_step.call(k, f.ball)
 				elif absf(twist) > 0.55:
 					f.yaw += (twist - signf(twist) * 0.55) * minf(delta * 14.0, 1.0)
 				target = f.ball
-				f.ground = lerpf(f.ground, _height(f.ball, f.ground), minf(delta * 10.0, 1.0))
+				f.ground = lerpf(f.ground, f.on, minf(delta * 10.0, 1.0))
 				f.lift = f.ground
 				face = f.yaw
 			else:
@@ -401,7 +408,7 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 				target = raw + f.slip * fade + _forward * f.nudge * smoothstep(0.25, 0.95, swing)
 				var near: Vector3 = _this_side(target, figure)
 				f.aside = f.aside.lerp(near - target + _aside(k, Vector3(near.x, f.ground, near.z), yaw, figure), 1.0 - exp(-22.0 * delta))
-				target += f.aside
+				target = _this_side(target + f.aside, figure)
 				var level: float = lerpf(f.lift, f.aim, smoothstep(0.02, 0.62, swing))
 				# Clear a riser before reaching it.
 				var climb: float = maxf(f.aim - f.lift, 0.0)
@@ -463,7 +470,7 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 				f.step += delta / lerpf(STEP_TIME, 0.28, smoothstep(0.25, 0.60, Vector2(ideal.x - f.from.x, ideal.z - f.from.z).length()))
 				var s: float = smoothstep(0.0, 1.0, clampf(f.step, 0.0, 1.0))
 				var goal: Vector3 = ideal
-				goal.y = _height(ideal, figure.origin.y)
+				goal.y = _rest(k, ideal, ideal_yaw, figure.origin.y)
 				target = f.from.lerp(goal, s)
 				# On to a higher stair it goes up and then across, down to a lower one across and then down.
 				var level: float = smoothstep(0.0, 0.55, f.step) if goal.y > f.from.y else smoothstep(0.45, 1.0, f.step)
@@ -480,12 +487,13 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 					f.ball = goal
 					f.yaw = ideal_yaw
 					f.ground = goal.y
+					f.on = goal.y
 					_pause = 0.06
 					up = 0.0
 					if on_step.is_valid():
 						on_step.call(k, f.ball)
 			else:
-				f.ground = lerpf(f.ground, _height(f.ball, f.ground), minf(delta * 10.0, 1.0))
+				f.ground = lerpf(f.ground, f.on, minf(delta * 10.0, 1.0))
 				f.ball.y = f.ground
 				target = f.ball
 				face = f.yaw
@@ -636,6 +644,11 @@ func hip_drop() -> float:
 func _height(at: Vector3, near: float) -> float:
 	var hit: Dictionary = _ground.call(Vector3(at.x, near, at.z))
 	return hit["y"] if not hit.is_empty() else near
+
+## The same for a whole boot, and not only the ball of it.
+func _rest(k: int, at: Vector3, yaw: float, near: float) -> float:
+	var y: float = _height(at, near)
+	return soles.carries(k, Vector3(at.x, y, at.z), yaw) if soles != null else y
 
 func _slope(at: Vector3) -> Quaternion:
 	var hit: Dictionary = _ground.call(at)

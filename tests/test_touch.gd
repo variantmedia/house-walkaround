@@ -289,7 +289,7 @@ func test_her_legs_lie_in_the_slide() -> void:
 
 ## At a dining table, a coffee table and the bar, however she sits, she stays out of it.
 func test_she_sits_at_tables_and_not_in_them() -> void:
-	for path: NodePath in [^"Cottage/Seat", ^"Cottage/Seat4", ^"Annex/Seat5", ^"Annex/Seat6", ^"Annex/Seat8"]:
+	for path: NodePath in [^"Cottage/Seat", ^"Cottage/Seat4", ^"Cottage/Seat10", ^"Annex/Seat5", ^"Annex/Seat6", ^"Annex/Seat8"]:
 		var seat: Seat = place.get_node(path) as Seat
 		check(seat != null, "no seat at %s" % path)
 		if seat == null:

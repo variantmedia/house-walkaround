@@ -53,7 +53,12 @@ class Going:
 		if touching and by.length_squared() < small * small:
 			step = Vector3.ZERO
 			return at
-		calm = maxf(calm * 0.45, 0.04) if by.dot(step) < 0.0 else minf(calm * 1.35, 1.0)
+		# Only what it does against something counts: a hair's breadth back and forth in the air must not leave it slow when
+		# it does meet something.
+		if touching and by.dot(step) < 0.0 and step.length_squared() > small * small * 0.25:
+			calm = maxf(calm * 0.45, 0.04)
+		else:
+			calm = minf(calm * (1.35 if touching else 1.8), 1.0)
 		step = by * calm
 		at += step
 		return at
@@ -543,7 +548,11 @@ func _leg(k: int, delta: float) -> void:
 	var touching: bool = false
 	for i: int in TRIES:
 		var by: Vector3 = _past(hip, knee, THIGH.y)
-		by += _in_way(_shapes[&"thigh"], _line(hip, knee + by), (Part.THIGH_L + k) as Part) / clampf(_along / a, 0.4, 1.0)
+		var thigh: Vector3 = _in_way(_shapes[&"thigh"], _line(hip, knee + by), (Part.THIGH_L + k) as Part)
+		# Nor does a thigh that hangs down go up out of a wall.
+		if absf(thigh.y) > maxf(thigh.length() * 0.7, 0.03) and hip.y - knee.y > a * 0.6:
+			thigh = _sideways(_shapes[&"thigh"], _line(hip, knee + by), thigh)
+		by += thigh / clampf(_along / a, 0.4, 1.0)
 		by += _shin_off(hip, knee + by, foot, (Part.CALF_L + k) as Part) / clampf(1.0 - _along / b, 0.4, 1.0)
 		if by.length_squared() < 1e-7:
 			left = Vector3.ZERO
@@ -557,6 +566,9 @@ func _leg(k: int, delta: float) -> void:
 	if free < 0.05:
 		var boot: Vector3 = _in_way(_boots[k], Transform3D(_figure.basis * Basis(_body.way(StringName("foot" + s))), foot), Part.FOOT)
 		var level: Vector3 = boot * Vector3(1.0, 0.0, 1.0)
+		if boot.length() > 0.02 and level.length() <= boot.length() * 0.7:
+			# On the edge of a stair or a ledge, and not to be lifted: it has to go beside it.
+			level = _sideways(_boots[k], Transform3D(_figure.basis * Basis(_body.way(StringName("foot" + s))), foot), Vector3.ZERO)
 		if level.length() > boot.length() * 0.7:
 			snagged[k] = level
 		elif touching:
@@ -570,6 +582,17 @@ func _leg(k: int, delta: float) -> void:
 		var line: Vector3 = ankle - _body.at(StringName("thigh" + s))
 		var out: Vector3 = knee - _body.at(StringName("thigh" + s))
 		_body.reach_foot(k, ankle, _body.way(StringName("foot" + s)), 1.0, (out - line * out.dot(line) / line.length_squared()).normalized())
+
+## The nearest way out of something without going up or down, or instead if there is none within a hand's breadth.
+func _sideways(shape: Shape3D, at: Transform3D, instead: Vector3) -> Vector3:
+	_ask.shape = shape
+	for far: float in [0.03, 0.06, 0.10]:
+		for i: int in 8:
+			var by: Vector3 = Vector3(far, 0.0, 0.0).rotated(Vector3.UP, i * PI / 4.0)
+			_ask.transform = at.translated(by)
+			if _space.intersect_shape(_ask, 1).is_empty():
+				return by
+	return instead
 
 ## How far her shin has to go to be out of what it is in, and which way. Upright it stands on a foot, so that is never up or down:
 ## met by the edge of a low table from above, it goes back to the side her hip is on.

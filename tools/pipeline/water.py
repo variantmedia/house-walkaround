@@ -137,6 +137,10 @@ def slide(k):
     s = 2.4 - .8
     while s < L[-1] - .8:  # joint flanges
         i = int(np.searchsorted(L, s)); k.tube('flume', [P[i] + u_[i] * R + (r_[i] * math.sin(a) - u_[i] * math.cos(a)) * (R + .05) for a in np.linspace(lo[i], hi[i], 25)], .018, 6); s += 2.4
+    # Where it comes down among people it is solid, or they would walk through it. Higher up they walk under it.
+    q = np.r_[np.arange(int(np.argmax(P[:, 1] < 1.9)), n - 1, 4), n - 1]; C = O[q][:, ::4]; m = C.shape[1]; i = np.arange(len(q) * m).reshape(-1, m); j = np.roll(i, -1, 1)
+    F = np.concatenate([np.stack([i[:-1], j[:-1], j[1:]], -1).reshape(-1, 3), np.stack([i[:-1], j[1:], i[1:]], -1).reshape(-1, 3), [(i[0, 0], i[0, c + 1], i[0, c]) for c in range(1, m - 1)], [(i[-1, 0], i[-1, c], i[-1, c + 1]) for c in range(1, m - 1)]])
+    V = C.reshape(-1, 3); out = np.einsum('ij,ij->', V[F[:, 0]] - V.mean(0), np.cross(V[F[:, 1]] - V.mean(0), V[F[:, 2]] - V.mean(0))) > 0; k.collide('tile', V, F if out else F[:, ::-1])
     # Running water. Its speed comes from slope against friction, and it settles where
     # gravity and the push of the bend balance, so it climbs the outside of each curve.
     k.node = 'FlumeWater'; v = np.empty(n); v[0] = .95; ds = np.diff(L)
