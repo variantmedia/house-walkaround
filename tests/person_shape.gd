@@ -4,11 +4,13 @@ extends RefCounted
 ## graphics card, so tests that ask whether she touches a thing or has sunk into it need it done again here.
 
 var _skeleton: Skeleton3D
+var _touch: PersonTouch
 ## mesh name -> {at, bones, weights, skin, per}
 var _meshes: Dictionary[StringName, Dictionary] = {}
 var _picked: Dictionary[String, PackedInt32Array] = {}
 
 func _init(her: Person) -> void:
+	_touch = her.touch
 	_skeleton = her.find_children("*", "Skeleton3D", true, false)[0]
 	for name_: StringName in [&"Jumper", &"Skin", &"Jeans", &"Boots"]:
 		var m: MeshInstance3D = her.find_child(name_, true, false) as MeshInstance3D
@@ -60,5 +62,5 @@ func part(mesh: StringName, follow: Array[String], every: int = 1) -> PackedVect
 			var w: float = weights[v * per + j]
 			if w > 0.0:
 				p += turned[bones[v * per + j]] * at[v] * w
-		out.append(p)
+		out.append(_touch.pressed(mesh, p))
 	return out

@@ -4,6 +4,7 @@ render_mode specular_disabled;
 // relief fades in as you come close, light spreads further in red than in green or blue, and the shine is soft and
 // broken by the pores: skin is never glossy, except on the lips and at the rims of the eyes.
 #include "res://shaders/person/person.gdshaderinc"
+#include "res://shaders/person/touch.gdshaderinc"
 #include "res://shaders/person/fine_light.gdshaderinc"
 uniform sampler2D skin_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
@@ -22,6 +23,7 @@ varying float open;
 
 void vertex() {
 	rest = UV2;
+	VERTEX = give_way(VERTEX, MODEL_MATRIX);
 }
 
 void fragment() {

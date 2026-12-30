@@ -75,6 +75,8 @@ var _walk_left: float = 0.0
 var _stall: float = 0.0
 ## Stepping out of the way of a door that opens toward her.
 var _back: Vector3 = Vector3.ZERO
+## Where she is being walked, whether or not anything lets her.
+var going: Vector3 = Vector3.ZERO
 var _back_left: float = 0.0
 var _probe: SphereShape3D = SphereShape3D.new()
 
@@ -263,6 +265,7 @@ func camera_forward() -> Vector3:
 	return -camera_basis().z
 
 func accelerate_horizontal(target: Vector3, rate: float, delta: float) -> void:
+	going = target
 	var flat: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	flat = flat.lerp(Vector3(target.x, 0.0, target.z), 1.0 - exp(-rate * delta))
 	velocity.x = flat.x

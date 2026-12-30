@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
 // Cable-knit wool. UV is in metres along the knitting. COLOR.r: 1 on the ribbed collar, cuffs and hem.
 #include "res://shaders/person/person.gdshaderinc"
+#include "res://shaders/person/touch.gdshaderinc"
 uniform sampler2D knit_nor : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D knit_orm : filter_linear_mipmap_anisotropic, repeat_enable; // r shade in the hollows, b height
 uniform sampler2D rib_nor : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -29,6 +30,7 @@ void vertex() {
 	VERTEX += n * max(out_, 0.0) + (pull - n * out_) * 0.45;
 	float run = game_time * 11.0 + UV2.y * 46.0 + UV2.x * 17.0;
 	VERTEX += n * ripple * (low * low + slack * 0.6) * 0.0045 * (1.0 + sin(run) * (0.6 + 0.4 * sin(run * 0.37 + 1.0)));
+	VERTEX = give_way(VERTEX, MODEL_MATRIX);
 }
 
 void fragment() {

@@ -2,7 +2,8 @@ extends Node
 ## Looks for every part of her that goes through something, vertex by vertex, against what is drawn and not what she bumps into.
 ##   godot --headless --fixed-fps 60 --path . res://tests/touch_audit.tscn -- walk part=0/4 count=200
 ## Kinds: walk (about the rooms and the garden, at random but the same each time), stand (left alone close to things), seats, ground.
-## part=I/N does the I-th of N shares, so that several can run at once. bare: without PersonTouch and PersonSoles, for comparison. where: names what she met.
+## part=I/N does the I-th of N shares, so that several can run at once. bare: without PersonTouch and PersonSoles, for comparison. where: names what she met by more
+## than 2 cm, and with all, by more than 5 mm.
 ##
 ## From inside each limb a ray goes out to its skin. If it meets the house on the way, that skin has gone through it.
 
@@ -37,6 +38,9 @@ var p: Player
 var her: Person
 var probe: MeshProbe
 var shape: PersonShape
+var _joint_at: Dictionary[StringName, Vector3] = {}
+var _joint_step: Dictionary[StringName, Vector3] = {}
+var _steps: Dictionary[int, int] = {}
 var tallies: Dictionary[String, Tally] = {}
 var met: Dictionary[String, Vector2] = {}
 var frames_seen: int = 0
@@ -181,6 +185,7 @@ func _walks() -> void:
 			if f == 100:
 				InputRouter.sim_move = Vector2.ZERO
 			await get_tree().physics_frame
+			_steadily(f)
 			if f % SAMPLE == 0:
 				_look(f)
 
@@ -212,6 +217,7 @@ func _stands() -> void:
 		her.set(&"_habit_at", 0.0)
 		for f: int in 200:
 			await get_tree().physics_frame
+			_steadily(f)
 			if f % (SAMPLE * 2) == 0:
 				_look(f)
 
@@ -366,7 +372,7 @@ func _look(f: int) -> void:
 			var what: String = String(world.get_path_to((into["collider"] as Node).get_meta(&"mesh")))
 			var so_far: Vector2 = met.get(what, Vector2.ZERO)
 			met[what] = Vector2(so_far.x + 1.0, maxf(so_far.y, deepest))
-			if _args.has("where") and deepest > 0.02:
+			if _args.has("where") and deepest > (0.005 if _args.has("all") else 0.02):
 				print("   %s f%d: %s %.1f cm%s into %s, she is at %s" % [_was, f, l[0], deepest * 100.0, " and through" if through else "", what, her.position_now().snappedf(0.01)])
 		if deepest > 0.020 or through:
 			t.over_20 += 1
@@ -390,7 +396,28 @@ func _soft(hit: Dictionary) -> bool:
 	var file: String = String(m.name).to_lower()
 	return "leaves" in file or "curtain" in file or "foliage" in file
 
+## Whatever keeps her clear must not make her twitch: how much each joint's way changes from one frame to the next.
+func _steadily(f: int) -> void:
+	const JOINTS: Array[StringName] = [&"hand_l", &"hand_r", &"forearm_l", &"forearm_r", &"calf_l", &"calf_r", &"foot_l", &"foot_r", &"head", &"index3_l", &"index3_r"]
+	for i: int in JOINTS.size():
+		var at: Vector3 = her.body.at(JOINTS[i])
+		var step: Vector3 = at - _joint_at.get(JOINTS[i], at)
+		if f > 2:
+			var jerk: float = step.distance_to(_joint_step[JOINTS[i]])
+			_steps[i * 3] = _steps.get(i * 3, 0) + 1
+			if jerk > 0.006:
+				_steps[i * 3 + 1] = _steps.get(i * 3 + 1, 0) + 1
+			if jerk > 0.02:
+				_steps[i * 3 + 2] = _steps.get(i * 3 + 2, 0) + 1
+				if _args.has("twitches"):
+					print("   twitch %s f%d: %s %.1f cm" % [_was, f, JOINTS[i], jerk * 100.0])
+		_joint_at[JOINTS[i]] = at
+		_joint_step[JOINTS[i]] = step
+
 func _report() -> void:
+	for i: int in 11:
+		if _steps.has(i * 3):
+			print("STEADY %d %d %d %d" % [i, _steps[i * 3], _steps.get(i * 3 + 1, 0), _steps.get(i * 3 + 2, 0)])
 	print("TOTAL seen=%d bad=%d" % [frames_seen, frames_bad])
 	for l: Array in LIMBS:
 		var t: Tally = tallies[l[0]]

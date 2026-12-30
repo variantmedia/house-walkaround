@@ -4,6 +4,8 @@ extends Node
 ## so that her body can ask where a surface really is: see scripts/person/person_touch.gd.
 
 const LAYER: int = 1 << 4
+## The part of it that does not give at all: no cushion, blanket or rug.
+const HARD: int = 1 << 5
 ## Blocks this near are ready before she moves. The others follow, a few triangles each frame.
 const AT_ONCE: float = 5.0
 const EACH_FRAME: int = 6000
@@ -79,7 +81,7 @@ func _add(one: Dictionary, at: Transform3D) -> RID:
 	_shapes.append(shape)
 	var body: RID = PhysicsServer3D.body_create()
 	PhysicsServer3D.body_set_mode(body, PhysicsServer3D.BODY_MODE_STATIC)
-	PhysicsServer3D.body_set_collision_layer(body, LAYER)
+	PhysicsServer3D.body_set_collision_layer(body, LAYER if one["soft"] else LAYER | HARD)
 	PhysicsServer3D.body_set_collision_mask(body, 0)
 	PhysicsServer3D.body_add_shape(body, shape.get_rid())
 	PhysicsServer3D.body_set_state(body, PhysicsServer3D.BODY_STATE_TRANSFORM, at)

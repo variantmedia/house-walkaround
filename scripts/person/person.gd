@@ -50,6 +50,7 @@ var weight: PersonWeight = PersonWeight.new()
 var leans: PersonLean
 ## Finds what her body touches, and makes it give way.
 var touch: PersonTouch
+var hands: PersonReach
 var hair: PersonHair
 var cloth: PersonCloth
 var face: PersonFace
@@ -209,7 +210,9 @@ func _ready() -> void:
 	if TouchWorld.current != null:
 		gait.soles = PersonSoles.new(body)
 	touch = PersonTouch.new(body)
+	touch.soles = gait.soles
 	touch.dress(look.fine)
+	hands = PersonReach.new(body, touch)
 	gait.on_step = _on_foot_down
 	poses = PersonPoses.new(body)
 	hair = PersonHair.new(body)
@@ -774,6 +777,7 @@ func _arms(delta: float) -> void:
 	_leaning(inverse, delta)
 	_warming(inverse, delta)
 	_brushing(inverse, delta)
+	_hands_out(delta)
 	_railing(inverse, delta)
 	_reaching(inverse, delta)
 
@@ -940,6 +944,17 @@ func _brushing(inverse: Transform3D, delta: float) -> void:
 		body.aim_hand(k, Vector3(side * 0.75, -0.15, -0.35 + 0.8 * (1.0 - gait.moving)), Vector3(0.0, -1.0, 0.25), w)
 		body.splay[k] = 0.7 * w
 		body.curl[k] = lerpf(body.curl[k], 0.16, w)
+
+## Along a table or a wall, or up against one, her hands go to it.
+func _hands_out(delta: float) -> void:
+	var flat: Vector3 = Vector3(_velocity.x, 0.0, _velocity.z)
+	var still: bool = _gesture.is_empty() and _lean == null and _warm_hands < 0.05 and _crouch < 0.3 and _habit == &"" and not things.has_hold() and ghost < 0.9
+	# Nobody leans a hand on a hot hearth.
+	still = still and (near_fire(1.3) == null or warmth < 0.1)
+	var free: Array[bool] = [true, true]
+	for k: int in 2:
+		free[k] = still and _brush[k] <= 0.0 and not (_rail >= 0 and _rail_in > 0.0 and _rail_hand == k)
+	hands.update(_figure, flat, _player.going, free, delta)
 
 ## Once a door gives, she looks where she is going and not at the knob.
 func _door_moves() -> bool:
@@ -1994,11 +2009,17 @@ func _finish(delta: float) -> void:
 	hair.update(_figure, delta, maxf(_under, 0.55 if mode == Mode.SWIM else 0.0), wind, soak if soak_line > 1.4 else 0.0)
 	cloth.update(_figure, delta, _air * 2.2, soak if soak_line > 0.75 else 0.0, _under)
 	_press_seat()
-	touch.meet(_figure, delta, mode == Mode.GROUND, _lean_in if _lean != null else 0.0,
+	for k: int in 2:
+		var f: PersonGait.Foot = gait.feet[k]
+		touch.gives[k] = 0.024 if _lean != null and _lean.way == PersonLean.Way.ONE and _lean.side == k else 0.001
+		touch.lifted[k] = sin(PI * clampf(f.step, 0.0, 1.0)) if f.step >= 0.0 else (0.0 if f.planted else f.air)
+	touch.cushioned = _plan.get("soft", false)
+	touch.meet(_figure, delta, mode == Mode.GROUND or (mode == Mode.SEAT and _sit == Sit.COMING), mode == Mode.SEAT and _sit != Sit.COMING, _lean_in if _lean != null else 0.0,
 		_lean_in if _lean != null and _lean.way == PersonLean.Way.SHOULDER else 0.0, _hands_busy())
 	body.close_fingers()
 	touch.fingers(delta, _hands_busy())
 	body.apply()
+	touch.press(_meshes, delta)
 	var gone: bool = ghost > 0.985
 	# Through her own eyes there are no hands to hold it, so it isn't drawn floating there either.
 	var held: Thing = things.thing if gone and things.has_hold() else null

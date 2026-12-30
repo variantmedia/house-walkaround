@@ -53,6 +53,11 @@ class Foot:
 	var begun: float = 0.0               ## how far through its swing it left the ground
 	var again: float = -1.0              ## progress of putting it down anew in the middle of a stride, or -1
 	var aside: Vector3 = Vector3.ZERO    ## how far it keeps to the side of whatever stands there
+	var stood: Vector3 = Vector3.INF     ## the place that was worked out for, while she stands
+	var stood_yaw: float = 0.0
+	var air: float = 0.0                 ## how far it is from having to come down where it does: 1 in the middle of a swing
+	var toe: Vector3 = Vector3.INF       ## where its toe was a frame ago, in the world, to know where it is going
+	var over: float = 0.0                ## how much higher it swings, to be over what its toe is about to reach
 	var fit: float = 0.0                 ## how much higher it goes than the stride has it, for its sole to meet the ground
 
 var phase: float = 0.0
@@ -212,6 +217,8 @@ func reset(figure: Transform3D) -> void:
 		f.ball = figure * stance(k)
 		f.ball.y = _height(f.ball, figure.origin.y)
 		f.aside = _aside(k, f.ball, f.yaw, figure)
+		f.stood = f.ball
+		f.stood_yaw = f.yaw
 		f.ball += f.aside
 		f.ground = f.ball.y
 		f.fit = 0.0
@@ -363,6 +370,7 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 				var swing: float = (since - contact[k * 2 + 1]) / maxf(1.0 - contact[k * 2 + 1], 0.05)
 				if f.begun < 0.0:
 					f.begun = minf(swing, 0.6) if swing > 0.12 else 0.0
+				f.air = smoothstep(0.02, 0.15, swing) * (1.0 - smoothstep(0.50, 0.85, swing))
 				var left: float = (1.0 - swing) * (1.0 - contact[k * 2 + 1]) * stride / maxf(speed, 0.3)
 				if f.begun > 0.0:
 					swing = clampf((swing - f.begun) / (1.0 - f.begun), 0.0, 1.0)
@@ -385,13 +393,19 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 				f.ground = maxf(level, minf(here, level + 0.10) - up)
 				face = yaw + f.turn * fade
 			target.y = f.ground
+			f.stood = Vector3.INF
 			if on:
 				f.slip = Vector3.ZERO
 		else:
 			# Standing: feet stay where they are until standing like that would look wrong.
 			var ideal: Vector3 = figure * stance(k)
 			var ideal_yaw: float = yaw + toe_out(k)
-			ideal += _aside(k, Vector3(ideal.x, f.ground, ideal.z), ideal_yaw, figure)
+			# Looked for once for each place, and kept: asked again from where that brought it, the answer might be another.
+			if ideal.distance_squared_to(f.stood) > 0.0004 or absf(wrapf(ideal_yaw - f.stood_yaw, -PI, PI)) > 0.12:
+				f.stood = ideal
+				f.stood_yaw = ideal_yaw
+				f.aside = _aside(k, Vector3(ideal.x, _height(ideal, figure.origin.y), ideal.z), ideal_yaw, figure)
+			ideal += f.aside
 			if not f.planted:
 				# Caught in mid-stride: put it down where she is stopping.
 				f.planted = true
@@ -486,7 +500,24 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 ## Raises or lowers a foot until its sole is on the ground: on the heel as it comes down, then flat, then on the toes.
 func _meet_ground(k: int, figure: Transform3D, toe: float, delta: float) -> void:
 	var f: Foot = feet[k]
-	var off: float = soles.off_ground(figure, soles.points(k, ankles[k], turns[k], toe))
+	var points: PackedVector3Array = soles.points(k, ankles[k], turns[k], toe)
+	var tip: Vector3 = figure * points[7]
+	var over: float = 0.0
+	if not f.planted and f.toe.is_finite():
+		var goes: Vector3 = (tip - f.toe) * Vector3(1.0, 0.0, 1.0) / delta
+		if goes.length() > 0.4:
+			# A stair or a kerb ahead of her toe: over it by the time it gets there, and not up its face.
+			for soon: float in [0.03, 0.07, 0.11]:
+				var there: float = soles.under(tip + goes.limit_length(3.5) * soon, 0.30, 0.0)
+				if is_finite(there):
+					over = maxf(over, (there + 0.02 - tip.y) * (1.0 - soon * 3.5))
+	f.toe = tip
+	f.over = lerpf(f.over, minf(over, 0.20), 1.0 - exp(-(30.0 if over > f.over else 9.0) * delta))
+	if f.over > 0.0005:
+		ankles[k].y += f.over
+		for i: int in points.size():
+			points[i].y += f.over
+	var off: float = soles.off_ground(figure, points)
 	var want: float = 0.0
 	if is_finite(off):
 		want = clampf(off, -0.05, 0.12) if f.planted and f.step < 0.0 and f.again < 0.0 else clampf(off, 0.0, 0.12)

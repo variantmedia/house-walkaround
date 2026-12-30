@@ -3,6 +3,7 @@ render_mode specular_disabled;
 // Skin: painted colour and pores, light that spreads under the surface and turns red where it falls off, an oily
 // sheen under a softer one, fine down that catches light at the edge, and a glow through ears and fingers.
 #include "res://shaders/person/person.gdshaderinc"
+#include "res://shaders/person/touch.gdshaderinc"
 uniform sampler2D skin_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D orm_tex : filter_linear_mipmap_anisotropic; // r how open to light, g rough, b thin
@@ -18,6 +19,7 @@ varying float open;
 
 void vertex() {
 	rest = UV2;
+	VERTEX = give_way(VERTEX, MODEL_MATRIX);
 }
 
 void fragment() {

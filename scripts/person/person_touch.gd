@@ -12,8 +12,8 @@ extends RefCounted
 ## goes on lying there as she moves along it, and comes down again behind it, instead of having to find it every frame.
 
 ## Each part, tapered as she is: what it runs from and to, and its radius at both ends. In her sleeves and jeans.
-const UPPER: Vector2 = Vector2(0.062, 0.050)
-const FORE: Vector2 = Vector2(0.045, 0.034)
+const UPPER: Vector2 = Vector2(0.067, 0.052)
+const FORE: Vector2 = Vector2(0.050, 0.037)
 const THIGH: Vector2 = Vector2(0.092, 0.070)
 const CALF: Vector2 = Vector2(0.068, 0.054)
 const CUFF: float = 0.027
@@ -40,10 +40,34 @@ const SHUT: Array[float] = [1.55, 1.80, 1.25]
 const PAD_GIVES: float = 0.0012
 const FINGER_BACK: float = 0.0068
 
+class Going:
+	## How something of hers gets from where it was to where there is room, from one frame to the next. Between two things
+	## there may be no place that is clear of both, and each frame would send it back to the other. Every time it turns
+	## round it goes less far, so it settles between them; and while it rests against something it keeps still.
+	var at: Vector3 = Vector3.ZERO
+	var step: Vector3 = Vector3.ZERO
+	var calm: float = 1.0
+
+	func on(goal: Vector3, far: float, touching: bool, small: float = 0.0014) -> Vector3:
+		var by: Vector3 = (goal - at).limit_length(far)
+		if touching and by.length_squared() < small * small:
+			step = Vector3.ZERO
+			return at
+		calm = maxf(calm * 0.45, 0.04) if by.dot(step) < 0.0 else minf(calm * 1.35, 1.0)
+		step = by * calm
+		at += step
+		return at
+
 class Limb:
 	## How far the joint and the end are from where they were meant to be, in figure space.
 	var joint: Vector3 = Vector3.ZERO
 	var end: Vector3 = Vector3.ZERO
+	## In a seat: where the hip and the ankle were when it last looked for room, and what it found for knee and ankle.
+	var tried_from: Array[Vector3] = [Vector3.INF, Vector3.INF]
+	var room: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var joint_goes: Going = Going.new()
+	var end_goes: Going = Going.new()
+	var turn_goes: Going = Going.new()
 	## And how the hand is turned.
 	var turned: Quaternion = Quaternion.IDENTITY
 	## What it could not get out of by itself.
@@ -54,19 +78,47 @@ class Limb:
 	var rests: PackedByteArray = PackedByteArray()
 	var poked: Vector3 = Vector3.ZERO
 
-## Where she touches something: a point on it, which way it faces, and how wide the touch is.
-class Contact:
+## The parts of her that flatten against what they touch, left before right, and how far round the touch.
+enum Part { UPPER_L, UPPER_R, FORE_L, FORE_R, PALM_L, PALM_R, THIGH_L, THIGH_R, CALF_L, CALF_R, HIPS, CHEST, FOOT }
+const WIDE: Array[float] = [0.12, 0.12, 0.12, 0.12, 0.07, 0.07, 0.15, 0.15, 0.14, 0.14, 0.19, 0.19]
+## What each of her meshes has of them.
+const ON: Dictionary[StringName, Array] = {
+	&"Jumper": [Part.UPPER_L, Part.UPPER_R, Part.FORE_L, Part.FORE_R, Part.PALM_L, Part.PALM_R, Part.HIPS, Part.CHEST],
+	&"Jeans": [Part.THIGH_L, Part.THIGH_R, Part.CALF_L, Part.CALF_R, Part.HIPS],
+	&"Skin": [Part.PALM_L, Part.PALM_R],
+}
+## As far as cloth and flesh are pressed in. What is further in is not pressed, but on the other side.
+const PRESSED: float = 0.034
+## How far a cushionless seat presses into the backs of her thighs.
+const SAT: float = 0.026
+
+## Where a part of her touches something, in the world: a point on it, which way it faces, and how much of it there is yet.
+class Felt:
 	var at: Vector3
 	var out: Vector3
-	var wide: float
+	var strength: float = 0.0
+	var next_at: Vector3
+	var next_out: Vector3
+	var now: bool = false
 
 static var on: bool = true
 ## And whether each part of it is, for a test that looks at the others.
 static var skip: PackedStringArray = PackedStringArray()
 var arms: Array[Limb] = [Limb.new(), Limb.new()]
 var legs: Array[Limb] = [Limb.new(), Limb.new()]
-## Where she touches something now, in the world.
-var contacts: Array[Contact] = []
+## How free each foot is to go round things: 1 in the air, 0 on the ground and for the last of its way there.
+var lifted: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
+## How much each hand means to lie on what is there, so that its fingers go down to it.
+var lays: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
+## How far a hand that is exactly where it is meant to be may still be moved. One laid on the back of a chair was fitted to
+## one line across it, and the next slat may be higher.
+var gives: PackedFloat32Array = PackedFloat32Array([0.001, 0.001])
+## Where she touches something now, by Part.
+var felt: Array[Felt] = []
+## Whether what she sits on gives under her, so that nothing hard presses into her from below.
+var cushioned: bool = false
+## For seats: her soles.
+var soles: PersonSoles
 
 var _body: PersonBody
 var _figure: Transform3D
@@ -76,12 +128,18 @@ var _ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
 var _ask: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 var _shapes: Dictionary[StringName, Shape3D] = {}
 var _hands: Array[Shape3D] = []
+var _pressed: Dictionary[StringName, bool] = {}
+var _boots: Array[Shape3D] = []
 var _ball: SphereShape3D = SphereShape3D.new()
 var _off: Vector3 = Vector3.ZERO
 var _tip: Vector3 = Vector3.ZERO
+var _off_goes: Going = Going.new()
+var _tip_goes: Going = Going.new()
 var _was: Vector3 = Vector3.INF
 ## Where along a part, from 0 to 1, the last push came.
 var _along: float = 0.0
+## And where it was.
+var _met: Vector3 = Vector3.ZERO
 var _far: float = FURTHEST
 
 func _init(body: PersonBody) -> void:
@@ -91,6 +149,8 @@ func _init(body: PersonBody) -> void:
 	_ask.collision_mask = TouchWorld.LAYER
 	dress(true)
 	_ball.radius = FEELS
+	for i: int in WIDE.size():
+		felt.append(Felt.new())
 	for l: Limb in arms:
 		l.bends.resize(15)
 		l.rests.resize(5)
@@ -100,6 +160,7 @@ func _init(body: PersonBody) -> void:
 		[0.235, 0.172, -0.070, 0.085], [0.275, 0.110, -0.065, 0.070]])
 	for k: int in 2:
 		_hands.append(_palm(k))
+		_boots.append(_boot(k))
 
 ## Her shapes in what she wears: the finer clothes or the plain ones.
 func dress(fine: bool) -> void:
@@ -149,11 +210,28 @@ func _palm(k: int) -> Shape3D:
 	out.margin = 0.002
 	return out
 
+## A boot from just above its sole, in the space of the foot.
+func _boot(k: int) -> Shape3D:
+	var side: Vector3 = Vector3(1.0 if k == 0 else -1.0, 1.0, 1.0)
+	var ankle: Vector3 = _body.rest[_body.id[StringName("foot_" + PersonBody.SIDES[k])]]
+	var points: PackedVector3Array = PackedVector3Array()
+	for i: int in PersonSoles.POINTS.size():
+		for high: float in [0.006, 0.055 if i >= PersonSoles.TOES_FROM else 0.10]:
+			points.append((PersonSoles.POINTS[i] * Vector3(0.98, 0.0, 0.98) + Vector3(0.003, high, 0.0)) * side - ankle)
+	var out: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+	out.points = points
+	out.margin = 0.002
+	return out
+
 ## Forgets what the limbs were doing, for when she is put somewhere else.
 func snap() -> void:
 	for l: Limb in [arms[0], arms[1], legs[0], legs[1]]:
 		l.joint = Vector3.ZERO
 		l.end = Vector3.ZERO
+		l.joint_goes = Going.new()
+		l.turn_goes = Going.new()
+		l.tried_from = [Vector3.INF, Vector3.INF]
+		l.end_goes = Going.new()
 		l.turned = Quaternion.IDENTITY
 		l.left = Vector3.ZERO
 		l.poked = Vector3.ZERO
@@ -161,14 +239,19 @@ func snap() -> void:
 		l.rests.fill(0)
 	_off = Vector3.ZERO
 	_tip = Vector3.ZERO
+	_off_goes = Going.new()
+	_tip_goes = Going.new()
 	_was = Vector3.INF
-	contacts.clear()
+	for f: Felt in felt:
+		f.strength = 0.0
+		f.now = false
 
 ## Lets the pose meet the house. standing: whether her feet carry her, so that she can move her hips off what is in the
-## way. placed: how much she leans on something already, just so, and
+## way. seated: whether a seat does. placed: how much she leans on something already, just so, and
 ## against: with her side to it, so that her arm is between. busy: for each hand, how much it is meant to be exactly where it is, on a rail or round a cup.
-func meet(figure: Transform3D, delta: float, standing: bool, placed: float, against: float, busy: PackedFloat32Array) -> void:
-	contacts.clear()
+func meet(figure: Transform3D, delta: float, standing: bool, seated: bool, placed: float, against: float, busy: PackedFloat32Array) -> void:
+	for f: Felt in felt:
+		f.now = false
 	if not on or TouchWorld.current == null:
 		return
 	_figure = figure
@@ -179,24 +262,82 @@ func meet(figure: Transform3D, delta: float, standing: bool, placed: float, agai
 	# It has to keep up with her, but where a pose jumps, a limb goes round quickly instead of jumping too.
 	_far = maxf(FURTHEST * delta * 60.0, went * 2.0)
 	if standing:
-		var held: PackedVector3Array = PackedVector3Array([_body.hand_of(0), _body.hand_of(1)])
-		var ways: Array[Quaternion] = [_body.way(&"hand_l"), _body.way(&"hand_r")]
+		var held: Array[Transform3D] = _where_hands_are()
 		if not skip.has("trunk"):
 			_trunk(delta, 1.0 - placed)
-		for k: int in 2:
-			var hold: float = smoothstep(0.1, 0.8, busy[k])
-			if hold > 0.0 and held[k].distance_squared_to(_body.hand_of(k)) > 1e-7:
-				# Whatever she does with the rest of her, a hand that holds on does not come along.
-				var way: Quaternion = _body.way(&"hand_l" if k == 0 else &"hand_r").slerp(ways[k], hold)
-				var out: Vector3 = _body.at(&"forearm_l" if k == 0 else &"forearm_r") - _body.at(&"upperarm_l" if k == 0 else &"upperarm_r")
-				_body.reach_hand(k, held[k], out, hold)
-				_body.hold_way(k, way)
+		_keep_hold(held, busy)
 		for k: int in 2:
 			if not skip.has("legs"):
 				_leg(k, delta)
+	elif seated and not skip.has("legs"):
+		var held: Array[Transform3D] = _where_hands_are()
+		_sat(delta)
+		_keep_hold(held, busy)
+		for k: int in 2:
+			_seated_leg(k, delta)
 	for k: int in 2:
 		if not skip.has("arms"):
 			_arm(k, busy[k], 1.0 - against, delta)
+
+func _where_hands_are() -> Array[Transform3D]:
+	return [Transform3D(Basis(_body.way(&"hand_l")), _body.hand_of(0)), Transform3D(Basis(_body.way(&"hand_r")), _body.hand_of(1))]
+
+## Whatever she does with the rest of her, a hand that holds on does not come along.
+func _keep_hold(held: Array[Transform3D], busy: PackedFloat32Array) -> void:
+	for k: int in 2:
+		var hold: float = smoothstep(0.1, 0.8, busy[k])
+		if hold > 0.0 and held[k].origin.distance_squared_to(_body.hand_of(k)) > 1e-7:
+			var way: Quaternion = _body.way(&"hand_l" if k == 0 else &"hand_r").slerp(held[k].basis.get_rotation_quaternion(), hold)
+			var out: Vector3 = _body.at(&"forearm_l" if k == 0 else &"forearm_r") - _body.at(&"upperarm_l" if k == 0 else &"upperarm_r")
+			_body.reach_hand(k, held[k].origin, out, hold)
+			_body.hold_way(k, way)
+
+# --- Cloth and flesh --------------------------------------------------------------
+
+## Lays what she wears, and the balls of her hands, against what they touch: tells their shaders where that is.
+func press(meshes: Array[MeshInstance3D], delta: float) -> void:
+	for f: Felt in felt:
+		if f.now and (f.strength <= 0.0 or f.out.dot(f.next_out) > 0.8):
+			var t: float = 1.0 if f.strength <= 0.0 else 1.0 - exp(-24.0 * delta)
+			f.at = f.at.lerp(f.next_at, t)
+			f.out = f.out.lerp(f.next_out, t).normalized()
+			f.strength = minf(f.strength + 10.0 * delta, 1.0)
+		else:
+			# Off it, or round a corner to another side: that lets go first.
+			f.strength = maxf(f.strength - 8.0 * delta, 0.0)
+	for m: MeshInstance3D in meshes:
+		if not ON.has(m.name) or m.mesh == null:
+			continue
+		var at: PackedVector4Array = PackedVector4Array()
+		var out: PackedVector4Array = PackedVector4Array()
+		for part: int in ON[m.name]:
+			var f: Felt = felt[part]
+			if f.strength > 0.0:
+				at.append(Vector4(f.at.x, f.at.y, f.at.z, WIDE[part]))
+				out.append(Vector4(f.out.x, f.out.y, f.out.z, f.strength))
+		if at.is_empty() and not _pressed.get(m.name, false):
+			continue
+		_pressed[m.name] = not at.is_empty()
+		var skin: ShaderMaterial = m.mesh.surface_get_material(0) as ShaderMaterial
+		skin.set_shader_parameter(&"touches", at.size())
+		at.resize(8)
+		out.resize(8)
+		skin.set_shader_parameter(&"touch_at", at)
+		skin.set_shader_parameter(&"touch_out", out)
+
+## Where a point of one of her meshes is once it is pressed. The same as give_way() in shaders/person/touch.gdshaderinc.
+func pressed(mesh: StringName, v: Vector3) -> Vector3:
+	for part: int in ON.get(mesh, []):
+		var f: Felt = felt[part]
+		if f.strength <= 0.0:
+			continue
+		var from: Vector3 = v - f.at
+		var d: float = from.dot(f.out)
+		if d > 0.02 or d < -PRESSED * 1.4:
+			continue
+		var near: float = smoothstep(WIDE[part], WIDE[part] * 0.7, (from - f.out * d).length()) * smoothstep(-PRESSED * 1.4, -PRESSED, d)
+		v += f.out * (0.5 * (d + sqrt(d * d + 0.000016)) - d) * near * f.strength
+	return v
 
 # --- Asking -----------------------------------------------------------------------
 
@@ -212,7 +353,7 @@ func _past(from: Vector3, to: Vector3, r: float) -> Vector3:
 	return n * maxf(r - (to - (hit["position"] as Vector3)).dot(n), 0.0)
 
 ## How far a shape has to go, and which way, to be out of what it is in the most.
-func _in_way(shape: Shape3D, at: Transform3D, wide: float) -> Vector3:
+func _in_way(shape: Shape3D, at: Transform3D, part: Part) -> Vector3:
 	_ask.shape = shape
 	_ask.transform = at
 	var met: PackedVector3Array = _space.collide_shape(_ask, 24)
@@ -227,13 +368,18 @@ func _in_way(shape: Shape3D, at: Transform3D, wide: float) -> Vector3:
 		return Vector3.ZERO
 	var out: Vector3 = met[best + 1] - met[best]
 	_along = (at.affine_inverse() * met[best + 1]).y
-	if contacts.size() < 24:
-		var c: Contact = Contact.new()
-		c.at = met[best + 1]
-		c.out = out.normalized()
-		c.wide = wide
-		contacts.append(c)
+	_met = met[best + 1]
+	if part != Part.FOOT:
+		felt[part].now = true
+		felt[part].next_at = _met
+		felt[part].next_out = out.normalized()
 	return out
+
+## A turn as its axis, as long as its angle, the short way round.
+static func _as_turn(q: Quaternion) -> Vector3:
+	if q.w < 0.0:
+		q = -q
+	return q.get_axis() * q.get_angle() if q.w < 0.9999999 else Vector3.ZERO
 
 static func _line(from: Vector3, to: Vector3) -> Transform3D:
 	var y: Vector3 = (to - from).normalized()
@@ -249,24 +395,62 @@ func _trunk(delta: float, free: float) -> void:
 	_tip *= keep
 	_off += (_figure.basis.inverse() * (legs[0].left + legs[1].left)) * 0.5
 	_tip += (_figure.basis.inverse() * (arms[0].left + arms[1].left)) * Vector3(0.5, 0.0, 0.5)
+	var touching: Array[bool] = [false, false]
 	for i: int in TRIES:
 		var hips: Vector3 = _body.at(&"pelvis") + _off + Vector3(0.0, 0.0, -0.012)
-		var by: Vector3 = _level(_in_way(_shapes[&"hips"], Transform3D(_figure.basis * Basis(_body.way(&"pelvis")), _figure * hips), 0.10), hips)
+		var by: Vector3 = _level(_in_way(_shapes[&"hips"], Transform3D(_figure.basis * Basis(_body.way(&"pelvis")), _figure * hips), Part.HIPS), hips)
 		_off = (_off + by).limit_length(STAND_OFF * free)
 		var chest: Vector3 = _body.at(&"spine3") + _off + _tip
-		var over: Vector3 = _level(_in_way(_shapes[&"chest"], Transform3D(_figure.basis * Basis(_body.way(&"spine3")), _figure * chest), 0.10), chest)
+		var over: Vector3 = _level(_in_way(_shapes[&"chest"], Transform3D(_figure.basis * Basis(_body.way(&"spine3")), _figure * chest), Part.CHEST), chest)
 		_tip = (_tip + over).limit_length(STAND_OFF * free)
+		touching[0] = touching[0] or by != Vector3.ZERO
+		touching[1] = touching[1] or over != Vector3.ZERO
 		if by.length_squared() + over.length_squared() < 1e-7:
 			break
-	if _off.length_squared() < 1e-7 and _tip.length_squared() < 1e-7:
+	if _off.length_squared() + _tip.length_squared() + _off_goes.at.length_squared() + _tip_goes.at.length_squared() < 1e-7:
 		return
+	_off = _off_goes.on(_off, _far, touching[0])
+	_tip = _tip_goes.on(_tip, _far, touching[1])
 	_body.shift(_off)
-	var high: float = _body.at(&"spine3").y - _body.at(&"spine1").y
-	_body.turn(&"spine1", Quaternion(Vector3.RIGHT, _tip.z / high) * Quaternion(Vector3.BACK, -_tip.x / high))
-	_body.turn(&"neck", Quaternion(Vector3.RIGHT, -0.7 * _tip.z / high) * Quaternion(Vector3.BACK, 0.7 * _tip.x / high))
+	_bow()
 	for k: int in 2:
 		var ankle: Vector3 = _body.ankle_of(k) - _off
 		_body.reach_foot(k, ankle, _body.way(&"foot_l" if k == 0 else &"foot_r"))
+
+## In a seat her hips stay where they are put. What she sits on presses into them, and she leans away from the rest.
+func _sat(delta: float) -> void:
+	_off = Vector3.ZERO
+	_tip *= exp(-BACK * 0.5 * delta)
+	_ask.collision_mask = TouchWorld.HARD
+	var hips: Vector3 = _body.at(&"pelvis") + Vector3(0.0, -SAT, -0.012)
+	if not cushioned:
+		_in_way(_shapes[&"hips"], Transform3D(_figure.basis * Basis(_body.way(&"pelvis")), _figure * hips), Part.HIPS)
+	var touching: bool = false
+	for i: int in TRIES:
+		var chest: Vector3 = _body.at(&"spine3") + _tip
+		var by: Vector3 = _figure.basis.inverse() * _in_way(_shapes[&"chest"], Transform3D(_figure.basis * Basis(_body.way(&"spine3")), _figure * chest), Part.CHEST)
+		if by.length_squared() < 1e-7:
+			break
+		# From over the edge of a table, back the way she sits.
+		by = Vector3(by.x, 0.0, by.z) if absf(by.y) < by.length() * 0.7 else Vector3(0.0, 0.0, -0.02)
+		_tip = (_tip + by).limit_length(STAND_OFF)
+		touching = true
+	_ask.collision_mask = TouchWorld.LAYER
+	_tip = _tip_goes.on(_tip, _far, touching)
+	_bow()
+
+## Turns her above the hips by as much as her chest has to move, with her head up.
+func _bow() -> void:
+	if _tip.length_squared() < 1e-7:
+		return
+	# However far she is bent already.
+	var spine: Vector3 = _body.at(&"spine3") - _body.at(&"spine1")
+	var by: Vector3 = spine.cross(_tip) / spine.length_squared()
+	var angle: float = minf(by.length(), 0.45)
+	if angle < 1e-4:
+		return
+	_body.turn(&"spine1", Quaternion(by.normalized(), angle))
+	_body.turn(&"neck", Quaternion(by.normalized(), -0.7 * angle))
 
 ## What a push on her trunk comes to for someone who can only step aside, in figure space. From under a shelf or over the
 ## edge of something she goes back toward where the rest of her is.
@@ -277,7 +461,7 @@ func _level(push: Vector3, middle: Vector3) -> Vector3:
 	var flat: Vector3 = Vector3(by.x, 0.0, by.z)
 	if flat.length() > by.length() * 0.6:
 		return flat
-	var clear: Vector3 = (middle - _back * contacts[-1].at) * Vector3(1.0, 0.0, 1.0)
+	var clear: Vector3 = (middle - _back * _met) * Vector3(1.0, 0.0, 1.0)
 	return clear.normalized() * minf(by.length(), 0.02)
 
 ## An arm goes round her own body, not through it. at: a place on it, in the world; r: how thick it is there.
@@ -314,32 +498,134 @@ func _leg(k: int, delta: float) -> void:
 	var s: String = "_" + String(PersonBody.SIDES[k])
 	var hip: Vector3 = _figure * _body.at(StringName("thigh" + s))
 	var meant: Vector3 = _figure * _body.knee_of(k)
-	var foot: Vector3 = _figure * _body.ankle_of(k)
 	var a: float = _body.thigh()
 	var b: float = _body.leg_length - a
 	l.joint *= exp(-BACK * delta)
+	# In the air it goes round or over what is in its way. On the ground it was put where there is room.
+	var free: float = lifted[k]
+	l.end *= exp(-9.0 * delta)
+	if free > 0.0:
+		var turned: Basis = _figure.basis * Basis(_body.way(StringName("foot" + s)))
+		var at: Vector3 = _figure * _body.ankle_of(k) + _figure.basis * l.end
+		var pushed: bool = false
+		for i: int in TRIES:
+			var by: Vector3 = _in_way(_boots[k], Transform3D(turned, at), Part.FOOT)
+			if by.length_squared() < 1e-6:
+				break
+			pushed = true
+			at += by
+		l.end = l.end_goes.on((_back * at - _body.ankle_of(k)).limit_length(0.16), _far, pushed)
+	else:
+		l.end = l.end_goes.on(l.end, _far, false)
+	if l.end.length_squared() * free > 1e-7:
+		_body.reach_foot(k, _body.ankle_of(k) + l.end * free, _body.way(StringName("foot" + s)))
+	var foot: Vector3 = _figure * _body.ankle_of(k)
 	l.left *= exp(-20.0 * delta)
 	var knee: Vector3 = _on_circle(meant + _figure.basis * l.joint, hip, foot, a, b)
 	var left: Vector3 = Vector3.ZERO
+	var touching: bool = false
 	for i: int in TRIES:
 		var by: Vector3 = _past(hip, knee, THIGH.y)
-		by += _in_way(_shapes[&"thigh"], _line(hip, knee + by), 0.08) / clampf(_along / a, 0.4, 1.0)
-		by += _in_way(_shapes[&"calf"], _line(knee + by, foot), 0.06) / clampf(1.0 - _along / b, 0.4, 1.0)
+		by += _in_way(_shapes[&"thigh"], _line(hip, knee + by), (Part.THIGH_L + k) as Part) / clampf(_along / a, 0.4, 1.0)
+		by += _in_way(_shapes[&"calf"], _line(knee + by, foot), (Part.CALF_L + k) as Part) / clampf(1.0 - _along / b, 0.4, 1.0)
 		if by.length_squared() < 1e-7:
 			left = Vector3.ZERO
 			break
+		touching = true
 		var to: Vector3 = _on_circle(knee + by, hip, foot, a, b)
 		# What going round could not do, her hips will have to.
 		left = by - (to - knee)
 		knee = to
 	l.left = (left * Vector3(1.0, 0.0, 1.0)).limit_length(0.03)
 	var off: Vector3 = _figure.basis.inverse() * (knee - meant)
-	l.joint = l.joint.move_toward(off, _far)
+	l.joint = l.joint_goes.on(off, _far, touching)
 	if l.joint.length_squared() > 1e-7:
+		var ankle: Vector3 = _back * foot
 		knee = _back * meant + l.joint
-		var line: Vector3 = _body.ankle_of(k) - _body.at(StringName("thigh" + s))
+		var line: Vector3 = ankle - _body.at(StringName("thigh" + s))
 		var out: Vector3 = knee - _body.at(StringName("thigh" + s))
-		_body.reach_foot(k, _body.ankle_of(k), _body.way(StringName("foot" + s)), 1.0, (out - line * out.dot(line) / line.length_squared()).normalized())
+		_body.reach_foot(k, ankle, _body.way(StringName("foot" + s)), 1.0, (out - line * out.dot(line) / line.length_squared()).normalized())
+
+## A leg of hers in a seat. Her hips stay, and the foot and the knee look for a place that is clear: a shin on this side of
+## a table, a thigh that bends over the edge of the seat and not through it. Once found it is kept, until she sits
+## another way: she would not keep trying her feet somewhere else.
+func _seated_leg(k: int, delta: float) -> void:
+	var l: Limb = legs[k]
+	var s: String = "_" + String(PersonBody.SIDES[k])
+	var hip: Vector3 = _body.at(StringName("thigh" + s))
+	var ankle: Vector3 = _body.ankle_of(k)
+	if l.tried_from[0].distance_to(hip) > 0.010 or l.tried_from[1].distance_to(ankle) > 0.010:
+		l.tried_from = [hip, ankle]
+		_find_room(k)
+	var t: float = 1.0 - exp(-9.0 * delta)
+	l.joint = l.joint.lerp(l.room[0], t)
+	l.end = l.end.lerp(l.room[1], t)
+	if l.joint.length_squared() + l.end.length_squared() > 1e-7:
+		var foot: Vector3 = ankle + l.end
+		var line: Vector3 = foot - hip
+		var out: Vector3 = _body.knee_of(k) + l.joint - hip
+		_body.reach_foot(k, foot, _body.way(StringName("foot" + s)), 1.0, (out - line * out.dot(line) / line.length_squared()).normalized())
+	# What she sits on presses into it.
+	_ask.collision_mask = TouchWorld.HARD
+	_in_way(_shapes[&"thigh"], _line(_figure * hip, _figure * _body.knee_of(k)), (Part.THIGH_L + k) as Part)
+	if cushioned and felt[Part.THIGH_L + k].next_out.y > 0.3:
+		felt[Part.THIGH_L + k].now = false
+	_in_way(_shapes[&"calf"], _line(_figure * _body.knee_of(k), _figure * _body.ankle_of(k)), (Part.CALF_L + k) as Part)
+	_ask.collision_mask = TouchWorld.LAYER
+
+## Tries that leg, from where it was meant to be, until as little as can be of it is in anything.
+func _find_room(k: int) -> void:
+	var l: Limb = legs[k]
+	var s: String = "_" + String(PersonBody.SIDES[k])
+	var a: float = _body.thigh()
+	var b: float = _body.leg_length - a
+	var hip: Vector3 = _figure * _body.at(StringName("thigh" + s))
+	var knee_meant: Vector3 = _figure * _body.knee_of(k)
+	var foot_meant: Vector3 = _figure * _body.ankle_of(k)
+	var way: Quaternion = _body.way(StringName("foot" + s))
+	var turned: Basis = _figure.basis * Basis(way)
+	var level: Vector3 = Vector3(1.0, 0.0, 1.0)
+	var out: float = 1.0 if k == 0 else -1.0
+	var least: float = INF
+	# Where it is meant to be first, and if there it only gets from one side of a table leg into the other, from beside it.
+	for start: Vector3 in [Vector3.ZERO, Vector3(0.0, 0.0, -0.10), Vector3(out * 0.10, 0.0, 0.0), Vector3(-out * 0.09, 0.0, 0.0), Vector3(out * 0.07, 0.0, -0.18), Vector3(0.0, 0.0, 0.10)]:
+		var foot: Vector3 = foot_meant + _figure.basis * start
+		var knee: Vector3 = _on_circle(knee_meant, hip, foot, a, b)
+		for i: int in 10:
+			var step: Vector3 = _in_way(_boots[k], Transform3D(turned, foot), Part.FOOT)
+			if soles != null:
+				var off: float = soles.off_ground(_figure, soles.points(k, _back * (foot + step), way, 0.0))
+				if is_finite(off) and off > 0.0:
+					step.y += off
+			var by: Vector3 = _past(hip, knee, THIGH.y)
+			_ask.collision_mask = TouchWorld.HARD
+			var thigh: Vector3 = _in_way(_shapes[&"thigh"], _line(hip, knee + by), Part.FOOT)
+			_ask.collision_mask = TouchWorld.LAYER
+			if thigh.y > thigh.length() * 0.6:
+				# Near her hips that is what she sits on. Toward the knee it is an edge that her leg has to bend over.
+				thigh = thigh.normalized() * maxf(thigh.length() - SAT, 0.0) * smoothstep(0.30, 0.65, _along / a)
+			by += thigh / clampf(_along / a, 0.4, 1.0)
+			var back: Vector3 = _past(knee + by, foot + step, CALF.y) * level
+			var shin: Vector3 = _in_way(_shapes[&"calf"], _line(knee + by, foot + step + back), Part.FOOT)
+			var down: float = clampf(_along / b, 0.0, 1.0)
+			back += shin * level * down
+			by += shin * (1.0 - down)
+			var bad: float = step.length() + by.length() + back.length() + 0.03 * foot.distance_to(foot_meant) + 0.5 * maxf(foot.y - foot_meant.y - 0.05, 0.0)
+			if bad < least:
+				least = bad
+				l.room = [_figure.basis.inverse() * (knee - knee_meant), _figure.basis.inverse() * (foot - foot_meant)]
+			if step.length() + by.length() + back.length() < 0.002:
+				return
+			foot = foot_meant + (foot + (step + back).limit_length(0.06) * 0.9 - foot_meant).limit_length(0.30)
+			# Beside a footstool, not up on it.
+			foot.y = minf(foot.y, foot_meant.y + 0.08)
+			var to: Vector3 = _on_circle(knee + by * 0.9, hip, foot, a, b)
+			var left: float = (by - (to - knee)).y
+			if left > 0.002 and hip.distance_to(foot) > (a + b) * 0.86:
+				# Legs stretched out over the edge of a seat: nearer, and they bend over it.
+				foot += ((hip - foot) * level).normalized() * minf(left * 1.5, 0.04)
+				to = _on_circle(to, hip, foot, a, b)
+			knee = to
 
 ## An arm: elbow, wrist and hand, each on the same side of things as the one before. A hand that holds on stays where it
 ## is, and only the elbow goes round.
@@ -359,7 +645,7 @@ func _arm(k: int, busy: float, free: float, delta: float) -> void:
 	l.turned = Quaternion.IDENTITY.slerp(l.turned, keep)
 	# A hand that holds something was fitted to it, and stays: whatever else is there, her elbow has to see to.
 	var hold: float = smoothstep(0.1, 0.8, busy)
-	var most: float = lerpf(0.60, 0.001, hold)
+	var most: float = lerpf(0.60, gives[k], hold)
 	l.turned = l.turned.slerp(Quaternion.IDENTITY, hold)
 	var elbow: Vector3 = elbow_meant + _figure.basis * l.joint
 	var wrist: Vector3 = wrist_meant + _figure.basis * l.end.limit_length(most)
@@ -373,11 +659,12 @@ func _arm(k: int, busy: float, free: float, delta: float) -> void:
 	l.left = Vector3.ZERO
 	# What her fingertips ran into and could not fold out of, the whole hand draws back from.
 	wrist += l.poked
+	var touching: bool = l.poked != Vector3.ZERO
 	l.poked = Vector3.ZERO
 	for i: int in TRIES:
 		var moved: float = 0.0
 		var by: Vector3 = _past(shoulder, elbow, UPPER.y)
-		var close: Vector3 = _in_way(_shapes[&"upper"], _line(shoulder, elbow + by), 0.06)
+		var close: Vector3 = _in_way(_shapes[&"upper"], _line(shoulder, elbow + by), (Part.UPPER_L + k) as Part)
 		var down: float = clampf(_along / a, 0.0, 1.0) if close != Vector3.ZERO else 1.0
 		by += close * minf(down / 0.35, 1.0) / maxf(down, 0.35)
 		# Up at the shoulder it is her chest that has to give.
@@ -396,7 +683,7 @@ func _arm(k: int, busy: float, free: float, delta: float) -> void:
 			var other: Vector3 = _past(middle, wrist, FORE.y)
 			if other != Vector3.ZERO and other.length_squared() < by.length_squared():
 				by = other
-		var push: Vector3 = _in_way(_shapes[&"fore"], _line(elbow, wrist + by), 0.05)
+		var push: Vector3 = _in_way(_shapes[&"fore"], _line(elbow, wrist + by), (Part.FORE_L + k) as Part)
 		var t: float = clampf(_along / b, 0.0, 1.0)
 		wrist += by + push / maxf(t, 0.4)
 		elbow += push * (1.0 - t) * 0.6
@@ -406,7 +693,7 @@ func _arm(k: int, busy: float, free: float, delta: float) -> void:
 		# The hand gives at the wrist first.
 		var way: Vector3 = turned * reach
 		by = _past(wrist, wrist + way * 0.088, 0.012)
-		by += _in_way(_hands[k], Transform3D(Basis(turned), wrist + by * 0.3), 0.05)
+		by += _in_way(_hands[k], Transform3D(Basis(turned), wrist + by * 0.3), (Part.PALM_L + k) as Part)
 		if by != Vector3.ZERO:
 			var bend: float = clampf(by.length() / 0.075, 0.0, 0.45) * (1.0 - hold)
 			var axis: Vector3 = way.cross(by)
@@ -414,6 +701,10 @@ func _arm(k: int, busy: float, free: float, delta: float) -> void:
 				turned = Quaternion(axis.normalized(), bend * axis.length() / by.length()) * turned
 			wrist += by * 0.55
 			moved += by.length_squared()
+		if most > 0.002 and most < 0.1:
+			# Laid on something: up off it, and not down its side.
+			var by_much: Vector3 = wrist - wrist_meant
+			wrist = wrist_meant + Vector3.UP * (by_much.length() if by_much.y > -0.002 else 0.0)
 		if (wrist - wrist_meant).length() > most:
 			wrist = wrist_meant + (wrist - wrist_meant).limit_length(most)
 		if most < 0.1:
@@ -422,6 +713,7 @@ func _arm(k: int, busy: float, free: float, delta: float) -> void:
 			wrist = elbow + (wrist - elbow).normalized() * b
 		if moved < 1e-7:
 			break
+		touching = true
 	if hold > 0.5:
 		# But not so far round that her wrist would hurt.
 		for i: int in 6:
@@ -429,9 +721,11 @@ func _arm(k: int, busy: float, free: float, delta: float) -> void:
 				break
 			elbow = _on_circle(elbow.lerp(elbow_meant, 0.3), shoulder, wrist, a, b)
 	var inverse: Basis = _figure.basis.inverse()
-	l.joint = l.joint.move_toward(inverse * (elbow - elbow_meant), _far) * free
-	l.end = l.end.move_toward(inverse * (wrist - wrist_meant), _far * 1.4) * free
-	l.turned = Quaternion.IDENTITY.slerp((spin.inverse() * turned * turn_meant.inverse() * spin).normalized(), free)
+	l.joint = l.joint_goes.on(inverse * (elbow - elbow_meant) * free, _far, touching)
+	l.end = l.end_goes.on(inverse * (wrist - wrist_meant) * free, _far * 1.4, touching)
+	var turn: Quaternion = (spin.inverse() * turned * turn_meant.inverse() * spin).normalized()
+	var by_turn: Vector3 = l.turn_goes.on(_as_turn(turn) * free, 0.25, touching, 0.006)
+	l.turned = Quaternion(by_turn.normalized(), by_turn.length()) if by_turn.length_squared() > 1e-8 else Quaternion.IDENTITY
 	if l.joint.length_squared() + l.end.length_squared() > 1e-7 or absf(l.turned.w) < 0.99999:
 		var from: Vector3 = _body.at(StringName("upperarm" + s))
 		var out: Vector3 = _back * elbow_meant + l.joint - from
@@ -464,7 +758,7 @@ func fingers(delta: float, busy: PackedFloat32Array) -> void:
 				l.bends.fill(0.0)
 				continue
 		# It lies on something, or holds it.
-		var lies: bool = near and (busy[k] > 0.3 or l.end.length() > 0.002 or absf(l.turned.w) < 0.9999)
+		var lies: bool = near and (busy[k] > 0.3 or lays[k] > 0.5 or l.end.length() > 0.002 or absf(l.turned.w) < 0.9999)
 		for f: int in 5:
 			_finger(k, f, near, lies, busy[k], delta)
 

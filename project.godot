@@ -581,6 +581,7 @@ zoom_out={
 3d_physics/layer_3="player"
 3d_physics/layer_4="view only"
 3d_physics/layer_5="touch"
+3d_physics/layer_6="touch, hard"
 
 [physics]
 

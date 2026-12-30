@@ -14,6 +14,7 @@ extends Node3D
 ##   pick  put  sip  turn  what she does with the thing beside her     slide  soak:0..1  arms:0|1|2 (hang, hands together, holding a wrist)  weight:-1..1  habit:NAME  settle:HANDS:FEET (once sat)  look:x,y,z
 ## world: course for the grey-box course, house for the real place. hide=Vegetation,Garden leaves parts out.
 ##   smooth=1 smooths edges; as_is=1 keeps the preset's own sharpness; seed=7 gives her the same whims every time.
+##   bare=1 lets her go through things as she did before she could feel them (person_touch.gd), to compare.
 ##   touches=1 draws everything she can take hold of or lean on (contacts.res).
 
 var _player: Player
@@ -62,6 +63,9 @@ func _ready() -> void:
 	for layer: Node in _root.find_children("*", "CanvasLayer", false):
 		(layer as CanvasLayer).hide()
 	_player = get_tree().get_first_node_in_group(&"player") as Player
+	if args.has("bare"):
+		PersonTouch.on = false
+		_player.person.gait.soles = null
 	# seed=N: she has the same whims every time, so that two films can be compared.
 	if args.has("seed"):
 		for whims: RandomNumberGenerator in [_player.person.get(&"_rng"), _player.person.face.get(&"_rng"), _player.person.things.get(&"_rng")]:

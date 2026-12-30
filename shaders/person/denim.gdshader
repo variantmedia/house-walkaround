@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 // Indigo twill. UV in metres. COLOR.r: worn pale on the thighs, knees and seat. COLOR.g: seams and turn-ups, where the paler inside shows.
 #include "res://shaders/person/person.gdshaderinc"
+#include "res://shaders/person/touch.gdshaderinc"
 uniform sampler2D weave_tex : filter_linear_mipmap_anisotropic, repeat_enable; // r blue yarn, g height, b shade
 uniform sampler2D weave_nor : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 indigo : source_color = vec3(0.115, 0.160, 0.250);
@@ -12,6 +13,7 @@ varying vec2 rest;
 
 void vertex() {
 	rest = UV2;
+	VERTEX = give_way(VERTEX, MODEL_MATRIX);
 }
 
 void fragment() {
