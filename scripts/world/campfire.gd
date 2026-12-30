@@ -31,7 +31,7 @@ func _weather(delta: float, gust: float) -> void:
 	# The same wind that is bending the trees and flowers; stirring adds a puff of its own.
 	var blow: Vector2 = Breeze.current.at(global_position) if Breeze.current != null else Vector2.from_angle(Breeze.BEARING) * Breeze.strength(gust)
 	var extra: float = 0.7 * _gust
-	breeze = breeze.lerp((blow + Vector2.from_angle(blow.angle()) * extra).limit_length(1.35), 1.0 - exp(-delta * 4.0))
+	breeze = breeze.lerp((blow + Vector2.from_angle(blow.angle()) * extra + passing * 0.6).limit_length(1.35), 1.0 - exp(-delta * 4.0))
 	sim.wind = breeze
 	for p: GPUParticles3D in [sparks, burst_sparks, ash]:
 		(p.process_material as ShaderMaterial).set_shader_parameter(&"wind", breeze)

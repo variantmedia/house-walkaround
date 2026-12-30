@@ -41,6 +41,8 @@
 [ext_resource type="Script" path="res://scripts/world/things.gd" id="38"]
 [ext_resource type="AudioStream" path="res://audio/set_cup.wav" id="39"]
 [ext_resource type="Script" path="res://scripts/world/wet_prints.gd" id="40"]
+[ext_resource type="Script" path="res://scripts/world/ground_marks.gd" id="marks"]
+[ext_resource type="Material" path="res://materials/ground_mark.tres" id="mark"]
 [ext_resource type="Material" path="res://materials/wet_print.tres" id="41"]
 [ext_resource type="Script" path="res://scripts/world/tree_shake.gd" id="42"]
 [ext_resource type="AudioStream" path="res://audio/canopy.wav" id="43"]
@@ -298,6 +300,10 @@ autoplay = false
 [node name="WetPrints" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("40")
 material_override = ExtResource("41")
+
+[node name="GroundMarks" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("marks")
+material_override = ExtResource("mark")
 
 [node name="OldOak" type="Area3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -0.45, 1.39696, 11.3)

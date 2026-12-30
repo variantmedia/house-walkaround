@@ -7,7 +7,7 @@ layout(local_size_x = 8, local_size_y = 8) in;
 layout(set = 0, binding = 0, std430) restrict readonly buffer Before { vec4 before[]; };
 layout(set = 0, binding = 1, std430) restrict writeonly buffer After { vec4 after[]; };
 layout(set = 0, binding = 2, rgba16f) uniform restrict writeonly image2D result;
-layout(push_constant, std430) uniform Params { vec2 body; vec2 speed; ivec2 centre; ivec2 was; vec4 puff; int size; float dx; float dt; float on; } p;
+layout(push_constant, std430) uniform Params { vec2 body; vec2 speed; ivec2 centre; ivec2 was; vec4 puff; int size; float dx; float dt; float on; vec4 hands[2]; } p;
 
 int at(ivec2 c) { c = (c + p.size) % p.size; return c.y * p.size + c.x; }
 
@@ -36,6 +36,20 @@ void main() {
 			s.zw -= n * min(dot(s.zw, n), 0.0);
 		}
 		s.zw += (p.speed * 0.5 - s.zw) * min(1.0, pace) * (1.0 - d / R) * 0.12;
+	}
+	// A hand she holds out goes in among them: where it is, how far it is out, and how fast it goes.
+	for (int h = 0; h < 2; h++) {
+		vec2 o = rest - p.hands[h].xy;
+		float far_ = length(o);
+		const float ROOM = 0.17;
+		if (p.hands[h].z <= 0.0 || far_ >= ROOM) continue;
+		vec2 n = far_ > 0.01 ? o / far_ : vec2(1.0, 0.0);
+		float need = 0.13 * (1.0 - far_ / ROOM) * p.hands[h].z;
+		float has = dot(s.xy, n);
+		if (has < need) {
+			s.xy += n * (need - has) * 0.4;
+			s.zw -= n * min(dot(s.zw, n), 0.0);
+		}
 	}
 	if (p.puff.w > 0.0) {
 		vec2 q = rest - p.puff.xy;

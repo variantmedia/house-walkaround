@@ -38,6 +38,7 @@ func physics_update(delta: float) -> void:
 		return
 	player.velocity.y -= player.gravity * delta
 	player.move_with_steps(delta)
+	player.keep_clear(delta)
 	_air_time = 0.0 if player.is_on_floor() else _air_time + delta
 	var near: bool = floor_gap() < Player.STEP_HEIGHT + 0.05
 	if _air_time >= (EDGE_TIME if near else COYOTE_TIME):

@@ -651,6 +651,11 @@ func _level_hips(w: float) -> void:
 	for i: int in range(1, 4):
 		_locals[_bank_hips[i]] = back * _locals[_bank_hips[i]]
 
+## Whether she is leaning on something or on her last steps to it, or has a hand out to something: then she means to be
+## where she is, however near.
+func means_to_be_near() -> bool:
+	return _lean != null and not _lean_over or not _gesture.is_empty()
+
 ## The shape of someone with nowhere to be. lean: which leg carries her, -1 to 1. The hip on that side rides up and out,
 ## the shoulders tip the other way, the small of the back gives, and the shoulders hang.
 func _at_ease(lean: float, still: float) -> void:
@@ -1242,7 +1247,23 @@ func can_lean(p: PersonLean.Plan) -> bool:
 		var under: Dictionary = ground_at(Vector3(p.spot.x, _at.y, p.spot.z) + Basis(Vector3.UP, p.yaw + PI) * by)
 		if under.is_empty() or absf(float(under["y"]) - _at.y) > 0.03:
 			return false
+	if p.way != PersonLean.Way.SHOULDER and not _clear_above(p):
+		return false
 	return _player.can_stand_at(p.spot + Vector3.UP * 0.02, 0.15) and _open(_at, p.spot + (_at - p.spot).limit_length(0.04))
+
+## Whether there is nothing where her chest will be, such as a lantern on the post of a railing.
+func _clear_above(p: PersonLean.Plan) -> bool:
+	if TouchWorld.current == null:
+		return true
+	var chest: CapsuleShape3D = CapsuleShape3D.new()
+	chest.radius = 0.11
+	chest.height = 0.42
+	var ask: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	ask.shape = chest
+	ask.collision_mask = TouchWorld.LAYER
+	ask.exclude = TouchWorld.current.movers()
+	ask.transform = Transform3D(Basis.IDENTITY, Vector3(p.spot.x, maxf(p.at.y + 0.04 + chest.height * 0.5, _at.y + 1.02), p.spot.z))
+	return get_world_3d().direct_space_state.intersect_shape(ask, 1).is_empty()
 
 func _leaning(inverse: Transform3D, _delta: float) -> void:
 	if _lean == null or _lean_in <= 0.0:

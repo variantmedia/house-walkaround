@@ -134,7 +134,8 @@ func _every_lean(part: int) -> void:
 					from = spot
 		if from.is_finite():
 			_put(from + Vector3.UP * 0.01, l.yaw)
-			await frames(2)
+			# Until she stands clear of what she was put against.
+			await frames(26)
 		if not from.is_finite() or not her.can_lean(l):
 			no_room += 1
 			continue

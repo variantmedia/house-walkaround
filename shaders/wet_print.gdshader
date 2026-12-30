@@ -4,6 +4,7 @@ render_mode depth_draw_never, shadows_disabled, diffuse_burley;
 // INSTANCE_CUSTOM: when it was made, how wet, how long it lasts, a number of its own.
 // COLOR: nothing under the toe, nothing under the heel, 1 for a pool, which foot.
 #include "res://shaders/person/noise.gdshaderinc"
+#include "res://shaders/person/sole.gdshaderinc"
 global uniform float game_time;       // not TIME, which would make lamps redraw their shadows
 varying flat vec4 mark;
 varying flat vec4 kind;
@@ -16,16 +17,6 @@ void vertex() {
 	vec3 v = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v *= 1.0 - 0.014 / max(length(v), 0.05);
 	POSITION = age >= 1.0 ? vec4(2.0, 2.0, 2.0, 1.0) : PROJECTION_MATRIX * vec4(v, 1.0);
-}
-
-// Metres inside the outline of a sole, toe toward +y. Below 0 outside it.
-float sole(vec2 p) {
-	// Boots turn in a little toward the toe.
-	p.x -= 0.010 * smoothstep(0.0, 0.10, p.y);
-	float half_ = mix(0.036, 0.050, smoothstep(-0.045, 0.060, p.y));
-	half_ = mix(half_, 0.030, smoothstep(-0.105, 0.0, p.y) * smoothstep(0.045, 0.0, p.y) * 0.55);
-	vec2 a = vec2(p.x, p.y - clamp(p.y, -0.083, 0.070));
-	return half_ - length(a);
 }
 
 void fragment() {

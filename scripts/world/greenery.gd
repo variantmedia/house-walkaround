@@ -43,7 +43,6 @@ var _owed: float = 0.0
 var _time: float = 0.0
 var _puffs: Array[Vector4] = []
 var _feet: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO]
-var _foot: int = 0
 var _grid: Dictionary = {}
 var _doors: Array[Node] = []
 var _draught: Dictionary = {}
@@ -84,7 +83,6 @@ func _begin() -> void:
 	_fill_grid()
 	_player = get_tree().get_first_node_in_group(&"player") as Player
 	if _player != null:
-		_player.stepped.connect(_on_step)
 		_player.landed.connect(func(speed: float) -> void: puff(_player.global_position, 1.1, clampf(speed * 0.45, 0.0, 3.0)))
 		_player.splashed.connect(func(strength: float) -> void: puff(_player.global_position + Vector3.UP * 0.4, 1.7, strength * 2.0))
 	_doors = get_tree().get_nodes_in_group(&"doors")
@@ -182,12 +180,6 @@ func knock(plant: int, way: Vector2, strength: float) -> void:
 		_puffs.append(Vector4(0.0, 0.0, 0.0, 1.0))
 		_puffs.append(Vector4(strength, float(plant), way.x, way.y))
 
-func _on_step(_surface: StringName, _running: bool) -> void:
-	_foot = 1 - _foot
-	var side: Vector3 = _player.global_transform.basis.x * (0.10 if _foot == 0 else -0.10)
-	var at: Vector3 = _player.global_position + side + _velocity * 0.05
-	_feet[_foot] = Vector4(at.x, at.y, at.z, 1.0)
-
 func _physics_process(delta: float) -> void:
 	if _player == null:
 		return
@@ -196,13 +188,11 @@ func _physics_process(delta: float) -> void:
 	_last = at
 	pace = Vector2(_velocity.x, _velocity.z).length()
 	_find_touching(at)
-	if pace < 0.15 and _player.is_on_floor():
-		for i: int in 2:
-			var foot: Vector3 = at + _player.global_transform.basis.x * (0.10 if i == 0 else -0.10)
-			_feet[i] = Vector4(foot.x, foot.y, foot.z, 1.0)
-	elif not _player.is_on_floor():
-		_feet[0].w = 0.0
-		_feet[1].w = 0.0
+	# Her own two feet: what is under one goes down as it lands, and is let go as it leaves.
+	for i: int in 2:
+		var foot: PersonGait.Foot = _player.person.gait.feet[i]
+		var down: bool = _player.is_on_floor() and foot.planted and foot.step < 0.0 and foot.again < 0.0
+		_feet[i] = Vector4(foot.ball.x, foot.ball.y, foot.ball.z, 1.0 if down else 0.0)
 
 func _find_touching(at: Vector3) -> void:
 	var now: PackedInt32Array = PackedInt32Array()
@@ -241,6 +231,9 @@ func _process(delta: float) -> void:
 	touch.append_array(PackedFloat32Array([blow.x, blow.y, blow.z, blow.w]).to_byte_array())
 	touch.append_array(PackedInt32Array([FIELD]).to_byte_array())
 	touch.append_array(PackedFloat32Array([FIELD_CELL, step, 1.0 if _player != null and _player.state_name() != &"SlideRiding" else 0.0]).to_byte_array())
+	for k: int in 2:
+		var hand: Vector4 = _hand(k, at)
+		touch.append_array(PackedFloat32Array([hand.x, hand.y, hand.z, hand.w]).to_byte_array())
 	_was = centre
 	var vents: Array[Vector4] = _open_vents(at, delta)
 	@warning_ignore("integer_division")
@@ -249,6 +242,13 @@ func _process(delta: float) -> void:
 	RenderingServer.call_on_render_thread(_run.bind(_describe(at, vents), touch, steps, step, puffs, vents.size() / 2))
 	_puffs.clear()
 	RenderingServer.global_shader_parameter_set(&"plant_touch", Vector4(at.x, at.z, FIELD * FIELD_CELL, at.y))
+
+## A hand of hers that is held out further than her body pushes: x, z, and how much of it counts.
+func _hand(k: int, at: Vector3) -> Vector4:
+	if _player == null or _player.person == null or not _player.person.visible:
+		return Vector4.ZERO
+	var where: Vector3 = _player.person.global_transform * _player.person.body.palm_of(k)
+	return Vector4(where.x, where.z, smoothstep(0.30, 0.44, Vector2(where.x - at.x, where.z - at.z).length()), 0.0)
 
 ## Open doors nearest the player, and the fire.
 func _open_vents(at: Vector3, delta: float) -> Array[Vector4]:

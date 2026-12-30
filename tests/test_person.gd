@@ -319,6 +319,9 @@ func test_every_grip_fits() -> void:
 				for low: float in [0.90, 1.05, 1.20, 0.75, 1.35]:
 					var at: Vector3 = middle + way * far + Vector3.DOWN * low
 					var floor_: Dictionary = p._raycast(at + Vector3.UP * 0.3, at + Vector3.DOWN * 0.3)
+					# A door is opened from the floor, and not from the bench beside it.
+					if h["kind"] == &"knob" and not floor_.is_empty() and middle.y - (floor_["position"] as Vector3).y < 0.8:
+						continue
 					if spot == Vector3.INF and not floor_.is_empty() and p.can_stand_at((floor_["position"] as Vector3) + Vector3.UP * 0.02):
 						spot = (floor_["position"] as Vector3) + Vector3.UP * 0.02
 		if not spot.is_finite():

@@ -52,6 +52,9 @@ var _seam_ways: Array[Vector3] = []
 var _whirls: Array[Dictionary] = []
 var _jets: Array[Dictionary] = []
 var _gust: float = 0.0
+## The air she drags past, in m/s, level.
+var passing: Vector2 = Vector2.ZERO
+var _her: Player
 var _stirred: float = 0.0
 var _flash: float = 0.0
 var _usual: float = 0.0
@@ -178,7 +181,8 @@ func _process(delta: float) -> void:
 	_gust = move_toward(_gust, 0.0, delta * 0.45)
 	_stirred = move_toward(_stirred, 0.0, delta * 0.22)
 	var wind: float = _gustiness()
-	sim.draft = clampf(1.0 + 0.75 * wind + 0.9 * _gust, 0.35, 2.4)
+	_feel_her(delta)
+	sim.draft = clampf(1.0 + 0.75 * wind + 0.9 * _gust + 0.5 * passing.length(), 0.35, 2.4)
 	sim.heartiness = fullness * clampf(1.0 + 0.85 * _noise.get_noise_1d(_time * 0.31 + 300.0) + 0.7 * _stirred, 0.45, 2.2)
 
 	_weather(delta, wind)
@@ -186,6 +190,17 @@ func _process(delta: float) -> void:
 	_build_pressure(delta)
 	_run_jets(delta)
 	_glow(delta)
+
+## Whoever walks by takes some of the air along, and the flames go with it for a moment.
+func _feel_her(delta: float) -> void:
+	if _her == null:
+		_her = get_tree().get_first_node_in_group(&"player") as Player
+		if _her == null:
+			return
+	var off: Vector3 = _her.global_position - global_position
+	var near: float = exp(-Vector2(off.x, off.z).length_squared() / 1.7) if absf(off.y) < 1.5 else 0.0
+	var pulled: Vector2 = Vector2(_her.velocity.x, _her.velocity.z).limit_length(3.0) * near
+	passing = passing.lerp(pulled, 1.0 - exp(-delta * (6.0 if pulled.length() > passing.length() else 1.8)))
 
 ## How hard to work, given how far away the player is.
 func _watch(away: float) -> void:

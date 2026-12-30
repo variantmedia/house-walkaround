@@ -70,6 +70,13 @@ func be_ready(at: Vector3) -> void:
 		_add(_left.pop_back(), Transform3D.IDENTITY)
 	ready_everywhere = _left.is_empty()
 
+## The bodies of doors and such, which swing by themselves.
+func movers() -> Array[RID]:
+	var out: Array[RID] = []
+	for m: Dictionary in _moving:
+		out.append(m["body"])
+	return out
+
 ## Whether what a query met gives under her: cloth, padding, a rug.
 func is_soft(met: RID) -> bool:
 	return _bodies.get(met, false)

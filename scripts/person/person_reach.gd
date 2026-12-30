@@ -22,6 +22,10 @@ const WALLS: float = 0.40
 const PALM: float = 0.036
 const WRIST_OFF: float = 0.052
 
+## Round where her palm lies, what else must be free, and how level it has to be.
+const ROOM: Array[Vector3] = [Vector3(0.0, 0.0, 0.10), Vector3(0.05, 0.0, 0.04), Vector3(-0.05, 0.0, 0.04)]
+const LEVEL: float = 0.012
+
 enum On { NOTHING, TOP, WALL, AHEAD }
 
 class Hand:
@@ -143,7 +147,12 @@ func _still(k: int, h: Hand, speed: float, delta: float) -> bool:
 						h.out = clampf(h.out + by * minf(delta * 12.0, 1.0), 0.29, 0.54)
 						here.x = side * h.out
 						break
-			if not here.is_finite() or absf(here.y - h.at.y) > 0.07 + 0.2 * delta:
+			if not here.is_finite() or absf(here.y - h.at.y) > LEVEL:
+				return false
+			# Something stands in her hand's way: she lifts it before it gets there.
+			var on: Vector3 = here + Vector3(0.0, 0.0, 0.12 + speed * 0.30)
+			var way: Dictionary = _feel(here + Vector3(0.0, 0.025, 0.05), on + Vector3(0.0, 0.025, 0.0))
+			if not way.is_empty() or _taken(_figure * on):
 				return false
 			h.at = here
 			return true
@@ -178,7 +187,23 @@ func _top(x: float, z: float) -> Vector3:
 	var hit: Dictionary = _feel(over, Vector3(x, LOW, z))
 	if hit.is_empty() or (hit["up"] as Vector3).y < 0.94 or _taken(_figure * (hit["at"] as Vector3)):
 		return Vector3.INF
-	return hit["at"]
+	# And room for her forearm behind her hand: no kettle, no shelf over it.
+	var at: Vector3 = hit["at"]
+	var elbow: Vector3 = Vector3(signf(x) * 0.30, maxf(at.y + 0.10, 1.06), z - 0.24)
+	if not _feel(elbow, at + Vector3(0.0, 0.06, 0.0)).is_empty() or not _feel(elbow + Vector3(0.0, 0.05, 0.0), at + Vector3(0.0, 0.13, 0.05)).is_empty():
+		return Vector3.INF
+	return at if _clear(at) else Vector3.INF
+
+## Whether there is a hand's room there: level where her fingers go, and nothing standing beside her palm.
+func _clear(at: Vector3) -> bool:
+	for by: Vector3 in ROOM:
+		var hit: Dictionary = _feel(at + by + Vector3.UP * 0.12, at + by + Vector3.DOWN * LEVEL)
+		if hit.is_empty():
+			if by.z > 0.0:
+				return false
+		elif (hit["at"] as Vector3).y > at.y + LEVEL:
+			return false
+	return true
 
 ## Whether a cup or a book is there, that her hand would go through.
 func _taken(at: Vector3) -> bool:
@@ -226,10 +251,20 @@ func _lay(k: int, h: Hand, w: float) -> void:
 			elbow = Vector3(side * 0.60, -0.80, -0.10)
 	# No further than her arm goes without leaning.
 	wrist = from + (wrist - from).limit_length(_body.arm_length * 0.97)
-	# In over the edge from above, or out from her side.
-	wrist += (h.up * 0.07 + Vector3.UP * 0.02) * sin(PI * w) * (1.0 - w)
-	_body.reach_hand(k, wrist, elbow, w, 0.5)
-	_body.aim_hand(k, fingers, palm, w)
+	# Up her side first, her fingers still down, and then out over the edge; or toward the wall.
+	var hangs: Vector3 = _body.hand_of(k)
+	var way: Vector3
+	var turned: float = w
+	if h.on == On.TOP:
+		var over: Vector3 = Vector3(side * 0.20, wrist.y + 0.13, minf(wrist.z, 0.04))
+		# In toward her first, so that it comes up on her side of the edge.
+		hangs.x = lerpf(hangs.x, side * minf(absf(hangs.x), 0.20), smoothstep(0.0, 0.2, w))
+		way = hangs.lerp(over, smoothstep(0.0, 0.6, w)).lerp(wrist, smoothstep(0.45, 1.0, w))
+		turned = smoothstep(0.35, 0.8, w)
+	else:
+		way = hangs.lerp(wrist, w) + h.up * 0.08 * sin(PI * w)
+	_body.reach_hand(k, way, elbow, smoothstep(0.0, 0.25, w), 0.5)
+	_body.aim_hand(k, fingers, palm, turned)
 	_body.curl[k] = lerpf(_body.curl[k], 0.14 if h.on != On.WALL else 0.24, w)
 	_body.splay[k] = lerpf(_body.splay[k], 0.30, w)
 	_body.thumb[k] = lerpf(_body.thumb[k], 0.12, w)

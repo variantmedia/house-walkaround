@@ -14,6 +14,12 @@ extends Node3D
 ## How deep the body presses into the surface, in metres.
 const DRAFT: float = 0.075
 
+## Her limbs, each from one joint to the next, and how thick it is where it cuts the surface.
+const LIMBS: Array[Array] = [[&"forearm_l", &"hand_l", 0.040], [&"hand_l", &"middle3_l", 0.045], [&"forearm_r", &"hand_r", 0.040], [&"hand_r", &"middle3_r", 0.045],
+	[&"thigh_l", &"calf_l", 0.085], [&"calf_l", &"foot_l", 0.060], [&"thigh_r", &"calf_r", 0.085], [&"calf_r", &"foot_r", 0.060]]
+
+## Where each limb cut the surface a moment ago, or INF where it didn't.
+var _cuts: PackedVector3Array = PackedVector3Array()
 ## Falling drops still to land: when, where, size and strength.
 var _falling: Array[Dictionary] = []
 var _player: Player
@@ -51,6 +57,7 @@ func _physics_process(delta: float) -> void:
 	_land_drops()
 	if _player == null:
 		return
+	_limbs(delta)
 	var sim: WaterSim = _sim_for(_player.water)
 	var at: Vector3 = _player.global_position
 	if sim == null:
@@ -64,6 +71,44 @@ func _physics_process(delta: float) -> void:
 		sim.push(Vector2(at.x, at.z), 0.24, -0.006 * _nearness(at))
 	_last = at
 	_was_in = true
+
+## Each arm and leg that goes through the surface parts the water for itself: a hand trailed through it draws a line,
+## legs on the steps make rings, and a hand that comes down on it splashes.
+func _limbs(delta: float) -> void:
+	_cuts.resize(LIMBS.size())
+	var her: Person = _player.person
+	var frame: Transform3D = her.frame()
+	var water: WaterVolume = null
+	for w: WaterVolume in [pool, tub]:
+		if absf(frame.origin.y - w.surface_y) < 2.2 and (w.contains(Vector3(frame.origin.x, w.surface_y - 0.01, frame.origin.z)) or _player.water == w):
+			water = w
+	if water == null:
+		_cuts.fill(Vector3.INF)
+		return
+	var sim: WaterSim = _sim_for(water)
+	for i: int in LIMBS.size():
+		var from: Vector3 = frame * her.body.at(LIMBS[i][0])
+		var to: Vector3 = frame * her.body.at(LIMBS[i][1])
+		var was: Vector3 = _cuts[i]
+		_cuts[i] = Vector3.INF
+		if (from.y > water.surface_y) == (to.y > water.surface_y):
+			continue
+		var cut: Vector3 = from.lerp(to, (water.surface_y - from.y) / (to.y - from.y))
+		if not water.contains(cut + Vector3.DOWN * 0.005):
+			continue
+		_cuts[i] = cut
+		var wide: float = LIMBS[i][2]
+		if not was.is_finite():
+			# It has just gone in, or come out.
+			sim.push(Vector2(cut.x, cut.z), wide * 1.6, -0.018, 0.0, 0.05)
+			continue
+		var moved: Vector3 = (cut - was) * Vector3(1.0, 0.0, 1.0)
+		var speed: float = moved.length() / delta
+		if speed < 0.04 or speed > 6.0:
+			continue
+		var deep: float = minf(speed, 1.4) * wide * 0.42
+		sim.push(Vector2(cut.x, cut.z), wide, -deep)
+		sim.push(Vector2(was.x, was.z), wide, deep, 0.0, clampf(speed - 0.6, 0.0, 1.5) * 0.05)
 
 func _sim_for(water: WaterVolume) -> WaterSim:
 	if water == null:

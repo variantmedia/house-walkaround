@@ -350,6 +350,56 @@ func move_with_steps(delta: float) -> void:
 	velocity.y = 0.0
 	apply_floor_snap()
 
+## The boxes she bumps into are plain, and what is drawn may stand out from them. So she keeps clear of that too, from her
+## knees up: her legs find their own way round what is lower. She is narrow from front to back, and as wide as her arms.
+const CLEAR: float = 0.175
+const CLEAR_SIDE: float = 0.275
+const CLEAR_FROM: float = 0.46
+const ARMS_FROM: float = 0.78
+
+var _clear_of: PhysicsShapeQueryParameters3D
+
+func keep_clear(delta: float) -> void:
+	if TouchWorld.current == null or not PersonTouch.on or person != null and person.means_to_be_near():
+		return
+	if _clear_of == null:
+		var trunk: CapsuleShape3D = CapsuleShape3D.new()
+		trunk.radius = CLEAR_SIDE
+		_clear_of = PhysicsShapeQueryParameters3D.new()
+		_clear_of.shape = trunk
+		_clear_of.collision_mask = TouchWorld.HARD
+	(_clear_of.shape as CapsuleShape3D).height = maxf(_body_shape.height - CLEAR_FROM - 0.12, CLEAR_SIDE * 2.0)
+	_clear_of.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * (CLEAR_FROM + (_clear_of.shape as CapsuleShape3D).height * 0.5))
+	_clear_of.exclude = TouchWorld.current.movers()
+	var met: PackedVector3Array = get_world_3d().direct_space_state.collide_shape(_clear_of, 16)
+	var side: Vector3 = person.global_basis.x.normalized() if person != null else global_basis.x
+	var ways: PackedVector3Array = PackedVector3Array()
+	var out: Vector3 = Vector3.ZERO
+	for i: int in range(0, met.size(), 2):
+		var by: Vector3 = met[i + 1] - met[i]
+		# What she could walk up, or under, is no wall.
+		if absf(by.normalized().y) > 0.6:
+			continue
+		var from: Vector3 = (global_position - met[i + 1]) * Vector3(1.0, 0.0, 1.0)
+		var off: float = from.length()
+		if off < 0.03:
+			continue
+		var way: Vector3 = from / off
+		var wide: float = lerpf(CLEAR, CLEAR_SIDE, smoothstep(0.0, 0.5, absf(way.dot(side)))) if met[i + 1].y - global_position.y > ARMS_FROM else CLEAR
+		if off > wide - 0.0005:
+			continue
+		ways.append(way)
+		out += way * maxf(wide - off - out.dot(way), 0.0)
+	if ways.is_empty():
+		return
+	# Between two things she squeezes through; there is no more room to give her.
+	for way: Vector3 in ways:
+		if way.dot(out) < 0.0:
+			return
+	move_and_collide(out * (1.0 - exp(-24.0 * delta)))
+	for way: Vector3 in ways:
+		velocity -= way * minf(velocity.dot(way), 0.0)
+
 func set_swim_shape(swimming: bool) -> void:
 	_body_shape.height = 0.95 if swimming else STAND_HEIGHT
 	_shape.position.y = STAND_HEIGHT - 0.475 if swimming else STAND_HEIGHT * 0.5

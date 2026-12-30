@@ -15,6 +15,9 @@ extends Node3D
 ## world: course for the grey-box course, house for the real place. hide=Vegetation,Garden leaves parts out.
 ##   smooth=1 smooths edges; as_is=1 keeps the preset's own sharpness; seed=7 gives her the same whims every time.
 ##   bare=1 lets her go through things as she did before she could feel them (person_touch.gd), to compare.
+##   reach=1 has her put a hand on all she could, and not only when she feels like it (person_reach.gd).
+##   still=1 leaves fire and water unsolved, which without a graphics card saves minutes.
+##   lit=1 puts a plain lamp beside the camera, to see how things lie and not how they are lit.
 ##   touches=1 draws everything she can take hold of or lean on (contacts.res).
 
 var _player: Player
@@ -51,6 +54,11 @@ func _ready() -> void:
 	get_window().size = _cell
 	RenderingServer.render_loop_enabled = false
 	_root = (load("res://tests/test_course.tscn" if args["world"] == "course" else "res://scenes/main.tscn") as PackedScene).instantiate()
+	if args.has("still"):
+		for sim: Node in _root.find_children("*", "Node", true, false):
+			if sim is FireSim or sim is WaterSim:
+				sim.set(&"prewarm_steps", 0)
+				sim.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(_root)
 	for part: String in String(args["hide"]).split(",", false):
 		(_root.get_node(part) as Node3D).hide()
@@ -63,6 +71,7 @@ func _ready() -> void:
 	for layer: Node in _root.find_children("*", "CanvasLayer", false):
 		(layer as CanvasLayer).hide()
 	_player = get_tree().get_first_node_in_group(&"player") as Player
+	_player.person.hands.always = args.has("reach")
 	if args.has("bare"):
 		PersonTouch.on = false
 		_player.person.gait.soles = null
@@ -76,6 +85,12 @@ func _ready() -> void:
 	_camera.process_priority = 100
 	add_child(_camera)
 	_camera.make_current()
+	if args.has("lit"):
+		var lamp: OmniLight3D = OmniLight3D.new()
+		lamp.position = Vector3(-0.5, 0.5, 0.0)
+		lamp.omni_range = 6.0
+		lamp.light_energy = 1.6
+		_camera.add_child(lamp)
 	_run.call_deferred(args)
 
 func _light() -> void:

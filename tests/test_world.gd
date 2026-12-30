@@ -189,10 +189,11 @@ func test_banister_and_guard_rail_hold() -> void:
 		check((p.global_position - from).dot(push) < 0.75, "got through %s to %s" % [t[2], p.global_position.snappedf(0.01)])
 		check(absf(p.global_position.y - y) < 0.6, "fell at %s to %s" % [t[2], p.global_position.snappedf(0.01)])
 
+## At the end she goes round the foot of the slide, not through it.
 func test_garden_loop_round_the_house() -> void:
 	p.teleport(Vector3(0.2, 0.1, 5.4), 0.0)
 	await frames(10)
-	if not await _walk([Vector3(0.2, 0, 4.4), Vector3(-3.2, 0, 5.2), Vector3(-6.0, 0, 4.6), Vector3(-7.9, 0, 3.2), Vector3(-8.15, 0, 0.5), Vector3(-8.15, 0, -4.8), Vector3(-7.3, 0, -7.0), Vector3(-4.6, 0, -8.9), Vector3(0, 0, -9.3), Vector3(3.2, 0, -10.6), Vector3(6.2, 0, -11.5), Vector3(10.8, 0, -11.5), Vector3(13.7, 0, -10.6), Vector3(14.9, 0, -8.6), Vector3(13.0, 0, -6.2), Vector3(12.0, 0, -1.4)]):
+	if not await _walk([Vector3(0.2, 0, 4.4), Vector3(-3.2, 0, 5.2), Vector3(-6.0, 0, 4.6), Vector3(-7.9, 0, 3.2), Vector3(-8.15, 0, 0.5), Vector3(-8.15, 0, -4.8), Vector3(-7.3, 0, -7.0), Vector3(-4.6, 0, -8.9), Vector3(0, 0, -9.3), Vector3(3.2, 0, -10.6), Vector3(6.2, 0, -11.5), Vector3(10.8, 0, -11.5), Vector3(13.7, 0, -10.6), Vector3(14.9, 0, -8.6), Vector3(13.0, 0, -6.2), Vector3(11.6, 0, -3.2), Vector3(11.25, 0, -2.2), Vector3(11.1, 0, -1.3)]):
 		return
 	check(p.surface_below() == &"stone", "terrace sounds like %s" % p.surface_below())
 
