@@ -23,6 +23,12 @@ class Act:
 	var time: float = 0.0
 	## Feet that are on the ground, or as good as: she makes a print or a splash there. Time and foot.
 	var steps: Array[Vector2] = []
+	## They are heard when it is played backwards as well.
+	var sounds_both_ways: bool = false
+	## How fast it goes, where 1 is as it was meant.
+	var rate: float = 1.0
+	## Where she looks besides, added to her head's own track.
+	var glance: Vector3 = Vector3.ZERO
 
 	## Where she is, as the place under her hips, and which way she faces.
 	func place() -> Vector3:
@@ -41,6 +47,11 @@ class Act:
 
 	func is_over() -> bool:
 		return time >= length
+
+	## Goes back the way she came, from wherever she has got to.
+	func turn_back() -> void:
+		time = length - clampf(time, 0.0, length)
+		backwards = not backwards
 
 	## The same act with left and right changed over.
 	func mirrored() -> Act:
@@ -76,16 +87,18 @@ class Act:
 		_begin_at(&"hips", hips)
 		for k: int in 2:
 			_begin_at(&"foot_l" if k == 0 else &"foot_r", ankles[k])
-		var lean: Vector4 = tracks[&"lean"][0]
-		tracks[&"lean"][0] = Vector4(lean.x, lean.y, lean.z, turn)
+		var first: int = tracks[&"lean"].size() - 1 if backwards else 0
+		var lean: Vector4 = tracks[&"lean"][first]
+		tracks[&"lean"][first] = Vector4(lean.x, lean.y, lean.z, turn)
 
-	func _begin_at(part: StringName, place: Vector3) -> void:
+	func _begin_at(part: StringName, really: Vector3) -> void:
 		var keys: Array = tracks[part]
-		var was: Vector4 = keys[0]
-		for i: int in keys.size():
+		var was: Vector4 = keys[keys.size() - 1 if backwards else 0]
+		for n: int in keys.size():
+			var i: int = keys.size() - 1 - n if backwards else n
 			# Everything that was still where it began.
 			if (keys[i] as Vector4).y == was.y and (keys[i] as Vector4).z == was.z and (keys[i] as Vector4).w == was.w:
-				keys[i] = Vector4((keys[i] as Vector4).x, place.x, place.y, place.z)
+				keys[i] = Vector4((keys[i] as Vector4).x, really.x, really.y, really.z)
 			else:
 				break
 
@@ -165,7 +178,7 @@ func pose(act: Act, figure: Transform3D) -> void:
 	poses.fresh(to * act.at(&"hips", t), lean.x, lean.y)
 	var back: Vector3 = act.at(&"back", t)
 	poses.spine(back.x, back.y, back.z)
-	var head: Vector3 = act.at(&"head", t)
+	var head: Vector3 = act.at(&"head", t) + act.glance
 	poses.nod(head.x, head.y, head.z)
 	short = Vector2.ZERO
 	for k: int in 2:

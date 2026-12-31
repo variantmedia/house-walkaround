@@ -1,4 +1,4 @@
-[gd_scene load_steps=99 format=3]
+[gd_scene load_steps=104 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/furnished.gd" id="1"]
 [ext_resource type="PackedScene" path="res://models/annex.glb" id="2"]
@@ -67,6 +67,9 @@
 [ext_resource type="PackedScene" path="res://models/ph/planter_box_02.glb" id="65"]
 [ext_resource type="PackedScene" path="res://models/props/planting.glb" id="66"]
 [ext_resource type="PackedScene" path="res://models/props/post_lantern.glb" id="67"]
+[ext_resource type="Script" path="res://scripts/world/ladder.gd" id="68"]
+[ext_resource type="PackedScene" path="res://models/ladder.glb" id="69"]
+[ext_resource type="Script" path="res://scripts/world/ladder_end.gd" id="70"]
 
 [sub_resource type="BoxShape3D" id="r0"]
 size = Vector3(0.95, 0.95, 0.95)
@@ -160,10 +163,16 @@ size = Vector3(0.8, 1, 0.8)
 [sub_resource type="BoxShape3D" id="r28"]
 size = Vector3(1.15163, 0.45358, 0.43146)
 
-[sub_resource type="BoxOccluder3D" id="r29"]
+[sub_resource type="BoxShape3D" id="r29"]
+size = Vector3(0.7, 1.6, 0.5)
+
+[sub_resource type="BoxShape3D" id="r30"]
+size = Vector3(0.75, 1.4, 0.5)
+
+[sub_resource type="BoxOccluder3D" id="r31"]
 size = Vector3(6.4, 3.6, 0.08)
 
-[sub_resource type="BoxOccluder3D" id="r30"]
+[sub_resource type="BoxOccluder3D" id="r32"]
 size = Vector3(6.2, 0.1, 5.6)
 
 [node name="Annex" type="Node3D"]
@@ -1397,17 +1406,17 @@ spread = 0.5
 [node name="Model" parent="PlantPlanting" instance=ExtResource("66")]
 
 [node name="PlanterBox022" parent="." instance=ExtResource("65")]
-transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 10.72, 6, -7.2)
+transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 10.72, 6, -7.89)
 
 [node name="planter_box_02Body2" type="StaticBody3D" parent="."]
-transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 10.72, 6.22679, -7.2)
+transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 10.72, 6.22679, -7.89)
 metadata/surface = &"wood"
 
 [node name="Shape" type="CollisionShape3D" parent="planter_box_02Body2"]
 shape = SubResource("r28")
 
 [node name="PlantPlanting2" type="Node3D" parent="."]
-transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 10.72, 6, -7.2)
+transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 10.72, 6, -7.89)
 script = ExtResource("18")
 root_height = 0.36
 height = 0.48
@@ -1565,6 +1574,37 @@ light_size = 0
 omni_range = 3.6
 omni_attenuation = 1
 
+[node name="Ladder" type="Node3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, -0, -1, 0, 0, 11.52, 0, -6.92)
+script = ExtResource("68")
+rungs = 20
+step = 0.3
+
+[node name="Structure" parent="Ladder" instance=ExtResource("69")]
+
+[node name="Foot" type="Area3D" parent="Ladder"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 1.1, 0)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("70")
+
+[node name="Shape" type="CollisionShape3D" parent="Ladder/Foot"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("r29")
+
+[node name="Head" type="Area3D" parent="Ladder"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 6.7, -0.16)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("70")
+top = true
+
+[node name="Shape" type="CollisionShape3D" parent="Ladder/Head"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("r30")
+
 [node name="LibraryProbe" type="ReflectionProbe" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 7.75, 1.4, -5.9)
 size = Vector3(6.2, 2.7, 6)
@@ -1595,12 +1635,12 @@ blend_distance = 0.35
 
 [node name="OccludeBackWall" type="OccluderInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 7.6, 2, -9.95)
-occluder = SubResource("r29")
+occluder = SubResource("r31")
 
 [node name="OccludeGame" type="OccluderInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 7.6, 2.86, -5.8)
-occluder = SubResource("r30")
+occluder = SubResource("r32")
 
 [node name="OccludeTerrace" type="OccluderInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 7.6, 5.86, -5.8)
-occluder = SubResource("r30")
+occluder = SubResource("r32")

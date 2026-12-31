@@ -211,17 +211,30 @@ Each of these is one move with a beginning and an end, and the view goes with it
 | Jump in | Turns to the water, crouches with her arms back, and goes: tucked up or straight. She sinks, comes up by herself and wipes the water off her face | To her side, low over the water, and never under it |
 | Climb out | One hand on the edge, then the other; sinks, presses up until her arms are straight; a knee, a foot, and up. Water runs off her, and she sees to her hair (3.4 s) | To her side to see her arms take her weight, then behind her as she stands |
 | Hot tub | Sits on the rim, swings one leg over and then the other, and lowers herself in; out the same way (4.2 s) | Round over the water to her face, and back to meet her as she comes out |
+| Ladder, beside the slide, from the ground to the roof terrace | Takes hold and climbs by herself, a hand and a foot on each rung, steps over the top between the two rails (11 s); down again backwards. The stick or Shift hurries her, E or pulling back turns her round, Space lets go | Behind her and to one side, so you see how far there is to go, and round behind her as she steps off |
 | Chairs | As before | Round to where her face shows. When she gets up it goes behind her again, and the stick means "away from the chair" from the first moment |
 | Lamps, plants, tree, poker, mug and book | As before | In a little and to one side, to see her hands; down with her if she bends |
 
 Doors leave the view alone: you are looking the way she is going.
 
 - `scripts/player/director.gd` turns the same view you turn, so nothing is cut and walls still count. A nudge of the mouse leans on it; looking about in earnest takes it over until she is done. **Pause > Controls > Guided camera** switches it off, and it is off in first person and in filmed walks.
-- `scripts/person/person_acts.gd` holds the moves, as tracks for hips, hands and feet in a space that is fixed to the thing itself. The edge, the rim and the slide are measured where she stands, so they work on any pool, tub or slide in another house.
+- `scripts/person/person_acts.gd` holds the moves, as tracks for hips, hands and feet in a space that is fixed to the thing itself. The ladder's (`person_ladder.gd`) are worked out from its rungs, however many it has. The edge, the rim and the slide are measured where she stands, so they work on any pool, tub or slide in another house.
 - `scripts/player/ride_view.gd` weighs every way of looking against every place on a slide beforehand, walls, posts and the slide's own sides included.
 - `tests/test_acts.gd` checks each move for jumps of the view or of her hips, that she stays in the picture, and that you can take the view back. It goes through every lamp, plant and chair in the house.
 
 ![Getting on the slide, going down it, climbing out and the hot tub](screenshots/acts.jpg)
+
+### Off the roof
+
+A drop of more than about two metres is no longer taken in her stride. She loses her balance, arms going round and legs running on, and gets ready in the last moments. How she comes down depends on what is under her:
+
+- **Ground:** low on her feet, a hand to the floor if the drop was a big one, a look up, and she stands. If she comes in fast and has the room she goes over her shoulder and up again, straight into a run. In first person she always lands on her feet.
+- **Hot tub:** knees up, right under, a push off the bottom, and up to wipe her face. If she would only just miss it or hit the rim she moves over a little in the air, so any fair jump off the shingles above it goes in.
+- **Pool:** as when she jumps in.
+
+The view looks down past her on the way, then settles low beside her while she picks herself up. `scripts/player/fall.gd` works out where a fall will end, `states/landing.gd` runs the end of it, and `scripts/person/person_landings.gd` holds the moves.
+
+![Off the roof into the hot tub, off the terrace onto the ground, and the ladder](screenshots/falls.jpg)
 
 ## The realism pass
 
@@ -459,6 +472,7 @@ What made Balanced jumpy on an M1 MacBook Pro, as far as the code and Godot's ow
 - She never puts her forearms on the bar: glasses, taps and stools leave no clear place wide enough. She rests one hand there.
 - On the Mobile preset her skin is flatter, because that renderer has no light passing through skin.
 - The `weight` test has failed now and then, a hair past its limit of 1 cm where her back meets a counter.
+- The `view` test at the open front door fails about one run in five, by a few frames: the same tenth of a second as above.
 - Speed is unmeasured on real hardware. The water and the fire are the heaviest parts when you stand close to them. If it's slow, lower **Water detail**, **Fire detail**, **Plant detail** or **Person detail** first.
 - Steam can look slightly grainy up close on the lower water settings.
 - Small bright reflections can break up at the edge of the screen, because reflections only know what's in view.

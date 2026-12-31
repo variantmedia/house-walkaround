@@ -183,13 +183,38 @@ func airborne(rise: float, ready: float, time: float, flail: float) -> void:
 		body.reach_hand(k, out, Vector3(side * 0.6, -0.5, -0.8), w * 0.8)
 		body.curl[k] = 0.2
 
+## Falling a long way. Her arms go round to keep her upright and her legs run on in the air. wild: how much of that.
+## ready: 1 when she has the ground in sight and reaches for it with her feet, her knees soft and her arms coming down.
+func tumble(time: float, wild: float, ready: float) -> void:
+	fresh(Vector3(0.0, lerpf(0.90, 0.905, ready), 0.0), 0.10 * sin(time * 5.2) * wild + 0.10 * ready, 0.07 * sin(time * 4.1 + 0.8) * wild)
+	spine(lerpf(-0.10 * wild, 0.16, ready), 0.10 * sin(time * 4.1) * wild, 0.12 * sin(time * 5.2) * wild)
+	nod(lerpf(0.30, 0.45, ready))
+	for k: int in 2:
+		var side: float = 1.0 if k == 0 else -1.0
+		var hip: Vector3 = body.at(&"thigh_l" if k == 0 else &"thigh_r")
+		var a: float = time * 8.6 + (PI if k == 1 else 0.0)
+		var runs: Vector3 = Vector3(side * 0.05, -0.60 + 0.10 * cos(a), 0.10 + 0.24 * sin(a))
+		var hangs: Vector3 = Vector3(side * 0.05, -0.70, 0.06 if k == 0 else -0.10)
+		var reaches: Vector3 = Vector3(side * 0.045, -0.765, 0.07 if k == 0 else 0.0)
+		var ankle: Vector3 = hip + hangs.lerp(runs, wild).lerp(reaches, ready)
+		body.reach_foot(k, ankle, Quaternion(Vector3.RIGHT, lerpf(0.55 + 0.35 * sin(a - 0.8) * wild, 0.32, ready)), 1.0, Vector3(side * 0.14, 0.1, 1.0))
+		var shoulder: Vector3 = body.at(&"upperarm_l" if k == 0 else &"upperarm_r")
+		var b: float = time * 10.5 + (1.9 if k == 1 else 0.0)
+		var hung: Vector3 = Vector3(side * 0.36, -0.10, 0.14)
+		var round_: Vector3 = Vector3(side * (0.30 + 0.05 * cos(b)), 0.06 + 0.27 * sin(b), 0.10 + 0.24 * cos(b))
+		var down: Vector3 = Vector3(side * 0.32, -0.04, 0.26)
+		body.reach_hand(k, shoulder + hung.lerp(round_, wild).lerp(down, ready), Vector3(side * 0.5, -0.6, -0.7), 1.0)
+		body.aim_hand(k, Vector3(side * 0.9, 0.25 + 0.4 * sin(b) * wild, 0.35), Vector3(0.0, -0.9, 0.35), 1.0)
+		body.curl[k] = 0.14
+		body.splay[k] = 0.7 * wild + 0.4 * ready
+
 ## On her way down into water. u: 0 as she leaves whatever she was on, 1 as she meets the water.
 func plunge(how: Plunge, u: float, time: float) -> void:
 	match how:
 		Plunge.SEATED:
 			_plunge_seated(u, time)
 		Plunge.TUCKED:
-			_plunge_tucked(u, time)
+			_plunge_tucked(u)
 		_:
 			_plunge_straight(u, time)
 
@@ -239,7 +264,7 @@ func _plunge_straight(u: float, time: float) -> void:
 	body.curl[1] = lerpf(0.12, 0.62, late)
 
 ## Knees up to her chest, and her arms round them.
-func _plunge_tucked(u: float, time: float) -> void:
+func _plunge_tucked(u: float) -> void:
 	var tuck: float = smoothstep(0.16, 0.52, u)
 	fresh(Vector3(0.0, lerpf(0.897, 0.70, tuck), 0.0), lerpf(0.0, 0.10, tuck))
 	spine(lerpf(-0.20, 0.72, tuck))

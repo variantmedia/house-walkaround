@@ -9,6 +9,7 @@ extends Node3D
 @export var tub_sim: WaterSim
 @export var splash: GPUParticles3D
 @export var splash_sound: AudioStreamPlayer3D
+var _drops_fly: float = 0.0
 @export var stroke_sound: AudioStreamPlayer3D
 
 ## How deep the body presses into the surface, in metres.
@@ -109,9 +110,14 @@ func _on_splashed(strength: float) -> void:
 func _splash_there(at: Vector3, strength: float) -> void:
 	splash.global_position = at
 	splash.amount_ratio = clampf(strength, 0.12, 1.0)
+	# From high up it goes higher, too.
+	var drops: ParticleProcessMaterial = splash.process_material as ParticleProcessMaterial
+	if _drops_fly == 0.0:
+		_drops_fly = drops.initial_velocity_max
+	drops.initial_velocity_max = _drops_fly * maxf(strength, 1.0)
 	splash.restart()
 	splash_sound.global_position = at
-	splash_sound.volume_db = linear_to_db(clampf(strength, 0.15, 1.0))
+	splash_sound.volume_db = linear_to_db(clampf(strength, 0.15, 1.5))
 	splash_sound.pitch_scale = randf_range(0.92, 1.08) * lerpf(1.25, 0.9, strength)
 	splash_sound.play()
 

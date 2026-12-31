@@ -121,8 +121,8 @@ func _process(delta: float) -> void:
 	var state: StringName = _player.state_name()
 	var zoom: float = maxf(Settings.camera_distance, 0.3)
 	# Both gather way and come to rest, so that a change of what she does never shows as a tug.
-	var far: float = director.back(BACK.get(state, 2.2)) * zoom
-	_want_speed = _drawn(_want_speed, far - _want, 9.0, 6.0, delta)
+	var want_back: float = director.back(BACK.get(state, 2.2)) * zoom
+	_want_speed = _drawn(_want_speed, want_back - _want, 9.0, 6.0, delta)
 	_want += _want_speed * delta
 	var over: float = director.side(0.0 if state == &"SlideRiding" or state == &"Underwater" or state == &"SurfaceSwimming" or state == &"Seated" else 0.30 * minf(zoom, 1.2))
 	_side_speed = _drawn(_side_speed, over - _side, 14.0, 7.5, delta)

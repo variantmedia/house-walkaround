@@ -39,9 +39,10 @@ The first minute can stutter while the Mac compiles shaders. Later runs start cl
 | Run | Shift | Left stick press |
 | Jump, swim up | Space | A / Cross |
 | Crouch, swim down | Ctrl | B / Circle |
-| Use, sit, ride the slide, jump in, climb out | E | X / Square |
+| Use, sit, ride the slide, jump in, climb out, take the ladder | E | X / Square |
 | Sitting down: pick up what is beside her, put it back | E | X / Square |
 | Get up | Move, or Space | Left stick, or A / Cross |
+| On a ladder: faster, turn round, let go | Forward or Shift, E or back, Space | Left stick, use button, A / Cross |
 | See her up close | Sit by a fire and touch nothing for ten seconds | The same |
 | Pause | Escape | Start |
 | Debug overlay | F3 | |
@@ -102,7 +103,8 @@ To rebuild from the scripts instead, see the notes at the top of `tools/build_al
 
 ```sh
 Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn              # all suites
-Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- world     # controller, person, weight, house, things, steps, portrait, view, light, detail, woods, world, interface or film; world.test_name runs one
+tools/check_scripts.sh                                                            # every script, for the warnings the editor would show
+Godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- world     # controller, person, weight, house, things, steps, portrait, view, acts, light, detail, woods, world, interface, film or pace; world.test_name runs one
 ```
 
 To save the fixed screenshot views, run `Godot --path . -- --shots out=/tmp/shots preset=1`. Presets are 0 Performance, 1 Balanced, 2 High Quality and 3 Mobile.

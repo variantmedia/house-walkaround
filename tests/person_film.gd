@@ -102,6 +102,13 @@ func _run(args: Dictionary) -> void:
 		match part[0]:
 			"at":
 				_player.teleport(_numbers(part[1]), deg_to_rad(float(part[2])))
+			"fall":
+				# From a place in the air, as if she had just gone off something: where, which way, how fast along and up.
+				_player.teleport(_numbers(part[1]), deg_to_rad(float(part[2])))
+				_player.global_position = _numbers(part[1])
+				_player.velocity = Basis(Vector3.UP, _player.rotation.y) * Vector3(0.0, float(part[4]), -float(part[3]))
+				_player.set(&"_air_speed", maxf(float(part[3]), 1.6))
+				_player.change_state(&"Falling")
 			"yaw":
 				_player.rotation.y = deg_to_rad(float(part[1]))
 			"pitch":

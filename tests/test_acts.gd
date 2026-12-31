@@ -293,3 +293,154 @@ func test_every_chair_shows_her() -> void:
 		check(p.get_world_3d().direct_space_state.intersect_ray(ray).is_empty(), "%s: something stands between the view and her" % what)
 		p.change_state(&"Walking")
 		await frames(10)
+
+# --- Falls -----------------------------------------------------------------
+
+## Runs from somewhere up high and jumps. on: how long the stick is held after that.
+func _off(at: Vector3, yaw: float, runs: int, held: int) -> void:
+	InputRouter.simulated = true
+	await _put(at, yaw)
+	InputRouter.sim_move = Vector2(0.0, 1.0)
+	InputRouter.sim_run = true
+	await frames(runs)
+	InputRouter.sim_jump = true
+	await frames(5)
+	InputRouter.sim_jump = false
+	for i: int in held:
+		await get_tree().physics_frame
+
+func test_off_the_roof_into_the_tub() -> void:
+	# From the shingles above it, once straight at it and once well off to one side.
+	for from: Array in [[Vector3(4.1, 5.6, -1.4), 200.0], [Vector3(3.6, 5.6, -1.4), 180.0]]:
+		await _off(from[0], deg_to_rad(from[1]), 8, 0)
+		var went_under: Array[bool] = [false]
+		var lowest: Array[float] = [INF]
+		var r: Dictionary = await _watch(func() -> bool: return p.state_name() == &"SurfaceSwimming", 400, func() -> void:
+			if her.acting() == &"dunk":
+				went_under[0] = went_under[0] or her.eyes().y < p.water.surface_y - 0.1
+				lowest[0] = minf(lowest[0], (her.frame() * her.body.at(&"pelvis")).y))
+		InputRouter.sim_move = Vector2.ZERO
+		check(went_under[0], "her head never went under")
+		check(lowest[0] > -0.9, "she went through the bottom")
+		_smooth("into the tub", r, 0.32)
+		await frames(120)
+		check(p.state_name() == &"SurfaceSwimming", "she is %s, not in the water" % p.state_name())
+		check(p.camera.director.shot == null or not p.camera.director.is_showing(&"fall"), "the view never let go")
+
+func test_off_the_rail_onto_the_ground() -> void:
+	InputRouter.simulated = true
+	await _put(Vector3(7.0, 0.05, -0.5), PI)
+	p.global_position = Vector3(7.0, 6.2, -0.9)
+	p.velocity = Vector3(0.0, 1.0, 0.4)
+	p.change_state(&"Falling")
+	var wild: Array[bool] = [false]
+	var low: Array[float] = [INF]
+	check(await until(func() -> bool: wild[0] = wild[0] or her._wild; return p.state_name() == &"Landing", 120), "she took six metres in her stride")
+	check(wild[0], "she fell as if it were a step")
+	check(her.acting() == &"landing", "she did %s" % her.acting())
+	var r: Dictionary = await _watch(func() -> bool: return p.state_name() == &"Walking", 200, func() -> void: low[0] = minf(low[0], (her.frame() * her.body.at(&"pelvis")).y))
+	_smooth("landing", r, 0.32)
+	check(low[0] < 0.42 and low[0] > 0.25, "her hips came down to %.2f" % low[0])
+	check(float(r["foot"]) < 0.06, "a foot was %.0f cm off" % (100.0 * float(r["foot"])))
+
+func test_rolls_when_she_comes_in_fast() -> void:
+	# Beside the house, where there is room.
+	InputRouter.simulated = true
+	await _put(Vector3(13.2, 0.1, -9.5), PI)
+	var from: Vector3 = p.global_position
+	InputRouter.sim_move = Vector2(0.0, 1.0)
+	InputRouter.sim_run = true
+	p.global_position = from + Vector3.UP * 3.2
+	p.velocity = Basis(Vector3.UP, p.rotation.y) * Vector3.FORWARD * 3.6
+	p._air_speed = 3.6
+	p.change_state(&"Falling")
+	check(await until(func() -> bool: return p.state_name() == &"Landing", 120), "she never landed")
+	check(her.acting() == &"roll", "she did not roll")
+	var least: Array[float] = [INF]
+	check(await until(func() -> bool:
+		least[0] = minf(least[0], (her.frame() * her.body.at(&"head")).y - p.global_position.y)
+		return p.is_grounded_state(), 120), "she never got up")
+	InputRouter.sim_move = Vector2.ZERO
+	InputRouter.sim_run = false
+	check(least[0] > -0.02, "her head went %.0f cm into the ground" % (-100.0 * least[0]))
+	check(p.velocity.length() > 1.0, "she stopped dead at the end of it")
+
+func test_a_small_drop_is_only_a_step() -> void:
+	InputRouter.simulated = true
+	await _put(Vector3(7.0, 0.05, -0.5), PI)
+	p.global_position.y = 1.3
+	p.change_state(&"Falling")
+	check(await until(func() -> bool: return p.is_grounded_state(), 90) and her.acting() == &"", "a metre was made much of")
+
+# --- The ladder ------------------------------------------------------------
+
+func _climb(at: Vector3, yaw: float) -> void:
+	InputRouter.simulated = true
+	await _put(at, yaw)
+	check(p._target is LadderEnd, "nothing offers the ladder")
+	InputRouter.press_interact()
+	await get_tree().physics_frame
+	check(p.state_name() == &"Climbing", "she is %s" % p.state_name())
+
+func test_ladder_up() -> void:
+	await _climb(Vector3(12.6, 0.05, -6.7), PI * 0.5)
+	var rungs: Array[int] = [0]
+	var count: Callable = func(surface: StringName, _running: bool) -> void: rungs[0] += 1 if surface == &"iron" else 0
+	p.stepped.connect(count)
+	var r: Dictionary = await _watch(func() -> bool: return p.state_name() != &"Climbing", 1000)
+	p.stepped.disconnect(count)
+	_smooth("up the ladder", r)
+	check(p.global_position.distance_to(Vector3(10.9, 6.0, -6.92)) < 0.25, "she ended up at %s" % p.global_position)
+	check(rungs[0] > 12, "only %d feet were heard on the rungs" % rungs[0])
+	check(float(r["hand"]) < 0.04 and float(r["foot"]) < 0.04, "a hand was %.0f cm and a foot %.0f cm off a rung" % [100.0 * float(r["hand"]), 100.0 * float(r["foot"])])
+
+func test_ladder_down() -> void:
+	await _climb(Vector3(10.2, 6.05, -6.9), -PI * 0.5)
+	var r: Dictionary = await _watch(func() -> bool: return p.state_name() != &"Climbing", 1000)
+	_smooth("down the ladder", r)
+	check(p.global_position.y < 0.1 and p.global_position.x > 11.7, "she ended up at %s" % p.global_position)
+	check(float(r["hand"]) < 0.04 and float(r["foot"]) < 0.04, "a hand was %.0f cm and a foot %.0f cm off a rung" % [100.0 * float(r["hand"]), 100.0 * float(r["foot"])])
+
+func test_ladder_change_of_mind() -> void:
+	# Turns round half way, then lets go.
+	await _climb(Vector3(12.6, 0.05, -6.7), PI * 0.5)
+	check(await until(func() -> bool: return p.global_position.y > 2.6, 500), "she never got half way")
+	InputRouter.press_interact()
+	check(await until(func() -> bool: return p.global_position.y < 2.2, 200), "she would not turn round")
+	InputRouter.press_interact()
+	check(await until(func() -> bool: return p.global_position.y > 3.2, 300), "she would not turn round again")
+	InputRouter.sim_jump = true
+	check(await until(func() -> bool: return p.state_name() == &"Falling", 10), "she would not let go")
+	InputRouter.sim_jump = false
+	check(await until(func() -> bool: return p.is_grounded_state(), 260), "she never came down")
+	check(p.global_position.y < 0.1 and p.global_position.x > 11.6, "she ended up at %s" % p.global_position)
+
+func test_walking_out_at_the_top_takes_the_ladder() -> void:
+	InputRouter.simulated = true
+	await _put(Vector3(10.4, 6.05, -6.92), -PI * 0.5)
+	InputRouter.sim_move = Vector2(0.0, 0.6)
+	check(await until(func() -> bool: return p.state_name() == &"Climbing", 200), "she walked off the edge")
+	InputRouter.sim_move = Vector2.ZERO
+	check(await until(func() -> bool: return p.is_grounded_state(), 1000), "she never got down")
+
+func test_falls_through_her_eyes() -> void:
+	InputRouter.simulated = true
+	await _put(Vector3(13.2, 0.1, -9.5), PI)
+	Settings.camera_distance = 0.0
+	await frames(40)
+	var from: Vector3 = p.global_position
+	for fast: float in [0.0, 3.6]:
+		p.teleport(from, PI)
+		InputRouter.sim_move = Vector2(0.0, 1.0) if fast > 0.0 else Vector2.ZERO
+		InputRouter.sim_run = fast > 0.0
+		p.global_position = from + Vector3.UP * 3.2
+		p.velocity = Basis(Vector3.UP, p.rotation.y) * Vector3.FORWARD * fast
+		p._air_speed = maxf(fast, 1.6)
+		p.change_state(&"Falling")
+		check(await until(func() -> bool: return p.state_name() == &"Landing", 120), "she never landed")
+		check(her.acting() == &"landing", "she did %s with you looking out of her eyes" % her.acting())
+		var r: Dictionary = await _eyes_go(func() -> bool: return p.is_grounded_state())
+		# As fast as she was falling, and no faster.
+		check(r["done"] and float(r["most"]) < 0.22, "landing: her eyes jumped %.2f m in a frame" % r["most"])
+	InputRouter.sim_move = Vector2.ZERO
+	Settings.camera_distance = 1.0

@@ -97,7 +97,8 @@ def build(k):
     zr = zf + .02; xr = AX1 + .02
     railing(k, [(AX0 + .45, GAME, zr), (xr, GAME, zr), (xr, GAME, -3.86)], **ir); railing(k, [(xr, GAME, -5.34), (xr, GAME, -6.6)], **ir)
     zt, xt = zf + .3, AX1 + .2
-    railing(k, [(AX0 + .1, TERR, zt), (xt, TERR, zt), (xt, TERR, zb + .1), (AX0 + .1, TERR, zb + .1), (AX0 + .1, TERR, -7.15)], **ir)
+    lz, lg = LADDER['z'], LADDER['gap']      # the way through to the ladder
+    railing(k, [(AX0 + .1, TERR, zt), (xt, TERR, zt), (xt, TERR, lz + lg)], **ir); railing(k, [(xt, TERR, lz - lg), (xt, TERR, zb + .1), (AX0 + .1, TERR, zb + .1), (AX0 + .1, TERR, -7.15)], **ir)
     railing(k, [(AX0 + .1, TERR, zt), (AX0 + .1, TERR, zf - .1)], posts=False, **ir)
     x0, z0, x1, z1 = AHOLE
     railing(k, [(x1, TERR, z1 + .06), (x0 - .04, TERR, z1 + .06), (x0 - .04, TERR, z0)], **ir)

@@ -90,4 +90,13 @@ def things():
     save('set_book', band(noise(n), 120, 900) * np.exp(-t / .020) + hit(118, .045, .9) + .25 * band(noise(n), 900, 5000) * np.exp(-t / .012), .34, 800)
     n = int(1.1 * SR); t = np.arange(n) / SR; sw = np.exp(-((t - .30) / .17) ** 2) + .55 * np.exp(-((t - .74) / .10) ** 2); save('page', band(noise(n), 1500, 9000) * sw * (.6 + .4 * lfo(n, 40)) + .5 * grains(n, 500, 1800, 8000, .004, sw / sw.max()) + .20 * band(noise(n), 250, 1200) * sw, .28, 3000)
 
-if __name__ == '__main__': os.chdir(os.path.dirname(os.path.abspath(__file__))); (things() if 'things' in __import__('sys').argv else (main(), plants(), things()))
+def rungs():
+    """A shoe on an iron rung: the knock of the sole, and the bar and its long sides ringing a little after it."""
+    global rng
+    rng = np.random.default_rng(77); n = int(.42 * SR); t = np.arange(n) / SR
+    for i in range(4):
+        f = rng.uniform(560, 660); y = .9 * band(noise(n), 180, 1300) * np.exp(-t / .014) + .35 * band(noise(n), 1500, 6000) * np.exp(-t / .004) + .8 * np.sin(2 * np.pi * rng.uniform(120, 145) * t) * np.exp(-t / .035)
+        for q, d, a in ((1., .10, .34), (2.76, .075, .20), (5.40, .045, .10), (1.62, .060, .14)): y += a * np.sin(2 * np.pi * f * q * t + rng.uniform(0, 6.28)) * np.exp(-t / d)
+        save(f'step_iron_{i}', y * np.minimum(1, t * 3000), .42, 2500)
+
+if __name__ == '__main__': os.chdir(os.path.dirname(os.path.abspath(__file__))); (things() if 'things' in __import__('sys').argv else rungs() if 'rungs' in __import__('sys').argv else (main(), plants(), things(), rungs()))

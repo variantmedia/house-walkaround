@@ -39,6 +39,9 @@ GAME, TERR = 3.0, 6.0
 PART_Z = -8.8                 # partition hiding the stairs
 AST = dict(x0=5.35, z0=-9.85, z1=-8.95, n=16, run=0.25, rise=3.0)
 AHOLE = (6.0, -9.85, 9.35, -8.95)
+# The iron ladder up the east side to the roof terrace: where it stands, its rungs, and how high it is tied to the wall and how far off that is there.
+# gap: how much of the terrace rail is left out for it, to either side.
+LADDER = dict(x=11.52, z=-6.92, rungs=20, step=.30, gap=.42, ties=((1.55, .50), (2.88, .36), (4.50, .58)))
 
 # Pool and tub
 WATER_Y = -0.12

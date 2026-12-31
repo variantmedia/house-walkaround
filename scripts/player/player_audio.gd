@@ -6,7 +6,7 @@ extends Node3D
 ## floor (stone, rugs), the attic under the thatch, the library, the game room and the loft over it.
 const ROOMS: Array[Vector2] = [Vector2(0.11, 0.34), Vector2(0.05, 0.26), Vector2(0.09, 0.42), Vector2(0.10, 0.44), Vector2(0.06, 0.30)]
 
-const SURFACES: Dictionary = {&"stone": "stone", &"tile": "stone", &"wood": "wood", &"grass": "grass", &"leaves": "grass", &"water": "water", &"soil": "grass"}
+const SURFACES: Dictionary = {&"stone": "stone", &"tile": "stone", &"wood": "wood", &"grass": "grass", &"leaves": "grass", &"water": "water", &"soil": "grass", &"iron": "iron"}
 
 var _streams: Dictionary = {}
 var _cloth: AudioStreamPlayer3D
@@ -20,7 +20,7 @@ var _look: float = 0.0
 @onready var _slide: AudioStreamPlayer = $Slide
 
 func _ready() -> void:
-	for kind: String in ["stone", "wood", "grass", "water"]:
+	for kind: String in ["stone", "wood", "grass", "water", "iron"]:
 		var r: AudioStreamRandomizer = AudioStreamRandomizer.new()
 		r.random_pitch = 1.12
 		r.random_volume_offset_db = 2.5

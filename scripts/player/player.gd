@@ -178,6 +178,13 @@ func sit(seat: Seat) -> void:
 	s.call(&"begin", seat)
 	change_state(&"Seated")
 
+## Up it from the ground, or down it from the top.
+func climb_ladder(ladder: Ladder) -> void:
+	if state_name() == &"Climbing" or person == null or not is_grounded_state():
+		return
+	_states.get_node(^"Climbing").call(&"begin", ladder)
+	change_state(&"Climbing")
+
 func reset_to_spawn() -> void:
 	velocity = Vector3.ZERO
 	if state_name() != &"Walking":
@@ -434,6 +441,10 @@ func floor_height_below() -> float:
 	var hit: Dictionary = _raycast(from, from + Vector3.DOWN * 6.0)
 	return (hit["position"] as Vector3).y if not hit.is_empty() else -100.0
 
+## The first solid thing between two places, as intersect_ray gives it.
+func first_solid(from: Vector3, to: Vector3) -> Dictionary:
+	return _raycast(from, to)
+
 func _raycast(from: Vector3, to: Vector3) -> Dictionary:
 	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, 1, [get_rid()])
 	return get_world_3d().direct_space_state.intersect_ray(q)
@@ -592,8 +603,49 @@ func looks_under(usual: float) -> float:
 
 ## Up again: it stays with her while she gets the water out of her eyes, and is yours from then on.
 func _on_surfaced() -> void:
-	if camera.director.is_showing(&"leap") or camera.director.is_showing(&"splash"):
+	if camera.director.is_showing(&"leap") or camera.director.is_showing(&"splash") or camera.director.is_showing(&"fall"):
 		camera.director.show(Director.Shot.new(&"up", camera.director.shot.yaw, -0.18).hold().from(2.4, 0.0).over_water().for_only(2.2))
+
+# --- Coming down from a height ---------------------------------------------
+
+## Back and to one side, looking down past her to where she is going to land.
+func show_fall(fall: Fall) -> void:
+	if camera.director.is_showing(&"leap") or camera.director.is_showing(&"splash") or camera.director.is_showing(&"fall"):
+		return
+	var flat: Vector3 = velocity * Vector3(1.0, 0.0, 1.0)
+	var on: float = atan2(-flat.x, -flat.z) if flat.length() > 0.5 else person.facing
+	# Out in the open: what she went off is behind her, and would come between them on the way down.
+	var yaw: float = camera.clear_yaw(global_position.lerp(fall.at, 0.55) + Vector3.UP * 0.9, on, [1.1, -1.1, 1.5, -1.5, 0.75, -0.75, 1.9, -1.9, 0.45, -0.45], 3.4, -0.45, rotation.y)
+	var shot: Director.Shot = Director.Shot.new(&"fall", yaw, func() -> float:
+		# Level with her again by the time she is down.
+		var high: float = person.position_now().y - fall.at.y
+		return lerpf(-0.24, -0.62, smoothstep(0.6, 3.5, high)))
+	shot = shot.hold().from(3.5, 0.0).at_pace(3.6, 2.6)
+	camera.director.show(shot.over_water() if fall.water != null else shot)
+
+## Stays with her while she picks herself up.
+func _show_landing(wet: bool) -> void:
+	if not camera.director.is_showing(&"fall"):
+		return
+	var shot: Director.Shot = Director.Shot.new(&"down", camera.director.shot.yaw, -0.24 if wet else -0.17).hold().from(3.0 if wet else 2.6, 0.0).at_pace(2.6)
+	camera.director.show(shot.over_water().for_only(3.6) if wet else shot.for_only(1.9))
+
+## The end of a high fall, if it was one: she takes it her own way. False if it was nothing much.
+func land(speed: float, along: Vector3) -> bool:
+	if person == null or speed < Fall.HARD or get_floor_normal().y < 0.94:
+		return false
+	var depth: float = feet_water_depth()
+	if depth > 0.9:
+		_show_landing(true)
+		person.dunk(depth)
+	elif depth > 0.35:
+		return false
+	else:
+		_show_landing(false)
+		landed.emit(speed)
+		person.land(speed, along)
+	change_state(&"Landing")
+	return true
 
 ## The way she is about to jump, or nowhere.
 func leap_way() -> Vector3:
@@ -625,6 +677,8 @@ func _update_target() -> void:
 	match state_name():
 		&"Seated":
 			text = _state.call(&"prompt")
+		&"Climbing":
+			text = _state.call(&"prompt")
 		&"SlideRiding":
 			pass
 		_:
@@ -635,7 +689,7 @@ func _update_target() -> void:
 				text = "Climb out"
 			elif _leap_from_here():
 				text = "Jump in"
-	if _walk_up.is_valid() or (person != null and person.busy()):
+	if _walk_up.is_valid() or (person != null and person.busy() and state_name() != &"Climbing"):
 		text = ""
 	if text != _prompt:
 		_prompt = text
@@ -718,6 +772,10 @@ func aim_at(target: Node) -> void:
 	_target = target
 
 func _on_interact() -> void:
+	if state_name() == &"Climbing":
+		used.emit(null)
+		_state.call(&"turn_round")
+		return
 	if not free_to_use():
 		return
 	used.emit(_target)
@@ -822,8 +880,10 @@ func _update_steps(delta: float) -> void:
 		_stride = 0.0
 		stepped.emit(surface_below(), state_name() == &"Running")
 
-func _on_foot_down(_where: Vector3, _left: bool, pace: float) -> void:
-	if is_grounded_state() and pace > 0.3:
+func _on_foot_down(where: Vector3, _left: bool, pace: float) -> void:
+	if state_name() == &"Climbing":
+		stepped.emit((_state as Climbing).underfoot(where), false)
+	elif is_grounded_state() and pace > 0.3:
 		stepped.emit(surface_below(), pace > 2.6)
 
 ## What the floor is made of under her, or somewhere near.

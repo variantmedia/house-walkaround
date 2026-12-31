@@ -23,6 +23,8 @@ const LANDS: float = 0.80
 const RISE_TIME: float = 0.95
 ## How long before she gives up walking round to where something begins, and is simply there.
 const COMES_IN: float = 2.6
+## Falling into water from high up, she pulls herself together this long before she is in it.
+const GETS_READY: float = 0.62
 ## Seconds that she takes to wipe the water from her face when she comes up.
 const WIPES: float = 1.7
 const REACH_BEFORE: float = 0.26
@@ -182,14 +184,16 @@ var _settling: float = 0.0
 ## What she is doing by herself (see PersonActs), or null; whether she is still walking to where it begins; and what
 ## she goes on to when it is done.
 var _act: PersonActs.Act
+var _wild: bool = false
 var _act_coming: bool = false
 var _act_next: Mode = Mode.GROUND
-var _act_step: int = 0
 ## The hips a frame ago, for how fast she moves in it.
 var _act_was: Vector3 = Vector3.INF
 ## Jumping into water: how, when she will meet it, and how long she has been on her way.
 var _plunge: PersonPoses.Plunge = PersonPoses.Plunge.NONE
 var _plunge_in: float = 0.0
+## When a fall from high up will end, in the time of this mode, or below 0.
+var _drop: float = -1.0
 ## Since she came up from under water, or below 0.
 var _came_up: float = -1.0
 var _drips: GPUParticles3D
@@ -323,7 +327,6 @@ func _on_state(next: StringName) -> void:
 						# Out the way she came in, even from half way.
 						_act.time = maxf(_act.length - _act.time, 0.0) if not _act.backwards else _act.time
 						_act.backwards = true
-						_act_step = _act.steps.size()
 			elif mode != Mode.ACT:
 				_become(Mode.GROUND, 0.30)
 
@@ -342,6 +345,7 @@ func _become(next: Mode, over: float) -> void:
 	mode = next
 	if next != Mode.AIR:
 		_plunge = PersonPoses.Plunge.NONE
+	_drop = -1.0
 	_mode_time = 0.0
 	_idle = 0.0
 	_habit = &""
@@ -454,7 +458,6 @@ func perform(act: PersonActs.Act, next: Mode, over: float = 0.35, comes: bool = 
 
 func _begin_act(act: PersonActs.Act, comes: bool) -> void:
 	_act = act
-	_act_step = 0
 	_act_was = Vector3.INF
 	_act_coming = comes
 	_sit_t = 0.0
@@ -470,13 +473,18 @@ func _start_act() -> void:
 	var ankles: Array[Vector3] = [into * body.ankle_of(0), into * body.ankle_of(1)]
 	_act.start_from(into * body.at(&"pelvis"), ankles, wrapf(facing - _act.yaw, -PI, PI))
 
+## Leaves the end of what she is doing for the walk or run she is wanted for.
+func run_on() -> void:
+	_become(Mode.GROUND, 0.30)
+
 ## Goes on with it. True once it is over.
 func _play(delta: float) -> bool:
 	if _act_coming:
 		if _stroll(_act.frame * _act.stands, _act.faces(), COMES_IN, delta):
 			_start_act()
 		return false
-	_act.time = minf(_act.time + delta, _act.length)
+	var was: float = _act.now()
+	_act.time = clampf(_act.time + delta * _act.rate, 0.0, _act.length)
 	facing = wrapf(_act.faces(), -PI, PI)
 	_at = _act.place()
 	_figure = _stand_frame()
@@ -486,10 +494,11 @@ func _play(delta: float) -> bool:
 	_act_was = hips
 	acts.pose(_act, _figure)
 	_carry_over(delta)
-	while not _act.backwards and _act_step < _act.steps.size() and _act.time >= _act.steps[_act_step].x:
-		var k: int = int(_act.steps[_act_step].y)
-		foot_down.emit(_figure * body.ball_of(k), k == 0, 0.6)
-		_act_step += 1
+	for step: Vector2 in _act.steps:
+		# Each as she goes past it, whichever way she is going.
+		if (was < step.x) != (_act.now() < step.x) and (not _act.backwards or _act.sounds_both_ways):
+			var k: int = int(step.y)
+			foot_down.emit(_figure * body.ball_of(k), k == 0, 0.6)
 	return _act.is_over()
 
 func _acting(delta: float) -> void:
@@ -515,6 +524,18 @@ func _on_her_feet(over: float, delta: float) -> void:
 	_become(Mode.GROUND, over)
 	_base = _at
 	_on_ground(delta)
+
+## Takes hold of a ladder, wherever she is by it, and climbs it. down: from the top.
+func take_ladder(frame_: Transform3D, of: PersonLadder.Shape, down: bool) -> void:
+	var act: PersonActs.Act = PersonLadder.act(frame_, _yaw_of(frame_.basis.z), of)
+	act.backwards = down
+	if down:
+		act.stands = Vector3(0.0, of.height(), PersonLadder.ENDS)
+	perform(act, Mode.GROUND)
+
+## The act she is in the middle of, for whoever leads her through it, or null.
+func act_now() -> PersonActs.Act:
+	return _act if _in_act() else null
 
 ## Gets onto a slide by herself, if there is a deck to do it from. False if she can only be put there.
 func mount(slide: Waterslide) -> bool:
@@ -568,6 +589,52 @@ func gather(way: Vector3) -> void:
 func plunge(seconds: float) -> void:
 	_plunge = PersonPoses.Plunge.TUCKED if _rng.randf() < 0.6 else PersonPoses.Plunge.STRAIGHT
 	_plunge_in = seconds
+
+## On her way down from high up: how long she has, and whether there is water under her.
+func fall_ends(fall: Fall) -> void:
+	if mode != Mode.AIR:
+		return
+	_drop = _mode_time + fall.time
+	if fall.water != null and _plunge != PersonPoses.Plunge.SEATED:
+		if _plunge == PersonPoses.Plunge.NONE:
+			_plunge = PersonPoses.Plunge.STRAIGHT
+		if fall.water.depth < Fall.SHALLOW:
+			# No deeper than she is: knees up.
+			_plunge = PersonPoses.Plunge.TUCKED
+		_plunge_in = _drop
+	elif _plunge != PersonPoses.Plunge.SEATED:
+		_plunge = PersonPoses.Plunge.NONE
+
+## Down from a height onto the ground. along: how fast she was going, on the flat.
+func land(speed: float, along: Vector3) -> void:
+	_landing_speed = 0.0
+	var hard: float = clampf((speed - Fall.HARD) / 4.2, 0.0, 1.0)
+	var way: Vector3 = along.normalized() if along.length() > 0.8 else Basis(Vector3.UP, facing) * Vector3.FORWARD
+	_at = _player.global_position
+	var frame_: Transform3D = Transform3D(Basis(Vector3.UP.cross(way), Vector3.UP, way), _at)
+	var act: PersonActs.Act
+	# Not when you are looking through her eyes: that is no way to see the world go round.
+	if along.length() > 2.0 and not _player.camera.first_person() and _room_to_roll(frame_):
+		act = PersonLandings.roll(frame_, _yaw_of(way))
+	else:
+		var palm: Dictionary = ground_at(frame_ * Vector3(-0.15, 0.0, 0.36))
+		act = PersonLandings.crouch(frame_, _yaw_of(way), hard, hard > 0.60 and not palm.is_empty() and absf(float(palm["y"]) - _at.y) < 0.03)
+	perform(act, Mode.GROUND, 0.10, false)
+
+## Into water she can stand in, right to the bottom. deep: how deep it is.
+func dunk(deep: float) -> void:
+	_landing_speed = 0.0
+	_at = _player.global_position
+	var way: Vector3 = Basis(Vector3.UP, facing) * Vector3.FORWARD
+	perform(PersonLandings.plunge(Transform3D(Basis(Vector3.UP.cross(way), Vector3.UP, way), _at), facing, deep), Mode.SWIM, 0.16, false)
+
+## Whether the ground before her is flat and free for as far as a roll goes.
+func _room_to_roll(frame_: Transform3D) -> bool:
+	for i: int in 5:
+		var under: Dictionary = ground_at(frame_ * Vector3(0.0, 0.0, 0.5 * (i + 1)))
+		if under.is_empty() or absf(float(under["y"]) - frame_.origin.y) > 0.05:
+			return false
+	return _open(frame_.origin + Vector3.DOWN * 0.10, frame_ * Vector3(0.0, -0.10, PersonLandings.ROLLS + 0.35))
 
 func _on_surfaced() -> void:
 	_came_up = 0.0
@@ -1369,8 +1436,8 @@ func _somewhere_to_lean() -> PersonLean.Plan:
 ## Whether there is a level floor and room for her where a lean would put her, and nothing in the way of getting there.
 func can_lean(p: PersonLean.Plan) -> bool:
 	# Not on the stairs. The level floor before and after them will do.
-	var climb: float = _contacts.climb_at(p.spot, _at.y)
-	if is_finite(climb) and absf(climb - _at.y) > 0.03:
+	var stair_y: float = _contacts.climb_at(p.spot, _at.y)
+	if is_finite(stair_y) and absf(stair_y - _at.y) > 0.03:
 		return false
 	# All round where her feet will be: it may be at the top of a stairwell.
 	for by: Vector3 in [Vector3.ZERO, Vector3(0.20, 0.0, 0.0), Vector3(-0.20, 0.0, 0.0), Vector3(0.0, 0.0, 0.26 if p.way == PersonLean.Way.BACK else -0.22)]:
@@ -1473,8 +1540,20 @@ func _in_air(delta: float) -> void:
 		_turn_to(_yaw_of(flat), 6.0, 5.0, delta)
 	_fall_rise = lerpf(_fall_rise, _player.velocity.y, 1.0 - exp(-18.0 * delta))
 	_figure = _stand_frame()
-	if _plunge != PersonPoses.Plunge.NONE:
-		poses.plunge(_plunge, clampf(_mode_time / maxf(_plunge_in, 0.2), 0.0, 1.2), _mode_time)
+	# From high up there is time to lose her balance first, and only the last of it to get ready in.
+	var left: float = _drop - _mode_time if _drop > 0.0 else 0.0
+	var wild: bool = _drop > 0.0 and left > (GETS_READY if _plunge != PersonPoses.Plunge.NONE else 0.0)
+	if wild != _wild:
+		_wild = wild
+		carry(0.24)
+	if _plunge != PersonPoses.Plunge.NONE and not wild:
+		var over: float = minf(maxf(_plunge_in, 0.2), GETS_READY if _drop > 0.0 else INF)
+		poses.plunge(_plunge, clampf(1.0 - (_plunge_in - _mode_time) / over, 0.0, 1.2), _mode_time)
+		_carry_over(delta)
+		return
+	if wild:
+		var ready_: float = 1.0 - smoothstep(0.10, 0.42, left) if _plunge == PersonPoses.Plunge.NONE else 0.0
+		poses.tumble(_mode_time, smoothstep(0.10, 0.50, _mode_time) * (1.0 - ready_), ready_)
 		_carry_over(delta)
 		return
 	_walk_pose(minf(flat.length(), 1.2) * 0.35, 0.0)
@@ -1973,11 +2052,13 @@ func _moods(delta: float) -> void:
 	elif mode == Mode.SWIM:
 		var puff: float = smoothstep(0.30, 0.42, _stroke) * (1.0 - smoothstep(0.50, 0.62, _stroke)) * _going
 		m = {&"open": 0.35 * puff * (1.0 - _under), &"pucker": 0.5 * _under, &"squint": 0.35 * _under}
-	elif mode == Mode.AIR and _plunge != PersonPoses.Plunge.NONE:
+	elif mode == Mode.AIR and _plunge != PersonPoses.Plunge.NONE and not _wild:
 		var near: float = smoothstep(0.55, 0.95, _mode_time / maxf(_plunge_in, 0.2))
 		m = {&"smile": 0.75 * (1.0 - near), &"open": 0.45 * (1.0 - near), &"brow_up": 0.55 * (1.0 - near), &"shut": 0.95 * near, &"pucker": 0.55 * near}
 	elif _in_act():
 		m = _effort()
+	elif mode == Mode.AIR and _drop > 0.0:
+		m = {&"open": 0.65, &"brow_up": 0.9, &"wide": 0.7}
 	elif mode == Mode.AIR and _mode_time > 0.35:
 		m = {&"open": 0.3, &"brow_up": 0.7, &"wide": 0.4}
 	elif _habit == &"yawn":
@@ -2007,8 +2088,16 @@ func _effort() -> Dictionary[StringName, float]:
 			var hard: float = smoothstep(0.75, 1.2, _act.time) * (1.0 - smoothstep(2.2, 2.9, _act.time))
 			return {&"press": 0.55 * hard, &"brow_in": 0.38 * hard, &"squint": 0.40 * hard, &"part": 0.6 * (1.0 - hard), &"open": 0.12 * (1.0 - hard)}
 		&"mount":
-			var ready: float = smoothstep(1.6, 2.6, _act.time)
-			return {&"smile": 0.25 + 0.5 * ready, &"brow_up": 0.35 * ready, &"part": 0.3 * ready}
+			var eager: float = smoothstep(1.6, 2.6, _act.time)
+			return {&"smile": 0.25 + 0.5 * eager, &"brow_up": 0.35 * eager, &"part": 0.3 * eager}
+		&"ladder":
+			return {&"part": 0.35, &"brow_up": 0.10, &"press": 0.15}
+		&"landing", &"roll":
+			var shock: float = 1.0 - smoothstep(0.30, 0.70, _act.time)
+			return {&"press": 0.6 * shock, &"squint": 0.7 * shock, &"brow_in": 0.5 * shock, &"part": 0.6 * (1.0 - shock), &"open": 0.25 * (1.0 - shock), &"brow_up": 0.4 * (1.0 - shock), &"smile": 0.35 * (1.0 - shock)}
+		&"dunk":
+			var under: float = 1.0 - smoothstep(PersonLandings.SURFACES - 0.05, PersonLandings.SURFACES + 0.15, _act.time)
+			return {&"shut": 0.9 * under, &"pucker": 0.5 * under, &"open": 0.55 * (1.0 - under), &"smile": 0.6 * (1.0 - under), &"brow_up": 0.5 * (1.0 - under)}
 		&"leap":
 			return {&"smile": 0.55, &"brow_up": 0.35, &"squint": 0.15}
 	return {&"smile": 0.35, &"part": 0.15}
@@ -2100,7 +2189,7 @@ func _interest(delta: float) -> Vector3:
 	return eyes() + ahead.normalized() * 6.0
 
 func _gaze(delta: float) -> void:
-	var chest: Quaternion = body.way(&"spine3")
+	var trunk: Quaternion = body.way(&"spine3")
 	var target: Vector3 = _figure.affine_inverse() * _interest(delta)
 	var from: Vector3 = body.at(&"head") + body.way(&"head") * Vector3(0.0, 0.034, 0.09)
 	var way: Vector3 = target - from
@@ -2109,7 +2198,7 @@ func _gaze(delta: float) -> void:
 	# Measured from the way the body faces, tipped with the chest only a little: heads stay level.
 	var level: Vector3 = way.normalized()
 	var want: Vector2 = Vector2(atan2(level.x, level.z), -asin(clampf(level.y, -1.0, 1.0)))
-	var chest_way: Vector3 = chest * Vector3.BACK
+	var chest_way: Vector3 = trunk * Vector3.BACK
 	var chest_yaw: float = atan2(chest_way.x, chest_way.z)
 	var free: float = 1.0
 	var busy_: bool = _in_act()
@@ -2282,7 +2371,7 @@ func _press_seat() -> void:
 ## The parts of her a seat feels, as capsules in figure space: two ends and a radius. Measured from her jeans and jumper.
 func _presses() -> Array[Array]:
 	var hips: Quaternion = body.way(&"pelvis")
-	var chest: Quaternion = body.way(&"spine4")
+	var ribs: Quaternion = body.way(&"spine4")
 	var small: Quaternion = body.way(&"spine2")
 	var l: Vector3 = body.at(&"thigh_l")
 	var r: Vector3 = body.at(&"thigh_r")
@@ -2292,7 +2381,7 @@ func _presses() -> Array[Array]:
 		[l.lerp(body.knee_of(0), 0.25), l.lerp(body.knee_of(0), 0.95), 0.088],
 		[r.lerp(body.knee_of(1), 0.25), r.lerp(body.knee_of(1), 0.95), 0.088],
 		[body.at(&"spine2") + small * Vector3(0.055, 0.0, -0.005), body.at(&"spine2") + small * Vector3(-0.055, 0.0, -0.005), 0.092],
-		[body.at(&"spine4") + chest * Vector3(0.075, -0.02, 0.0), body.at(&"spine4") + chest * Vector3(-0.075, -0.02, 0.0), 0.092]]
+		[body.at(&"spine4") + ribs * Vector3(0.075, -0.02, 0.0), body.at(&"spine4") + ribs * Vector3(-0.075, -0.02, 0.0), 0.092]]
 
 ## How far a point is from the nearest part of her head and trunk.
 func distance_to_view(from: Vector3) -> float:
