@@ -16,6 +16,8 @@ const LEADS: float = 0.10
 const GIVES: float = 0.22
 ## It looks this many seconds ahead of her for what will come between them, so that it is already coming in by then.
 const FORESEES: float = 0.7
+## And this many ahead of the way you turn it.
+const TURNS: float = 0.28
 ## Lower by this at the back as she goes upstairs, to stay under the floor above until she is nearly through it.
 const UNDER: float = 0.45
 ## With a wall right behind her the view goes further to the side of her, a little higher, and opens up by this many degrees.
@@ -61,6 +63,9 @@ var _drift: Vector3 = Vector3.ZERO
 var _under: float = 0.0
 ## How fast she is getting along, up and down as well.
 var _pace: Vector3 = Vector3.ZERO
+## How fast the view is being turned, to the left, a second.
+var _turning: float = 0.0
+var _yaw_was: float = INF
 ## How little room there is behind her, 0 to 1.
 var _tight: float = 0.0
 ## Turned this far towards her.
@@ -87,6 +92,8 @@ func snap() -> void:
 	_over = 0.0
 	_under = 0.0
 	_pace = Vector3.ZERO
+	_turning = 0.0
+	_yaw_was = INF
 	_glance = 0.0
 	_lift_speed = 0.0
 
@@ -142,12 +149,16 @@ func _process(delta: float) -> void:
 	shoulder = from + (shoulder - from) * _clear(from, shoulder - from)
 	var free: float = _behind(shoulder, line, delta) * _want
 	line += Vector3.UP * _over
+	var doors: Array[Door] = _doors_near(from, line)
+	var back: float = _back
 	# In at once, so that nothing is seen through; out again gently.
 	var soon: float = _foreseen(shoulder, line) * _want
 	if soon < minf(free, _back):
 		_back = minf(free, lerpf(_back, soon, 1.0 - exp(-4.5 * delta)))
 	else:
 		_back = minf(free, lerpf(_back, minf(free, soon), 1.0 - exp(-3.5 * delta)))
+	_back = minf(_back, _turned_in(from, shoulder - from, line, back, doors, delta))
+	_back *= _in_sight(shoulder, line / _want * _back, doors)
 	var at: Vector3 = shoulder + line / _want * _back
 	at = _keep_side_of_water(at, state)
 	var roll: Basis = Basis(Vector3.BACK, _player.camera_roll())
@@ -359,6 +370,62 @@ func _foreseen(shoulder: Vector3, line: Vector3) -> float:
 			least = minf(least, _open(shoulder + go * part, line))
 	_shape.radius = RADIUS
 	return least
+
+## Whatever the view is about to be turned into, or behind, it comes in for before it gets there, just fast enough to
+## be there in time. How far back it may be now.
+func _turned_in(from: Vector3, over: Vector3, line: Vector3, back: float, doors: Array[Door], delta: float) -> float:
+	var yaw: float = _player.view_yaw()
+	var rate: float = wrapf(yaw - _yaw_was, -PI, PI) / maxf(delta, 0.001) if is_finite(_yaw_was) else 0.0
+	_yaw_was = yaw
+	_turning = lerpf(_turning, clampf(rate, -5.0, 5.0), 1.0 - exp(-30.0 * delta))
+	if absf(_turning) < 0.25 or _player.person.mode != Person.Mode.GROUND:
+		return INF
+	var most: float = INF
+	_shape.radius = LENS
+	for part: float in [0.15, 0.3, 0.5, 0.75, 1.0]:
+		var turn: Basis = Basis(Vector3.UP, _turning * TURNS * part)
+		var then: Vector3 = turn * line
+		var at: Vector3 = from + turn * over * _clear(from, turn * over)
+		# What it would only graze it rises over.
+		var room: float = minf(maxf(_clear(at, then), _clear(at, then + Vector3.UP * OVER)), _in_sight(at, then, doors)) * _want
+		if room < back:
+			most = minf(most, back - (back - room) * minf(delta / (TURNS * part), 1.0))
+	_shape.radius = RADIUS
+	return most
+
+## The doors standing open near the way back, which could come between her and the view.
+func _doors_near(from: Vector3, line: Vector3) -> Array[Door]:
+	var near: Array[Door] = []
+	for d: Node in get_tree().get_nodes_in_group(&"doors"):
+		var door: Door = d as Door
+		if not door.is_moving() and door.is_open and door.global_position.distance_to(from) < line.length() + 1.2:
+			near.append(door)
+	return near
+
+## How far back the view can go before an open door hides her head, 0 to 1. A post passes by; a door would stay there.
+func _in_sight(shoulder: Vector3, line: Vector3, doors: Array[Door]) -> float:
+	if doors.is_empty() or not _door_hides(shoulder + line, doors):
+		return 1.0
+	var clear: float = 0.0
+	var hidden: float = 1.0
+	for i: int in 6:
+		var half: float = (clear + hidden) * 0.5
+		if _door_hides(shoulder + line * half, doors):
+			hidden = half
+		else:
+			clear = half
+	return clear
+
+func _door_hides(at: Vector3, doors: Array[Door]) -> bool:
+	var eyes: Vector3 = _player.person.eyes()
+	var aside: Vector3 = (at - eyes).cross(Vector3.UP).normalized() * 0.04
+	# Seen edge on, a door would fit between lines further apart than it is thick.
+	for from: Vector3 in [eyes, eyes - aside, eyes + aside]:
+		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, at, 1, [_player.get_rid()]))
+		var door: Door = hit.get("collider") as Door
+		if door != null and door in doors:
+			return true
+	return false
 
 ## How far her walking carries the view: behind her as she goes, and a little to the side she is making for.
 func _drifting(person: Person, view: Basis) -> Vector3:

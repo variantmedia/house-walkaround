@@ -287,6 +287,29 @@ func test_her_legs_lie_in_the_slide() -> void:
 	check(looks > 100, "she was hardly on it: %d looks" % looks)
 	check(inside <= looks * 0.02, "on the slide her legs or feet were through it in %d of %d looks" % [inside, looks])
 
+## Asked to ride from beside the tub, she walks round to its step and gets in there, and not through its side.
+func test_she_gets_into_the_slide_over_its_step() -> void:
+	var entry: SlideEntry = place.find_children("*", "SlideEntry", true, false)[0] as SlideEntry
+	for at: Vector3 in [Vector3(10.4, 3.05, -5.2), Vector3(10.7, 3.05, -5.6), Vector3(10.7, 3.05, -3.8), Vector3(9.7, 3.05, -3.4)]:
+		var to: Vector3 = entry.global_position - at
+		await _put(at, rad_to_deg(atan2(-to.x, -to.z)))
+		await frames(20)
+		p.aim_at(entry)
+		InputRouter.interact_pressed.emit()
+		var worst: float = 0.0
+		var riding: int = 0
+		for i: int in 200:
+			await frames(2)
+			riding += 1 if p.state_name() == &"SlideRiding" else 0
+			if riding > 45:
+				break
+			for n: int in range(9, 16):
+				var t: TouchLook.Tally = TouchLook.Tally.new()
+				look.measure(TouchLook.LIMBS[n], t, 0)
+				worst = maxf(worst, t.worst)
+		check(riding > 45, "from %s she never got in: she is at %s" % [at, p.global_position.snappedf(0.01)])
+		check(worst < 0.025, "getting in from %s she went %.1f cm through the tub" % [at, worst * 100.0])
+
 ## At a dining table, a coffee table and the bar, however she sits, she stays out of it.
 func test_she_sits_at_tables_and_not_in_them() -> void:
 	for path: NodePath in [^"Cottage/Seat", ^"Cottage/Seat4", ^"Cottage/Seat10", ^"Annex/Seat5", ^"Annex/Seat6", ^"Annex/Seat8"]:

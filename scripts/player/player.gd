@@ -206,7 +206,7 @@ func wish_direction() -> Vector3:
 		return Vector3.ZERO
 	var i: Vector2 = _meant(InputRouter.move_vector())
 	var asked: Vector3 = (global_basis.x * i.x - global_basis.z * i.y).limit_length(1.0)
-	if i.length() > 0.05 and not _on_way_to_door(asked):
+	if i.length() > 0.05 and not _on_way_to_it(asked):
 		_walk_up = Callable()
 		_back_left = 0.0
 		return _wait_for_door(asked)
@@ -219,9 +219,13 @@ func wish_direction() -> Vector3:
 		return to.normalized() * clampf((to.length() - _stand_off) * (2.6 if near else 1.5), 0.32 if near else 0.22, 0.62)
 	return asked
 
-## Walking on toward a door you have asked her to open doesn't call it off.
-func _on_way_to_door(way: Vector3) -> bool:
-	if not _walk_up.is_valid() or not is_instance_valid(_using) or not _using is Door:
+## Walking on toward a door you have asked her to open, or the slide, doesn't call it off.
+func _on_way_to_it(way: Vector3) -> bool:
+	if not _walk_up.is_valid() or not is_instance_valid(_using):
+		return false
+	if _using.has_method(&"way_in"):
+		return way.normalized().dot(((_walk_up.call() as Vector3 - global_position) * Vector3(1.0, 0.0, 1.0)).normalized()) > 0.5
+	if not _using is Door:
 		return false
 	return way.normalized().dot((_using as Door).way_through(global_position)) > 0.5
 
@@ -577,6 +581,9 @@ func _usable(thing: Object) -> Node:
 	var node: Node = thing as Node
 	while node != null and not node.has_method(&"interact"):
 		node = node.get_parent()
+	# The slide is no use from the ground below its start.
+	if node != null and node.has_method(&"way_in") and not (node.call(&"way_in", global_position) as Vector3).is_finite():
+		return null
 	return node if node != null and not String(node.call(&"prompt")).is_empty() else null
 
 ## The nearest usable thing close by that is roughly the way she faces or the way you look.
@@ -648,6 +655,16 @@ func _on_interact() -> void:
 			_walk_left = 2.6
 			_stall = 0.0
 			_back_left = 0.0
+		elif person != null and _target.has_method(&"way_in"):
+			# She walks in, and it begins by itself once she is there.
+			var entry: Node = _target
+			if is_grounded_state():
+				_using = entry
+				_walk_up = func() -> Vector3: return entry.call(&"way_in", global_position)
+				_stand_off = 0.0
+				_walk_left = 6.0
+				_stall = 0.0
+				_back_left = 0.0
 		else:
 			_target.call(&"interact", self)
 	elif state_name() == &"SurfaceSwimming":
@@ -679,6 +696,8 @@ func _arrive(delta: float) -> void:
 		return
 	var hand: Callable = _walk_up
 	_walk_up = Callable()
+	if _using.has_method(&"way_in"):
+		return
 	if to.length() < 1.5:
 		_use_in = person.reach(hand, _using.call(&"touch_kind"), float(_using.call(&"touch_time")) if _using.has_method(&"touch_time") else 0.35, _using.call(&"hold", global_position) if _using.has_method(&"hold") else {})
 	else:
