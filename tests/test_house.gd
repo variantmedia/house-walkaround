@@ -151,7 +151,8 @@ func test_wet_boots_leave_prints() -> void:
 	await frames(5)
 	w.laid.clear()
 	her.foot_down.connect(hear)
-	InputRouter.sim_move = Vector2(0, 1)
+	# At a walk: jogging, she would be on the grass by the end.
+	InputRouter.sim_move = Vector2(0, 0.53)
 	await frames(110)
 	InputRouter.sim_move = Vector2.ZERO
 	her.foot_down.disconnect(hear)

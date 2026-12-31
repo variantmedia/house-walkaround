@@ -88,8 +88,10 @@ func _sound_the_room(delta: float) -> void:
 	echo.wet = _room.x
 	echo.room_size = _room.y
 
-func _on_step(surface: StringName, running: bool) -> void:
-	_play(surface, -4.0 if running else -10.0)
+## A walk is quiet, a jog lands a little harder and a run harder still.
+func _on_step(surface: StringName, _running: bool) -> void:
+	var pace: float = Vector2(_player.velocity.x, _player.velocity.z).length()
+	_play(surface, remap(clampf(pace, _player.walk_speed, _player.run_speed), _player.walk_speed, _player.run_speed, -10.0, -4.0))
 
 func _on_landed(speed: float) -> void:
 	if speed > 1.5:

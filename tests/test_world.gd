@@ -619,7 +619,7 @@ func test_terrace_table() -> void:
 	# All the way round, starting where the stairs come up.
 	p.teleport(Vector3(9.9, 6.05, -8.9), 0.0)
 	await frames(10)
-	if await _walk([Vector3(9.9, 6, -6.7), c + Vector3(2.75, 0, 1.4), c + Vector3(0, 0, 1.5), c + Vector3(-2.6, 0, 1.0), c + Vector3(-2.7, 0, -1.3), c + Vector3(0, 0, -1.6), c + Vector3(2.6, 0, -1.6)], false):
+	if await _walk([Vector3(9.9, 6, -6.7), c + Vector3(2.75, 0, 1.25), c + Vector3(0, 0, 1.5), c + Vector3(-2.6, 0, 1.0), c + Vector3(-2.7, 0, -1.3), c + Vector3(0, 0, -1.6), c + Vector3(2.6, 0, -1.6)], false):
 		_near(p.global_position.y, 6.0, 0.1, "terrace floor")
 	# Walking straight at the table stops at the chairs.
 	p.teleport(c + Vector3(0.4, 0.05, 2.1), 0.0)

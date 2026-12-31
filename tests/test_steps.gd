@@ -59,28 +59,29 @@ func _say(what: String, r: Vector3) -> void:
 
 func test_feet_do_not_slide() -> void:
 	var course: String = "res://tests/test_course.tscn"
-	for run: bool in [false, true]:
-		var how: String = "running" if run else "walking"
+	for how: String in ["walking", "jogging", "running"]:
+		var run: bool = how == "running"
+		var push: float = 0.53 if how == "walking" else 1.0
 		await _go(course, Vector3(-2, 0.05, 14), 0.0)
 		_say(how + ", setting off and stopping", await _watch(260, func(i: int) -> void:
 			InputRouter.sim_run = run
-			InputRouter.sim_move = Vector2(0, 1) if i % 130 < 70 else Vector2.ZERO))
+			InputRouter.sim_move = Vector2(0, push) if i % 130 < 70 else Vector2.ZERO))
 		await _go(course, Vector3(-2, 0.05, 14), 0.0)
 		_say(how + ", turning about", await _watch(300, func(i: int) -> void:
 			InputRouter.sim_run = run
 			@warning_ignore("integer_division")
-			InputRouter.sim_move = Vector2(0, 1) if (i / 60) % 2 == 0 else Vector2(0, -1)))
+			InputRouter.sim_move = Vector2(0, push) if (i / 60) % 2 == 0 else Vector2(0, -push)))
 		await _go(course, Vector3(-2, 0.05, 14), 0.0)
 		_say(how + ", square corners", await _watch(300, func(i: int) -> void:
 			InputRouter.sim_run = run
 			@warning_ignore("integer_division")
-			InputRouter.sim_move = Vector2(0, 1).rotated((i / 50) * PI * 0.5)))
+			InputRouter.sim_move = Vector2(0, push).rotated((i / 50) * PI * 0.5)))
 		await _go(course, Vector3(-2, 0.05, 14), 0.0)
 		_say(how + ", in a curve", await _watch(240, func(i: int) -> void:
 			InputRouter.sim_run = run
-			InputRouter.sim_move = Vector2(0, 1).rotated(i * 0.02)))
+			InputRouter.sim_move = Vector2(0, push).rotated(i * 0.02)))
 	await _go(course, Vector3(-2, 0.05, 14), 0.0)
-	_say("slowly", await _watch(300, func(_i: int) -> void: InputRouter.sim_move = Vector2(0, 0.35)))
+	_say("slowly", await _watch(300, func(_i: int) -> void: InputRouter.sim_move = Vector2(0, 0.19)))
 	await _go("res://scenes/main.tscn", Vector3(-3.45, 0.65, -6.15), PI)
 	_say("upstairs", await _watch(260, func(_i: int) -> void: InputRouter.sim_move = Vector2(0, 0.7)))
 	await _go("res://scenes/main.tscn", Vector3(-3.45, 3.55, -1.9), 0.0)

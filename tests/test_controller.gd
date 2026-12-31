@@ -25,14 +25,23 @@ func test_stands_on_floor() -> void:
 	check(p.state_name() == &"Walking", "state is %s" % p.state_name())
 	check(absf(p.global_position.y) < 0.03, "feet at %.3f" % p.global_position.y)
 
-func test_walk_and_run_speeds() -> void:
+func test_jog_and_run_speeds() -> void:
 	InputRouter.sim_move = Vector2(0, 1)
 	await frames(40)
-	check(absf(-p.velocity.z - p.walk_speed) < 0.15, "walk speed %.2f" % -p.velocity.z)
+	check(absf(-p.velocity.z - p.jog_speed) < 0.15, "jogging at %.2f" % -p.velocity.z)
 	InputRouter.sim_run = true
 	await frames(40)
 	check(p.state_name() == &"Running", "state is %s" % p.state_name())
 	check(absf(-p.velocity.z - p.run_speed) < 0.2, "run speed %.2f" % -p.velocity.z)
+	# A light push of the stick is still a walk, and so is a crouch, however hard it is pushed.
+	InputRouter.sim_run = false
+	InputRouter.sim_move = Vector2(0, 0.5)
+	await frames(60)
+	check(-p.velocity.z > 1.2 and -p.velocity.z < 1.8, "half a push goes at %.2f" % -p.velocity.z)
+	InputRouter.sim_move = Vector2(0, 1)
+	InputRouter.sim_descend = true
+	await frames(60)
+	check(-p.velocity.z < 0.9, "crouching at %.2f" % -p.velocity.z)
 
 func test_wall_blocks() -> void:
 	await _place(Vector3(0, 0.05, -7))

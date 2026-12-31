@@ -18,9 +18,9 @@ func _ready() -> void:
 		_fade.hide()
 		_hint.hide()
 		return
-	_hint.text = "WASD to walk, mouse to look, %s to interact\n%s to look closely, wheel to move the view" % [Settings.key_label(&"interact"), Settings.key_label(&"look_close")]
+	_hint.text = "WASD to move, mouse to look, %s to interact\n%s to look closely, wheel to move the view" % [Settings.key_label(&"interact"), Settings.key_label(&"look_close")]
 	if DisplayServer.is_touchscreen_available() and OS.has_feature("mobile"):
-		_hint.text = "Left thumb walks, right thumb looks"
+		_hint.text = "Left thumb moves, right thumb looks"
 	var t: Tween = create_tween()
 	t.tween_property(_fade, ^"color:a", 0.0, 2.6).from(1.0).set_ease(Tween.EASE_IN_OUT)
 	t.tween_callback(_fade.hide)

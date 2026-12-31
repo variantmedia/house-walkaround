@@ -6,6 +6,10 @@ const BONES: int = 6
 const STEP: float = 1.0 / 120.0
 ## The air about her goes along with her by this much, or her hair would stream out behind her at a walk.
 const CARRIED: float = 0.82
+## Faster than this, in metres a second, it streams no further.
+const STREAMS: float = 3.2
+## As she gathers speed it comes along by this much instead of being left behind, or it would stand out flat at every start.
+const COMES_ALONG: float = 0.5
 
 var _body: PersonBody
 var _ids: PackedInt32Array = PackedInt32Array()
@@ -55,20 +59,25 @@ func update(figure: Transform3D, delta: float, float_up: float, wind: Vector3, h
 	var low: Vector3 = figure * (_body.at(&"spine2") + _body.way(&"spine2") * Vector3(0.0, 0.06, 0.012))
 	# It may swing past her ear, but not round her neck: her shoulders and collar are in the way.
 	var behind: Vector3 = figure.basis * (head * Vector3(0.0, 0.0, -1.0))
+	var pulled: Vector3 = Vector3.ZERO
 	if steps > 0:
 		var went: Vector3 = (root - from) / steps
 		var level: Vector3 = (_going * Vector3(1.0, 0.0, 1.0)).lerp(went * Vector3(1.0, 0.0, 1.0), 1.0 - exp(-6.0 * steps * STEP))
+		var was_level: Vector3 = _going * Vector3(1.0, 0.0, 1.0)
+		if level.length() > was_level.length():
+			pulled = (level - was_level) * COMES_ALONG * (1.0 - float_up) / steps
 		# In a fall as well, or it would stand on end; the rise and fall of a step is no fall.
 		var fall: float = signf(went.y) * maxf(absf(went.y) - 0.6 * STEP, 0.0)
 		_going = level + Vector3.UP * lerpf(_going.y, fall, 1.0 - exp(-18.0 * steps * STEP))
-	var along: Vector3 = _going * CARRIED * (1.0 - float_up)
+	var level_: Vector3 = _going * Vector3(1.0, 0.0, 1.0)
+	var along: Vector3 = (_going * CARRIED + (level_ - level_.limit_length(STREAMS * STEP)) * (1.0 - CARRIED)) * (1.0 - float_up)
 	for s: int in steps:
 		_at[0] = from.lerp(root, float(s + 1) / steps)
 		_was[0] = _at[0]
 		for i: int in range(1, BONES + 1):
-			var speed: Vector3 = along + (_at[i] - _was[i] - along) * keep
+			var speed: Vector3 = along + (_at[i] - _was[i] - along) * keep + pulled
 			_was[i] = _at[i]
-			_at[i] += speed.limit_length(4.0 * STEP + _at[0].distance_to(_was[0])) + (pull + wind * (1.1 - 0.6 * heavy)) * STEP * STEP
+			_at[i] += speed.limit_length(maxf(4.0 * STEP, _going.length() + STEP)) + (pull + wind * (1.1 - 0.6 * heavy)) * STEP * STEP
 		for pass_: int in 2:
 			for i: int in BONES:
 				var gap: Vector3 = _at[i + 1] - _at[i]

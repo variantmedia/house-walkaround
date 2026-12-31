@@ -28,7 +28,13 @@ const HEEL_UP: float = 0.62
 ## Hips that have had to go down stay down up to this far for the next step, instead of bobbing at each one.
 const STAY_LOW: float = 0.035
 ## A run needs more of it: this far back towards all.
-const RUN_KEEPS: float = 0.55
+const RUN_KEEPS: float = 0.85
+## Slower than the captured jog she takes shorter steps rather than fewer, and faster than it longer ones: the length of
+## a stride goes with this power of how fast she goes.
+const JOG_SHORTER: float = 0.62
+const RUN_LONGER: float = 0.55
+## And the faster she goes, the smaller the part of it that each foot is down for.
+const RUN_LIGHTER: float = 0.8
 ## How bent the knee of the leg that carries her is, standing and in mid-stride.
 const EASY_KNEE: float = 0.07
 
@@ -52,13 +58,14 @@ class Foot:
 	var up: float = 0.0
 	var begun: float = 0.0               ## how far through its swing it left the ground
 	var again: float = -1.0              ## progress of putting it down anew in the middle of a stride, or -1
+	var early: bool = false              ## lifted before its time, being too far behind her
 
 var phase: float = 0.0
 ## 0 standing, 1 in full stride.
 var moving: float = 0.0
 var feet: Array[Foot] = [Foot.new(), Foot.new()]
 var stride: float = 1.3
-## On stairs: 0 to 1, and how deep each tread is. One stair a step at a walk, two at a run.
+## On stairs: 0 to 1, and how deep each tread is. One stair a step, however fast she goes.
 var stair: float = 0.0
 var tread: float = 0.3
 var contact: PackedFloat32Array = PackedFloat32Array([0, 0.55, 0.5, 0.55])
@@ -81,6 +88,10 @@ var turns: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
 ## A planted foot further than this from where the stride has it is picked up and put down again, in this many seconds.
 const FAR_OFF: float = 0.13
 const AGAIN_TIME: float = 0.20
+## Higher than any one stair, lower than two.
+const ONE_STAIR: float = 0.30
+## Jogging, a foot left further than this behind her, for a leg this long, comes up before its time.
+const LEFT_BEHIND: float = 0.72
 
 ## Told when a foot comes down: which, and where.
 var on_step: Callable = Callable()
@@ -221,20 +232,20 @@ func pose(speed: float, delta: float, out: Array[Quaternion]) -> Vector3:
 	# Walking turns into running all at once, not by degrees.
 	if first == 2:
 		t = smoothstep(0.25, 0.60, t)
-	stride = lerpf(lo["stride"], hi["stride"], t)
 	var top: float = _bank.clips[LADDER[-1]]["speed"]
 	var slow: float = _bank.clips[LADDER[0]]["speed"]
-	if speed > top:
-		stride *= pow(speed / top, 0.55)
-	elif speed < slow:
+	var longer: float = pow(speed / top, RUN_LONGER if speed > top else JOG_SHORTER) if first == 2 else 1.0
+	stride = lerpf(lo["stride"], float(hi["stride"]) * longer, t)
+	if speed < slow:
 		stride *= lerpf(0.42, 1.0, speed / slow)
 	var natural: float = lerpf(lo["stride"], hi["stride"], t)
 	stride *= 1.0 - minf(absf(_grade) * SHORTER, 0.30) * (1.0 - smoothstep(2.0, 3.2, speed))
 	if stair > 0.01:
-		stride = lerpf(stride, tread * (2.0 if speed < 1.45 else 4.0), stair)
+		stride = lerpf(stride, tread * 2.0, stair)
 	_reach = stride / natural
 	for i: int in 4:
-		contact[i] = lerpf(lo["contact"][i], hi["contact"][i], t)
+		var lighter: float = pow(top / speed, RUN_LIGHTER) if first == 2 and i % 2 == 1 else 1.0
+		contact[i] = lerpf(lo["contact"][i], float(hi["contact"][i]) * lighter, t)
 	var want: float = smoothstep(0.06, 0.55, speed)
 	moving = move_toward(lerpf(moving, want, 1.0 - exp(-11.0 * delta)), want, delta * 0.5)
 	var going: bool = speed > (0.10 if _was_moving else 0.22)
@@ -293,6 +304,12 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 		var turned: Quaternion = _body.way(side)
 		var since: float = fposmod(phase - contact[k * 2], 1.0)
 		var on: bool = since < contact[k * 2 + 1]
+		# Round a sharp corner at a jog she leaves the ground early, instead of sinking to keep a foot on it.
+		if not on or not _was_moving:
+			f.early = false
+		elif f.planted and f.again < 0.0 and contact[k * 2 + 1] < 0.57 and since > contact[k * 2 + 1] * 0.5:
+			f.early = Vector2(figure.origin.x - f.ball.x, figure.origin.z - f.ball.z).length() > _body.leg_length * LEFT_BEHIND
+		on = on and not f.early
 		var up: float = maxf(ball.y - _body.ball_height, 0.0)
 		var target: Vector3
 		var face: float = yaw
@@ -322,7 +339,7 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 					f.again = 0.0
 					f.from = f.ball
 					f.from_yaw = f.yaw
-					f.nudge = _footing(raw, _forward, figure.origin.y)[1]
+					f.nudge = _footing(raw, _forward, figure.origin.y, feet[1 - k].ground)[1]
 					fit = raw + _forward * f.nudge
 				if f.again >= 0.0:
 					f.again += delta / AGAIN_TIME
@@ -348,8 +365,9 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 					f.turn = wrapf(f.yaw - yaw, -PI, PI)
 					f.nudge = 0.0
 					f.begun = -1.0
-				var swing: float = (since - contact[k * 2 + 1]) / maxf(1.0 - contact[k * 2 + 1], 0.05)
-				if f.begun < 0.0:
+				var swing: float = maxf(since - contact[k * 2 + 1], 0.0) / maxf(1.0 - contact[k * 2 + 1], 0.05)
+				var lifts: bool = f.begun < 0.0
+				if lifts:
 					f.begun = minf(swing, 0.6) if swing > 0.12 else 0.0
 				var left: float = (1.0 - swing) * (1.0 - contact[k * 2 + 1]) * stride / maxf(speed, 0.3)
 				if f.begun > 0.0:
@@ -358,14 +376,20 @@ func place_feet(figure: Transform3D, velocity: Vector3, delta: float, grip: floa
 					turned = Quaternion.IDENTITY.slerp(turned, smoothstep(0.0, 0.4, swing))
 				# Look at where it will land, and move that off the edge of a stair.
 				var land: Vector3 = figure.origin + velocity * left + figure.basis * Vector3(0.09 if k == 0 else -0.09, 0.0, 0.0) + _forward * stride * contact[k * 2 + 1] * 0.52
-				var spot: Array = _footing(land, _forward, figure.origin.y)
-				f.aim = lerpf(f.aim, spot[0], 1.0 - exp(-14.0 * delta)) if swing > 0.05 else spot[0]
+				var spot: Array = _footing(land, _forward, figure.origin.y, feet[1 - k].ground)
+				# Where it was going last time says nothing about this time.
+				f.aim = lerpf(f.aim, spot[0], 1.0 - exp(-14.0 * delta)) if swing > 0.05 and not lifts else spot[0]
 				f.nudge = lerpf(f.nudge, spot[1], 1.0 - exp(-10.0 * delta))
 				var fade: float = 1.0 - smoothstep(0.0, 0.85, swing)
 				target = raw + f.slip * fade + _forward * f.nudge * smoothstep(0.25, 0.95, swing)
-				var level: float = lerpf(f.lift, f.aim, smoothstep(0.02, 0.62, swing))
+				# Jogging, a foot is still kicking up behind her for the first part of its swing: the stair can wait until it
+				# comes through.
+				var jogs: float = smoothstep(0.50, 0.36, contact[k * 2 + 1])
+				var level: float = lerpf(f.lift, f.aim, smoothstep(lerpf(0.02, 0.28, jogs), lerpf(0.62, 0.74, jogs), swing))
 				# Clear a riser before reaching it.
 				var climb: float = maxf(f.aim - f.lift, 0.0)
+				# The stair lifts it already: with the kick of a jog on top of that her heel would be at her waist.
+				up *= 1.0 - 0.7 * smoothstep(0.03, 0.14, climb)
 				level += climb * 0.35 * sin(PI * clampf(swing * 1.15, 0.0, 1.0))
 				var here: float = _height(target + _forward * 0.05, level)
 				f.ground = maxf(level, minf(here, level + 0.10) - up)
@@ -519,7 +543,8 @@ func _slope(at: Vector3) -> Quaternion:
 	return Quaternion(Vector3.UP, hit["normal"])
 
 ## The best place near a landing spot: [height, how far to move it along the way she is going].
-func _footing(land: Vector3, along: Vector3, near: float) -> Array:
+## mate: how high her other foot is. On stairs no foot goes more than a stair past it, or she would sink to reach it.
+func _footing(land: Vector3, along: Vector3, near: float, mate: float) -> Array:
 	var here: float = _height(land, near)
 	var heel: float = _height(land - along * 0.17, near)
 	var tip: float = _height(land + along * 0.06, near)
@@ -527,6 +552,14 @@ func _footing(land: Vector3, along: Vector3, near: float) -> Array:
 		return [here, 0.0]
 	for by: float in [0.07, -0.07, 0.13, -0.13, 0.18]:
 		var h: float = _height(land + along * by, near)
+		if stair > 0.02 and absf(h - mate) > ONE_STAIR:
+			continue
 		if absf(h - _height(land + along * (by - 0.16), near)) < 0.05 and absf(h - _height(land + along * (by + 0.05), near)) < 0.05:
 			return [h, by]
+	if stair > 0.02 and absf(here - mate) > ONE_STAIR:
+		# The first step down, taken at a jog, would land several treads on: a shorter one, then.
+		for by: float in [-0.05, 0.05, -0.10, 0.10, -0.15, 0.15, -0.20, -0.26, -0.32, -0.38, -0.44, -0.50]:
+			var h: float = _height(land + along * by, near)
+			if absf(h - mate) <= ONE_STAIR:
+				return [h, by]
 	return [maxf(here, heel), 0.0]

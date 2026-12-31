@@ -34,15 +34,23 @@ const STEP_HEIGHT: float = 0.34
 const STAND_HEIGHT: float = 1.72
 const RADIUS: float = 0.26
 
+## How she gets about when nothing else is asked: a jog. A stick pushed part of the way walks her.
+@export var jog_speed: float = 3.0
+@export var run_speed: float = 4.2
+## What she does by herself, such as going up to a door, and crouching (half of it), she does at a walk.
 @export var walk_speed: float = 1.6
-@export var run_speed: float = 3.7
+## On stairs she goes by the stair, one to a step: this many a second, however deep they are.
+@export var jog_stairs: float = 4.4
+@export var run_stairs: float = 6.0
 @export var swim_speed: float = 1.7
 @export var dive_speed: float = 2.1
 @export var jump_velocity: float = 4.1
 @export var gravity: float = 11.5
-@export var ground_accel: float = 10.0
+@export var ground_accel: float = 13.0
 ## The hardest she can push off or brake, in metres a second, each second.
-@export var most_push: float = 12.0
+@export var most_push: float = 16.0
+## Gathering speed she takes a little longer: a stride to reach a jog.
+@export var start_push: float = 10.0
 @export var air_accel: float = 2.6
 @export var swim_accel: float = 2.4
 
@@ -84,6 +92,8 @@ var _stall: float = 0.0
 ## Stepping out of the way of a door that opens toward her.
 var _back: Vector3 = Vector3.ZERO
 var _back_left: float = 0.0
+## The way she goes just now is her own, not the stick's.
+var _errand: bool = false
 var _probe: SphereShape3D = SphereShape3D.new()
 
 @onready var _shape: CollisionShape3D = $Shape
@@ -230,6 +240,7 @@ func _meant(stick: Vector2) -> Vector2:
 	return _stick
 
 func wish_direction() -> Vector3:
+	_errand = false
 	if person != null and person.busy():
 		return Vector3.ZERO
 	var i: Vector2 = _meant(InputRouter.move_vector())
@@ -241,15 +252,21 @@ func wish_direction() -> Vector3:
 		_back_left = 0.0
 		return _wait_for_door(asked)
 	elif _back_left > 0.0:
+		_errand = true
 		return _back * 0.62
 	elif _walk_up.is_valid():
+		_errand = true
 		var to: Vector3 = ((_walk_up.call() as Vector3) - global_position) * Vector3(1.0, 0.0, 1.0)
 		if _leap_to.is_finite() and to.length() < 0.06:
 			return Vector3.ZERO
 		# Right up to a door that will swing away, and no creeping over the last of it.
 		var near: bool = _stand_off == DOOR_AWAY
-		return to.normalized() * clampf((to.length() - _stand_off) * (2.6 if near else 1.5), 0.32 if near else 0.22, 0.62)
+		return to.normalized() * clampf((to.length() - _stand_off) * (3.4 if near else 1.8), 0.32 if near else 0.22, 0.85)
 	return asked
+
+## Whether what wish_direction last gave was hers: walking up to something, or out of the way of a door.
+func on_errand() -> bool:
+	return _errand
 
 ## Walking on toward a door you have asked her to open doesn't call it off.
 func _on_way_to_door(way: Vector3) -> bool:
@@ -818,13 +835,13 @@ func _update_steps(delta: float) -> void:
 	if person != null:
 		return
 	_stride += speed * delta
-	if _stride > (1.15 if state_name() == &"Running" else 0.70):
+	if _stride > (1.4 if state_name() == &"Running" else 1.1):
 		_stride = 0.0
 		stepped.emit(surface_below(), state_name() == &"Running")
 
 func _on_foot_down(_where: Vector3, _left: bool, pace: float) -> void:
 	if is_grounded_state() and pace > 0.3:
-		stepped.emit(surface_below(), pace > 2.6)
+		stepped.emit(surface_below(), pace > (jog_speed + run_speed) * 0.5)
 
 ## What the floor is made of under her, or somewhere near.
 func surface_below(at: Vector3 = Vector3.INF) -> StringName:

@@ -28,6 +28,9 @@ const FADE: Vector2 = Vector2(0.30, 0.58)
 ## How far back the view sits, by what she is doing, with the distance setting at 1.
 const BACK: Dictionary[StringName, float] = {&"Walking": 2.15, &"Running": 2.55, &"Falling": 2.55, &"SurfaceSwimming": 2.7, &"Underwater": 2.8, &"SlideRiding": 3.1, &"Seated": 2.15}
 
+## The same at a full jog; standing still it is as near as BACK has it.
+const JOGS_BACK: float = 2.38
+
 ## 1 seeing through her eyes, 0 watching her.
 var close: float = 0.0
 ## Where the view turns about.
@@ -121,7 +124,10 @@ func _process(delta: float) -> void:
 	var state: StringName = _player.state_name()
 	var zoom: float = maxf(Settings.camera_distance, 0.3)
 	# Both gather way and come to rest, so that a change of what she does never shows as a tug.
-	var far: float = director.back(BACK.get(state, 2.2)) * zoom
+	var usual: float = BACK.get(state, 2.2)
+	if state == &"Walking":
+		usual = lerpf(usual, JOGS_BACK, smoothstep(_player.walk_speed, _player.jog_speed, person.speed_now()))
+	var far: float = director.back(usual) * zoom
 	_want_speed = _drawn(_want_speed, far - _want, 9.0, 6.0, delta)
 	_want += _want_speed * delta
 	var over: float = director.side(0.0 if state == &"SlideRiding" or state == &"Underwater" or state == &"SurfaceSwimming" or state == &"Seated" else 0.30 * minf(zoom, 1.2))

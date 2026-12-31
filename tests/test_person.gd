@@ -4,6 +4,8 @@ extends TestCase
 var place: Node3D
 var p: Player
 var her: Person
+## How far the stick is pushed to walk her: all the way is a jog.
+const WALK: float = 1.6 / 3.0
 
 func _go(path: String) -> void:
 	if place != null and place.scene_file_path == path:
@@ -47,9 +49,10 @@ func _sound(what: String) -> void:
 			return
 
 func test_feet_stay_planted() -> void:
-	for run: bool in [false, true]:
+	for how: Array in [["walking", WALK, 0.5, 0.95], ["jogging", 1.0, 0.85, 1.3], ["running", 1.0, 1.1, 1.6]]:
+		var run: bool = how[0] == "running"
 		await _course(Vector3(-2, 0.05, 14))
-		InputRouter.sim_move = Vector2(0, 1)
+		InputRouter.sim_move = Vector2(0, how[1])
 		InputRouter.sim_run = run
 		await frames(70)
 		var was: Array[Vector3] = [Vector3.INF, Vector3.INF]
@@ -68,8 +71,8 @@ func test_feet_stay_planted() -> void:
 				was[k] = ball if f.planted else Vector3.INF
 		her.foot_down.disconnect(count)
 		var stride: float = p.global_position.distance_to(from) / maxf(steps[0], 1.0)
-		check(worst < 0.022, "%s: a planted foot slid %.1f cm in a frame" % ["running" if run else "walking", worst * 100.0])
-		check(stride > (0.85 if run else 0.5) and stride < (1.5 if run else 0.95), "%s: steps of %.2f m" % ["running" if run else "walking", stride])
+		check(worst < 0.022, "%s: a planted foot slid %.1f cm in a frame" % [how[0], worst * 100.0])
+		check(stride > how[2] and stride < how[3], "%s: steps of %.2f m" % [how[0], stride])
 
 ## How far a knee (or an elbow) is from straight, in degrees.
 func _knee(k: int) -> float:
@@ -115,7 +118,7 @@ func test_stands_at_ease() -> void:
 	check(over_ >= 2 and over_ <= 9, "in 45 seconds she shifted her weight %d times" % over_)
 
 func test_walks_tall() -> void:
-	for push: float in [0.6, 1.0]:
+	for push: float in [0.32, WALK]:
 		await _course(Vector3(-2, 0.05, 14))
 		InputRouter.sim_move = Vector2(0, push)
 		await frames(70)
@@ -130,7 +133,7 @@ func test_walks_tall() -> void:
 ## A walk is a quiet thing: her hips keep level, more or less, and her ponytail hangs down her back.
 func test_walks_quietly() -> void:
 	await _course(Vector3(-2, 0.05, 14))
-	InputRouter.sim_move = Vector2(0, 1)
+	InputRouter.sim_move = Vector2(0, WALK)
 	await frames(90)
 	var low: Vector3 = Vector3.INF
 	var high: Vector3 = -Vector3.INF
@@ -151,6 +154,53 @@ func test_walks_quietly() -> void:
 	check(rad_to_deg(by.x) < 9.0 and rad_to_deg(by.y) < 9.0, "her hips twist %.0f and roll %.0f degrees" % [rad_to_deg(by.x), rad_to_deg(by.y)])
 	check(hand.y - hand.x > 0.10 and hand.y - hand.x < 0.27, "her hand swings %.0f cm" % ((hand.y - hand.x) * 100.0))
 	check(rad_to_deg(tail) < 33.0, "her ponytail streams out at %.0f degrees" % rad_to_deg(tail))
+
+## A jog is not a hurried walk: both feet leave the ground, her knees come up, her elbows are bent and swing, she leans
+## into it, takes quick steps, and it costs her a little breath. Running she does more of all of it.
+func test_jogs() -> void:
+	var leans: PackedFloat32Array = PackedFloat32Array()
+	var breath: PackedFloat32Array = PackedFloat32Array()
+	for run: bool in [false, true]:
+		var how: String = "running" if run else "jogging"
+		await _course(Vector3(-2, 0.05, 14))
+		her.exertion = 0.0
+		InputRouter.sim_move = Vector2(0, 1)
+		InputRouter.sim_run = run
+		await frames(80)
+		var up: int = 0
+		var knee: float = 0.0
+		var elbow: Vector2 = Vector2(INF, -INF)
+		var hand: Vector2 = Vector2(INF, -INF)
+		var hips: Vector2 = Vector2(INF, -INF)
+		var lean: float = 0.0
+		var tail: float = 0.0
+		var steps: Array[int] = [0]
+		var count: Callable = func(_w: Vector3, _l: bool, _s: float) -> void: steps[0] += 1
+		her.foot_down.connect(count)
+		for i: int in 120:
+			await get_tree().process_frame
+			var b: PersonBody = her.body
+			up += 1 if not her.gait.feet[0].planted and not her.gait.feet[1].planted else 0
+			knee = maxf(knee, _knee(0))
+			elbow = Vector2(minf(elbow.x, _elbow(0)), maxf(elbow.y, _elbow(0)))
+			hand = Vector2(minf(hand.x, b.hand_of(0).z), maxf(hand.y, b.hand_of(0).z))
+			hips = Vector2(minf(hips.x, b.pos[0].y), maxf(hips.y, b.pos[0].y))
+			var back: Vector3 = b.at(&"neck") - b.pos[0]
+			lean += rad_to_deg(atan2(back.z, back.y)) / 120.0
+			var points: PackedVector3Array = her.hair.get(&"_at")
+			tail += rad_to_deg((points[-1] - points[0]).angle_to(Vector3.DOWN)) / 120.0
+		her.foot_down.disconnect(count)
+		leans.append(lean)
+		breath.append(her.exertion)
+		check(up > 20 and up < 75, "%s: off the ground for %d frames of 120" % [how, up])
+		check(steps[0] >= 5 and steps[0] <= 7, "%s: %d steps in two seconds" % [how, steps[0]])
+		check(knee > 80.0 and knee < 125.0, "%s: her knee bends %.0f degrees" % [how, knee])
+		check(elbow.x > 55.0 and elbow.y < 125.0 and elbow.y - elbow.x > 15.0, "%s: her elbow is bent %.0f to %.0f degrees" % [how, elbow.x, elbow.y])
+		check(hand.y - hand.x > 0.16 and hand.y - hand.x < 0.45, "%s: her hand swings %.0f cm" % [how, (hand.y - hand.x) * 100.0])
+		check(hips.y - hips.x > 0.025 and hips.y - hips.x < 0.10, "%s: her hips rise and fall %.1f cm" % [how, (hips.y - hips.x) * 100.0])
+		check(tail > 22.0 and tail < 55.0, "%s: her ponytail is out at %.0f degrees" % [how, tail])
+	check(leans[0] > 5.0 and leans[0] < 13.0 and leans[1] > leans[0] + 1.5, "she leans %.0f degrees at a jog and %.0f at a run" % [leans[0], leans[1]])
+	check(breath[0] > 0.15 and breath[0] < 0.55 and breath[1] > breath[0], "a jog costs her %.2f and a run %.2f" % [breath[0], breath[1]])
 
 func test_feet_find_the_stairs() -> void:
 	await _course(Vector3(-6, 0.05, -2.5))
@@ -404,6 +454,38 @@ func test_holds_the_stair_rail() -> void:
 			check(deepest < 0.008, "%s: a finger went %.1f cm into the rail" % [what, deepest * 100.0])
 			check(stillest < 0.12, "%s: her hand never holds still on the rail, %.2f m a second at best" % [what, stillest])
 			check(hips > 0.66, "%s: her hips sink to %.2f m at %s" % [what, hips, at_hips.snappedf(0.01)])
+
+## She sees stairs coming, gathers her feet and takes them one at a time, without sinking at the first or the last.
+func test_jogs_up_and_down_stairs() -> void:
+	await _house(Vector3(0, 0.05, 1.0))
+	for f: Array in [["the cottage stairs", Vector3(-3.45, 0.65, -6.4), Vector3(-3.45, 3.55, -1.9)], ["the annex stairs", Vector3(4.9, 0.1, -9.38), Vector3(10.6, 3.05, -9.38)]]:
+		for down: bool in [false, true]:
+			for run: bool in [false, true]:
+				var from: Vector3 = f[2] if down else f[1]
+				var to: Vector3 = f[1] if down else f[2]
+				var way: Vector3 = ((to - from) * Vector3(1.0, 0.0, 1.0)).normalized()
+				var what: String = "%s %s %s" % ["running" if run else "jogging", "down" if down else "up", f[0]]
+				await _put(from, atan2(-way.x, -way.z))
+				var hips: float = 9.0
+				var frames_: int = 0
+				var steps: Array[int] = [0]
+				var count: Callable = func(_w: Vector3, _l: bool, _s: float) -> void: steps[0] += 1 if her.gait.stair > 0.95 else 0
+				her.foot_down.connect(count)
+				InputRouter.sim_move = Vector2(0, 1)
+				InputRouter.sim_run = run
+				for i: int in 460:
+					await get_tree().physics_frame
+					if her.gait.stair > 0.95:
+						frames_ += 1
+						hips = minf(hips, her.body.at(&"pelvis").y)
+					if (to - p.global_position).dot(way) < 0.1:
+						break
+				her.foot_down.disconnect(count)
+				InputRouter.clear_simulation()
+				var rate: float = steps[0] * 60.0 / maxf(frames_, 1.0)
+				check((to - p.global_position).dot(way) < 0.2, "%s: she only got to %s" % [what, p.global_position.snappedf(0.01)])
+				check(hips > 0.61, "%s: her hips sink to %.2f m" % [what, hips])
+				check(rate > 3.4 and rate < 6.8, "%s: %.1f steps a second" % [what, rate])
 
 func test_warms_her_hands() -> void:
 	await _house(Vector3(0, 0.05, 1.0))

@@ -32,7 +32,7 @@ The first minute can stutter while the Mac compiles shaders. Later runs start cl
 
 | Action | Keyboard and mouse | Gamepad |
 | --- | --- | --- |
-| Move | W A S D | Left stick |
+| Jog about | W A S D | Left stick; a light push walks |
 | Look round her | Mouse | Right stick |
 | Look closely, through her eyes | Hold right mouse | Hold left trigger |
 | Bring the view nearer or further | Mouse wheel | D-pad up and down |

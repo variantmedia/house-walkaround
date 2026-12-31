@@ -15,6 +15,9 @@ signal foot_down(where: Vector3, left: bool, pace: float)
 signal acted(what: StringName)
 
 const REST_PELVIS: float = 0.874
+## How far she leans forward at a jog and at a full run, in radians.
+const JOG_LEAN: float = 0.02
+const RUN_LEAN: float = 0.08
 const LOWER_TIME: float = 1.15
 ## How much further a cushion lets her down than a board does.
 const SINKS: float = 0.035
@@ -30,6 +33,8 @@ const TURN_KNOB: float = 0.18
 ## She goes with a door as far as this much more of a lean than it took to reach it, in radians, and then lets go.
 const DOOR_LEAN: float = 0.07
 const LET_GO: float = 0.42
+## She sees stairs coming this many seconds before a walk would need her to.
+const FORESEES: float = 0.35
 ## Her hand on a rail is this far ahead of her, and holds on for about this much of the way before it moves up.
 ## As far as she will step to lean on something, and turn to it.
 const LEAN_STEP: float = 0.50
@@ -114,6 +119,9 @@ var _shiver: float = 0.0
 var _fall_rise: float = 0.0
 var _stair_clock: int = 0
 var _stair_goal: float = 0.0
+## Stairs a little further on, and how far she has slowed for them.
+var _stairs_coming: bool = false
+var _stairs_near: float = 0.0
 var _under: float = 0.0
 var _going: float = 0.0
 var _tip: float = 0.0
@@ -664,17 +672,31 @@ func ground_at(at: Vector3) -> Dictionary:
 
 # --- On her feet ----------------------------------------------------------------
 
-## 0 on the flat, 1 on stairs. The Player slows for it.
+## 0 on the flat, 1 on stairs.
 func on_stairs() -> float:
 	return gait.stair if mode == Mode.GROUND else 0.0
+
+## The same, but already 1 when she is about to come to them. The Player slows for it: nobody jogs onto a stair without
+## gathering their feet first.
+func minds_stairs() -> float:
+	return maxf(gait.stair, _stairs_near) if mode == Mode.GROUND else 0.0
 
 ## Looks along her way for treads, and measures one.
 func _read_stairs(flat: Vector3, delta: float) -> void:
 	_stair_clock += 1
 	if _stair_clock % 4 == 0:
 		_stair_goal = 0.0
+		_stairs_coming = false
 		if flat.length() > 0.3:
 			var way: Vector3 = flat.normalized()
+			# Further ahead the faster she comes; a walk needs no warning.
+			var far: float = minf((flat.length() - 1.0) * FORESEES, 0.8)
+			if far > 0.0:
+				var coming: float = _contacts.treads_ahead(_at + way * far, _at.y, way)
+				if coming > 0.0:
+					_stairs_coming = true
+					if gait.stair < 0.05:
+						gait.tread = coming
 			var deep: float = _contacts.treads_ahead(_at, _at.y, way)
 			if deep > 0.0:
 				_stair_goal = 1.0
@@ -697,6 +719,7 @@ func _read_stairs(flat: Vector3, delta: float) -> void:
 				_stair_goal = 1.0
 				gait.tread = clampf(lerpf(gait.tread, (edges[-1] - edges[0]) / (edges.size() - 1), 0.5), 0.20, 0.42)
 	gait.stair = move_toward(gait.stair, _stair_goal, delta * 4.0)
+	_stairs_near = move_toward(_stairs_near, 1.0 if _stairs_coming else 0.0, delta * 6.0)
 
 func _on_ground(delta: float) -> void:
 	var flat: Vector3 = Vector3(_velocity.x, 0.0, _velocity.z)
@@ -753,6 +776,16 @@ func _walk_pose(speed: float, delta: float) -> void:
 		body.rot[i] = tip * body.rot[i]
 	var slope: float = clampf(_velocity.y / maxf(speed, 0.8), -0.8, 0.8) * gait.moving
 	poses.spine(0.12 * maxf(slope, 0.0) + 0.05 * minf(slope, 0.0) - 0.035 * gait.moving * (1.0 - smoothstep(1.9, 2.8, speed)))
+	# Jogging she leans into it from the ankles, more as she goes faster, and holds her head up.
+	var jogs: float = smoothstep(1.9, 2.8, speed)
+	if jogs > 0.0:
+		var into: float = lerpf(JOG_LEAN, RUN_LEAN, smoothstep(3.0, 4.2, speed)) * jogs * gait.moving
+		var tips: Quaternion = Quaternion(Vector3.RIGHT, into)
+		body.turn(&"pelvis", tips)
+		# Her legs go on swinging as they did.
+		body.turn(&"thigh_l", tips.inverse())
+		body.turn(&"thigh_r", tips.inverse())
+		poses.nod(-0.8 * into)
 	# What her weight does by itself: her hips run on past her feet and come back, her chest a little after them.
 	var carried: Vector3 = inverse * weight.hips()
 	body.shift(carried)
@@ -940,6 +973,8 @@ func _hang(delta: float) -> void:
 			_arms_side = 0 if gait.weight > 0.0 else 1
 	elif _arms_at != Arms.HANG:
 		_arms_in = move_toward(_arms_in, 1.0, delta * 0.85)
+	if ease_ < 1.0:
+		_pump((1.0 - ease_) * gait.moving, speed)
 	if ease_ < 0.01:
 		_clear_hips()
 		return
@@ -967,6 +1002,21 @@ func _hang(delta: float) -> void:
 			_clasp(w)
 		elif _arms_at == Arms.WRIST:
 			_hold_wrist(w)
+
+## Jogging, the actor held their forearms up and still. Hers hang looser: each elbow opens as it goes back, so that her
+## hand passes her hip, and closes as it comes through. Running flat out she tucks them in.
+func _pump(w: float, speed: float) -> void:
+	w *= (1.0 - smoothstep(0.0, 0.8, _habit_in)) * (1.0 - _crouch)
+	if w < 0.01:
+		return
+	var loose: float = lerpf(0.26, 0.12, smoothstep(3.0, 4.2, speed))
+	for k: int in 2:
+		var elbow: Vector3 = body.at(&"forearm_l" if k == 0 else &"forearm_r")
+		var upper: Vector3 = elbow - body.at(&"upperarm_l" if k == 0 else &"upperarm_r")
+		var axis: Vector3 = (body.hand_of(k) - elbow).cross(upper)
+		if axis.length() > 0.001:
+			var back: float = clampf(-upper.z / 0.20, -0.6, 1.2)
+			body.turn(&"forearm_l" if k == 0 else &"forearm_r", Quaternion(axis.normalized(), (loose + 0.28 * back) * w))
 
 ## Hands together, low in front, one lying in the other.
 func _clasp(w: float) -> void:
@@ -1943,6 +1993,8 @@ func _stroll(spot: Vector3, yaw: float, patience: float, delta: float) -> bool:
 				_path.remove_at(0)
 		way = Vector3(to.x, 0.0, to.z).normalized() if gap > 0.01 else Vector3.ZERO
 		speed = minf(clampf(gap * 4.5, 0.0, 1.55 if _path.size() > 1 or gap > 0.5 else 1.0), Vector2(_velocity.x, _velocity.z).length() + 6.0 * delta)
+		# Coming to it at a jog she slows down over a step or two.
+		speed = maxf(speed, minf(Vector2(_velocity.x, _velocity.z).length() - 9.0 * delta, gap * 9.0))
 		_at += way * minf(speed * delta, gap)
 		_at.y = lerpf(_at.y, spot.y, 1.0 - exp(-7.0 * delta))
 	_velocity = way * speed
@@ -1961,7 +2013,9 @@ func _stroll(spot: Vector3, yaw: float, patience: float, delta: float) -> bool:
 
 func _moods(delta: float) -> void:
 	var speed: float = _velocity.length()
-	exertion = move_toward(exertion, clampf((speed - 2.2) / 1.8, 0.0, 1.0) if mode != Mode.SLIDE else 0.3, delta * (0.10 if speed > 2.2 else 0.045))
+	# The harder she goes the sooner she is out of breath.
+	var costs: float = clampf((speed - 2.0) / 2.2, 0.0, 1.0) if mode != Mode.SLIDE else 0.3
+	exertion = move_toward(exertion, costs, delta * (lerpf(0.06, 0.13, costs) if costs > exertion else 0.045))
 	_breath += delta * lerpf(1.45, 3.4, exertion)
 	var fire: Node3D = near_fire(3.4)
 	warmth = move_toward(warmth, 1.0 if fire != null else 0.0, delta * (0.25 if fire != null else 0.10))
@@ -2197,7 +2251,7 @@ func _finish(delta: float) -> void:
 	_last_root = _figure * body.pos[0]
 	global_transform = _figure
 	_air = _air.lerp(_wind_here(), 1.0 - exp(-4.0 * delta))
-	var wind: Vector3 = _air * 1.6 - _velocity * 0.9
+	var wind: Vector3 = _air * 1.6 - _velocity.limit_length(PersonHair.STREAMS) * 0.9
 	if mode == Mode.SWIM:
 		wind = -_velocity * 5.0
 	hair.update(_figure, delta, maxf(_under, 0.55 if mode == Mode.SWIM else 0.0), wind, soak if soak_line > 1.4 else 0.0)
