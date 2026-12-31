@@ -14,6 +14,8 @@ fi
 cd ../..
 godot --headless --path . --import 2>&1 | grep -iE "error|warning" || true
 godot --headless --path . -s tools/bake_motion.gd 2>&1 | grep -E "ERROR" || true
+# Her own body in simple pieces, so that her hands lie on her and on each other and not in her.
+godot --headless --path . res://tools/bake_body.tscn 2>&1 | grep -E "body:|ERROR"
 # Seats and everything a hand can meet are measured from the finished rooms, so that she can fit them.
 # It fails if something the pipeline described is not there.
 godot --headless --path . res://tools/bake_contacts.tscn > /tmp/pipeline_step.log 2>&1 || { grep -E "MISSED|ERROR" /tmp/pipeline_step.log; echo "FAILED: bake_contacts"; exit 1; }

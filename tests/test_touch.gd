@@ -195,7 +195,9 @@ func test_she_rests_without_trembling() -> void:
 		for i: int in 120:
 			await frames(1)
 			var now: PackedVector3Array = PackedVector3Array()
-			for l: PersonTouch.Limb in her.touch.arms + her.touch.legs:
+			for l: PersonTouch.Limb in her.touch.arms:
+				now.append_array([l.joint_seen.at, l.end_seen.at])
+			for l: PersonTouch.Limb in her.touch.legs:
 				now.append_array([l.joint, l.end])
 			var by: PackedVector3Array = PackedVector3Array()
 			for k: int in was.size():

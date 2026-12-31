@@ -51,6 +51,9 @@ var trim: float = 0.0
 var _body: PersonBody
 var _grips: PersonGrip
 
+## How much further out her folded arms put the elbow on that side than the pose has it, because they lie on her and not in her.
+var elbow_out: float = 0.0
+
 func _init(body: PersonBody, grips: PersonGrip) -> void:
 	_body = body
 	_grips = grips
@@ -232,7 +235,7 @@ func bend(p: Plan, w: float, local: Vector3, sway: float) -> void:
 			_nod(0.0, s * 0.13 * w)
 			# Whichever is furthest out meets the wall.
 			var l: bool = p.side == 0
-			var out: float = maxf(_body.at(&"upperarm_l" if l else &"upperarm_r").x * s + DELTOID - trim * 0.5, _body.at(&"forearm_l" if l else &"forearm_r").x * s + FOLDED_ELBOW - trim * 0.5)
+			var out: float = maxf(_body.at(&"upperarm_l" if l else &"upperarm_r").x * s + DELTOID - trim * 0.5, _body.at(&"forearm_l" if l else &"forearm_r").x * s + elbow_out + FOLDED_ELBOW - trim * 0.5)
 			_body.shift(Vector3(s * clampf(local.x * s - out, -0.12, 0.18) * w, 0.0, 0.0))
 
 func _nod(pitch: float, roll: float = 0.0) -> void:

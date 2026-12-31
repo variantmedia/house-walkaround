@@ -35,7 +35,9 @@ func _init(of: Skeleton3D, meshes: Array[MeshInstance3D], fine: bool = false) ->
 		add_bone(of.get_bone_name(i))
 		set_bone_parent(i, of.get_bone_parent(i))
 		set_bone_rest(i, of.get_bone_rest(i))
-		_allowed.append(pow(TAIL_FAR if of.get_bone_name(i).begins_with("tail") else FAR, 2.0))
+		# Her eyes are never still either, and they cast nothing.
+		var far: float = INF if of.get_bone_name(i).begins_with("eye_") else (TAIL_FAR if of.get_bone_name(i).begins_with("tail") else FAR)
+		_allowed.append(far * far)
 	_at.resize(of.get_bone_count())
 	_now.resize(of.get_bone_count())
 	_head = of.find_bone("head")

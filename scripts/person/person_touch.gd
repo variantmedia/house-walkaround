@@ -23,9 +23,26 @@ const LOOSER: float = 0.012
 const GIVES: float = 0.003
 ## Wood is met at once. What is soft gives a little itself.
 const TRIES: int = 3
+## The same for an arm that lies on her.
+const LAYS: int = 8
+## How much of the way it was pushed out it keeps from one frame to the next. The rest is what pulls it back.
+const SLIDES: float = 0.93
+## Every so many times it looks afresh.
+const AFRESH: int = 6
+## For how many frames her fingers may go on settling by each other.
+const SETTLES: int = 60
 ## How quickly a limb comes back to where it means to be, for each second, and how far one goes out of its way in a frame.
 const BACK: float = 5.5
 const FURTHEST: float = 0.05
+## How far round her elbow may swing to clear her, in radians.
+const SWINGS: Array[float] = [0.0, 0.2, -0.2, 0.4, -0.4, 0.65, -0.65, 0.95, -0.95, 1.3, -1.3]
+## An arm that rests on her keeps its place until something has moved this far, once it has had this many frames to find it.
+const STIRS: float = 0.005
+const FINDS: int = 14
+## How far the wool of a sleeve gives where her arm lies on her.
+const SQUASHED: float = 0.007
+## How much an arm that only her own body is in the way of may speed up or slow down in a frame, in metres a frame.
+const GENTLY: float = 0.007
 ## How far she leans or stands off, at most, for what her trunk meets.
 const STAND_OFF: float = 0.16
 ## How far a wrist bends for what her elbow has to go round.
@@ -47,9 +64,33 @@ class Going:
 	var at: Vector3 = Vector3.ZERO
 	var step: Vector3 = Vector3.ZERO
 	var calm: float = 1.0
+	var late: bool = false
 
-	func on(goal: Vector3, far: float, touching: bool, small: float = 0.0014) -> Vector3:
+	## Goes where something is. If that jumps, it goes there gently, until it has caught up.
+	func follow(goal: Vector3, far: float, gently: float) -> void:
+		var by: Vector3 = goal - at
+		late = gently < INF and by.length() > (0.002 if late else 0.007)
+		if late:
+			on(goal, far, true, 0.0005, gently)
+		else:
+			step = by.limit_length(far)
+			at = goal
+
+	## gently: how much its speed may change in a frame. The house stops a hand short; from her own body it eases away.
+	func on(goal: Vector3, far: float, touching: bool, small: float = 0.0014, gently: float = INF) -> Vector3:
 		var by: Vector3 = (goal - at).limit_length(far)
+		if gently < INF:
+			var left: float = (goal - at).length()
+			# At rest it stays where it is: what is left is only her breath, and guesswork.
+			if left < small * 2.5 and step.length() < small:
+				step = Vector3.ZERO
+				return at
+			# No faster than it can still stop from.
+			var fast: Vector3 = (goal - at).limit_length(minf(left * 0.45, sqrt(1.2 * gently * left)))
+			step += (fast - step).limit_length(gently)
+			at += step
+			calm = 1.0
+			return at
 		if touching and by.length_squared() < small * small:
 			step = Vector3.ZERO
 			return at
@@ -63,6 +104,44 @@ class Going:
 		at += step
 		return at
 
+class Place:
+	## Where an arm is clear of the rest of her: how far its wrist and elbow are from where they were meant to be, how its hand
+	## is turned, how far round her elbow has swung, and how deep it is in her still.
+	var end: Vector3 = Vector3.ZERO
+	var joint: Vector3 = Vector3.ZERO
+	var turn: Vector3 = Vector3.ZERO
+	var swung: float = 0.0
+	var deep: float = 0.0
+	var touching: bool = false
+
+	func cost() -> float:
+		return deep * 3.0 + end.length() + turn.length() * 0.05
+
+class Lies:
+	## An arm that her own body is in the way of.
+	var end: Vector3 = Vector3.ZERO
+	var joint: Vector3 = Vector3.ZERO
+	var turn: Vector3 = Vector3.ZERO
+	var end_goes: Going = Going.new()
+	var joint_goes: Going = Going.new()
+	var turn_goes: Going = Going.new()
+	var touching: bool = false
+	## How far her elbow is from where it was meant to be.
+	var elbow: Vector3 = Vector3.ZERO
+	## The place it has found, before the hand is laid down there; where the hand was meant to be then; and for how many frames
+	## it has looked only from there.
+	var place: Place = null
+	var meant: Vector3 = Vector3.INF
+	var since: int = 0
+	## Where everything was when it last looked for its place, and for how many frames nothing has moved since.
+	var looked: PackedVector3Array = PackedVector3Array()
+	var still: int = 0
+	## The same, but for the fingers of her other hand.
+	var quiet: int = 0
+	## 1 for an arm that was at rest: it shifts slowly. 0 while she moves it about.
+	var lazy: float = 0.0
+	var wrist_was: Vector3 = Vector3.INF
+
 class Limb:
 	## How far the joint and the end are from where they were meant to be, in figure space.
 	var joint: Vector3 = Vector3.ZERO
@@ -75,6 +154,19 @@ class Limb:
 	var turn_goes: Going = Going.new()
 	## And how the hand is turned.
 	var turned: Quaternion = Quaternion.IDENTITY
+	## How much of that turn she leaves out, so that her fingers do not go into her: 0 to 1.
+	var hers: float = 0.0
+	## Her elbow and her hand as they are seen, which may still be on their way there.
+	var joint_seen: Going = Going.new()
+	var end_seen: Going = Going.new()
+	## Where an arm of hers was meant to be when it last had to look for its place, for how long that has held, and whether it
+	## has found it.
+	var stood: PackedVector3Array = PackedVector3Array()
+	var stayed: int = 0
+	var held: bool = false
+	## The same for what her own body does to an arm (_off_her), which comes first: where its wrist and elbow go and how its hand
+	## turns, and where they are on the way there.
+	var lies: Lies = Lies.new()
 	## What it could not get out of by itself.
 	var left: Vector3 = Vector3.ZERO
 	## For an arm, how much further each joint of each finger is folded than was meant: three for each finger, then the thumb.
@@ -131,17 +223,34 @@ var felt: Array[Felt] = []
 var cushioned: bool = false
 ## For seats: her soles.
 var soles: PersonSoles
+## The rest of her, for her arms and fingers.
+var own: PersonSelf
+## Which arm lies over the other, and so goes round it.
+var over: int = 1
 
 var _body: PersonBody
 var _figure: Transform3D
 var _back: Transform3D
 var _space: PhysicsDirectSpaceState3D
 var _ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
+var _own_ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
 var _ask: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+## Whether there is anything of the house near the hand that is being looked at, and anything of her.
+var _near_house: bool = true
+var _near_own: bool = false
 var _shapes: Dictionary[StringName, Shape3D] = {}
 var _hands: Array[Shape3D] = []
+## The same with its cuff squashed, as against herself.
+var _own_hands: Array[Shape3D] = []
+var _soft_hands: Array[Shape3D] = []
 var _pressed: Dictionary[StringName, bool] = {}
 var _boots: Array[Shape3D] = []
+## Reaches from the middle of a finger past both its ends.
+var _finger_ball: SphereShape3D = SphereShape3D.new()
+## For how many frames she has stood where she is.
+var _still: int = 0
+## Whose turn it is to feel the rest of her.
+var _turn: int = 0
 var _ball: SphereShape3D = SphereShape3D.new()
 var _off: Vector3 = Vector3.ZERO
 var _tip: Vector3 = Vector3.ZERO
@@ -153,13 +262,17 @@ var _along: float = 0.0
 ## And where it was.
 var _met: Vector3 = Vector3.ZERO
 var _far: float = FURTHEST
+var _seated: bool = false
 
 func _init(body: PersonBody) -> void:
 	_body = body
+	own = PersonSelf.new(body)
+	_own_ray.hit_back_faces = false
 	_ray.collision_mask = TouchWorld.LAYER
 	_ray.hit_back_faces = true
 	_ask.collision_mask = TouchWorld.LAYER
 	dress(true)
+	_finger_ball.radius = 0.055
 	_ball.radius = FEELS
 	for i: int in WIDE.size():
 		felt.append(Felt.new())
@@ -172,14 +285,19 @@ func _init(body: PersonBody) -> void:
 		[0.235, 0.172, -0.070, 0.085], [0.275, 0.110, -0.065, 0.070]])
 	for k: int in 2:
 		_hands.append(_palm(k))
+		_own_hands.append(_palm(k, CUFF, true))
+		_soft_hands.append(_palm(k, CUFF - SQUASHED, true))
 		_boots.append(_boot(k))
 
 ## Her shapes in what she wears: the finer clothes or the plain ones.
 func dress(fine: bool) -> void:
+	own.dress(fine)
 	var more: float = -GIVES + (0.0 if fine else LOOSER)
 	for part: Array in [[&"upper", UPPER, _body.upper_arm()], [&"fore", FORE, _body.arm_length - _body.upper_arm()], [&"thigh", THIGH, _body.thigh()], [&"calf", CALF, _body.leg_length - _body.thigh()]]:
 		var r: Vector2 = (part[1] as Vector2) + Vector2.ONE * more
 		_shapes[part[0]] = _taper(r.x, r.y, part[2])
+		if part[0] == &"fore":
+			_shapes[&"sleeve"] = _taper(r.x - SQUASHED, r.y - SQUASHED, part[2])
 
 ## A limb along +y from its joint: round, and narrower toward the end.
 static func _taper(from: float, to: float, long: float) -> Shape3D:
@@ -206,7 +324,8 @@ static func _barrel(rings: Array[Array]) -> Shape3D:
 	return out
 
 ## The flat of the hand from the wrist to the knuckles, in hand space.
-func _palm(k: int) -> Shape3D:
+## thumb: with the root of her thumb, which lies against her when she lays a hand on herself.
+func _palm(k: int, cuff: float = CUFF, thumb: bool = false) -> Shape3D:
 	var points: PackedVector3Array = PackedVector3Array()
 	var palm: Vector3 = _body.palm_rest(k)
 	var hand: Vector3 = _body.rest[_body.id[StringName("hand_" + PersonBody.SIDES[k])]]
@@ -214,9 +333,15 @@ func _palm(k: int) -> Shape3D:
 		var knuckle: Vector3 = _body.rest[_body.id[StringName("%s1_%s" % [PersonBody.FINGERS[f], PersonBody.SIDES[k]])]] - hand
 		var across: Vector3 = (knuckle - _body.reach_way(k) * knuckle.dot(_body.reach_way(k))).normalized() * 0.006
 		# Her cuffs come down over the back of her hands, and hang a little below them.
-		for along: Vector3 in [Vector3(0.10, CUFF, -CUFF), Vector3(0.50, CUFF, -CUFF * 0.9), Vector3(0.62, 0.0135, -0.0115), Vector3(1.0, 0.0125, -0.0105)]:
+		for along: Vector3 in [Vector3(0.10, cuff, -cuff), Vector3(0.50, cuff, -cuff * 0.9), Vector3(0.62, 0.0135, -0.0115), Vector3(1.0, 0.0125, -0.0105)]:
 			for thick: float in [along.y, along.z]:
 				points.append(knuckle * along.x + across + palm * thick)
+	if thumb:
+		var root: Vector3 = _body.rest[_body.finger_bone(k, 4, 0)] - hand
+		var next: Vector3 = _body.rest[_body.finger_bone(k, 4, 1)] - hand
+		for at: Vector3 in [root, next]:
+			points.append(at + palm * 0.010)
+			points.append(at - palm * 0.009)
 	var out: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
 	out.points = points
 	out.margin = 0.002
@@ -267,10 +392,12 @@ func meet(figure: Transform3D, delta: float, standing: bool, seated: bool, place
 	if not on or TouchWorld.current == null:
 		return
 	_figure = figure
+	_seated = seated
 	_back = figure.affine_inverse()
 	_space = _body.skeleton.get_world_3d().direct_space_state
 	var went: float = _was.distance_to(figure.origin) if _was.is_finite() else 0.0
 	_was = figure.origin
+	_still = _still + 1 if went < 0.001 else 0
 	# It has to keep up with her, but where a pose jumps, a limb goes round quickly instead of jumping too.
 	_far = maxf(FURTHEST * delta * 60.0, went * 2.0)
 	if standing:
@@ -291,9 +418,23 @@ func meet(figure: Transform3D, delta: float, standing: bool, seated: bool, place
 		_keep_hold(held, busy)
 		for k: int in 2:
 			_seated_leg(k, delta)
+	if skip.has("arms"):
+		return
+	own.place(_figure)
+	# Her arms take turns at looking for their places. How they get there is smooth in any case.
+	_turn = 1 - _turn
+	# The one further out goes over the other. They change places only when it is plain.
+	var middle: Vector3 = _body.at(&"spine2")
+	var out: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
 	for k: int in 2:
-		if not skip.has("arms"):
-			_arm(k, busy[k], 1.0 - against, delta)
+		out[k] = ((_body.palm_of(k) - middle) * Vector3(0.6, 0.0, 1.0)).length()
+	# And hardly while they lie on each other, or hands that rub would climb over each other with every stroke.
+	if out[1 - over] > out[over] + (0.12 if arms[over].lies.touching else 0.03):
+		over = 1 - over
+	for k: int in [1 - over, over]:
+		_off_her(k, busy[k], delta)
+		_arm(k, busy[k], 1.0 - against, delta)
+		own.place(_figure, PersonSelf.ARM << k)
 
 func _where_hands_are() -> Array[Transform3D]:
 	return [Transform3D(Basis(_body.way(&"hand_l")), _body.hand_of(0)), Transform3D(Basis(_body.way(&"hand_r")), _body.hand_of(1))]
@@ -390,6 +531,9 @@ func _in_way(shape: Shape3D, at: Transform3D, part: Part) -> Vector3:
 		felt[part].next_at = _met
 		felt[part].next_out = out.normalized()
 	return out
+
+static func _as_way(turn: Vector3) -> Quaternion:
+	return Quaternion(turn.normalized(), turn.length()) if turn.length_squared() > 1e-8 else Quaternion.IDENTITY
 
 ## A turn as its axis, as long as its angle, the short way round.
 static func _as_turn(q: Quaternion) -> Vector3:
@@ -703,6 +847,11 @@ func _arm(k: int, busy: float, free: float, delta: float) -> void:
 	var turn_meant: Quaternion = spin * _body.way(StringName("hand" + s))
 	var a: float = _body.upper_arm()
 	var b: float = _body.arm_length - a
+	if _seated and busy < 0.1 and _stays(l, [wrist_meant, elbow_meant, wrist_meant + turn_meant * _body.reach_way(k) * 0.15]):
+		for part: int in [Part.FORE_L + k, Part.PALM_L + k]:
+			felt[part].now = felt[part].strength > 0.0
+		_move_arm(k, l, elbow_meant, wrist_meant, busy, delta)
+		return
 	var keep: float = exp(-BACK * delta)
 	l.joint *= keep
 	l.end *= keep
@@ -724,6 +873,7 @@ func _arm(k: int, busy: float, free: float, delta: float) -> void:
 	# What her fingertips ran into and could not fold out of, the whole hand draws back from.
 	wrist += l.poked
 	var touching: bool = l.poked != Vector3.ZERO
+	var clear: bool = not touching
 	l.poked = Vector3.ZERO
 	for i: int in TRIES:
 		var moved: float = 0.0
@@ -754,15 +904,15 @@ func _arm(k: int, busy: float, free: float, delta: float) -> void:
 		moved += by.length_squared() + push.length_squared()
 		if by != Vector3.ZERO or push != Vector3.ZERO:
 			wrist += _off_body(wrist, FORE.y * 0.8)
+			if _seated and hold < 0.5 and not skip.has("self"):
+				# An armrest may not press her arm into her lap either: it goes over.
+				wrist += own.out_of(wrist, FORE.y, elbow + Vector3.UP * 0.2, k)
 		# The hand gives at the wrist first.
 		var way: Vector3 = turned * reach
 		by = _past(wrist, wrist + way * 0.088, 0.012)
 		by += _in_way(_hands[k], Transform3D(Basis(turned), wrist + by * 0.3), (Part.PALM_L + k) as Part)
 		if by != Vector3.ZERO:
-			var bend: float = clampf(by.length() / 0.075, 0.0, 0.45) * (1.0 - hold)
-			var axis: Vector3 = way.cross(by)
-			if axis.length_squared() > 1e-9:
-				turned = Quaternion(axis.normalized(), bend * axis.length() / by.length()) * turned
+			turned = _wrist_gives(turned, way, by, hold)
 			wrist += by * 0.55
 			moved += by.length_squared()
 		if most > 0.002 and most < 0.1:
@@ -776,8 +926,19 @@ func _arm(k: int, busy: float, free: float, delta: float) -> void:
 		else:
 			wrist = elbow + (wrist - elbow).normalized() * b
 		if moved < 1e-7:
+			clear = true
 			break
 		touching = true
+	if hold < 0.5 and not skip.has("self"):
+		# What is beside her may not turn her fingers into her either. It gives way little by little, and what the arm goes on
+		# from in the next frame knows nothing of it, or she would tremble.
+		var deep: float = 0.0
+		if touching:
+			var eased: Quaternion = turned.slerp(turn_meant, l.hers)
+			for f: int in [0, 1, 3]:
+				deep = maxf(deep, own.out_of(wrist + eased * own.fingertip(k, f), 0.008, wrist + Vector3.UP * 0.2, k).length())
+		if deep > 0.008 or deep == 0.0:
+			l.hers = clampf(l.hers + (6.0 if deep > 0.008 else -1.5) * delta, 0.0, 1.0)
 	if hold > 0.5:
 		# But not so far round that her wrist would hurt.
 		for i: int in 6:
@@ -790,13 +951,266 @@ func _arm(k: int, busy: float, free: float, delta: float) -> void:
 	var turn: Quaternion = (spin.inverse() * turned * turn_meant.inverse() * spin).normalized()
 	var by_turn: Vector3 = l.turn_goes.on(_as_turn(turn) * free, 0.25, touching, 0.006)
 	l.turned = Quaternion(by_turn.normalized(), by_turn.length()) if by_turn.length_squared() > 1e-8 else Quaternion.IDENTITY
-	if l.joint.length_squared() + l.end.length_squared() > 1e-7 or absf(l.turned.w) < 0.99999:
-		var from: Vector3 = _body.at(StringName("upperarm" + s))
-		var out: Vector3 = _back * elbow_meant + l.joint - from
-		var h: int = _body.id[StringName("hand" + s)]
-		var way: Quaternion = (l.turned * _body.rot[h]).normalized()
-		_body.reach_hand(k, _back * wrist_meant + l.end, out, 1.0, 0.0)
+	# Clear of everything, or as clear as it will get.
+	l.held = l.held or l.stayed > (FINDS if clear and touching else FINDS * 3)
+	_move_arm(k, l, elbow_meant, wrist_meant, busy, delta)
+
+func _move_arm(k: int, l: Limb, elbow_meant: Vector3, wrist_meant: Vector3, busy: float, delta: float) -> void:
+	# While she stands or sits nothing comes at her fast. An arm that slips off an edge, or finds a better place, goes there
+	# softly. Only what is seen of it does: the next frame looks on from where the arm would be.
+	var rests: bool = (_seated or _still > 20) and busy < 0.1
+	var gently: float = 0.0025 * pow(delta * 60.0, 2.0)
+	l.joint_seen.follow(l.joint, _far, gently if rests else INF)
+	l.end_seen.follow(l.end, _far * 1.4, gently if rests else INF)
+	var joint: Vector3 = l.joint_seen.at
+	var end: Vector3 = l.end_seen.at
+	if joint.length_squared() + end.length_squared() > 1e-7 or absf(l.turned.w) < 0.99999:
+		var from: Vector3 = _body.at(StringName("upperarm_" + PersonBody.SIDES[k]))
+		var out: Vector3 = _back * elbow_meant + joint - from
+		var h: int = _body.id[StringName("hand_" + PersonBody.SIDES[k])]
+		var way: Quaternion = (l.turned.slerp(Quaternion.IDENTITY, l.hers) * _body.rot[h]).normalized()
+		_body.reach_hand(k, _back * wrist_meant + end, out, 1.0, 0.0)
 		_body.hold_way(k, way)
+
+## Whether an arm that has found its place among the furniture is still meant to be where it was then. If it looked afresh each
+## time she breathes, it would sink back and be pushed out again for ever.
+func _stays(l: Limb, now: PackedVector3Array) -> bool:
+	var moved: bool = l.stood.size() != now.size()
+	for i: int in (0 if moved else now.size()):
+		moved = moved or now[i].distance_squared_to(l.stood[i]) > STIRS * STIRS
+	if moved:
+		l.stood = now
+		l.stayed = 0
+		l.held = false
+	l.stayed += 1
+	return l.held
+
+## A hand that is pushed bends at the wrist.
+static func _wrist_gives(turned: Quaternion, way: Vector3, by: Vector3, hold: float) -> Quaternion:
+	var bend: float = clampf(by.length() / 0.075, 0.0, 0.45) * (1.0 - hold)
+	var axis: Vector3 = way.cross(by)
+	return Quaternion(axis.normalized(), bend * axis.length() / by.length()) * turned if axis.length_squared() > 1e-9 else turned
+
+## Her own body comes before the house: whatever of an arm is in the rest of her is laid on it. It looks from where the arm
+## lies already, so a hand slides over her to the nearest place and does not hop from one side of something to the other
+## because both would do. Now and then, and whenever that is not good enough, it looks afresh as well, and goes over there
+## if that is plainly better.
+func _off_her(k: int, busy: float, delta: float) -> void:
+	var l: Lies = arms[k].lies
+	if skip.has("self"):
+		return
+	var side: String = "_" + String(PersonBody.SIDES[k])
+	if not _at_rest(k, l) and (_turn == k or l.place == null):
+		if l.meant.distance_to(_body.hand_of(k)) > 0.12:
+			l.place = null
+		l.meant = _body.hand_of(k)
+		var hold: bool = smoothstep(0.1, 0.8, busy) >= 0.5
+		var was: Place = l.place
+		var here: Place = _find_place(k, was, hold)
+		l.since += 1
+		if was != null and here.touching and (here.deep > 0.008 or l.since > AFRESH):
+			l.since = 0
+			var there: Place = _find_place(k, null, hold)
+			if there.cost() < here.cost() - 0.02:
+				here = there
+		l.place = here
+		l.touching = here.touching
+		l.end = here.end
+		l.joint = here.joint
+		l.turn = here.turn
+		if here.touching and not hold:
+			var spin: Quaternion = _figure.basis.get_rotation_quaternion()
+			var turn_meant: Quaternion = spin * _body.way(StringName("hand" + side))
+			var turned: Quaternion = spin * _as_way(here.turn) * spin.inverse() * turn_meant
+			turned = _lay_down(k, _figure * (_body.hand_of(k) + here.end), turned, _others(k))
+			l.turn = _as_turn((spin.inverse() * turned * turn_meant.inverse() * spin).normalized())
+	else:
+		for part: int in [Part.FORE_L + k, Part.PALM_L + k]:
+			felt[part].now = felt[part].strength > 0.0
+	# One that holds something was put exactly where it is.
+	var free: float = 1.0 - smoothstep(0.1, 0.8, busy)
+	var gently: float = GENTLY * lerpf(1.0, 0.08, l.lazy * free) * pow(delta * 60.0, 2.0)
+	var joint: Vector3 = l.joint_goes.on(l.joint, _far, true, 0.0014, gently)
+	var end: Vector3 = l.end_goes.on(l.end, _far, true, 0.0014, gently)
+	var turn: Vector3 = l.turn_goes.on(l.turn, 0.25, true, 0.006, gently * 6.0)
+	end *= free
+	turn *= free
+	l.elbow = Vector3.ZERO
+	if end.length_squared() + joint.length_squared() + turn.length_squared() * 0.01 > 1e-7:
+		var way: Quaternion = _as_way(turn) * _body.way(StringName("hand" + side))
+		var elbow: Vector3 = _body.at(StringName("forearm" + side))
+		var bent: Vector3 = elbow + joint - _body.at(StringName("upperarm" + side))
+		_body.reach_hand(k, _body.hand_of(k) + end, bent, 1.0, 0.0)
+		_body.hold_way(k, way.normalized())
+		l.elbow = _body.at(StringName("forearm" + side)) - elbow
+		own.place(_figure, PersonSelf.ARM << k)
+
+## Looks for a place where an arm is clear of the rest of her: the hand first, as near as can be to where it was meant to be,
+## then her elbow swings round until the forearm is clear as well. was: where it lies already. hold: the hand can't move.
+func _find_place(k: int, was: Place, hold: bool) -> Place:
+	var out: Place = Place.new()
+	var side: String = "_" + String(PersonBody.SIDES[k])
+	var spin: Quaternion = _figure.basis.get_rotation_quaternion()
+	var shoulder: Vector3 = _figure * _body.at(StringName("upperarm" + side))
+	var elbow_meant: Vector3 = _figure * _body.at(StringName("forearm" + side))
+	var wrist_meant: Vector3 = _figure * _body.hand_of(k)
+	var turn_meant: Quaternion = spin * _body.way(StringName("hand" + side))
+	var a: float = _body.upper_arm()
+	var b: float = _body.arm_length - a
+	var reach: Vector3 = _body.reach_way(k)
+	var squashed: float = SQUASHED if _seated else 0.0
+	# Her other hand and forearm are not in the way: this one lies on them with its palm. So it goes off them the way of its
+	# back, up from a hand in her lap and apart when palm is against palm, and not out at the side.
+	var under: int = _others(k) & ~PersonSelf.BODY & ~(PersonSelf.UPPER * 3)
+	var others: int = _others(k) & ~under
+	var wrist: Vector3 = wrist_meant
+	var elbow: Vector3 = elbow_meant
+	var turned: Quaternion = turn_meant
+	if was != null:
+		wrist += _figure.basis * was.end * SLIDES
+		turned = spin * _as_way(was.turn * SLIDES) * spin.inverse() * turn_meant
+		out.swung = was.swung
+	for i: int in LAYS:
+		var moved: float = 0.0
+		out.deep = 0.0
+		if not hold:
+			var by: Vector3 = own.out_of(wrist, FORE.y - squashed, elbow, k)
+			var palm: Vector3 = own.out_of(wrist + turned * reach * 0.075, 0.018, elbow, k)
+			by = palm if palm.length_squared() > by.length_squared() else by
+			wrist += by
+			moved += by.length_squared()
+			var flat: Vector3 = _in_her((_soft_hands if _seated else _own_hands)[k], Transform3D(Basis(turned), wrist), others, Part.FOOT)
+			if flat != Vector3.ZERO:
+				turned = _wrist_gives(turned, turned * reach, flat, 0.0)
+				wrist += flat * 0.7
+				moved += flat.length_squared()
+			# Fingers that point into her: the hand turns until they lie along her instead.
+			var tips: Vector3 = Vector3.ZERO
+			for f: int in [0, 1, 3]:
+				var tip: Vector3 = own.out_of(wrist + turned * own.fingertip(k, f), 0.006, wrist, k)
+				tips = tip if tip.length_squared() > tips.length_squared() else tips
+			if tips != Vector3.ZERO:
+				turned = _wrist_gives(turned, turned * reach, tips * 0.5, 0.0)
+				wrist += tips * 0.45
+				moved += tips.length_squared()
+			var lift: float = 0.0
+			if under != 0:
+				var on_it: Vector3 = _in_her((_soft_hands if _seated else _own_hands)[k], Transform3D(Basis(turned), wrist), under, Part.FOOT)
+				if on_it != Vector3.ZERO:
+					var up: Vector3 = -(turned * _body.palm_rest(k)).normalized()
+					var off: Vector3 = _figure.basis * (Vector3(0.0, 1.0, 0.25) if _seated else Vector3(0.0, 0.25, 1.0)).normalized()
+					var lying: float = smoothstep(0.2, 0.6, up.dot(off))
+					up = up.lerp(off, lying).normalized()
+					# One that lies on the other comes up through it, even where the way out beneath it is shorter.
+					if on_it.dot(up) < 0.0 and lying < 0.5:
+						up = on_it.normalized()
+					lift = minf(on_it.length() / maxf(on_it.normalized().dot(up), 0.35), 0.03)
+					wrist += up * lift
+					moved += lift * lift
+			out.deep = maxf(maxf(by.length(), flat.length()), maxf(tips.length(), lift))
+		var from: Vector3 = (wrist - shoulder).limit_length((a + b) * 0.995)
+		wrist = shoulder + from
+		elbow = _on_circle(elbow_meant, shoulder, wrist, a, b)
+		var sleeve: Vector3 = _swing(k, out, i == 0, shoulder, elbow, wrist, others | under)
+		elbow = shoulder + (elbow - shoulder).rotated(from.normalized(), out.swung)
+		out.deep = maxf(out.deep, sleeve.length())
+		if not hold and sleeve != Vector3.ZERO:
+			wrist += sleeve / maxf(clampf(_along / b, 0.0, 1.0), 0.5)
+			moved += sleeve.length_squared()
+		out.touching = out.touching or moved > 1e-7 or absf(out.swung) > 0.01
+		if moved < 1e-6:
+			break
+	if hold:
+		# But not so far round that her wrist would hurt.
+		for i: int in 6:
+			if (wrist - elbow).angle_to(turned * reach) < WRIST:
+				break
+			elbow = _on_circle(elbow.lerp(elbow_meant, 0.3), shoulder, wrist, a, b)
+	var inverse: Basis = _figure.basis.inverse()
+	out.end = inverse * (wrist - wrist_meant)
+	out.joint = inverse * (_on_circle(elbow, shoulder, wrist, a, b) - elbow_meant)
+	out.turn = _as_turn((spin.inverse() * turned * turn_meant.inverse() * spin).normalized())
+	return out
+
+## Swings an elbow round the line from shoulder to wrist until the forearm is as clear of her as it can be, and no further
+## than that takes. Says what is left to get out of. all: look all the way round, and not only where it is.
+func _swing(k: int, l: Place, all: bool, shoulder: Vector3, elbow: Vector3, wrist: Vector3, others: int) -> Vector3:
+	var sleeve: Shape3D = _shapes[&"sleeve" if _seated else &"fore"]
+	var axis: Vector3 = (wrist - shoulder).normalized()
+	if all:
+		var least: float = INF
+		var was: float = l.swung
+		for try: float in SWINGS:
+			var by: Vector3 = _in_her(sleeve, _line(shoulder + (elbow - shoulder).rotated(axis, try), wrist), others, Part.FOOT)
+			var cost: float = by.length() + absf(try) * 0.012 + absf(try - was) * 0.006
+			if cost < least:
+				least = cost
+				l.swung = try
+			if try == 0.0 and by == Vector3.ZERO:
+				break
+	return _in_her(sleeve, _line(shoulder + (elbow - shoulder).rotated(axis, l.swung), wrist), others, (Part.FORE_L + k) as Part)
+
+## Whether an arm that lies on her has found its place and nothing has moved since.
+func _at_rest(k: int, l: Lies) -> bool:
+	var s: String = "_" + String(PersonBody.SIDES[k])
+	var spin: Quaternion = _figure.basis.get_rotation_quaternion()
+	var now: PackedVector3Array = PackedVector3Array([_body.hand_of(k), _body.at(StringName("forearm" + s)),
+		_body.hand_of(k) + _body.way(StringName("hand" + s)) * _body.reach_way(k) * 0.15, _body.at(&"pelvis"), _body.at(&"spine3"), _body.at(&"neck2"),
+		_body.knee_of(0), _body.knee_of(1), _figure.origin, _figure.origin + spin * Vector3.BACK * 0.3])
+	if k == over:
+		now.append(_body.hand_of(1 - k))
+		now.append(_body.at(&"forearm_r" if k == 0 else &"forearm_l"))
+		# Its fingers settle last.
+		for f: int in 4:
+			now.append(_body.hand_of(1 - k) + _body.way(&"hand_r" if k == 0 else &"hand_l") * own.fingertip(1 - k, f))
+	var moved: bool = now.size() != l.looked.size()
+	for i: int in (0 if moved else now.size()):
+		if now[i].distance_squared_to(l.looked[i]) > STIRS * STIRS:
+			# Two hands that lie on each other each settle by the other. After a while that is close enough.
+			moved = moved or i < now.size() - 4 or k != over or l.quiet < SETTLES
+			l.quiet = 0 if i < now.size() - 4 or k != over else l.quiet
+	l.quiet += 1
+	l.lazy = 1.0 if l.still > FINDS * 2 and l.touching else move_toward(l.lazy, 0.0, now[0].distance_to(l.wrist_was) / 0.03) if l.wrist_was.is_finite() else 0.0
+	l.wrist_was = now[0]
+	if moved:
+		l.looked = now
+		l.still = 0
+	else:
+		l.still += 1
+	# Not before it is clear, or as clear as it will ever be.
+	return l.still > FINDS * 2 and (l.place == null or l.place.deep < 0.006 or l.still > FINDS * 6)
+
+## A sleeve holds a wrist up off what the forearm lies on. The hand sinks from it until the palm or a finger is down.
+func _lay_down(k: int, wrist: Vector3, turned: Quaternion, others: int) -> Quaternion:
+	var palm: Vector3 = turned * _body.palm_rest(k)
+	var reach: Vector3 = turned * _body.reach_way(k)
+	var by: float = INF
+	for far: float in [0.055, 0.095, 0.150]:
+		_own_ray.from = wrist + reach * far
+		_own_ray.to = _own_ray.from + palm * (0.012 + 0.05)
+		_own_ray.collision_mask = others
+		var hit: Dictionary = own.space.intersect_ray(_own_ray)
+		if not hit.is_empty():
+			by = minf(by, (_own_ray.from.distance_to(hit["position"]) - 0.014) / far)
+	if by == INF or by < 0.01:
+		return turned
+	var axis: Vector3 = reach.cross(palm).normalized()
+	return Quaternion(axis, minf(by, 0.12)) * turned
+
+## What of her a hand and forearm feel: all but the arm they belong to. Of the two arms only the one that lies over the other
+## goes round it, or both would.
+func _others(k: int) -> int:
+	return PersonSelf.BODY | ((PersonSelf.UPPER if k != over else PersonSelf.ARM) << (1 - k))
+
+## As _in_way, for what is in the rest of her.
+func _in_her(shape: Shape3D, at: Transform3D, others: int, part: Part) -> Vector3:
+	var house: PhysicsDirectSpaceState3D = _space
+	_space = own.space
+	_ask.collision_mask = others
+	var by: Vector3 = _in_way(shape, at, part)
+	_ask.collision_mask = TouchWorld.LAYER
+	_space = house
+	return by
 
 # --- Fingers ----------------------------------------------------------------------
 
@@ -807,11 +1221,25 @@ func _arm(k: int, busy: float, free: float, delta: float) -> void:
 func fingers(delta: float, busy: PackedFloat32Array) -> void:
 	if not on or skip.has("fingers") or TouchWorld.current == null or _space == null:
 		return
-	for k: int in 2:
+	for k: int in [1 - over, over]:
 		var l: Limb = arms[k]
 		_ask.shape = _ball
 		_ask.transform = Transform3D(Basis.IDENTITY, _figure * (_body.palm_of(k) + _body.way(&"hand_l" if k == 0 else &"hand_r") * _body.reach_way(k) * 0.03))
-		var near: bool = not _space.collide_shape(_ask, 1).is_empty()
+		_near_house = not _space.collide_shape(_ask, 1).is_empty()
+		_near_own = false
+		if not skip.has("self") and busy[k] < 0.3:
+			# Fingers feel both ways: those underneath fold away from the hand on top.
+			_ask.collision_mask = PersonSelf.BODY | (PersonSelf.ARM << (1 - k))
+			_near_own = not own.space.collide_shape(_ask, 1).is_empty()
+			_own_ray.collision_mask = _ask.collision_mask
+			_ask.collision_mask = TouchWorld.LAYER
+		var near: bool = _near_house or _near_own
+		if (l.lies.touching or arms[1 - k].lies.touching) and mini(l.lies.still, arms[1 - k].lies.still) > FINDS * 4:
+			# The hand has been lying there a while, and so have they.
+			for f: int in 5:
+				_finger(k, f, false, false, busy[k], 0.0)
+			own.place(_figure, PersonSelf.HAND << k, true)
+			continue
 		if not near:
 			l.rests.fill(0)
 			var most: float = 0.0
@@ -820,21 +1248,47 @@ func fingers(delta: float, busy: PackedFloat32Array) -> void:
 				most = maxf(most, absf(l.bends[i]))
 			if most < 0.002:
 				l.bends.fill(0.0)
+				own.place(_figure, PersonSelf.HAND << k, true)
 				continue
 		# It lies on something, or holds it.
-		var lies: bool = near and (busy[k] > 0.3 or lays[k] > 0.5 or l.end.length() > 0.002 or absf(l.turned.w) < 0.9999)
+		var lies: bool = near and (busy[k] > 0.3 or lays[k] > 0.5 or l.lies.touching or l.end.length() > 0.002 or absf(l.turned.w) < 0.9999)
+		if not _near_house and _turn != k:
+			# Against herself her hands take turns too.
+			for f: int in 5:
+				_finger(k, f, false, false, busy[k], 0.0)
+			own.place(_figure, PersonSelf.HAND << k, true)
+			continue
+		var since: float = delta if _near_house else delta * 2.0
 		for f: int in 5:
-			_finger(k, f, near, lies, busy[k], delta)
+			# Most of the time only one or two of them are near the rest of her.
+			var by_her: bool = _near_own and (_near_house or _by_her(k, f))
+			_finger(k, f, _near_house or by_her, lies, busy[k], since)
+		own.place(_figure, PersonSelf.HAND << k, true)
+
+## Whether there is any of the rest of her close to a finger.
+func _by_her(k: int, f: int) -> bool:
+	_ask.shape = _finger_ball
+	_ask.transform = Transform3D(Basis.IDENTITY, _figure * _body.pos[_body.finger_bone(k, f, 1)])
+	_ask.collision_mask = _own_ray.collision_mask
+	var met: bool = not own.space.collide_shape(_ask, 1).is_empty()
+	_ask.collision_mask = TouchWorld.LAYER
+	return met
 
 func _finger(k: int, f: int, near: bool, lies: bool, busy: float, delta: float) -> void:
 	var l: Limb = arms[k]
 	var spin: Basis = _figure.basis
 	var carried: Quaternion = Quaternion.IDENTITY
 	var rested: bool = l.rests[f] == 1
-	var keep: float = exp(-(1.5 if rested and lies else 9.0) * delta)
+	var keep: float = exp(-(1.5 if rested and (lies or _near_own) else 9.0) * delta)
 	# A finger that holds on already is about right.
 	var most: float = lerpf(1.2, 0.30, busy)
 	var closer: float = lerpf(1.2, 0.03, busy)
+	if _near_own and not _near_house:
+		most = minf(most, 0.5)
+	if _near_own and k != over:
+		# Under her other hand they give a little. The one on top does the rest.
+		most = minf(most, 0.25)
+		closer = minf(closer, 0.35)
 	var touching: bool = false
 	var knuckle: Vector3
 	var tip: Vector3
@@ -872,11 +1326,14 @@ func _finger(k: int, f: int, near: bool, lies: bool, busy: float, delta: float) 
 					l.poked += _poke
 				bend = to
 			tip = from + (spin * straight).rotated(about, bend) * (long - (thick if j == 2 else 0.0))
-			bend = clampf(bend, was - 22.0 * delta, was + 22.0 * delta)
+			var quick: float = (22.0 if _near_house else lerpf(5.0, 1.2, l.lies.lazy)) * delta
+			bend = clampf(bend, was - quick, was + quick)
 		l.bends[n] = bend
 		var turn: Quaternion = Quaternion(axis.normalized(), bend)
 		_body.rot[i] = (turn * _body.rot[i]).normalized()
 		carried = turn * carried
+	if delta == 0.0:
+		return
 	l.poked = l.poked.limit_length(0.02)
 	# Down onto what the hand lies on.
 	var rests: bool = touching
@@ -897,6 +1354,7 @@ func _finger(k: int, f: int, near: bool, lies: bool, busy: float, delta: float) 
 	l.rests[f] = 1 if rests else 0
 
 var _poke: Vector3 = Vector3.ZERO
+var _is_her: bool = false
 
 ## How far one part of a finger has to fold (more than 0) or open to be clear, by what is there. way: along it; pad: out of
 ## the side it touches with.
@@ -904,14 +1362,15 @@ func _bent(from: Vector3, way: Vector3, pad: Vector3, long: float, thick: float,
 	_poke = Vector3.ZERO
 	_ray.from = from
 	_ray.to = from + way * (long - (0.0 if last else 0.001))
-	var hit: Dictionary = _space.intersect_ray(_ray)
+	var hit: Dictionary = _first()
 	if not hit.is_empty():
 		var n: Vector3 = hit["normal"]
 		var deep: float = thick * 0.8 - (_ray.to - (hit["position"] as Vector3)).dot(n)
 		var side: float = n.dot(pad)
 		# Straight on into something, a finger folds.
 		var turn: float = maxf(absf(side), 0.3) * (-1.0 if side < -0.12 else 1.0)
-		_poke = n * deep * 0.5
+		# In the way of a hand is only what is in the house. Off herself it has been laid already.
+		_poke = n * deep * 0.5 if not _is_her else Vector3.ZERO
 		return clampf(deep / (long * turn), -0.8, 0.8)
 	var end: Vector3 = from + way * (long - thick * 0.8 if last else long)
 	var by: float = 0.0
@@ -927,8 +1386,21 @@ func _bent(from: Vector3, way: Vector3, pad: Vector3, long: float, thick: float,
 			by = (FINGER_BACK - gap) / long
 	return by if absf(by) > 0.004 else 0.0
 
+## The first thing on the way of a finger, in the house or of her.
+func _first() -> Dictionary:
+	_is_her = false
+	var hit: Dictionary = _space.intersect_ray(_ray) if _near_house else {}
+	if _near_own:
+		_own_ray.from = _ray.from
+		_own_ray.to = _ray.to
+		var other: Dictionary = own.space.intersect_ray(_own_ray)
+		if hit.is_empty() or not other.is_empty() and _ray.from.distance_squared_to(other["position"]) < _ray.from.distance_squared_to(hit["position"]):
+			_is_her = not other.is_empty()
+			return other
+	return hit
+
 func _gap(from: Vector3, way: Vector3, far: float) -> float:
 	_ray.from = from
 	_ray.to = from + way * far
-	var hit: Dictionary = _space.intersect_ray(_ray)
+	var hit: Dictionary = _first()
 	return far if hit.is_empty() else from.distance_to(hit["position"])

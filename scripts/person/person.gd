@@ -858,9 +858,10 @@ func _clear_hips() -> void:
 		var hand: Vector3 = body.hand_of(k)
 		var hip: Vector3 = body.at(&"pelvis")
 		var out: float = (hand.x - hip.x) * side
-		var near: float = 1.0 - smoothstep(0.10, 0.30, absf(hand.z - hip.z))
+		# Less and less as the hand rises, or it would jump there on its way up.
+		var near: float = (1.0 - smoothstep(0.10, 0.30, absf(hand.z - hip.z))) * (1.0 - smoothstep(0.02, 0.30, hand.y - hip.y))
 		var want: float = 0.245
-		if out < want and hand.y < hip.y + 0.22:
+		if out < want and near > 0.0:
 			var by: float = (want - maxf(out, 0.0)) * near
 			# The arm swings out from the shoulder: its elbow stays as bent as it was.
 			var shoulder: Vector3 = body.at(&"upperarm_l" if k == 0 else &"upperarm_r")
@@ -1284,6 +1285,7 @@ func _leaning(inverse: Transform3D, _delta: float) -> void:
 	# Her weight goes down quickly, then she lets the last of it go.
 	var w: float = smoothstep(0.0, 1.0, _lean_in)
 	var local: Vector3 = inverse * _lean.at
+	leans.elbow_out = touch.arms[_lean.side].lies.elbow.x * (1.0 if _lean.side == 0 else -1.0)
 	leans.bend(_lean, w, local, 0.05 * sin(_time * 0.31) * sin(_time * 0.13 + 1.0))
 	_feet_down(w)
 	leans.rest_arms(_lean, smoothstep(0.15, 0.85, _lean_in), local, inverse.basis * _lean.out)

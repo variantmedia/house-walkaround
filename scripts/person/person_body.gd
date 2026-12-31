@@ -440,8 +440,8 @@ func close_fingers() -> void:
 				rot[i] = rot[i].slerp(above * grip[k].thumb[j], held)
 			pos[i] = pos[parent[i]] + rot[parent[i]] * (rest[i] - rest[parent[i]])
 
-## Shares each limb's twist along it, and hands the pose to the skeleton.
-func apply() -> void:
+## Shares each limb's twist along it.
+func twist() -> void:
 	for k: int in 2:
 		var s: String = "_" + String(SIDES[k])
 		var h: int = id[StringName("hand" + s)]
@@ -449,6 +449,10 @@ func apply() -> void:
 		_share(StringName("forearm_twist" + s), StringName("forearm" + s), h, 0.6)
 		_share(StringName("upperarm_twist" + s), StringName("upperarm" + s), id[StringName("forearm" + s)], 0.45)
 		_share(StringName("thigh_twist" + s), StringName("thigh" + s), id[StringName("calf" + s)], 0.45)
+
+## Shares each limb's twist along it, and hands the pose to the skeleton.
+func apply() -> void:
+	twist()
 	skeleton.set_bone_pose_position(0, pos[0])
 	for i: int in rot.size():
 		var up: int = parent[i]
@@ -465,3 +469,4 @@ func _share(twist: StringName, limb: StringName, beyond: int, part: float) -> vo
 	var along: float = Vector3(rel.x, rel.y, rel.z).dot(axis)
 	var roll: float = 2.0 * atan2(along, rel.w)
 	rot[t] = rot[l] * Quaternion(axis, clampf(roll, -1.9, 1.9) * part)
+	pos[t] = pos[l] + rot[l] * (rest[t] - rest[l])

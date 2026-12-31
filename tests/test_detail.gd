@@ -73,6 +73,7 @@ func test_the_finer_her() -> void:
 		for i: int in m.skin.get_bind_count():
 			check(her.body.skeleton.find_bone(m.skin.get_bind_name(i)) >= 0, "%s hangs on %s, which she hasn't got" % [m.name, m.skin.get_bind_name(i)])
 	# A blink still shuts her eyes after the change.
+	await until(func() -> bool: return float(her.face.get(&"_blink")) < 0.0, 60)
 	her.face.blink()
 	var shut: float = 0.0
 	for i: int in 30:
@@ -155,6 +156,9 @@ func test_her_shadow_stays_with_her() -> void:
 	check(worst < 0.0055 and _tail < 0.022, "walking, her shadow was %.1f cm behind her at her %s, %.1f at her ponytail" % [worst * 100.0, _which, _tail * 100.0])
 	player.sit(place.get_node(^"Cottage/Seat5") as Seat)
 	check(await until(func() -> bool: return her.is_sat(), 500), "she never sat")
+	# With her hands in her lap: by the fire she may rub them, and then the shadow has every reason to follow.
+	her.set(&"_next_seat_habit", INF)
+	her.make_comfortable(1, 0)
 	await frames(240)
 	var before: int = shadow.follows
 	worst = 0.0
@@ -165,7 +169,7 @@ func test_her_shadow_stays_with_her() -> void:
 		worst = maxf(worst, _behind())
 	check(worst < 0.0055 and _tail < 0.022, "sitting, her shadow was %.1f cm behind her at her %s, %.1f at her ponytail" % [worst * 100.0, _which, _tail * 100.0])
 	var often: float = (shadow.follows - before) / 8.0
-	check(often < 25.0, "sitting still, her shadow moved %.0f times a second" % often)
+	check(often < 15.0, "sitting still, her shadow moved %.0f times a second" % often)
 	print("     sitting, her shadow followed %.1f times a second" % often)
 
 var _tail: float = 0.0
