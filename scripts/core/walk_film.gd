@@ -39,6 +39,8 @@ func _init(walk: Dictionary = {}, smooth: float = 0.12) -> void:
 func _ready() -> void:
 	InputRouter.simulated = true
 	_player = get_tree().get_first_node_in_group(&"player") as Player
+	# The walk brings its own view.
+	_player.camera.director.replaying = true
 	set_physics_process(false)
 	set_process(false)
 	_cover = ColorRect.new()

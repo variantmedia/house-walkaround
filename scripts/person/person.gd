@@ -6,11 +6,13 @@ extends Node3D
 ##
 ## It runs once a drawn frame, after the Player, and never moves the Player.
 
-enum Mode { GROUND, AIR, SWIM, SLIDE, SEAT, CLIMB }
+enum Mode { GROUND, AIR, SWIM, SLIDE, SEAT, ACT }
 enum Sit { COMING, LOWERING, SAT, RISING }
 
 ## A foot has come down. where: on the ground. pace: metres a second.
 signal foot_down(where: Vector3, left: bool, pace: float)
+## She has finished something she did by herself.
+signal acted(what: StringName)
 
 const REST_PELVIS: float = 0.874
 const LOWER_TIME: float = 1.15
@@ -19,7 +21,10 @@ const SINKS: float = 0.035
 ## How far through sitting down her weight arrives.
 const LANDS: float = 0.80
 const RISE_TIME: float = 0.95
-const CLIMB_TIME: float = 1.35
+## How long before she gives up walking round to where something begins, and is simply there.
+const COMES_IN: float = 2.6
+## Seconds that she takes to wipe the water from her face when she comes up.
+const WIPES: float = 1.7
 const REACH_BEFORE: float = 0.26
 const TURN_KNOB: float = 0.18
 ## She goes with a door as far as this much more of a lean than it took to reach it, in radians, and then lets go.
@@ -46,6 +51,7 @@ var body: PersonBody
 var gait: PersonGait
 var grips: PersonGrip
 var poses: PersonPoses
+var acts: PersonActs
 var weight: PersonWeight = PersonWeight.new()
 var leans: PersonLean
 var hair: PersonHair
@@ -168,18 +174,24 @@ var _sit_t: float = 0.0
 var _plan: Dictionary = {}
 var _plan_now: Dictionary = {}
 var _path: PackedVector3Array = PackedVector3Array()
-## Climbing over something on the way, such as the rim of the tub.
-var _over: bool = false
 var _seat_yaw: float = 0.0
-## Where she still has to climb out to once she is up, or nowhere.
-var _after: Vector3 = Vector3.INF
 var _seat_habit: int = 0
 var _next_seat_habit: float = 9.0
 ## Seconds since she began to settle into another way of sitting.
 var _settling: float = 0.0
-var _climb_from: Vector3 = Vector3.ZERO
-var _climb_to: Vector3 = Vector3.ZERO
-var _climb_edge: Vector3 = Vector3.ZERO
+## What she is doing by herself (see PersonActs), or null; whether she is still walking to where it begins; and what
+## she goes on to when it is done.
+var _act: PersonActs.Act
+var _act_coming: bool = false
+var _act_next: Mode = Mode.GROUND
+var _act_step: int = 0
+## The hips a frame ago, for how fast she moves in it.
+var _act_was: Vector3 = Vector3.INF
+## Jumping into water: how, when she will meet it, and how long she has been on her way.
+var _plunge: PersonPoses.Plunge = PersonPoses.Plunge.NONE
+var _plunge_in: float = 0.0
+## Since she came up from under water, or below 0.
+var _came_up: float = -1.0
 var _drips: GPUParticles3D
 var _zones: LightZones
 var _air: Vector3 = Vector3.ZERO
@@ -206,6 +218,7 @@ func _ready() -> void:
 	leans.trim = PersonLean.CLOSER if look.fine else 0.0
 	gait.on_step = _on_foot_down
 	poses = PersonPoses.new(body)
+	acts = PersonActs.new(body, poses)
 	hair = PersonHair.new(body)
 	cloth = PersonCloth.new(body)
 	face = PersonFace.new(_meshes)
@@ -229,6 +242,7 @@ func _ready() -> void:
 		_player.state_changed.connect(_on_state)
 		_player.landed.connect(_on_landed)
 		_player.splashed.connect(func(_s: float) -> void: face.blink())
+		_player.surfaced.connect(_on_surfaced)
 	_find_sights.call_deferred()
 	snap()
 
@@ -285,23 +299,32 @@ func _stand_frame() -> Transform3D:
 func _on_state(next: StringName) -> void:
 	match next:
 		&"Falling":
+			if _plunge == PersonPoses.Plunge.NONE:
+				_plunge_in = _player.time_to_water()
+				if is_finite(_plunge_in):
+					_plunge = PersonPoses.Plunge.SEATED if mode == Mode.SLIDE else PersonPoses.Plunge.STRAIGHT
 			_become(Mode.AIR, 0.22)
 		&"SurfaceSwimming", &"Underwater":
 			if mode != Mode.SWIM:
 				_become(Mode.SWIM, 0.55)
 		&"SlideRiding":
-			_become(Mode.SLIDE, 0.6)
+			if mode != Mode.ACT:
+				_become(Mode.SLIDE, 0.6)
 		&"Seated":
 			_become(Mode.SEAT, 0.2)
 		_:
 			things.drop()
-			if mode == Mode.SEAT and _sit != Sit.COMING:
-				_after = _player.global_position if seat_is_wet(_seat.eye_position()) else Vector3.INF
+			if mode == Mode.SEAT and (_sit != Sit.COMING or _in_act()):
 				if _sit != Sit.RISING:
 					_sit = Sit.RISING
 					carry(0.25)
 					_sit_t = minf(_sit_t, 1.0)
-			elif mode != Mode.CLIMB:
+					if _act != null:
+						# Out the way she came in, even from half way.
+						_act.time = maxf(_act.length - _act.time, 0.0) if not _act.backwards else _act.time
+						_act.backwards = true
+						_act_step = _act.steps.size()
+			elif mode != Mode.ACT:
 				_become(Mode.GROUND, 0.30)
 
 func _become(next: Mode, over: float) -> void:
@@ -317,11 +340,15 @@ func _become(next: Mode, over: float) -> void:
 	else:
 		_stand_free()
 	mode = next
+	if next != Mode.AIR:
+		_plunge = PersonPoses.Plunge.NONE
 	_mode_time = 0.0
 	_idle = 0.0
 	_habit = &""
 	if next != Mode.SEAT:
 		_seat = null
+	if next != Mode.ACT and next != Mode.SEAT:
+		_act = null
 	carry(over)
 
 ## Blends out of whatever pose she is in over the next moments.
@@ -378,7 +405,11 @@ func frame() -> Transform3D:
 
 ## Rising from a chair or climbing out takes a moment, and she cannot walk off in the middle of it.
 func busy() -> bool:
-	return mode == Mode.CLIMB or (mode == Mode.SEAT and _sit == Sit.RISING and (_sit_t > 0.25 or _after.is_finite()))
+	return mode == Mode.ACT or (mode == Mode.SEAT and _sit == Sit.RISING and (_sit_t > 0.25 or _act != null))
+
+## On her own feet: walking about, or over to where she will sit down or begin something.
+func afoot() -> bool:
+	return mode == Mode.GROUND or _act_coming and _act != null or mode == Mode.SEAT and _sit == Sit.COMING and _act == null
 
 func is_sat() -> bool:
 	return mode == Mode.SEAT and _sit == Sit.SAT
@@ -400,20 +431,146 @@ func face_way() -> Vector3:
 func eyes() -> Vector3:
 	return _figure * (body.at(&"head") + body.way(&"head") * Vector3(0.0, 0.034, 0.09))
 
+## The middle of her chest, which the view keeps to while she does something by herself.
+func chest() -> Vector3:
+	return _figure * body.at(&"spine4")
+
+## Whether she is in the middle of something she does by herself, and what.
+func acting() -> StringName:
+	return _act.name if _act != null and (_act_coming or _in_act()) else &""
+
+func _in_act() -> bool:
+	return _act != null and not _act_coming and not is_sat()
+
+## How far through it she is, in seconds, or below 0 while she still walks to where it begins.
+func act_time() -> float:
+	return -1.0 if _act == null or _act_coming else _act.time
+
+## Does something by herself, and then goes on to another mode. If she isn't there yet she walks over first.
+func perform(act: PersonActs.Act, next: Mode, over: float = 0.35, comes: bool = true) -> void:
+	_become(Mode.ACT, over)
+	_begin_act(act, comes)
+	_act_next = next
+
+func _begin_act(act: PersonActs.Act, comes: bool) -> void:
+	_act = act
+	_act_step = 0
+	_act_was = Vector3.INF
+	_act_coming = comes
+	_sit_t = 0.0
+	if comes:
+		_path = _way_to(_act.frame * _act.stands)
+	else:
+		_start_act()
+
+## Where her feet and hips are now is where the act begins.
+func _start_act() -> void:
+	_act_coming = false
+	var into: Transform3D = _act.frame.affine_inverse() * _figure
+	var ankles: Array[Vector3] = [into * body.ankle_of(0), into * body.ankle_of(1)]
+	_act.start_from(into * body.at(&"pelvis"), ankles, wrapf(facing - _act.yaw, -PI, PI))
+
+## Goes on with it. True once it is over.
+func _play(delta: float) -> bool:
+	if _act_coming:
+		if _stroll(_act.frame * _act.stands, _act.faces(), COMES_IN, delta):
+			_start_act()
+		return false
+	_act.time = minf(_act.time + delta, _act.length)
+	facing = wrapf(_act.faces(), -PI, PI)
+	_at = _act.place()
+	_figure = _stand_frame()
+	var hips: Vector3 = _act.frame * _act.at(&"hips", _act.now())
+	if _act_was.is_finite():
+		_velocity = _velocity.lerp((hips - _act_was) / maxf(delta, 1e-4), 1.0 - exp(-14.0 * delta))
+	_act_was = hips
+	acts.pose(_act, _figure)
+	_carry_over(delta)
+	while not _act.backwards and _act_step < _act.steps.size() and _act.time >= _act.steps[_act_step].x:
+		var k: int = int(_act.steps[_act_step].y)
+		foot_down.emit(_figure * body.ball_of(k), k == 0, 0.6)
+		_act_step += 1
+	return _act.is_over()
+
+func _acting(delta: float) -> void:
+	if not _play(delta):
+		return
+	var done: StringName = _act.name
+	var next: Mode = _act_next
+	_base = _at
+	if next == Mode.GROUND:
+		_on_her_feet(0.45, delta)
+	else:
+		_become(next, 0.55 if next == Mode.SLIDE else 0.30)
+	acted.emit(done)
+	if done == &"climb":
+		# The first thing anybody does is to see to their hair.
+		_idle = 0.5
+		_habit = &"hair"
+		_habit_at = 0.0
+		_habit_in = 0.0
+
+## Done with something: stands where the player does from this very frame, and eases into it from the pose she was in.
+func _on_her_feet(over: float, delta: float) -> void:
+	_become(Mode.GROUND, over)
+	_base = _at
+	_on_ground(delta)
+
+## Gets onto a slide by herself, if there is a deck to do it from. False if she can only be put there.
+func mount(slide: Waterslide) -> bool:
+	var sits: Vector3 = slide.rider_position(slide.sits_at) + Vector3.DOWN * 0.12
+	var way: Vector3 = (slide.direction_at(slide.sits_at) * Vector3(1.0, 0.0, 1.0)).normalized()
+	var deck: float = _level(sits - way * 1.05)
+	if not is_finite(deck) or absf(deck - sits.y) > 0.4 or absf(_at.y - deck) > 0.4 or Vector2(_at.x - sits.x, _at.z - sits.z).length() > 4.0:
+		return false
+	var step: float = _level(sits - way * 0.68)
+	var floor_: float = _level(sits - way * 0.20)
+	var frame_: Transform3D = Transform3D(Basis(Vector3.UP.cross(way), Vector3.UP, way), Vector3(sits.x, deck, sits.z))
+	var act: PersonActs.Act = PersonActs.mount(frame_, _yaw_of(way), deck - floor_ if is_finite(floor_) else deck - sits.y + 0.1, maxf(step - deck, 0.0) if is_finite(step) else 0.0, sits.y - deck)
+	var from: Vector3 = frame_.affine_inverse() * _at
+	# She takes the rail she is nearer to, and doesn't step back to begin.
+	if from.x < 0.0:
+		act.mirrored()
+	act.stands.z = clampf(from.z, act.stands.z, act.stands.z + 0.22)
+	perform(act, Mode.SLIDE)
+	return true
+
+func _level(at: Vector3) -> float:
+	_query.from = at + Vector3.UP * 0.7
+	_query.to = at + Vector3.DOWN * 0.7
+	_query.exclude = [_player.get_rid()]
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(_query)
+	return (hit["position"] as Vector3).y if not hit.is_empty() else INF
+
 ## From swimming at the edge to standing on it.
-func climb(from: Vector3, to: Vector3) -> void:
-	_climb_from = from
-	_climb_to = to
-	facing = _yaw_of(to - from)
+func climb(to: Vector3, water: float) -> void:
+	var from: Vector3 = _at
 	var ahead: Vector3 = Vector3(to.x - from.x, 0.0, to.z - from.z).normalized()
-	_climb_edge = to - ahead * 0.30
-	for i: int in 12:
-		var probe: Vector3 = to - ahead * (0.05 * i)
+	var edge: Vector3 = to - ahead * 0.30
+	for i: int in 40:
+		var probe: Vector3 = to - ahead * (0.02 * i)
 		var hit: Dictionary = ground_at(Vector3(probe.x, to.y, probe.z))
 		if hit.is_empty() or absf(float(hit["y"]) - to.y) > 0.08:
 			break
-		_climb_edge = probe
-	_become(Mode.CLIMB, 0.35)
+		edge = probe
+	var high: float = _level(edge + ahead * 0.06)
+	edge.y = high if is_finite(high) and absf(high - to.y) < 0.12 else to.y
+	var frame_: Transform3D = Transform3D(Basis(Vector3.UP.cross(ahead), Vector3.UP, ahead), edge)
+	var ends: float = clampf((to - edge).dot(ahead), 0.34, 0.75)
+	perform(PersonActs.climb(frame_, _yaw_of(ahead), edge.y - water, ends, edge.y - to.y), Mode.GROUND, 0.45, false)
+
+## Gathers herself to jump that way.
+func gather(way: Vector3) -> void:
+	var frame_: Transform3D = Transform3D(Basis(Vector3.UP.cross(way), Vector3.UP, way), _at)
+	perform(PersonActs.leap(frame_, _yaw_of(way)), Mode.AIR, 0.25, false)
+
+## Off the edge now, and in the water in so many seconds.
+func plunge(seconds: float) -> void:
+	_plunge = PersonPoses.Plunge.TUCKED if _rng.randf() < 0.6 else PersonPoses.Plunge.STRAIGHT
+	_plunge_in = seconds
+
+func _on_surfaced() -> void:
+	_came_up = 0.0
 
 # --- Every frame --------------------------------------------------------------
 
@@ -436,15 +593,15 @@ func _process(delta: float) -> void:
 			_on_slide(delta)
 		Mode.SEAT:
 			_on_seat(delta)
-		Mode.CLIMB:
-			_climbing(delta)
+		Mode.ACT:
+			_acting(delta)
 	_finish(delta)
 
 func _follow(delta: float) -> void:
 	var t: Transform3D = _player.get_global_transform_interpolated()
 	var want: Vector3 = t.origin + Vector3.UP * _player.step_offset() - _player.step_lead()
 	_was_velocity = _velocity
-	if mode == Mode.SEAT or mode == Mode.CLIMB:
+	if mode == Mode.SEAT or mode == Mode.ACT:
 		return
 	var moved: Vector3 = want - _base
 	if moved.length() > 1.6:
@@ -548,6 +705,9 @@ func _on_ground(delta: float) -> void:
 	_find_a_lean(speed, delta)
 	if _player.backing_off() and not _gesture.is_empty():
 		_turn_to(_yaw_of(_gesture_point() - _at), 5.0, 2.5, delta)
+		_idle = 0.0
+	elif _player.leap_way().is_finite():
+		_turn_to(_yaw_of(_player.leap_way()), 9.0, 7.0, delta)
 		_idle = 0.0
 	elif speed > 0.25:
 		_turn_to(_yaw_of(flat), 11.0, 8.5, delta)
@@ -1313,6 +1473,10 @@ func _in_air(delta: float) -> void:
 		_turn_to(_yaw_of(flat), 6.0, 5.0, delta)
 	_fall_rise = lerpf(_fall_rise, _player.velocity.y, 1.0 - exp(-18.0 * delta))
 	_figure = _stand_frame()
+	if _plunge != PersonPoses.Plunge.NONE:
+		poses.plunge(_plunge, clampf(_mode_time / maxf(_plunge_in, 0.2), 0.0, 1.2), _mode_time)
+		_carry_over(delta)
+		return
 	_walk_pose(minf(flat.length(), 1.2) * 0.35, 0.0)
 	var below: Dictionary = ground_at(_at + Vector3.DOWN * 0.2)
 	var landing: float = 0.0
@@ -1331,17 +1495,28 @@ func _in_water(delta: float) -> void:
 	var was: float = facing
 	if flat.length() > 0.35:
 		_turn_to(_yaw_of(flat), 4.5, 3.6, delta)
-	else:
+	elif _player.first_person():
 		_turn_to(_player.global_rotation.y, 1.6, 1.4, delta)
 	_swim_yaw_rate = lerpf(_swim_yaw_rate, wrapf(facing - was, -PI, PI) / maxf(delta, 1e-4), 1.0 - exp(-5.0 * delta))
-	_going = lerpf(_going, smoothstep(0.30, 0.95, speed), 1.0 - exp(-3.2 * delta))
+	_going = lerpf(_going, 0.0 if _player.is_plunging() else smoothstep(0.30, 0.95, speed), 1.0 - exp(-3.2 * delta))
 	var dive: float = atan2(-v.y, maxf(flat.length(), 0.25)) if below and speed > 0.35 else 0.0
 	_tip = lerpf(_tip, 1.36 + clampf(dive, -1.5, 1.4) if below else 1.26, 1.0 - exp(-4.0 * delta))
 	_stroke = fposmod(_stroke + delta * lerpf(0.46, 0.66, clampf(speed / 2.6, 0.0, 1.0)) * smoothstep(0.1, 0.5, _going), 1.0)
 	_swim_roll = lerpf(_swim_roll, clampf(_swim_yaw_rate * 0.20, -0.45, 0.45), 1.0 - exp(-4.0 * delta))
 	_figure = _stand_frame()
 	poses.swim(Vector3(0.0, Player.EYE_HEIGHT - 0.03, 0.12), _going, _tip, _stroke, _time * 0.62, _swim_roll, _under)
+	_wipe_face(delta)
 	_carry_over(delta)
+
+## Up from under the water, she wipes it from her face and smooths her hair back.
+func _wipe_face(delta: float) -> void:
+	if _came_up < 0.0:
+		return
+	_came_up += delta
+	if _came_up > WIPES or _under > 0.6 or _going > 0.7:
+		_came_up = -1.0
+		return
+	poses.wipe(_came_up / WIPES, (1.0 - _going) * (1.0 - _under))
 
 func _on_slide(delta: float) -> void:
 	var state: Node = _player.get_node(^"States/SlideRiding")
@@ -1366,41 +1541,6 @@ func _on_slide(delta: float) -> void:
 	poses.ride(_steep, _thrill, _sway, _time)
 	_carry_over(delta)
 
-func _climbing(delta: float) -> void:
-	var t: float = clampf(_mode_time / CLIMB_TIME, 0.0, 1.0)
-	var ahead: Vector3 = Vector3(_climb_to.x - _climb_from.x, 0.0, _climb_to.z - _climb_from.z)
-	# Up against the wall first, then over.
-	var over: float = smoothstep(0.38, 0.95, t)
-	var up: float = smoothstep(0.08, 0.70, t)
-	_at = Vector3(_climb_from.x + ahead.x * over, lerpf(_climb_from.y, _climb_to.y, up), _climb_from.z + ahead.z * over)
-	_velocity = Vector3.ZERO
-	_figure = _stand_frame()
-	var inverse: Transform3D = _figure.affine_inverse()
-	var fold: float = sin(PI * clampf(t * 1.05, 0.0, 1.0))
-	poses.fresh(Vector3(0.0, REST_PELVIS - 0.26 * fold * smoothstep(0.3, 0.6, t), -0.08 * fold), 0.75 * fold)
-	poses.spine(0.45 * fold)
-	poses.nod(-0.75 * fold)
-	var side_way: Vector3 = _figure.basis.x
-	for k: int in 2:
-		var side: float = 1.0 if k == 0 else -1.0
-		var hold: Vector3 = inverse * (_climb_edge + side_way * side * 0.27 + _figure.basis.z * 0.06 + Vector3.UP * 0.055)
-		var w: float = smoothstep(0.0, 0.14, t) * (1.0 - smoothstep(0.62, 0.80, t))
-		body.reach_hand(k, hold, Vector3(side, 0.3, -0.8), w)
-		body.aim_hand(k, Vector3(-side * 0.25, 0.0, 1.0), Vector3.DOWN, w)
-		body.curl[k] = 0.15
-		# One knee comes up and over, then the other leg follows.
-		var start: float = 0.40 if k == 1 else 0.60
-		var f: float = smoothstep(start, start + 0.28, t)
-		var hang: Vector3 = body.at(&"thigh_l" if k == 0 else &"thigh_r") + Vector3(side * 0.03, -0.72 + 0.06 * sin(_time * 7.0 + side), -0.14)
-		var place: Vector3 = inverse * _climb_to + PersonGait.STANCE[k] + Vector3(0.0, body.ankle_height, -0.125)
-		var foot: Vector3 = hang.lerp(place, f) + Vector3(side * 0.10, 0.30, 0.0) * sin(PI * f)
-		body.reach_foot(k, foot, Quaternion(Vector3.RIGHT, 0.7 * (1.0 - f)), 1.0, Vector3(side * 0.45 * sin(PI * f), 0.2, 1.0))
-	_carry_over(delta)
-	if t >= 1.0:
-		mode = Mode.CLIMB
-		_at = _climb_to
-		_become(Mode.GROUND, 0.25)
-
 # --- Sitting -------------------------------------------------------------------------------
 
 ## The Player has chosen a seat. Works out how she will fit it and how to walk round to it.
@@ -1413,14 +1553,61 @@ func take_seat(seat: Seat) -> void:
 	_next_seat_habit = _rng.randf_range(1.0, 2.2) # once down she makes herself comfortable
 	_plan = _fit(seat)
 	_plan_now = _plan.duplicate(true)
+	_act = null
+	if seat_is_wet(seat.eye_position()):
+		var act: PersonActs.Act = _over_the_rim(seat)
+		if act != null:
+			_begin_act(act, true)
+			return
 	_path = _way_to(_plan["spot"])
-	_over = _path.is_empty() and seat_is_wet(seat.eye_position())
-	if _over:
-		_path = PackedVector3Array([_plan["spot"]])
+
+## How she gets into a seat in a tub: over its rim, wherever that is behind her. Null if there is none to sit on.
+func _over_the_rim(seat: Seat) -> PersonActs.Act:
+	var way: Vector3 = Basis(Vector3.UP, _seat_yaw) * Vector3.FORWARD
+	var eye: Vector3 = seat.eye_position()
+	var heights: PackedFloat32Array = PackedFloat32Array()
+	for i: int in 45:
+		var hit: Dictionary = _floor_under(eye - way * (0.02 * i), eye.y + 0.2)
+		heights.append(float(hit["y"]) if not hit.is_empty() else -INF)
+	var inner: int = -1
+	var outer: int = -1
+	for i: int in heights.size():
+		if heights[i] > eye.y - 0.60 and heights[i] < eye.y:
+			if inner < 0:
+				inner = i
+			outer = i
+		elif inner >= 0:
+			break
+	if inner < 0 or outer >= heights.size() - 3:
+		return null
+	var deck: float = heights[outer + 3]
+	var top: float = heights[inner + 1] - deck
+	if not is_finite(deck) or top < 0.3 or top > 0.9:
+		return null
+	var frame_: Transform3D = Transform3D(Basis(Vector3.UP.cross(way), Vector3.UP, way), Vector3(eye.x, deck, eye.z))
+	# The way she sits is measured from the spot at her feet.
+	var from: Vector3 = frame_.affine_inverse() * (_plan["spot"] as Vector3)
+	var ankles: Array[Vector3] = [from + (_plan["ankles"][0] as Vector3), from + (_plan["ankles"][1] as Vector3)]
+	var act: PersonActs.Act = PersonActs.into_tub(frame_, _seat_yaw, Vector3(top, -0.02 * inner, -0.02 * outer), from + (_plan["hips"] as Vector3), ankles, float(_plan["lean"]) * 0.75, float(_plan["slump"]))
+	if (frame_.affine_inverse() * _at).x < 0.0:
+		act.mirrored()
+	return act
 
 ## Where to stand when getting up, or null if she has not moved from where she was.
 func standing_place() -> Variant:
-	if _seat == null or seat_is_wet(_seat.eye_position()):
+	if _seat == null:
+		return null
+	if _act != null:
+		if _act_coming:
+			return _at
+		var out: Vector3 = _act.frame * _act.stands
+		# There is a little less room for the player than for her.
+		for by: float in [0.0, 0.05, 0.10, 0.16, 0.24]:
+			var at: Vector3 = out - _act.frame.basis.z * by
+			if _player.can_stand_at(at):
+				return at
+		return out
+	if seat_is_wet(_seat.eye_position()):
 		return null
 	var spot: Vector3 = _at if _sit == Sit.COMING else _plan["spot"]
 	# Her calves touch the seat as she gets up; she needs a little more room than that to walk off.
@@ -1596,6 +1783,17 @@ func _rest_hands(plan: Dictionary, manner: int) -> void:
 func _on_seat(delta: float) -> void:
 	if _seat == null:
 		return
+	if _act != null and _sit != Sit.SAT:
+		if _play(delta):
+			if _sit == Sit.RISING:
+				_on_her_feet(0.45, delta)
+			else:
+				_sit = Sit.SAT
+				_sit_t = 1.0
+				_idle = 0.0
+				_at = _plan["spot"]
+				carry(0.5)
+		return
 	match _sit:
 		Sit.COMING:
 			_walk_over(delta)
@@ -1633,13 +1831,9 @@ func _on_seat(delta: float) -> void:
 		_breathe()
 		things.update(delta)
 	if _sit == Sit.RISING and _sit_t <= 0.0:
-		if _after.is_finite():
-			climb(_at, _after)
-			_after = Vector3.INF
-		else:
-			_become(Mode.GROUND, 0.30)
-			# Up, and a little past it.
-			weight.over_speed += Basis(Vector3.UP, facing) * Vector3.FORWARD * 0.34
+		_on_her_feet(0.30, delta)
+		# Up, and a little past it.
+		weight.over_speed += Basis(Vector3.UP, facing) * Vector3.FORWARD * 0.34
 
 ## Changes how she sits every so often, and eases into it.
 func _fidget(delta: float) -> void:
@@ -1726,14 +1920,21 @@ func _open(from: Vector3, to: Vector3) -> bool:
 	return get_world_3d().direct_space_state.cast_motion(q)[0] > 0.97
 
 func _walk_over(delta: float) -> void:
+	if _stroll(_plan["spot"], _seat_yaw, 4.2, delta):
+		_sit = Sit.LOWERING
+		_sit_t = 0.0
+		carry(0.45)
+
+## Walks along _path to a spot and turns to face a way there. True once she has, or it has taken too long.
+func _stroll(spot: Vector3, yaw: float, patience: float, delta: float) -> bool:
 	var speed: float = 0.0
 	var way: Vector3 = Vector3.ZERO
 	_sit_t += delta
-	if _sit_t > 3.0:
+	if _sit_t > patience * 0.72:
 		_path = PackedVector3Array()
 	if _path.is_empty():
 		# No way round on foot: she is simply there a moment later.
-		_at = _at.lerp(_plan["spot"], 1.0 - exp(-7.0 * delta))
+		_at = _at.lerp(spot, 1.0 - exp(-7.0 * delta))
 	else:
 		var to: Vector3 = _path[0] - _at
 		var gap: float = Vector2(to.x, to.z).length()
@@ -1743,22 +1944,18 @@ func _walk_over(delta: float) -> void:
 		way = Vector3(to.x, 0.0, to.z).normalized() if gap > 0.01 else Vector3.ZERO
 		speed = minf(clampf(gap * 4.5, 0.0, 1.55 if _path.size() > 1 or gap > 0.5 else 1.0), Vector2(_velocity.x, _velocity.z).length() + 6.0 * delta)
 		_at += way * minf(speed * delta, gap)
-		var under: Dictionary = ground_at(_at) if _over else {}
-		_at.y = lerpf(_at.y, float(under.get("y", (_plan["spot"] as Vector3).y)), 1.0 - exp(-7.0 * delta))
+		_at.y = lerpf(_at.y, spot.y, 1.0 - exp(-7.0 * delta))
 	_velocity = way * speed
-	var left: Vector3 = (_plan["spot"] as Vector3) - _at
-	var close: bool = Vector2(left.x, left.z).length() < 0.5
-	_turn_to(_seat_yaw if close or speed < 0.2 else _yaw_of(way), 9.0, 7.5, delta)
+	var left: Vector3 = spot - _at
+	var near: bool = Vector2(left.x, left.z).length() < 0.5
+	_turn_to(yaw if near or speed < 0.2 else _yaw_of(way), 9.0, 7.5, delta)
 	_figure = _stand_frame()
 	_walk_pose(speed, delta)
 	_carry_over(delta)
 	gait.place_feet(_figure, _velocity, delta)
 	_arms(delta)
-	var facing_it: bool = absf(wrapf(_seat_yaw - facing, -PI, PI)) < 0.35
-	if (Vector2(left.x, left.z).length() < 0.07 and facing_it) or _sit_t > 4.2:
-		_sit = Sit.LOWERING
-		_sit_t = 0.0
-		carry(0.45)
+	var facing_it: bool = absf(wrapf(yaw - facing, -PI, PI)) < 0.35
+	return (Vector2(left.x, left.z).length() < 0.07 and facing_it) or _sit_t > patience
 
 # --- What she looks at, how she feels -------------------------------------------------------
 
@@ -1776,6 +1973,11 @@ func _moods(delta: float) -> void:
 	elif mode == Mode.SWIM:
 		var puff: float = smoothstep(0.30, 0.42, _stroke) * (1.0 - smoothstep(0.50, 0.62, _stroke)) * _going
 		m = {&"open": 0.35 * puff * (1.0 - _under), &"pucker": 0.5 * _under, &"squint": 0.35 * _under}
+	elif mode == Mode.AIR and _plunge != PersonPoses.Plunge.NONE:
+		var near: float = smoothstep(0.55, 0.95, _mode_time / maxf(_plunge_in, 0.2))
+		m = {&"smile": 0.75 * (1.0 - near), &"open": 0.45 * (1.0 - near), &"brow_up": 0.55 * (1.0 - near), &"shut": 0.95 * near, &"pucker": 0.55 * near}
+	elif _in_act():
+		m = _effort()
 	elif mode == Mode.AIR and _mode_time > 0.35:
 		m = {&"open": 0.3, &"brow_up": 0.7, &"wide": 0.4}
 	elif _habit == &"yawn":
@@ -1797,6 +1999,19 @@ func _moods(delta: float) -> void:
 		m = {&"smile": 0.42}
 	face.mood = m
 	face.open_eyes = posing
+
+## What it costs her, or how much she looks forward to it.
+func _effort() -> Dictionary[StringName, float]:
+	match _act.name:
+		&"climb":
+			var hard: float = smoothstep(0.75, 1.2, _act.time) * (1.0 - smoothstep(2.2, 2.9, _act.time))
+			return {&"press": 0.55 * hard, &"brow_in": 0.38 * hard, &"squint": 0.40 * hard, &"part": 0.6 * (1.0 - hard), &"open": 0.12 * (1.0 - hard)}
+		&"mount":
+			var ready: float = smoothstep(1.6, 2.6, _act.time)
+			return {&"smile": 0.25 + 0.5 * ready, &"brow_up": 0.35 * ready, &"part": 0.3 * ready}
+		&"leap":
+			return {&"smile": 0.55, &"brow_up": 0.35, &"squint": 0.15}
+	return {&"smile": 0.35, &"part": 0.15}
 
 ## In the portrait, now and then, she looks up at whoever is watching.
 func _meets_you() -> bool:
@@ -1827,7 +2042,8 @@ func _get_wet(delta: float) -> void:
 			soak_line = -1.0
 	if _drips != null:
 		_drips.emitting = soak > 0.72 and line < 0.0 and ghost < 0.9
-		_drips.amount_ratio = clampf((soak - 0.72) / 0.28, 0.05, 1.0)
+		# It runs off her at first, and after that it drips.
+		_drips.amount_ratio = 0.8 * smoothstep(0.955, 1.0, soak) + 0.2 * clampf((soak - 0.72) / 0.28, 0.05, 1.0)
 
 func _interest(delta: float) -> Vector3:
 	var held: Vector3 = things.look(true)
@@ -1896,8 +2112,11 @@ func _gaze(delta: float) -> void:
 	var chest_way: Vector3 = chest * Vector3.BACK
 	var chest_yaw: float = atan2(chest_way.x, chest_way.z)
 	var free: float = 1.0
-	if mode == Mode.SWIM or mode == Mode.CLIMB:
-		free = 1.0 - _going * 0.8 if mode == Mode.SWIM else 0.2
+	var busy_: bool = _in_act()
+	if mode == Mode.SWIM or busy_:
+		free = 1.0 - _going * 0.8 if mode == Mode.SWIM else 0.15
+	elif mode == Mode.AIR and _plunge != PersonPoses.Plunge.NONE:
+		free = 0.25
 	if _habit != &"":
 		free = 1.0 - 0.45 * _habit_in
 	want.x = clampf(wrapf(want.x - chest_yaw, -PI, PI), -1.25, 1.25)
@@ -1906,7 +2125,7 @@ func _gaze(delta: float) -> void:
 	var goal: Vector2 = Vector2(want.x * 0.72, want.y * 0.62) * free
 	_look_speed += ((goal - _look) * 58.0 - _look_speed * 13.0) * delta
 	_look += _look_speed * delta
-	if mode == Mode.SWIM or mode == Mode.SLIDE or mode == Mode.CLIMB:
+	if mode == Mode.SWIM or mode == Mode.SLIDE or busy_ or (mode == Mode.AIR and _plunge != PersonPoses.Plunge.NONE):
 		poses.nod(_look.y, _look.x, 0.0)
 	else:
 		# She holds it level, whatever her shoulders do; a trace of the captured movement stays in.

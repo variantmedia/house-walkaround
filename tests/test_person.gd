@@ -471,7 +471,7 @@ func test_sits_in_every_seat() -> void:
 			check(thigh > 0.3 and thigh < 0.55, "%s: a thigh is %.2f m long" % [what, thigh])
 		check(near > 0.8, "%s: the view came within %.2f m of her, so she wasn't drawn" % [what, near])
 		await get_up()
-		if not await until(func() -> bool: return p.state_name() != &"Seated" and her.mode != Person.Mode.SEAT and her.mode != Person.Mode.CLIMB, 420):
+		if not await until(func() -> bool: return p.state_name() != &"Seated" and her.mode != Person.Mode.SEAT and her.mode != Person.Mode.ACT, 420):
 			check(false, "%s: she never got up" % what)
 			p.change_state(&"Walking")
 

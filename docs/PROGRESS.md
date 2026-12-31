@@ -201,6 +201,28 @@ The aim is the same as indoors: a clear way in, a few places worth walking to, a
 
 Positions are in the grounds section of `tools/pipeline/layout.py`; the stonework is built by `tools/pipeline/grounds.py`, the planting by `place.py`, and the furniture and lights by `grounds()` in `assemble.py`.
 
+## What she does at a press of E
+
+Each of these is one move with a beginning and an end, and the view goes with it. She walks to where it begins, so it never starts with a jump.
+
+| | What she does | What the view does |
+| --- | --- | --- |
+| Slide | Takes the rail, steps over the edge into the tub, holds both rims, sits down, settles and pushes off (3 s) | Comes round to the front on the open side while she gets on, stays ahead of her all the way down, and waits over the water as she drops in |
+| Jump in | Turns to the water, crouches with her arms back, and goes: tucked up or straight. She sinks, comes up by herself and wipes the water off her face | To her side, low over the water, and never under it |
+| Climb out | One hand on the edge, then the other; sinks, presses up until her arms are straight; a knee, a foot, and up. Water runs off her, and she sees to her hair (3.4 s) | To her side to see her arms take her weight, then behind her as she stands |
+| Hot tub | Sits on the rim, swings one leg over and then the other, and lowers herself in; out the same way (4.2 s) | Round over the water to her face, and back to meet her as she comes out |
+| Chairs | As before | Round to where her face shows. When she gets up it goes behind her again, and the stick means "away from the chair" from the first moment |
+| Lamps, plants, tree, poker, mug and book | As before | In a little and to one side, to see her hands; down with her if she bends |
+
+Doors leave the view alone: you are looking the way she is going.
+
+- `scripts/player/director.gd` turns the same view you turn, so nothing is cut and walls still count. A nudge of the mouse leans on it; looking about in earnest takes it over until she is done. **Pause > Controls > Guided camera** switches it off, and it is off in first person and in filmed walks.
+- `scripts/person/person_acts.gd` holds the moves, as tracks for hips, hands and feet in a space that is fixed to the thing itself. The edge, the rim and the slide are measured where she stands, so they work on any pool, tub or slide in another house.
+- `scripts/player/ride_view.gd` weighs every way of looking against every place on a slide beforehand, walls, posts and the slide's own sides included.
+- `tests/test_acts.gd` checks each move for jumps of the view or of her hips, that she stays in the picture, and that you can take the view back. It goes through every lamp, plant and chair in the house.
+
+![Getting on the slide, going down it, climbing out and the hot tub](screenshots/acts.jpg)
+
 ## The realism pass
 
 What gave the picture away as a game, worst first, and what was done about it. "Fine" means Balanced and High Quality; Performance and Mobile keep the look they had, apart from the camera and her feet, which are the same for all.

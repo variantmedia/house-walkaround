@@ -56,7 +56,11 @@ func update(figure: Transform3D, delta: float, float_up: float, wind: Vector3, h
 	# It may swing past her ear, but not round her neck: her shoulders and collar are in the way.
 	var behind: Vector3 = figure.basis * (head * Vector3(0.0, 0.0, -1.0))
 	if steps > 0:
-		_going = _going.lerp((root - from) * Vector3(1.0, 0.0, 1.0) / steps, 1.0 - exp(-6.0 * steps * STEP))
+		var went: Vector3 = (root - from) / steps
+		var level: Vector3 = (_going * Vector3(1.0, 0.0, 1.0)).lerp(went * Vector3(1.0, 0.0, 1.0), 1.0 - exp(-6.0 * steps * STEP))
+		# In a fall as well, or it would stand on end; the rise and fall of a step is no fall.
+		var fall: float = signf(went.y) * maxf(absf(went.y) - 0.6 * STEP, 0.0)
+		_going = level + Vector3.UP * lerpf(_going.y, fall, 1.0 - exp(-18.0 * steps * STEP))
 	var along: Vector3 = _going * CARRIED * (1.0 - float_up)
 	for s: int in steps:
 		_at[0] = from.lerp(root, float(s + 1) / steps)

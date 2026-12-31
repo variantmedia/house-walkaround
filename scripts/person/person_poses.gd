@@ -9,6 +9,9 @@ const BREAST_HANDS: Array[Vector4] = [ # time, ahead, out, below, from the breas
 const BREAST_FEET: Array[Vector4] = [ # time, behind, out, below, from each hip
 	Vector4(0.0, 0.79, -0.01, 0.03), Vector4(0.28, 0.78, 0.0, 0.05), Vector4(0.46, 0.36, 0.05, -0.05), Vector4(0.56, 0.50, 0.27, 0.08), Vector4(0.67, 0.74, 0.12, 0.10), Vector4(0.76, 0.79, -0.01, 0.05), Vector4(1.0, 0.79, -0.01, 0.03)]
 
+## Ways to meet the water: sitting, off the end of a slide; feet first and straight, holding her nose; hugging her knees.
+enum Plunge { NONE, SEATED, STRAIGHT, TUCKED }
+
 var body: PersonBody
 var _still: Array[Quaternion] = []
 
@@ -179,3 +182,96 @@ func airborne(rise: float, ready: float, time: float, flail: float) -> void:
 		var out: Vector3 = shoulder + Vector3(side * (0.30 + 0.12 * fall), lerpf(-0.30, -0.02, fall) + 0.12 * flail * sin(a), 0.12 + 0.14 * flail * cos(a))
 		body.reach_hand(k, out, Vector3(side * 0.6, -0.5, -0.8), w * 0.8)
 		body.curl[k] = 0.2
+
+## On her way down into water. u: 0 as she leaves whatever she was on, 1 as she meets the water.
+func plunge(how: Plunge, u: float, time: float) -> void:
+	match how:
+		Plunge.SEATED:
+			_plunge_seated(u, time)
+		Plunge.TUCKED:
+			_plunge_tucked(u, time)
+		_:
+			_plunge_straight(u, time)
+
+## Thrown off the lip of the slide with her legs out ahead of her and her arms up.
+func _plunge_seated(u: float, time: float) -> void:
+	var late: float = smoothstep(0.5, 1.1, u)
+	# She leaves the slide sitting: what carries her was under her seat, and is under her feet by the time she is in.
+	fresh(Vector3(0.0, lerpf(0.01, 0.50, smoothstep(0.0, 1.15, u)), 0.0), lerpf(-0.62, -0.30, late))
+	spine(0.42)
+	nod(lerpf(0.16, 0.30, late))
+	for k: int in 2:
+		var side: float = 1.0 if k == 0 else -1.0
+		var kick: float = 0.07 * sin(time * 15.0 + side * 1.4) * (1.0 - late)
+		var hip: Vector3 = body.at(&"thigh_l" if k == 0 else &"thigh_r")
+		var far: Vector3 = Vector3(side * 0.05, 0.12 + kick, 0.70).lerp(Vector3(side * 0.02, -0.34, 0.50), late)
+		body.reach_foot(k, hip + far, Quaternion(Vector3.RIGHT, lerpf(-0.45, 0.35, late)), 1.0, Vector3(side * 0.15, 1.0, 0.35))
+		var shoulder: Vector3 = body.at(&"upperarm_l" if k == 0 else &"upperarm_r")
+		var high: Vector3 = shoulder + Vector3(side * (0.22 + 0.04 * sin(time * 11.0 + side)), 0.38, 0.10 + 0.06 * sin(time * 13.0 + side * 2.0))
+		body.reach_hand(k, high.lerp(shoulder + Vector3(side * 0.40, 0.08, 0.16), late), Vector3(side, -0.35, -0.4), 1.0)
+		body.aim_hand(k, Vector3(side * 0.35, 1.0, 0.1).lerp(Vector3(side, 0.35, 0.3), late), Vector3(0.0, 0.1, 1.0), 1.0)
+		body.curl[k] = 0.10
+		body.splay[k] = 0.8
+
+## Up with everything stretched, then feet together, toes down, and a hand to her nose.
+func _plunge_straight(u: float, time: float) -> void:
+	var late: float = smoothstep(0.35, 0.80, u)
+	fresh(Vector3(0.0, 0.897, 0.0), lerpf(0.02, -0.06, late))
+	spine(lerpf(-0.22, 0.04, late))
+	nod(lerpf(-0.10, 0.16, late))
+	for k: int in 2:
+		var side: float = 1.0 if k == 0 else -1.0
+		var hip: Vector3 = body.at(&"thigh_l" if k == 0 else &"thigh_r")
+		# One leg trails while she rises.
+		var early: Vector3 = Vector3(side * 0.03, -0.66, 0.06) if k == 0 else Vector3(side * 0.03, -0.58, -0.30)
+		var last: Vector3 = Vector3(-side * 0.045, -0.765, -0.01 if k == 0 else 0.05)
+		body.reach_foot(k, hip + early.lerp(last, late), Quaternion(Vector3.RIGHT, lerpf(0.75, 1.15, late)), 1.0, Vector3(side * 0.08, 0.0, 1.0))
+		body.splay[k] = 0.6 * (1.0 - late)
+		body.curl[k] = 0.12
+	var shoulder_l: Vector3 = body.at(&"upperarm_l")
+	body.reach_hand(0, shoulder_l + Vector3(0.14, 0.42, 0.10).lerp(Vector3(0.30, 0.30, -0.02), late) + Vector3(0.0, 0.0, 0.03 * sin(time * 9.0)), Vector3(1.0, -0.2, -0.5), 1.0)
+	body.aim_hand(0, Vector3(0.25, 1.0, 0.1), Vector3(-0.3, 0.0, 1.0), 1.0)
+	var head: Quaternion = body.way(&"head")
+	var nose: Vector3 = body.at(&"head") + head * Vector3(0.0, 0.012, 0.128)
+	var shoulder_r: Vector3 = body.at(&"upperarm_r")
+	body.reach_hand(1, (shoulder_r + Vector3(-0.14, 0.42, 0.10)).lerp(nose + head * Vector3(-0.075, -0.070, 0.055), late), Vector3(-1.0, -0.8, 0.1), 1.0)
+	body.aim_hand(1, Vector3(-0.25, 1.0, 0.1).lerp(head * Vector3(0.62, 0.70, -0.42), late), Vector3(0.3, 0.0, 1.0).lerp(head * Vector3(0.55, -0.35, -0.75), late), 1.0)
+	body.curl[1] = lerpf(0.12, 0.62, late)
+
+## Knees up to her chest, and her arms round them.
+func _plunge_tucked(u: float, time: float) -> void:
+	var tuck: float = smoothstep(0.16, 0.52, u)
+	fresh(Vector3(0.0, lerpf(0.897, 0.70, tuck), 0.0), lerpf(0.0, 0.10, tuck))
+	spine(lerpf(-0.20, 0.72, tuck))
+	nod(lerpf(-0.10, 0.10, tuck))
+	for k: int in 2:
+		var side: float = 1.0 if k == 0 else -1.0
+		var hip: Vector3 = body.at(&"thigh_l" if k == 0 else &"thigh_r")
+		var early: Vector3 = Vector3(side * 0.03, -0.70, 0.05 if k == 0 else -0.14)
+		body.reach_foot(k, hip + early.lerp(Vector3(-side * 0.02, -0.16, 0.24), tuck), Quaternion(Vector3.RIGHT, lerpf(0.8, 0.25, tuck)), 1.0, Vector3(side * 0.10, 1.0 * tuck, 1.0))
+	for k: int in 2:
+		var side: float = 1.0 if k == 0 else -1.0
+		var shoulder: Vector3 = body.at(&"upperarm_l" if k == 0 else &"upperarm_r")
+		var shin: Vector3 = body.knee_of(k).lerp(body.ankle_of(k), 0.34) + Vector3(side * 0.055, 0.0, 0.075)
+		var high: Vector3 = shoulder + Vector3(side * 0.16, 0.42, 0.10)
+		body.reach_hand(k, high.lerp(shin, tuck), Vector3(side, -0.35, -0.2), 1.0)
+		body.aim_hand(k, Vector3(side * 0.25, 1.0, 0.1).lerp(Vector3(-side, -0.25, 0.25), tuck), Vector3(-side * 0.3, 0.0, 1.0).lerp(Vector3(-side * 0.15, 0.0, -1.0), tuck), 1.0)
+		body.curl[k] = lerpf(0.12, 0.55, tuck)
+		body.splay[k] = 0.6 * (1.0 - tuck)
+
+## Both hands up over her face and back across her hair. u: 0 to 1.
+func wipe(u: float, much: float) -> void:
+	var w: float = smoothstep(0.0, 0.20, u) * (1.0 - smoothstep(0.78, 1.0, u)) * much
+	if w < 0.002:
+		return
+	var head: Quaternion = body.way(&"head")
+	var at: Vector3 = body.at(&"head")
+	# From her chin up to her brow, over the crown and down behind.
+	var over: Array = [Vector4(0.0, 0.075, -0.115, 0.135), Vector4(0.22, 0.070, -0.095, 0.150), Vector4(0.45, 0.090, 0.045, 0.150), Vector4(0.62, 0.115, 0.120, 0.075), Vector4(0.80, 0.125, 0.095, -0.030), Vector4(1.0, 0.150, 0.0, -0.040)]
+	var place: Vector3 = PersonActs.along(over, u)
+	var back: float = smoothstep(0.30, 0.75, u)
+	for k: int in 2:
+		var side: float = 1.0 if k == 0 else -1.0
+		body.reach_hand(k, at + head * Vector3(side * place.x, place.y, place.z), Vector3(side, -0.25, 0.2), w)
+		body.aim_hand(k, head * Vector3(-side * 0.42, 1.0, -0.10).lerp(Vector3(-side * 0.50, 0.35, -0.80), back), head * Vector3(-side * 0.35, 0.0, -1.0).lerp(Vector3(-side * 0.50, -0.80, -0.30), back), w)
+		body.curl[k] = lerpf(body.curl[k], 0.22, w)

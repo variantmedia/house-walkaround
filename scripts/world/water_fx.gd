@@ -30,6 +30,7 @@ func _ready() -> void:
 	_player = get_tree().get_first_node_in_group(&"player") as Player
 	if _player != null:
 		_player.splashed.connect(_on_splashed)
+		_player.dipped.connect(_splash_there)
 		_player.surfaced.connect(func() -> void: _on_splashed(0.2))
 
 ## Feels for a water from a little above it down to its floor, where its light falls.
@@ -102,6 +103,10 @@ func _on_splashed(strength: float) -> void:
 	var at: Vector3 = _player.global_position
 	at.y = water.surface_y
 	splash_at(_sim_for(water), at, strength)
+	_splash_there(at, strength)
+
+## Only what flies up and what is heard.
+func _splash_there(at: Vector3, strength: float) -> void:
 	splash.global_position = at
 	splash.amount_ratio = clampf(strength, 0.12, 1.0)
 	splash.restart()

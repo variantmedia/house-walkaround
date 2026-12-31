@@ -4,6 +4,10 @@ extends Path3D
 ## mesh from the same control points that are stored here.
 
 @export var max_speed: float = 7.5
+## Where on it a rider sits down, in metres from its start.
+@export var sits_at: float = 0.75
+## Inside radius of the flume, whose walls stand a little under half way round, higher on the outside of a bend.
+@export var radius: float = 0.55
 ## Bank angle in radians, sampled evenly along the curve (positive leans right).
 @export var banking: PackedFloat32Array = PackedFloat32Array()
 
@@ -24,3 +28,14 @@ func bank_at(offset: float) -> float:
 	var t: float = clampf(offset / length(), 0.0, 1.0) * (banking.size() - 1)
 	var i: int = mini(int(t), banking.size() - 2)
 	return lerpf(banking[i], banking[i + 1], t - i)
+
+## The top of its left wall (-1) or its right one (1).
+func rim_at(offset: float, side: float) -> Vector3:
+	var along: Vector3 = direction_at(offset)
+	var bank: float = bank_at(offset)
+	var level: Vector3 = along.cross(Vector3.UP).normalized()
+	var right: Vector3 = level * cos(bank) + along.cross(level) * sin(bank)
+	var up: Vector3 = right.cross(along)
+	var open: float = 1.0 - 0.22 * (1.0 - smoothstep(0.0, 2.2, length() - offset))
+	var angle: float = (1.46 * side + 0.42 * bank) * open
+	return to_global(curve.sample_baked(clampf(offset, 0.0, length()), true)) + up * radius + (right * sin(angle) - up * cos(angle)) * radius

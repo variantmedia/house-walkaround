@@ -39,7 +39,7 @@ The first minute can stutter while the Mac compiles shaders. Later runs start cl
 | Run | Shift | Left stick press |
 | Jump, swim up | Space | A / Cross |
 | Crouch, swim down | Ctrl | B / Circle |
-| Use, sit, climb out | E | X / Square |
+| Use, sit, ride the slide, jump in, climb out | E | X / Square |
 | Sitting down: pick up what is beside her, put it back | E | X / Square |
 | Get up | Move, or Space | Left stick, or A / Cross |
 | See her up close | Sit by a fire and touch nothing for ten seconds | The same |
@@ -48,7 +48,7 @@ The first minute can stutter while the Mac compiles shaders. Later runs start cl
 | Fullscreen | F11 | |
 | Record a walk to film, and stop | R | |
 
-You can change the movement and action keys under **Pause > Controls**. **Camera distance** there goes all the way down to a first-person view. Settings are saved in `user://settings.cfg`.
+You can change the movement and action keys under **Pause > Controls**. **Camera distance** there goes all the way down to a first-person view. When she does something by herself, such as going down the slide or climbing out of the pool, the view comes round to show it; look about and it is yours again, or switch it off with **Guided camera**. Settings are saved in `user://settings.cfg`.
 
 ### Graphics presets
 

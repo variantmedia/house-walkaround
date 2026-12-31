@@ -54,6 +54,8 @@ var camera_distance: float = 1.0
 var volumes: Dictionary = {"Master": 0.9, "Ambience": 0.8, "Water": 0.8, "Effects": 0.8}
 ## Whether the view comes round to her face when she sits by a fire and nothing is touched.
 var portraits: bool = true
+## The view comes round by itself to show what she does on E.
+var guided_view: bool = true
 ## Tests and the benchmark turn this off so they never touch saved preferences.
 var persist: bool = true
 
@@ -191,6 +193,7 @@ func save_file() -> void:
 	f.set_value("comfort", "head_bob", head_bob)
 	f.set_value("comfort", "footsteps", footsteps)
 	f.set_value("comfort", "portraits", portraits)
+	f.set_value("comfort", "guided_view", guided_view)
 	f.set_value("audio", "volumes", volumes)
 	for action: StringName in REMAPPABLE:
 		f.set_value("bindings", action, _desktop_event(action))
@@ -215,6 +218,7 @@ func load_file() -> void:
 	head_bob = f.get_value("comfort", "head_bob", true)
 	footsteps = f.get_value("comfort", "footsteps", true)
 	portraits = f.get_value("comfort", "portraits", true)
+	guided_view = f.get_value("comfort", "guided_view", true)
 	volumes.merge(f.get_value("audio", "volumes", {}), true)
 	for action: StringName in REMAPPABLE:
 		var e: InputEvent = f.get_value("bindings", action, null) as InputEvent

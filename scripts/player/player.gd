@@ -17,6 +17,8 @@ signal slide_ended
 @warning_ignore_restore("unused_signal")
 signal prompt_changed(text: String)
 signal stepped(surface: StringName, running: bool)
+## Something of hers broke the surface there: a foot, a hand.
+signal dipped(at: Vector3, strength: float)
 ## E was pressed at a moment when it counts, with this in reach, or nothing.
 signal used(target: Node)
 
@@ -44,6 +46,9 @@ const RADIUS: float = 0.26
 @export var air_accel: float = 2.6
 @export var swim_accel: float = 2.4
 
+## While the view is turned for you, the stick goes on meaning what it meant when you pushed it: this much is added to
+## the way you look to get the way she goes.
+var steer: float = 0.0
 var _stick: Vector2 = Vector2.ZERO
 var _doubt_since: int = -1
 var pitch: float = 0.0
@@ -68,9 +73,12 @@ var _target: Node
 var _air_speed: float = 1.6
 var _use_in: float = -1.0
 var _using: Node
+var _can_leap: bool = false
 ## What she is walking up to before she touches it, how near she wants to be, and how long she keeps trying.
 var _walk_up: Callable = Callable()
 var _stand_off: float = 0.6
+## The way she is about to jump into the water, or nowhere.
+var _leap_to: Vector3 = Vector3.INF
 var _walk_left: float = 0.0
 var _stall: float = 0.0
 ## Stepping out of the way of a door that opens toward her.
@@ -96,6 +104,8 @@ func _ready() -> void:
 	_state.enter(&"")
 	if person != null:
 		person.foot_down.connect(_on_foot_down)
+		person.acted.connect(_on_acted)
+		surfaced.connect(_on_surfaced)
 
 func _physics_process(delta: float) -> void:
 	refresh_water()
@@ -108,7 +118,11 @@ func _physics_process(delta: float) -> void:
 		reset_to_spawn()
 
 func _process(delta: float) -> void:
-	_state.apply_look(InputRouter.consume_look())
+	var look: Vector2 = InputRouter.consume_look()
+	_state.apply_look(look)
+	if person != null:
+		camera.director.feel(look, delta)
+		_hold_course(camera.director.update(delta), delta)
 	_head_height = lerpf(_head_height, head_height_target, 1.0 - exp(-9.0 * delta))
 	_smooth_offset = lerpf(_smooth_offset, 0.0, 1.0 - exp(-13.0 * delta))
 	_eye_offset = lerpf(_eye_offset, 0.0, 1.0 - exp(-13.0 * delta))
@@ -119,6 +133,15 @@ func _process(delta: float) -> void:
 		bob = Vector2(cos(_bob_phase * 0.5) * 0.012, sin(_bob_phase) * 0.022) * amount
 	head.position = Vector3(bob.x, _head_height + _smooth_offset + _eye_offset + bob.y, 0.0)
 	head.rotation = Vector3(pitch, 0.0, _roll)
+
+## Turning the view for you doesn't turn her out of her way while you hold the stick.
+func _hold_course(turned: float, delta: float) -> void:
+	if InputRouter.move_vector().length() < 0.1 and not person.busy():
+		steer = 0.0
+		return
+	steer = wrapf(steer - turned, -PI, PI)
+	if not camera.director.leads():
+		steer = move_toward(steer, 0.0, delta * 0.9)
 
 # --- State machine ---------------------------------------------------------
 
@@ -133,6 +156,10 @@ func change_state(next: StringName) -> void:
 
 func state_name() -> StringName:
 	return _state.name
+
+## Still going down from a jump into the water, or being brought up again by it.
+func is_plunging() -> bool:
+	return state_name() == &"Underwater" and _state.get(&"plunged") == true
 
 func is_grounded_state() -> bool:
 	return _state is GroundState
@@ -179,7 +206,10 @@ func _settle() -> void:
 	if person != null:
 		person.snap()
 	_walk_up = Callable()
+	_leap_to = Vector3.INF
 	_back_left = 0.0
+	steer = 0.0
+	camera.director.stop()
 	camera.snap()
 
 # --- Movement helpers ------------------------------------------------------
@@ -203,15 +233,19 @@ func wish_direction() -> Vector3:
 	if person != null and person.busy():
 		return Vector3.ZERO
 	var i: Vector2 = _meant(InputRouter.move_vector())
-	var asked: Vector3 = (global_basis.x * i.x - global_basis.z * i.y).limit_length(1.0)
+	var course: Basis = Basis(Vector3.UP, rotation.y + steer)
+	var asked: Vector3 = (course.x * i.x - course.z * i.y).limit_length(1.0)
 	if i.length() > 0.05 and not _on_way_to_door(asked):
 		_walk_up = Callable()
+		_leap_to = Vector3.INF
 		_back_left = 0.0
 		return _wait_for_door(asked)
 	elif _back_left > 0.0:
 		return _back * 0.62
 	elif _walk_up.is_valid():
 		var to: Vector3 = ((_walk_up.call() as Vector3) - global_position) * Vector3(1.0, 0.0, 1.0)
+		if _leap_to.is_finite() and to.length() < 0.06:
+			return Vector3.ZERO
 		# Right up to a door that will swing away, and no creeping over the last of it.
 		var near: bool = _stand_off == DOOR_AWAY
 		return to.normalized() * clampf((to.length() - _stand_off) * (2.6 if near else 1.5), 0.32 if near else 0.22, 0.62)
@@ -448,14 +482,133 @@ func try_climb_out() -> bool:
 	if spot == null:
 		return false
 	var place: Vector3 = spot
+	var surface: float = water.surface_y
 	if person != null:
-		person.climb(person.position_now(), place)
+		_show_climb(place, atan2(global_position.x - place.x, global_position.z - place.z))
+		person.climb(place, surface)
 	hide_height_change(place + Vector3.UP * EYE_HEIGHT)
 	global_position = place
 	velocity = Vector3.ZERO
-	splashed.emit(0.25)
+	dipped.emit(Vector3(place.x, surface, place.z) + global_basis.z * 0.6, 0.12)
 	change_state(&"Walking")
 	return true
+
+## From the side, low over the water, where you see her arms take her weight; then round behind her as she stands up.
+func _show_climb(place: Vector3, on: float) -> void:
+	var yaw: float = camera.clear_yaw(place + Vector3.UP * 0.45, on, [1.25, -1.25, 1.55, -1.55, 0.95, -0.95, 1.9, -1.9, 0.6, -0.6], 2.3, -0.12, rotation.y)
+	var off: float = wrapf(yaw - on, -PI, PI)
+	var shot: Director.Shot = Director.Shot.new(&"climb", func() -> float:
+		var s: float = smoothstep(2.0, 3.3, person.act_time()) if person.acting() == &"climb" else 1.0
+		return on + lerpf(off, signf(off) * 0.35, s), -0.13)
+	camera.director.show(shot.hold().from(2.35, 0.0).at_pace(3.6, 2.6).over_water().for_only(4.4))
+
+# --- Jumping in ------------------------------------------------------------
+
+## How far down the water must go for her to jump into it, and how far beneath her it may lie.
+const DIVE_DEPTH: float = 1.40
+const DIVE_DROP: float = 1.8
+const LEAP: Vector2 = Vector2(2.35, 4.0)
+
+## Where she would go off the edge if there is water enough ahead of her, or null.
+func find_leap() -> Variant:
+	if not is_grounded_state() or person == null or not is_on_floor() or feet_water_depth() > 0.0:
+		return null
+	for way: Vector3 in [Basis(Vector3.UP, person.facing) * Vector3.FORWARD, -global_basis.z]:
+		for off: float in [0.0, 0.35, -0.35]:
+			var out: Vector3 = way.rotated(Vector3.UP, off)
+			var edge: float = -1.0
+			for i: int in 9:
+				var at: Vector3 = global_position + out * (0.12 + 0.1 * i)
+				if _water_under(at) != null and _floor_at(at) < global_position.y - 0.4:
+					edge = 0.12 + 0.1 * i
+					break
+			if edge < 0.0:
+				continue
+			# Deep enough all round where she comes down, and nothing to hit on the way.
+			var lands: Vector3 = global_position + out * (edge + 1.45)
+			var fits: bool = true
+			for by: Vector3 in [Vector3.ZERO, out * 0.5, -out * 0.45, out.cross(Vector3.UP) * 0.45, -out.cross(Vector3.UP) * 0.45]:
+				var w: WaterVolume = _water_under(lands + by)
+				if w == null or w.surface_y - _floor_at(lands + by) < DIVE_DEPTH:
+					fits = false
+					break
+			if fits and _raycast(global_position + Vector3.UP * 0.35, lands + Vector3.UP * 0.9).is_empty() \
+					and _raycast(global_position + Vector3.UP * 1.5, lands + Vector3.UP * 1.6).is_empty():
+				return global_position + out * maxf(edge - 0.10, 0.0)
+	return null
+
+func _water_under(at: Vector3) -> WaterVolume:
+	for node: Node in get_tree().get_nodes_in_group(&"water"):
+		var w: WaterVolume = node as WaterVolume
+		if w.surface_y < at.y and w.surface_y > at.y - DIVE_DROP and w.contains(Vector3(at.x, w.surface_y - 0.05, at.z)):
+			return w
+	return null
+
+func _floor_at(at: Vector3) -> float:
+	var hit: Dictionary = _raycast(at + Vector3.UP * 0.3, at + Vector3.DOWN * 5.0)
+	return (hit["position"] as Vector3).y if not hit.is_empty() else -100.0
+
+## Seconds until she meets water as she falls now, or INF if there is none under her.
+func time_to_water() -> float:
+	var at: Vector3 = global_position
+	var v: Vector3 = velocity
+	for i: int in 60:
+		at += v / 30.0
+		v.y -= gravity / 30.0
+		var w: WaterVolume = WaterVolume.find_at(get_tree(), at, 0.0)
+		if w != null:
+			return (i + 1) / 30.0 if w.surface_y - _floor_at(Vector3(at.x, w.surface_y, at.z)) > SWIM_ENTER_DEPTH else INF
+		if _floor_at(at) > at.y:
+			return INF
+	return INF
+
+## She walks the last step to the edge, then gathers herself and goes.
+func jump_in() -> bool:
+	var edge: Variant = find_leap()
+	if edge == null:
+		return false
+	var there: Vector3 = edge
+	var out: Vector3 = (there - global_position) * Vector3(1.0, 0.0, 1.0)
+	_leap_to = out.normalized() if out.length() > 0.04 else Basis(Vector3.UP, person.facing) * Vector3.FORWARD
+	_walk_up = func() -> Vector3: return there
+	_stand_off = 0.03
+	_walk_left = 1.6
+	_stall = 0.0
+	_show_leap()
+	return true
+
+## Half from the front and a little to the side, out over the water she is about to land in.
+func _show_leap() -> void:
+	var on: float = atan2(-_leap_to.x, -_leap_to.z)
+	var over: Vector3 = global_position + _leap_to * 1.4 + Vector3.UP * 0.7
+	var yaw: float = camera.clear_yaw(over, on, [2.0, -2.0, 2.3, -2.3, 1.7, -1.7, 1.4, -1.4, 1.0, -1.0], 3.1, -0.16, rotation.y)
+	camera.director.show(Director.Shot.new(&"leap", yaw, looks_under.bind(-0.16)).hold().from(3.0, 0.0).at_pace(3.4, 2.8).over_water())
+
+## How far to tip the view so that it keeps her in the picture from over the water, however deep she goes.
+func looks_under(usual: float) -> float:
+	if water == null:
+		return usual
+	return usual - 0.30 * smoothstep(0.3, 1.7, water.surface_y - person.chest().y)
+
+## Up again: it stays with her while she gets the water out of her eyes, and is yours from then on.
+func _on_surfaced() -> void:
+	if camera.director.is_showing(&"leap") or camera.director.is_showing(&"splash"):
+		camera.director.show(Director.Shot.new(&"up", camera.director.shot.yaw, -0.18).hold().from(2.4, 0.0).over_water().for_only(2.2))
+
+## The way she is about to jump, or nowhere.
+func leap_way() -> Vector3:
+	return _leap_to
+
+func _on_acted(what: StringName) -> void:
+	if what != &"leap" or not is_grounded_state():
+		return
+	velocity = _leap_to * LEAP.x + Vector3.UP * LEAP.y
+	_air_speed = LEAP.x
+	_leap_to = Vector3.INF
+	var wait: float = time_to_water()
+	person.plunge(wait if is_finite(wait) else 0.75)
+	change_state(&"Falling")
+	jumped.emit()
 
 # --- Interaction -----------------------------------------------------------
 
@@ -480,11 +633,19 @@ func _update_target() -> void:
 				text = String(_target.call(&"prompt"))
 			elif state_name() == &"SurfaceSwimming" and find_ledge() != null:
 				text = "Climb out"
+			elif _leap_from_here():
+				text = "Jump in"
 	if _walk_up.is_valid() or (person != null and person.busy()):
 		text = ""
 	if text != _prompt:
 		_prompt = text
 		prompt_changed.emit(text)
+
+## Asked a few times a second at most: it feels all round for the bottom.
+func _leap_from_here() -> bool:
+	if Engine.get_physics_frames() % 6 == 0:
+		_can_leap = find_leap() != null
+	return _can_leap
 
 ## Whatever lies under the middle of the view if she can reach it, else what she is standing next to.
 func _find_target() -> Node:
@@ -579,10 +740,28 @@ func _on_interact() -> void:
 			_walk_left = 2.6
 			_stall = 0.0
 			_back_left = 0.0
+			_show_use(hand.call() as Vector3, _using.call(&"touch_kind"))
 		else:
 			_target.call(&"interact", self)
 	elif state_name() == &"SurfaceSwimming":
 		try_climb_out()
+	elif is_grounded_state():
+		jump_in()
+
+## How far back the view goes to show what she does with her hands, and how far round it tips, by what it is. A door is
+## not among them: the way through it is where you are looking already.
+const USE_VIEWS: Dictionary[StringName, Vector2] = {&"switch": Vector2(1.75, -0.16), &"leaves": Vector2(1.75, -0.18), &"poke": Vector2(2.1, -0.20), &"push": Vector2(2.9, -0.04)}
+
+## A little to one side of her and in, to see past her shoulder what she is doing.
+func _show_use(at: Vector3, kind: StringName) -> void:
+	if not USE_VIEWS.has(kind) or person == null:
+		return
+	var how: Vector2 = USE_VIEWS[kind]
+	var to: Vector3 = at - global_position
+	# From where she will be standing.
+	var stands: Vector3 = global_position + to * Vector3(1.0, 0.0, 1.0) * maxf(1.0 - _stand_off / maxf(Vector2(to.x, to.z).length(), 0.01), 0.0)
+	var yaw: float = camera.clear_yaw(stands + Vector3.UP * 1.4, atan2(-to.x, -to.z), [0.7, -0.7, 0.95, -0.95, 0.45, -0.45, 1.25, -1.25], how.x, how.y, rotation.y)
+	camera.director.show(Director.Shot.new(&"use", yaw, how.y).hold().from(how.x, 0.12 * signf(wrapf(yaw - atan2(-to.x, -to.z), -PI, PI))).at_pace(2.3, 1.5).for_only(2.9))
 
 func _update_use(delta: float) -> void:
 	_back_left = maxf(_back_left - delta, 0.0)
@@ -599,8 +778,10 @@ func _update_use(delta: float) -> void:
 
 ## Walks the last step or two up to a thing, then puts out a hand.
 func _arrive(delta: float) -> void:
-	if not is_instance_valid(_using) or not is_grounded_state():
+	var leaps: bool = _leap_to.is_finite()
+	if not (leaps or is_instance_valid(_using)) or not is_grounded_state():
 		_walk_up = Callable()
+		_leap_to = Vector3.INF
 		return
 	var to: Vector3 = ((_walk_up.call() as Vector3) - global_position) * Vector3(1.0, 0.0, 1.0)
 	_walk_left -= delta
@@ -609,6 +790,14 @@ func _arrive(delta: float) -> void:
 	if to.length() > _stand_off + 0.05 and _walk_left > 0.0 and _stall < 0.22:
 		return
 	var hand: Callable = _walk_up
+	if leaps:
+		# Turned to the water first.
+		if absf(wrapf(atan2(-_leap_to.x, -_leap_to.z) - person.facing, -PI, PI)) > 0.5 and _walk_left > 0.0:
+			return
+		_walk_up = Callable()
+		velocity = Vector3.ZERO
+		person.gather(_leap_to)
+		return
 	_walk_up = Callable()
 	if to.length() < 1.5:
 		_use_in = person.reach(hand, _using.call(&"touch_kind"), float(_using.call(&"touch_time")) if _using.has_method(&"touch_time") else 0.35, _using.call(&"hold", global_position) if _using.has_method(&"hold") else {})

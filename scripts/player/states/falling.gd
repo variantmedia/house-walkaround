@@ -15,7 +15,10 @@ func physics_update(delta: float) -> void:
 	var depth: float = player.feet_water_depth()
 	if was_dry and depth > 0.0 and _fall_speed > 1.5:
 		player.splashed.emit(clampf(_fall_speed / 8.0, 0.2, 1.0))
-	if depth > Player.SWIM_ENTER_DEPTH:
+	if depth > Player.SWIM_ENTER_DEPTH and player.eye_water_depth() < 0.10 and player.velocity.y < -1.2 and not player.is_on_floor():
+		# Right under, if she came down hard enough: the water only begins to hold her.
+		player.velocity *= exp(-3.2 * delta)
+	elif depth > Player.SWIM_ENTER_DEPTH:
 		# Water takes most of the energy out of the fall but lets you plunge.
 		player.velocity *= 0.55
 		player.change_state(&"Underwater" if player.eye_water_depth() > 0.0 else &"SurfaceSwimming")

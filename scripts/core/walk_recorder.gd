@@ -77,7 +77,8 @@ func _physics_process(_delta: float) -> void:
 		return
 	var p: Vector3 = _player.global_position
 	var v: Vector3 = _player.velocity
-	var stick: Vector2 = InputRouter.move_vector()
+	# Which way she goes, seen the way you look.
+	var stick: Vector2 = InputRouter.move_vector().rotated(_player.steer)
 	var buttons: int = (Held.RUN if InputRouter.run_held() else 0) | (Held.JUMP if InputRouter.jump_held() else 0) \
 		| (Held.DESCEND if InputRouter.descend_held() else 0) | (Held.CLOSE if InputRouter.close_held() else 0)
 	_rows.append_array(PackedFloat32Array([p.x, p.y, p.z, v.x, v.y, v.z, _player.rotation.y, _player.pitch, stick.x, stick.y,

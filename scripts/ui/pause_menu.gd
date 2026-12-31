@@ -129,6 +129,9 @@ func _controls_page() -> void:
 	_check("Fireside close-up", Settings.portraits, func(on: bool) -> void:
 		Settings.portraits = on
 		Settings.commit())
+	_check("Guided camera", Settings.guided_view, func(on: bool) -> void:
+		Settings.guided_view = on
+		Settings.commit())
 	for action: StringName in Settings.REMAPPABLE:
 		var row: HBoxContainer = _row(Settings.REMAPPABLE[action])
 		var b: Button = Button.new()

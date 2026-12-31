@@ -37,13 +37,24 @@ var pivot: Vector3 = Vector3.ZERO
 var portrait: Portrait
 ## What is sharp and what is soft.
 var focus: Focus
+## Turns the view to show what she does by herself.
+var director: Director
 
 var _player: Player
-var _director: GraphicsDirector
+var _graphics: GraphicsDirector
 var _slip: Vector3 = Vector3.ZERO
 var _was: Vector3 = Vector3.INF
 var _back: float = 2.0
 var _want: float = 2.0
+var _want_speed: float = 0.0
+var _side_speed: float = 0.0
+## How far the view turns about the middle of her chest, wherever that goes, instead of a place over her feet: 0 to 1.
+var _held: float = 0.0
+var _chest: Vector3 = Vector3.INF
+## Her eyes while she does something by herself, and what is left of the way over to them.
+var _by_herself: bool = false
+var _eye_was: Vector3 = Vector3.INF
+var _eye_off: Vector3 = Vector3.ZERO
 var _side: float = 0.3
 var _high: float = 1.45
 ## Raised by this much, to be clear of a chair back or whatever else her head is against.
@@ -71,6 +82,7 @@ var _query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 func _ready() -> void:
 	_player = get_node(^"../..") as Player
 	portrait = Portrait.new(self, _player)
+	director = Director.new(_player)
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	process_priority = 10
@@ -103,12 +115,18 @@ func _process(delta: float) -> void:
 	if person == null:
 		global_transform = eye
 		return
+	eye.origin = _through(person, eye.origin, delta)
 	_find_pivot(person, delta)
 	var view: Basis = Basis(Vector3.UP, _player.view_yaw()) * Basis(Vector3.RIGHT, _player.pitch)
 	var state: StringName = _player.state_name()
 	var zoom: float = maxf(Settings.camera_distance, 0.3)
-	_want = lerpf(_want, BACK.get(state, 2.2) * zoom, 1.0 - exp(-2.2 * delta))
-	_side = lerpf(_side, 0.10 if state == &"SlideRiding" else 0.0 if state == &"Underwater" or state == &"SurfaceSwimming" or state == &"Seated" else 0.30 * minf(zoom, 1.2), 1.0 - exp(-3.0 * delta))
+	# Both gather way and come to rest, so that a change of what she does never shows as a tug.
+	var far: float = director.back(BACK.get(state, 2.2)) * zoom
+	_want_speed = _drawn(_want_speed, far - _want, 9.0, 6.0, delta)
+	_want += _want_speed * delta
+	var over: float = director.side(0.0 if state == &"SlideRiding" or state == &"Underwater" or state == &"SurfaceSwimming" or state == &"Seated" else 0.30 * minf(zoom, 1.2))
+	_side_speed = _drawn(_side_speed, over - _side, 14.0, 7.5, delta)
+	_side += _side_speed * delta
 	# Looking up from low down, the view would sink into the ground: come in instead.
 	# Rising as she nears a chair back, before the view would touch it, and down again gently.
 	var room: float = _crowded(pivot, RADIUS + 0.09)
@@ -144,6 +162,9 @@ func _process(delta: float) -> void:
 	line += Vector3.UP * _over
 	# In at once, so that nothing is seen through; out again gently.
 	var soon: float = _foreseen(shoulder, line) * _want
+	if person.mode != Person.Mode.GROUND:
+		# On her way to a chair it has somewhere to be: only a little nearer, not up against her.
+		soon = maxf(soon, minf(1.3, _want))
 	if soon < minf(free, _back):
 		_back = minf(free, lerpf(_back, soon, 1.0 - exp(-4.5 * delta)))
 	else:
@@ -158,14 +179,31 @@ func _process(delta: float) -> void:
 		there = eye
 	elif c > 0.0:
 		there = there.interpolate_with(eye, c)
-	if _director == null:
-		_director = get_tree().get_first_node_in_group(&"graphics_director") as GraphicsDirector
-	portrait.usual_light = _director.eyes.exposure if _director != null else 1.0
+	if _graphics == null:
+		_graphics = get_tree().get_first_node_in_group(&"graphics_director") as GraphicsDirector
+	portrait.usual_light = _graphics.eyes.exposure if _graphics != null else 1.0
 	global_transform = portrait.update(there, delta)
 	fov = portrait.fov(fov)
 	focus.update(self, person, portrait.nearness(), delta)
 	var gap: float = person.distance_to_view(global_position)
 	person.ghost = maxf(1.0 - smoothstep(FADE.x, FADE.y, gap), smoothstep(0.55, 0.9, close))
+
+## Where her eyes are, for the view through them: while she does something by herself they go where her head goes, not where
+## the player already stands. Either way over is eased.
+func _through(person: Person, usual: Vector3, delta: float) -> Vector3:
+	var by_herself: bool = person.acting() != &""
+	var at: Vector3 = person.eyes() if by_herself else usual
+	if by_herself != _by_herself:
+		_by_herself = by_herself
+		_eye_off = _eye_was - at if _eye_was.is_finite() and _eye_was.distance_to(at) < 3.0 else Vector3.ZERO
+	_eye_off *= exp(-5.0 * delta)
+	_eye_was = at + _eye_off
+	return _eye_was
+
+## The speed of something on a spring, a moment later. Worked out from where it will be, not where it was, so that a
+## picture that takes a third of a second can't throw it.
+func _drawn(speed: float, left: float, pull: float, damping: float, delta: float) -> float:
+	return (speed + left * pull * delta) / (1.0 + damping * delta + pull * delta * delta)
 
 ## How far the view has to turn, to the left, for her head to stay in the picture.
 func _to_her(there: Transform3D, person: Person) -> float:
@@ -192,13 +230,25 @@ func _find_pivot(person: Person, delta: float) -> void:
 		Person.Mode.SLIDE:
 			high = 0.72
 			at = person.position_now()
-		Person.Mode.CLIMB:
-			at = person.position_now()
 		_:
 			high = 1.02 if _player.crouching else 1.46
 			at = person.position_now()
 	_high = lerpf(_high, high, 1.0 - exp(-5.0 * delta))
 	var next: Vector3 = at + Vector3.UP * _high
+	# In the middle of something, her feet say little about where she is. Her chest goes about a good deal, though, and
+	# the view follows that a little late.
+	var doing: bool = person.act_time() >= 0.0 or person.mode == Person.Mode.SLIDE or director.is_showing(&"use")
+	var chest: Vector3 = person.chest() + Vector3.UP * 0.10
+	_chest = _chest.lerp(chest, 1.0 - exp(-(16.0 if person.mode == Person.Mode.SLIDE else 6.5) * delta)) if _chest.is_finite() and _chest.distance_to(chest) < 1.0 else chest
+	_held = move_toward(_held, 1.0 if doing else 0.0, delta * 1.8)
+	next = next.lerp(_chest, smoothstep(0.0, 1.0, _held))
+	if director.above_water():
+		# However deep she goes, it keeps to the place over her.
+		for node: Node in get_tree().get_nodes_in_group(&"water"):
+			var over: WaterVolume = node as WaterVolume
+			if over.contains(Vector3(next.x, over.surface_y - 0.1, next.z)) and next.y > over.surface_y - over.depth:
+				var least: float = over.surface_y + 0.10
+				next.y = least + maxf(next.y - least, 0.0) if next.y > least + 0.3 else least + 0.3 * exp((next.y - least - 0.3) / 0.3)
 	if _was.is_finite():
 		var jump: Vector3 = next - _was
 		_pace = _pace.lerp((jump / maxf(delta, 0.001)).limit_length(4.0), 1.0 - exp(-7.0 * delta))
@@ -336,6 +386,12 @@ func _open(from: Vector3, move: Vector3) -> float:
 
 ## The view stays on the same side of the surface as she does.
 func _keep_side_of_water(at: Vector3, state: StringName) -> Vector3:
+	if director.above_water():
+		for node: Node in get_tree().get_nodes_in_group(&"water"):
+			var under: WaterVolume = node as WaterVolume
+			if under.contains(Vector3(at.x, under.surface_y - 0.1, at.z), 0.3) and at.y > under.surface_y - under.depth:
+				at.y = maxf(at.y, under.surface_y + 0.17)
+		return at
 	var water: WaterVolume = _player.water
 	if water == null:
 		return at
@@ -349,7 +405,7 @@ func _keep_side_of_water(at: Vector3, state: StringName) -> Vector3:
 ## through it, or a post she is about to pass.
 func _foreseen(shoulder: Vector3, line: Vector3) -> float:
 	var go: Vector3 = _pace * FORESEES
-	if go.length() < 0.15 or _player.person.mode != Person.Mode.GROUND:
+	if go.length() < 0.15 or not _player.person.afoot():
 		return 1.0
 	var least: float = 1.0
 	_shape.radius = LENS
@@ -392,7 +448,28 @@ func _behind(shoulder: Vector3, line: Vector3, delta: float) -> float:
 	# Where the lens would pass but the view as a whole would not, it comes in too, but takes its time.
 	return bare if bare < 0.98 or over <= 0.0 else maxf(roomy, minf(bare, _back / _want))
 
-## The best direction to watch a seat from, as a yaw: clear of walls, and not from straight in front.
+## The first of these ways round to look, as a yaw, that leaves room for the view: the free way there, the way there from
+## how it looks now, and the order they come in all count.
+func clear_yaw(eye: Vector3, facing: float, offs: Array[float], back: float, tipped: float, now: float) -> float:
+	var best: float = now
+	var top: float = -INF
+	# Staying as it is comes last, for where there is no room to go round.
+	for i: int in offs.size() + 1:
+		var yaw: float = facing + offs[i] if i < offs.size() else now
+		var out: Vector3 = (Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tipped)).z * back
+		var room: float = clear_way(eye, out, RADIUS + 0.10)
+		var turn: float = wrapf(yaw - now, -PI, PI)
+		# On the way round as well, or it would be squeezed past something.
+		var by: float = 1.0
+		for part: float in [0.25, 0.5, 0.75, 0.9]:
+			by = minf(by, clear_way(eye, (Basis(Vector3.UP, now + turn * part) * Basis(Vector3.RIGHT, tipped)).z * back, RADIUS + 0.10))
+		var score: float = 3.0 * minf(room, 0.95) + 1.8 * minf(by, 0.95) - 0.07 * i - 0.22 * absf(turn)
+		if score > top:
+			top = score
+			best = yaw
+	return best
+
+## The best direction to watch a seat from, as a yaw: clear of walls, and from in front of her but well to one side.
 func yaw_for_seat(eye: Vector3, facing: float, now: float) -> float:
 	var best: float = now
 	var top: float = -INF
@@ -404,7 +481,7 @@ func yaw_for_seat(eye: Vector3, facing: float, now: float) -> float:
 		for step: float in [0.5, 1.0]:
 			var on_way: Vector3 = (eye + Vector3.UP * 0.35).lerp(pivot, step) if pivot.distance_to(eye) < 1.8 else eye
 			room = minf(room, 0.4 + _clear(on_way, view.z * 2.2) * 2.2)
-		var score: float = minf(room, 2.0) - 0.16 * absf(off) - 0.10 * absf(wrapf(yaw - now, -PI, PI))
+		var score: float = minf(room, 2.0) - 0.16 * absf(absf(off) - 1.9) - 0.10 * absf(wrapf(yaw - now, -PI, PI))
 		if score > top:
 			top = score
 			best = yaw
