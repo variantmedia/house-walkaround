@@ -55,6 +55,7 @@ var _lift_speed: float = 0.0
 ## Slid this far to the side, to pass a corner that would otherwise catch the view.
 var _dodge: float = 0.0
 var _dodge_speed: float = 0.0
+var _dodge_to: float = 0.0
 ## Raised at the back, to see over something low behind her.
 var _over: float = 0.0
 ## Where her walking has carried the view, off its place.
@@ -143,10 +144,12 @@ func _process(delta: float) -> void:
 	line -= Vector3.UP * _under
 	# Walking, there is a post to miss. Seated there is no hurry, and any haste would show.
 	var hurry: Vector3 = Vector3(5.0, 0.4, 3.0) if state == &"Seated" else Vector3(20.0, 1.4, 40.0)
-	_dodge_speed = move_toward(_dodge_speed, clampf((_aside(shoulder, line, view.x) - _dodge) * hurry.x, -hurry.y, hurry.y), delta * hurry.z)
+	_dodge_to = _aside(shoulder, line, view.x)
+	_dodge_speed = move_toward(_dodge_speed, clampf((_dodge_to - _dodge) * hurry.x, -hurry.y, hurry.y), delta * hurry.z)
 	_dodge += _dodge_speed * delta
 	shoulder += view.x * _dodge
-	shoulder = from + (shoulder - from) * _clear(from, shoulder - from)
+	var over: Vector3 = shoulder - from
+	shoulder = from + over * _clear(from, over)
 	var free: float = _behind(shoulder, line, delta) * _want
 	line += Vector3.UP * _over
 	var doors: Array[Door] = _doors_near(from, line)
@@ -157,7 +160,7 @@ func _process(delta: float) -> void:
 		_back = minf(free, lerpf(_back, soon, 1.0 - exp(-4.5 * delta)))
 	else:
 		_back = minf(free, lerpf(_back, minf(free, soon), 1.0 - exp(-3.5 * delta)))
-	_back = minf(_back, _turned_in(from, shoulder - from, line, back, doors, delta))
+	_back = minf(_back, _turned_in(from, over, view.x, line, back, doors, delta))
 	_back *= _in_sight(shoulder, line / _want * _back, doors)
 	var at: Vector3 = shoulder + line / _want * _back
 	at = _keep_side_of_water(at, state)
@@ -373,7 +376,7 @@ func _foreseen(shoulder: Vector3, line: Vector3) -> float:
 
 ## Whatever the view is about to be turned into, or behind, it comes in for before it gets there, just fast enough to
 ## be there in time. How far back it may be now.
-func _turned_in(from: Vector3, over: Vector3, line: Vector3, back: float, doors: Array[Door], delta: float) -> float:
+func _turned_in(from: Vector3, over: Vector3, side: Vector3, line: Vector3, back: float, doors: Array[Door], delta: float) -> float:
 	var yaw: float = _player.view_yaw()
 	var rate: float = wrapf(yaw - _yaw_was, -PI, PI) / maxf(delta, 0.001) if is_finite(_yaw_was) else 0.0
 	_yaw_was = yaw
@@ -381,13 +384,22 @@ func _turned_in(from: Vector3, over: Vector3, line: Vector3, back: float, doors:
 	if absf(_turning) < 0.25 or _player.person.mode != Person.Mode.GROUND:
 		return INF
 	var most: float = INF
-	_shape.radius = LENS
 	for part: float in [0.15, 0.3, 0.5, 0.75, 1.0]:
 		var turn: Basis = Basis(Vector3.UP, _turning * TURNS * part)
 		var then: Vector3 = turn * line
-		var at: Vector3 = from + turn * over * _clear(from, turn * over)
-		# What it would only graze it rises over.
-		var room: float = minf(maxf(_clear(at, then), _clear(at, then + Vector3.UP * OVER)), _in_sight(at, then, doors)) * _want
+		# It may be on its way to the side as well.
+		var off: Vector3 = turn * (over + side * (move_toward(_dodge, _dodge_to, absf(_dodge_speed) * TURNS * part) - _dodge))
+		_shape.radius = RADIUS
+		var at: Vector3 = from + off * _clear(from, off)
+		_shape.radius = LENS
+		var free: float = _clear(at, then)
+		if free < 0.98:
+			# What it would only graze it rises over, if there is room for all of it up there.
+			_shape.radius = RADIUS
+			if _clear(at, then + Vector3.UP * maxf(OVER - _over, 0.0)) >= 0.98:
+				free = 1.0
+			_shape.radius = LENS
+		var room: float = minf(free, _in_sight(at, then, doors)) * _want
 		if room < back:
 			most = minf(most, back - (back - room) * minf(delta / (TURNS * part), 1.0))
 	_shape.radius = RADIUS
